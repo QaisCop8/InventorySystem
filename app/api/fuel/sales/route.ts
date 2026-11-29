@@ -23,6 +23,11 @@ export async function GET(request: NextRequest) {
     const auth = await authorizeTransaction(request, "fuel_sale", "view")
     if (!auth.ok) return auth.response
     const params = request.nextUrl.searchParams
+    // اقتراح رقم الكوبون التالي (C + 9 أرقام) لنموذج سند جديد — يبقى قابلاً للتعديل ويُتحقق منه عند الحفظ
+    if (params.get("next-coupon") === "1") {
+      const row = ((await sql`SELECT COALESCE(MAX(SUBSTRING(coupon_no FROM 2)::bigint), 0) + 1 AS next FROM fuel_sales_tbl WHERE coupon_no ~ '^C[0-9]{9}$'`) as any[])[0]
+      return NextResponse.json({ coupon_no: "C" + String(Number(row?.next) || 1).padStart(9, "0") })
+    }
     if (params.get("cars") === "1") {
       const accountId = id(params.get("account_id"))
       const rows = await sql`
