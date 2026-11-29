@@ -212,9 +212,8 @@ export default function FuelReadings() {
       </div>
 
       <Dialog open={form !== null} onOpenChange={(open) => { if (!open) close() }}>
-        <DialogContent inline className="p-0" dir={appDir()}>
-          {/* المحتوى في طبقة تملأ النافذة المضمّنة كاملة (absolute) — جسم النموذج يتمدد ويتمرّر، والأزرار أسفلها */}
-          <div className="absolute inset-0 flex min-h-0 flex-col gap-3 p-4 pt-5 sm:p-6">
+        {/* نافذة وسطية كبيرة (النسخة المضمّنة inline ظهرت فارغة) — لا تُغلق بالضغط خارجها */}
+        <DialogContent className="flex h-[calc(100vh-2rem)] max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-7xl flex-col gap-3 overflow-hidden" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
           <DialogHeader>
             <DialogTitle className="flex flex-wrap items-center gap-2"><Gauge className="h-5 w-5 text-emerald-600" />{form?.id ? tr("قراءة رقم {0}", form.code) : tr("قراءة جديدة")}{form?.status && <StatusPill status={form.status} />}</DialogTitle>
           </DialogHeader>
@@ -292,7 +291,6 @@ export default function FuelReadings() {
             <Button variant="outline" onClick={() => close()}>{tr("إغلاق")}</Button>
             {!readOnly && <Button onClick={() => void save()} disabled={saving || !form?.lines.length} className="bg-gradient-to-l from-teal-600 to-emerald-600">{saving && <Loader2 className="me-2 h-4 w-4 animate-spin" />}{tr("حفظ")}</Button>}
           </DialogFooter>
-          </div>
         </DialogContent>
       </Dialog>
     </div>
