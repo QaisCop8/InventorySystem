@@ -17,7 +17,7 @@ import { VoucherListHero } from "@/components/common/voucher-list-shell"
 import { useTransactionPermission } from "@/components/auth/transaction-access-gate"
 import type { TransactionFamily } from "@/lib/transaction-permission-definitions"
 import { normalizeArabicSearch } from "@/lib/arabic-search"
-import { errorText, FormSection, money, optionLabel, qty, SwitchRow, useFuelMeta, type FuelMeta } from "./fuel-shared"
+import { useFuelNotice, errorText, FormSection, money, optionLabel, qty, SwitchRow, useFuelMeta, type FuelMeta } from "./fuel-shared"
 
 // ملفات بند المحروقات: شاشة واحدة بإعدادات لكل ملف (المحطات / أصناف المحروقات / العدادات / سيارات الزبائن)
 type Resource = "stations" | "items" | "counters" | "cars"
@@ -145,6 +145,7 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
   const [formError, setFormError] = useState("")
   const [saving, setSaving] = useState(false)
   const initialRef = useRef("")
+  const notice = useFuelNotice()
   // إغلاق بتغييرات غير محفوظة: يُسأل داخل النافذة (لا confirmYesNo — يظهر خلف نافذة Radix ولا يُضغط)
   const [pendingClose, setPendingClose] = useState<null | (() => void)>(null)
 
@@ -225,18 +226,21 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
       const response = await fetch(`/api/fuel/definitions?resource=${resource}`, { method: form.id ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
       if (!response.ok) throw new Error(await errorText(response, tr("تعذر الحفظ")))
       initialRef.current = JSON.stringify(form)
+      notice.success()
       setForm(null)
       await load()
       if (resource === "stations" || resource === "counters") void reloadMeta()
     } catch (reason) {
       setFormError(reason instanceof Error ? reason.message : tr("تعذر الحفظ"))
+      notice.failure(reason instanceof Error ? reason : tr("تعذر الحفظ"))
     } finally { setSaving(false) }
   }
 
   const remove = async (row: any) => {
     if (!(await confirmYesNo(tr("هل أنت متأكد من حذف {0}؟", config.summary(row))))) return
     const response = await fetch(`/api/fuel/definitions?resource=${resource}&id=${row.id}`, { method: "DELETE" })
-    if (!response.ok) { setError(await errorText(response, tr("تعذر الحذف"))); return }
+    if (!response.ok) { const text = await errorText(response, tr("تعذر الحذف")); setError(text); notice.failure(text); return }
+    notice.success()
     await load()
   }
 
@@ -254,6 +258,7 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
 
   return (
     <div dir={appDir()} className="flex h-full min-h-0 flex-col gap-4 p-3 sm:p-4">
+      {notice.element}
       <VoucherListHero title={config.title} subtitle={config.subtitle} category={tr("بند المحروقات")} icon={Icon} addLabel={config.addLabel}
         onNew={canCreate ? () => void openForm() : undefined}
         actions={<button type="button" onClick={() => void load()} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</button>} />
@@ -293,7 +298,7 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
       </div>
 
       <Dialog open={form !== null} onOpenChange={(open) => { if (!open) close() }}>
-        <DialogContent className="flex max-h-[calc(100vh-2rem)] max-w-3xl flex-col overflow-hidden" dir={appDir()}>
+        <DialogContent className="flex max-h-[calc(100vh-2rem)] max-w-3xl flex-col overflow-hidden" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
           <DialogHeader><DialogTitle className="flex items-center gap-2"><Icon className="h-5 w-5 text-emerald-600" />{form?.id ? tr("تعديل") : config.addLabel}</DialogTitle></DialogHeader>
           {form && (
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1">

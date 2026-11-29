@@ -14,7 +14,7 @@ import { confirmYesNo } from "@/components/ui/confirm-host"
 import { useNavigationGuard } from "@/lib/navigation-guard"
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
 import { useTransactionPermission } from "@/components/auth/transaction-access-gate"
-import { errorText, FormSection, money, optionLabel, qty, StatusPill, todayIso, useFuelMeta } from "./fuel-shared"
+import { useFuelNotice, errorText, FormSection, money, optionLabel, qty, StatusPill, todayIso, useFuelMeta } from "./fuel-shared"
 
 // قراءات العدادات (الشامل: «القراءات»): وردية لمحطة — سطر لكل عداد نشط، السابقة من آخر قراءة للعداد (تُعدَّل في
 // أول قراءة فقط)، الحالية تُدخل نهاية الوردية (يمكن حفظ القراءة بدونها لإدخال المبيعات أثناء الوردية).
@@ -24,7 +24,7 @@ type Line = {
   price: number; amount: number; salesman_id: number | null
 }
 type Reading = {
-  id?: number; code: string; station_id: number | null; reading_date: string; period: number; from_time: string; to_time: string; note: string
+  id?: number; code: string; station_id: number | null; salesman_id: number | null; reading_date: string; period: number; from_time: string; to_time: string; note: string
   status?: number; lines: Line[]; summary?: any; sales?: any[]
 }
 
@@ -42,6 +42,9 @@ export default function FuelReadings() {
   const { meta } = useFuelMeta()
   const [rows, setRows] = useState<any[]>([])
   const [stationFilter, setStationFilter] = useState<number | null>(null)
+  // الفترة: افتراضياً من أول الشهر الحالي حتى اليوم
+  const [fromDate, setFromDate] = useState(() => `${todayIso().slice(0, 7)}-01`)
+  const [toDate, setToDate] = useState(todayIso)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [form, setForm] = useState<Reading | null>(null)
@@ -49,17 +52,18 @@ export default function FuelReadings() {
   const [saving, setSaving] = useState(false)
   const [preparing, setPreparing] = useState(false)
   const initialRef = useRef("")
+  const notice = useFuelNotice()
   // إغلاق بتغييرات غير محفوظة: يُسأل داخل النافذة (لا confirmYesNo — يظهر خلف نافذة Radix ولا يُضغط)
   const [pendingClose, setPendingClose] = useState<null | (() => void)>(null)
 
   const load = useCallback(async () => {
     setLoading(true); setError("")
     try {
-      const response = await fetch(`/api/fuel/readings?list=1${stationFilter ? `&station_id=${stationFilter}` : ""}`, { cache: "no-store" })
+      const response = await fetch(`/api/fuel/readings?list=1&from=${fromDate}&to=${toDate}${stationFilter ? `&station_id=${stationFilter}` : ""}`, { cache: "no-store" })
       if (!response.ok) throw new Error(await errorText(response, tr("تعذر تحميل القراءات")))
       setRows(await response.json())
     } catch (reason) { setError(reason instanceof Error ? reason.message : tr("تعذر تحميل القراءات")) } finally { setLoading(false) }
-  }, [stationFilter])
+  }, [stationFilter, fromDate, toDate])
   useEffect(() => { void load() }, [load])
 
   const dirty = form !== null && JSON.stringify(form) !== initialRef.current
@@ -74,7 +78,7 @@ export default function FuelReadings() {
       const response = await fetch(`/api/fuel/readings?new=1&station_id=${stationId}&date=${date}`, { cache: "no-store" })
       if (!response.ok) throw new Error(await errorText(response, tr("تعذر تحميل عدادات المحطة")))
       const data = await response.json()
-      const value: Reading = { code: data.code, station_id: stationId, reading_date: date, period: data.period, from_time: "", to_time: "", note: "", ...base, lines: data.lines }
+      const value: Reading = { code: data.code, station_id: stationId, salesman_id: null, reading_date: date, period: data.period, from_time: "", to_time: "", note: "", ...base, lines: data.lines }
       setForm((current) => (current && current.id ? current : value))
       if (!base?.id) initialRef.current = JSON.stringify(value)
     } catch (reason) { setFormError(reason instanceof Error ? reason.message : tr("تعذر التحميل")) } finally { setPreparing(false) }
@@ -82,7 +86,7 @@ export default function FuelReadings() {
 
   const openNew = () => {
     const stationId = stationFilter || (meta.stations.length === 1 ? Number(meta.stations[0].id) : null)
-    openWith({ code: "", station_id: stationId, reading_date: todayIso(), period: 1, from_time: "", to_time: "", note: "", lines: [] })
+    openWith({ code: "", station_id: stationId, salesman_id: null, reading_date: todayIso(), period: 1, from_time: "", to_time: "", note: "", lines: [] })
     if (stationId) void prepare(stationId, todayIso())
   }
   const openExisting = async (row: any) => {
@@ -90,7 +94,7 @@ export default function FuelReadings() {
     if (!response.ok) { setError(await errorText(response, tr("تعذر تحميل القراءة"))); return }
     const data = await response.json()
     openWith({
-      id: data.id, code: data.code, station_id: Number(data.station_id), reading_date: data.reading_date, period: Number(data.period), from_time: data.from_time || "",
+      id: data.id, code: data.code, station_id: Number(data.station_id), salesman_id: Number(data.salesman_id || data.lines?.find((line: any) => line.salesman_id)?.salesman_id) || null, reading_date: data.reading_date, period: Number(data.period), from_time: data.from_time || "",
       to_time: data.to_time || "", note: data.note || "", status: Number(data.status), summary: data.summary, sales: data.sales,
       lines: data.lines.map((line: any) => ({ ...line, previous_locked: true, rolled_over: line.rolled_over === true, salesman_id: line.salesman_id ? Number(line.salesman_id) : null })),
     })
@@ -112,7 +116,6 @@ export default function FuelReadings() {
     })
     return { ...current, lines }
   })
-  const setAllSalesman = (salesmanId: number | null) => setForm((current) => (current ? { ...current, lines: current.lines.map((line) => ({ ...line, salesman_id: salesmanId })) } : current))
 
   const totals = useMemo(() => ({
     quantity: (form?.lines || []).reduce((sum, line) => sum + line.quantity, 0),
@@ -127,24 +130,26 @@ export default function FuelReadings() {
     try {
       const response = await fetch("/api/fuel/readings", {
         method: form.id ? "PUT" : "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, lines: form.lines.map(({ counter_id, previous_reading, current_reading, rolled_over, price, salesman_id }) => ({ counter_id, previous_reading, current_reading, rolled_over, price, salesman_id })) }),
+        body: JSON.stringify({ ...form, lines: form.lines.map(({ counter_id, previous_reading, current_reading, rolled_over, price }) => ({ counter_id, previous_reading, current_reading, rolled_over, price })) }),
       })
       if (!response.ok) throw new Error(await errorText(response, tr("تعذر حفظ القراءة")))
       const data = await response.json()
       const value: Reading = {
-        id: data.id, code: data.code, station_id: Number(data.station_id), reading_date: data.reading_date, period: Number(data.period), from_time: data.from_time || "",
+        id: data.id, code: data.code, station_id: Number(data.station_id), salesman_id: Number(data.salesman_id || data.lines?.find((line: any) => line.salesman_id)?.salesman_id) || null, reading_date: data.reading_date, period: Number(data.period), from_time: data.from_time || "",
         to_time: data.to_time || "", note: data.note || "", status: Number(data.status), summary: data.summary, sales: data.sales,
         lines: data.lines.map((line: any) => ({ ...line, previous_locked: true, rolled_over: line.rolled_over === true, salesman_id: line.salesman_id ? Number(line.salesman_id) : null })),
       }
       openWith(value)
+      notice.success()
       await load()
-    } catch (reason) { setFormError(reason instanceof Error ? reason.message : tr("تعذر حفظ القراءة")) } finally { setSaving(false) }
+    } catch (reason) { setFormError(reason instanceof Error ? reason.message : tr("تعذر حفظ القراءة")); notice.failure(reason instanceof Error ? reason : tr("تعذر حفظ القراءة")) } finally { setSaving(false) }
   }
 
   const remove = async (row: any) => {
     if (!(await confirmYesNo(tr("هل أنت متأكد من حذف القراءة {0} ومبيعاتها؟", row.code)))) return
     const response = await fetch(`/api/fuel/readings?id=${row.id}`, { method: "DELETE" })
-    if (!response.ok) { setError(await errorText(response, tr("تعذر الحذف"))); return }
+    if (!response.ok) { const text = await errorText(response, tr("تعذر الحذف")); setError(text); notice.failure(text); return }
+    notice.success()
     await load()
   }
 
@@ -155,6 +160,7 @@ export default function FuelReadings() {
 
   return (
     <div dir={appDir()} className="flex h-full min-h-0 flex-col gap-4 p-3 sm:p-4">
+      {notice.element}
       <VoucherListHero title={tr("قراءات العدادات")} subtitle={tr("قراءة عدادات المحطة لكل وردية: السابقة تلقائياً من آخر قراءة، والكمية = الحالية − السابقة (أو قلب العداد)")}
         category={tr("بند المحروقات")} icon={Gauge} addLabel={tr("قراءة جديدة")} onNew={canCreate ? openNew : undefined}
         actions={<button type="button" onClick={() => void load()} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</button>} />
@@ -164,6 +170,8 @@ export default function FuelReadings() {
           <Label>{tr("المحطة")}</Label>
           <SearchableSelect value={stationFilter || 0} options={[{ id: 0, label: tr("كل المحطات") }, ...stations]} optionLabel="label" optionValue="id" onChange={(value) => setStationFilter(Number(value) || null)} />
         </div>
+        <div className="w-44 space-y-1.5"><Label>{tr("من تاريخ")}</Label><Input type="date" dir="ltr" value={fromDate} onChange={(event) => setFromDate(event.target.value)} className="rounded-xl" /></div>
+        <div className="w-44 space-y-1.5"><Label>{tr("إلى تاريخ")}</Label><Input type="date" dir="ltr" value={toDate} onChange={(event) => setToDate(event.target.value)} className="rounded-xl" /></div>
       </div>
       {error && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-200">{error}</p>}
 
@@ -180,14 +188,14 @@ export default function FuelReadings() {
             ) : rows.map((row) => (
               <tr key={row.id} className="border-t transition hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20" onDoubleClick={() => void openExisting(row)}>
                 <td className="px-3 py-2 font-mono font-bold">{row.code}</td>
-                <td className="px-3 py-2 font-mono" dir="ltr">{row.reading_date}</td>
+                <td className="px-3 py-2 font-mono"><span dir="ltr">{row.reading_date}</span></td>
                 <td className="px-3 py-2 text-center">{row.period}</td>
                 <td className="px-3 py-2">{row.station_name}</td>
-                <td className="px-3 py-2 font-mono text-xs" dir="ltr">{row.from_time || "—"} → {row.to_time || "—"}</td>
-                <td className="px-3 py-2 font-mono" dir="ltr">{qty(row.counter_quantity)}{Number(row.missing_count) > 0 && <span className="ms-1 text-amber-600" title={tr("عدادات بلا قراءة حالية")}>⚠ {row.missing_count}</span>}</td>
-                <td className="px-3 py-2 font-mono" dir="ltr">{money(row.counter_amount)}</td>
-                <td className="px-3 py-2 font-mono" dir="ltr">{money(row.credit_amount)}</td>
-                <td className="px-3 py-2 font-mono" dir="ltr">{money(row.check_amount)}</td>
+                <td className="px-3 py-2 font-mono text-xs"><span dir="ltr">{row.from_time || "—"} → {row.to_time || "—"}</span></td>
+                <td className="px-3 py-2 font-mono"><span dir="ltr">{qty(row.counter_quantity)}{Number(row.missing_count) > 0 && <span className="ms-1 text-amber-600" title={tr("عدادات بلا قراءة حالية")}>⚠ {row.missing_count}</span>}</span></td>
+                <td className="px-3 py-2 font-mono"><span dir="ltr">{money(row.counter_amount)}</span></td>
+                <td className="px-3 py-2 font-mono"><span dir="ltr">{money(row.credit_amount)}</span></td>
+                <td className="px-3 py-2 font-mono"><span dir="ltr">{money(row.check_amount)}</span></td>
                 <td className="px-3 py-2 text-center">{row.sales_count}</td>
                 <td className="px-3 py-2"><StatusPill status={Number(row.status)} /></td>
                 <td className="max-w-48 truncate px-3 py-2 font-mono text-xs" title={row.invoices || ""}>{row.invoices || "—"}</td>
@@ -204,7 +212,7 @@ export default function FuelReadings() {
       </div>
 
       <Dialog open={form !== null} onOpenChange={(open) => { if (!open) close() }}>
-        <DialogContent className="flex max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-6xl flex-col overflow-hidden" dir={appDir()}>
+        <DialogContent inline className="flex flex-col gap-3 p-4 sm:p-6" dir={appDir()}>
           <DialogHeader>
             <DialogTitle className="flex flex-wrap items-center gap-2"><Gauge className="h-5 w-5 text-emerald-600" />{form?.id ? tr("قراءة رقم {0}", form.code) : tr("قراءة جديدة")}{form?.status && <StatusPill status={form.status} />}</DialogTitle>
           </DialogHeader>
@@ -212,20 +220,21 @@ export default function FuelReadings() {
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1">
               {posted && <p className="rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">{tr("القراءة مرحّلة وصدرت فواتيرها — ألغِ الترحيل من شاشة «الترحيل وإصدار الفواتير» لتعديلها")}</p>}
               <FormSection icon={<CalendarClock className="h-4 w-4" />} title={tr("بيانات القراءة")}>
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
                   <div className="col-span-2 space-y-1.5">
                     <Label>{tr("المحطة")} <span className="text-rose-600">*</span></Label>
                     <SearchableSelect value={form.station_id || null} options={stations} optionLabel="label" optionValue="id" disabled={readOnly || Boolean(form.id)} placeholder={tr("اختر المحطة")}
                       onChange={(value) => { const stationId = Number(value) || null; setForm({ ...form, station_id: stationId, lines: [] }); if (stationId) void prepare(stationId, form.reading_date, { code: form.code }) }} />
                   </div>
-                  <div className="space-y-1.5"><Label>{tr("رقم القراءة")}</Label><Input value={form.code} disabled={readOnly} onChange={(event) => setForm({ ...form, code: event.target.value })} className="rounded-xl font-mono" /></div>
+                  <div className="space-y-1.5"><Label>{tr("رقم القراءة")}</Label><Input value={form.code || tr("تلقائي")} readOnly tabIndex={-1} dir="ltr" className="rounded-xl bg-muted font-mono font-bold" title={tr("يُولَّد تلقائياً")} /></div>
                   <div className="space-y-1.5"><Label>{tr("تاريخ القراءة")}</Label><Input type="date" dir="ltr" value={form.reading_date} disabled={readOnly} onChange={(event) => {
                     const date = event.target.value; setForm({ ...form, reading_date: date }); if (!form.id && form.station_id && date) void prepare(form.station_id, date, { code: form.code })
                   }} className="rounded-xl" /></div>
+                  <div className="col-span-2 space-y-1.5"><Label>{tr("البائع / المندوب")}</Label><SearchableSelect value={form.salesman_id || 0} options={salesmen} optionLabel="label" optionValue="id" disabled={readOnly} onChange={(value) => setForm({ ...form, salesman_id: Number(value) || null })} /></div>
                   <div className="space-y-1.5"><Label>{tr("الفترة / الوردية")}</Label><Input type="number" min={1} dir="ltr" value={form.period} disabled={readOnly} onChange={(event) => setForm({ ...form, period: Number(event.target.value) || 1 })} className="rounded-xl" /></div>
                   <div className="space-y-1.5"><Label>{tr("من ساعة")}</Label><Input type="time" dir="ltr" value={form.from_time} disabled={readOnly} onChange={(event) => setForm({ ...form, from_time: event.target.value })} className="rounded-xl" /></div>
                   <div className="space-y-1.5"><Label>{tr("الى ساعة")}</Label><Input type="time" dir="ltr" value={form.to_time} disabled={readOnly} onChange={(event) => setForm({ ...form, to_time: event.target.value })} className="rounded-xl" /></div>
-                  <div className="col-span-2 space-y-1.5 md:col-span-4 xl:col-span-7"><Label>{tr("ملاحظات")}</Label><Textarea rows={1} value={form.note} disabled={readOnly} onChange={(event) => setForm({ ...form, note: event.target.value })} /></div>
+                  <div className="col-span-2 space-y-1.5 md:col-span-4 xl:col-span-8"><Label>{tr("ملاحظات")}</Label><Input value={form.note} disabled={readOnly} onChange={(event) => setForm({ ...form, note: event.target.value })} className="rounded-xl" /></div>
                 </div>
               </FormSection>
 
@@ -234,38 +243,32 @@ export default function FuelReadings() {
                   <p className="py-6 text-center text-sm text-muted-foreground">{form.station_id ? tr("لا توجد عدادات نشطة لهذه المحطة — عرّفها من «العدادات»") : tr("اختر المحطة لتحميل عداداتها")}</p>
                 ) : (
                   <div className="overflow-x-auto">
-                    {!readOnly && (
-                      <div className="mb-2 flex items-center gap-2">
-                        <span className="text-xs text-muted-foreground">{tr("البائع لكل العدادات")}:</span>
-                        <div className="w-56"><SearchableSelect value={null} options={salesmen} optionLabel="label" optionValue="id" placeholder={tr("اختر البائع...")} onChange={(value) => setAllSalesman(Number(value) || null)} /></div>
-                      </div>
-                    )}
-                    <table className="w-full min-w-[980px] text-sm">
-                      <thead className="bg-muted/60"><tr>{[tr("العداد"), tr("الصنف"), tr("القراءة السابقة"), tr("القراءة الحالية"), tr("قلب العداد"), tr("الكمية"), tr("السعر"), tr("المبلغ"), tr("البائع")].map((label) => <th key={label} className="whitespace-nowrap px-2 py-2 text-start font-bold">{label}</th>)}</tr></thead>
+                    <table className="w-full min-w-[760px] table-fixed text-sm">
+                      <colgroup>{["22%", "18%", "13%", "13%", "7%", "9%", "9%", "9%"].map((width, index) => <col key={index} style={{ width }} />)}</colgroup>
+                      <thead className="bg-muted/60"><tr>{[tr("العداد"), tr("الصنف"), tr("القراءة السابقة"), tr("القراءة الحالية"), tr("قلب العداد"), tr("الكمية"), tr("السعر"), tr("المبلغ")].map((label) => <th key={label} className="whitespace-nowrap px-2 py-2 text-start font-bold">{label}</th>)}</tr></thead>
                       <tbody>
                         {form.lines.map((line, index) => {
                           const needsRollover = line.current_reading !== null && line.current_reading < line.previous_reading
                           return (
                             <tr key={line.counter_id} className="border-t">
-                              <td className="whitespace-nowrap px-2 py-1.5"><span className="font-mono text-xs text-muted-foreground">{line.counter_code}</span> {line.counter_name}</td>
-                              <td className="whitespace-nowrap px-2 py-1.5">{line.product_name}</td>
-                              <td className="px-2 py-1.5"><Input type="number" step="any" dir="ltr" className="h-9 w-32 rounded-lg font-mono" value={line.previous_reading} disabled={readOnly || line.previous_locked}
+                              <td className="truncate px-2 py-1.5" title={`${line.counter_code} ${line.counter_name}`}><span className="font-mono text-xs text-muted-foreground">{line.counter_code}</span> {line.counter_name}</td>
+                              <td className="truncate px-2 py-1.5" title={line.product_name}>{line.product_name}</td>
+                              <td className="px-2 py-1.5"><Input type="number" step="any" dir="ltr" className="h-9 w-full rounded-lg font-mono" value={line.previous_reading} disabled={readOnly || line.previous_locked}
                                 title={line.previous_locked ? tr("من آخر قراءة للعداد") : tr("أول قراءة للعداد — يمكن تعديل السابقة")} onChange={(event) => setLine(index, { previous_reading: Number(event.target.value) || 0 })} /></td>
-                              <td className="px-2 py-1.5"><Input type="number" step="any" dir="ltr" className={`h-9 w-32 rounded-lg font-mono ${needsRollover && !line.rolled_over ? "border-rose-400" : ""}`} value={line.current_reading ?? ""} disabled={readOnly}
+                              <td className="px-2 py-1.5"><Input type="number" step="any" dir="ltr" className={`h-9 w-full rounded-lg font-mono ${needsRollover && !line.rolled_over ? "border-rose-400" : ""}`} value={line.current_reading ?? ""} disabled={readOnly}
                                 onChange={(event) => setLine(index, { current_reading: event.target.value === "" ? null : Number(event.target.value) })} /></td>
                               <td className="px-2 py-1.5 text-center">
                                 {needsRollover ? <label className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700"><Checkbox checked={line.rolled_over} disabled={readOnly || !(line.max_reading > 0)}
                                   title={tr("قلب العداد: العداد وصل حده الأعلى وبدأ من الصفر")} onCheckedChange={(checked) => setLine(index, { rolled_over: checked === true })} /><RotateCcw className="h-3.5 w-3.5" /></label> : <span className="text-muted-foreground">—</span>}
                               </td>
-                              <td className="px-2 py-1.5 font-mono font-bold" dir="ltr">{qty(line.quantity)}</td>
-                              <td className="px-2 py-1.5"><Input type="number" step="any" dir="ltr" className="h-9 w-28 rounded-lg font-mono" value={line.price} disabled={readOnly} onChange={(event) => setLine(index, { price: Number(event.target.value) || 0 })} /></td>
-                              <td className="px-2 py-1.5 font-mono" dir="ltr">{money(line.amount)}</td>
-                              <td className="px-2 py-1.5"><div className="w-48"><SearchableSelect value={line.salesman_id || 0} options={salesmen} optionLabel="label" optionValue="id" disabled={readOnly} onChange={(value) => setLine(index, { salesman_id: Number(value) || null })} /></div></td>
+                              <td className="px-2 py-1.5 font-mono font-bold"><span dir="ltr">{qty(line.quantity)}</span></td>
+                              <td className="px-2 py-1.5"><Input type="number" step="any" dir="ltr" className="h-9 w-full rounded-lg font-mono" value={line.price} disabled={readOnly} onChange={(event) => setLine(index, { price: Number(event.target.value) || 0 })} /></td>
+                              <td className="px-2 py-1.5 font-mono"><span dir="ltr">{money(line.amount)}</span></td>
                             </tr>
                           )
                         })}
                       </tbody>
-                      <tfoot><tr className="border-t-2 bg-muted/40 font-bold"><td colSpan={5} className="px-2 py-2">{tr("المجموع")}</td><td className="px-2 py-2 font-mono" dir="ltr">{qty(totals.quantity)}</td><td /><td className="px-2 py-2 font-mono" dir="ltr">{money(totals.amount)}</td><td /></tr></tfoot>
+                      <tfoot><tr className="border-t-2 bg-muted/40 font-bold"><td colSpan={5} className="px-2 py-2">{tr("المجموع")}</td><td className="px-2 py-2 font-mono"><span dir="ltr">{qty(totals.quantity)}</span></td><td /><td className="px-2 py-2 font-mono"><span dir="ltr">{money(totals.amount)}</span></td></tr></tfoot>
                     </table>
                   </div>
                 )}
@@ -306,17 +309,17 @@ export function ReadingSummary({ summary }: { summary: any }) {
             {rows.map((row) => (
               <tr key={row.counter_id} className={`border-t ${row.remaining_quantity < -0.0005 ? "bg-rose-50 dark:bg-rose-950/30" : ""}`}>
                 <td className="px-2 py-1.5">{row.counter_name}</td><td className="px-2 py-1.5">{row.product_name}</td>
-                <td className="px-2 py-1.5 font-mono" dir="ltr">{qty(row.counter_quantity)}</td><td className="px-2 py-1.5 font-mono" dir="ltr">{qty(row.credit_quantity)}</td>
-                <td className="px-2 py-1.5 font-mono" dir="ltr">{qty(row.cash_quantity)}</td><td className="px-2 py-1.5 font-mono" dir="ltr">{qty(row.check_quantity)}</td>
-                <td className={`px-2 py-1.5 font-mono font-bold ${row.remaining_quantity < -0.0005 ? "text-rose-700" : ""}`} dir="ltr">{qty(row.remaining_quantity)}</td>
-                <td className="px-2 py-1.5 font-mono" dir="ltr">{money(row.credit_amount)}</td><td className="px-2 py-1.5 font-mono font-bold" dir="ltr">{money(row.net_cash)}</td>
+                <td className="px-2 py-1.5 font-mono"><span dir="ltr">{qty(row.counter_quantity)}</span></td><td className="px-2 py-1.5 font-mono"><span dir="ltr">{qty(row.credit_quantity)}</span></td>
+                <td className="px-2 py-1.5 font-mono"><span dir="ltr">{qty(row.cash_quantity)}</span></td><td className="px-2 py-1.5 font-mono"><span dir="ltr">{qty(row.check_quantity)}</span></td>
+                <td className={`px-2 py-1.5 font-mono font-bold ${row.remaining_quantity < -0.0005 ? "text-rose-700" : ""}`}><span dir="ltr">{qty(row.remaining_quantity)}</span></td>
+                <td className="px-2 py-1.5 font-mono"><span dir="ltr">{money(row.credit_amount)}</span></td><td className="px-2 py-1.5 font-mono font-bold"><span dir="ltr">{money(row.net_cash)}</span></td>
               </tr>
             ))}
           </tbody>
           <tfoot><tr className="border-t-2 bg-muted/40 font-bold">
             <td colSpan={2} className="px-2 py-2">{tr("المجموع")}{summary.totals?.outside_count ? ` (${tr("خارج العداد")}: ${summary.totals.outside_count})` : ""}</td>
-            <td className="px-2 py-2 font-mono" dir="ltr">{qty(summary.totals?.counter_quantity)}</td><td colSpan={4} />
-            <td className="px-2 py-2 font-mono" dir="ltr">{money(summary.totals?.credit_amount)}</td><td className="px-2 py-2 font-mono" dir="ltr">{money(summary.totals?.net_cash)}</td>
+            <td className="px-2 py-2 font-mono"><span dir="ltr">{qty(summary.totals?.counter_quantity)}</span></td><td colSpan={4} />
+            <td className="px-2 py-2 font-mono"><span dir="ltr">{money(summary.totals?.credit_amount)}</span></td><td className="px-2 py-2 font-mono"><span dir="ltr">{money(summary.totals?.net_cash)}</span></td>
           </tr></tfoot>
         </table>
       </div>

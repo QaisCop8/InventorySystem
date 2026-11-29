@@ -2,6 +2,8 @@
 
 import { tr } from "@/lib/i18n"
 import { useCallback, useEffect, useState, type ReactNode } from "react"
+import { createPortal } from "react-dom"
+import { CheckCircle2, X, XCircle } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { amountFractionOptions } from "@/lib/decimals"
 
@@ -37,6 +39,34 @@ export function useFuelMeta() {
   }, [])
   useEffect(() => { void reload() }, [reload])
   return { meta, reload }
+}
+
+/**
+ * رسالة نتيجة الحفظ/الحذف/الترحيل: «تمت العملية بنجاح» أو «فشلت العملية: السبب» — شريط عائم أعلى الشاشة فوق النوافذ
+ * (طبقة body بـz عالٍ؛ لا confirm-host حتى لا يتعارض مع نوافذ Radix). النجاح يختفي بعد 3 ثوانٍ والخطأ بعد 8.
+ */
+export function useFuelNotice() {
+  const [notice, setNotice] = useState<{ type: "success" | "error"; text: string; at: number } | null>(null)
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(null), notice.type === "success" ? 3000 : 8000)
+    return () => clearTimeout(timer)
+  }, [notice])
+  const success = useCallback(() => setNotice({ type: "success", text: tr("تمت العملية بنجاح"), at: Date.now() }), [])
+  const failure = useCallback((reason: unknown) => {
+    const detail = reason instanceof Error ? reason.message : String(reason || "")
+    setNotice({ type: "error", text: detail ? `${tr("فشلت العملية")}: ${detail}` : tr("فشلت العملية"), at: Date.now() })
+  }, [])
+  const element = notice && typeof document !== "undefined" ? createPortal(
+    <div role={notice.type === "error" ? "alert" : "status"} key={notice.at} dir={document.documentElement.dir || "rtl"}
+      className={`pointer-events-auto fixed inset-x-0 top-4 z-[5000] mx-auto flex w-fit max-w-[min(640px,calc(100vw-2rem))] items-start gap-3 rounded-2xl border px-4 py-3 text-sm font-bold shadow-2xl ${notice.type === "success" ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100" : "border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-100"}`}>
+      {notice.type === "success" ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" /> : <XCircle className="mt-0.5 h-5 w-5 shrink-0" />}
+      <span className="min-w-0 break-words">{notice.text}</span>
+      <button type="button" onClick={() => setNotice(null)} className="shrink-0 rounded-full p-0.5 opacity-70 hover:opacity-100" aria-label={tr("إغلاق")}><X className="h-4 w-4" /></button>
+    </div>,
+    document.body,
+  ) : null
+  return { success, failure, element }
 }
 
 export function FormSection({ icon, title, hint, children }: { icon: ReactNode; title: string; hint?: string; children: ReactNode }) {

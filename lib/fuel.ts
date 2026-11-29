@@ -173,6 +173,17 @@ export async function ensureFuelTables() {
     await sql`CREATE INDEX IF NOT EXISTS idx_fuel_sales_reading ON fuel_sales_tbl(reading_id, sale_type)`
     await sql`CREATE INDEX IF NOT EXISTS idx_fuel_sales_account ON fuel_sales_tbl(account_id, sale_date)`
     await sql`CREATE INDEX IF NOT EXISTS idx_fuel_reading_invoices ON fuel_reading_invoices_tbl(reading_id)`
+    // 2026-11-29: البائع/المندوب في رأس القراءة (لا لكل عداد) — المبيعات تأخذه منه
+    await sql`ALTER TABLE fuel_readings_tbl ADD COLUMN IF NOT EXISTS salesman_id INTEGER`
+    await sql`UPDATE fuel_readings_tbl r SET salesman_id = (SELECT l.salesman_id FROM fuel_reading_lines_tbl l WHERE l.reading_id = r.id AND l.salesman_id IS NOT NULL ORDER BY l.sort_order LIMIT 1) WHERE r.salesman_id IS NULL`
+    // رقم الكوبون تلقائي (C + 9 أرقام) منفصل عن السند اليدوي (manual_no) — الأرقام اليدوية القديمة تنتقل للسند اليدوي
+    await sql`ALTER TABLE fuel_sales_tbl ADD COLUMN IF NOT EXISTS manual_no VARCHAR(30)`
+    await sql`UPDATE fuel_sales_tbl SET manual_no = COALESCE(manual_no, coupon_no), coupon_no = NULL WHERE coupon_no IS NOT NULL AND coupon_no !~ '^C[0-9]{9}$'`
+    await sql`
+      WITH base AS (SELECT COALESCE(MAX(SUBSTRING(coupon_no FROM 2)::bigint), 0) AS n FROM fuel_sales_tbl WHERE coupon_no ~ '^C[0-9]{9}$'),
+      numbered AS (SELECT id, ROW_NUMBER() OVER (ORDER BY id) AS rn FROM fuel_sales_tbl WHERE coupon_no IS NULL)
+      UPDATE fuel_sales_tbl f SET coupon_no = 'C' || LPAD((base.n + numbered.rn)::text, 9, '0') FROM numbered, base WHERE f.id = numbered.id`
+    await sql`CREATE UNIQUE INDEX IF NOT EXISTS uq_fuel_sales_coupon ON fuel_sales_tbl(coupon_no) WHERE coupon_no IS NOT NULL`
   })
 }
 
@@ -216,11 +227,18 @@ export function counterQuantity(previous: number, current: number | null, maxRea
 
 // ───────────── القراءات ─────────────
 
+/** رقم الكوبون التالي: C + 9 أرقام (C000000001) — يُستدعى داخل معاملة الحفظ مع قفل */
+export async function nextCouponNo() {
+  await sql`SELECT pg_advisory_xact_lock(hashtext('fuel-coupon-no'))`
+  const row = ((await sql`SELECT COALESCE(MAX(SUBSTRING(coupon_no FROM 2)::bigint), 0) + 1 AS next FROM fuel_sales_tbl WHERE coupon_no ~ '^C[0-9]{9}$'`) as any[])[0]
+  return 'C' + String(Number(row?.next) || 1).padStart(9, '0')
+}
+
 export async function loadReading(id: number) {
   const header = ((await sql`
     SELECT r.*, to_char(r.reading_date, 'YYYY-MM-DD') AS reading_date, to_char(r.from_time, 'HH24:MI') AS from_time, to_char(r.to_time, 'HH24:MI') AS to_time,
-      s.name AS station_name, s.code AS station_code, b.branch_name
-    FROM fuel_readings_tbl r JOIN fuel_stations_tbl s ON s.id = r.station_id LEFT JOIN branches b ON b.id = r.branch_id
+      s.name AS station_name, s.code AS station_code, b.branch_name, sm.name AS salesman_name
+    FROM fuel_readings_tbl r JOIN fuel_stations_tbl s ON s.id = r.station_id LEFT JOIN branches b ON b.id = r.branch_id LEFT JOIN salesmen sm ON sm.id = r.salesman_id
     WHERE r.id = ${id}`) as any[])[0]
   if (!header) return null
   const [lines, sales, invoices] = await Promise.all([

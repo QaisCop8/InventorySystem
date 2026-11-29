@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import sql, { withTenantTransaction } from "@/lib/database"
 import { authorizeTransaction } from "@/lib/transaction-permissions"
 import { filterAccessibleAccounts } from "@/lib/account-access"
-import { ensureFuelTables, FUEL_READING_STATUS, FUEL_SALE_TYPES, FuelError, fuelErrorStatus, loadReading } from "@/lib/fuel"
+import { ensureFuelTables, FUEL_READING_STATUS, FUEL_SALE_TYPES, FuelError, fuelErrorStatus, loadReading, nextCouponNo } from "@/lib/fuel"
 
 // مبيعات المحروقات على قراءة مفتوحة (الشامل Cobons: «المبيعات النقديه / الذمم / فحص عداد»):
 //  ذمم: زبون إجباري + رقم كوبون يدوي اختياري + سيارة الزبون/السائق، نقدي: اسم اختياري، فحص عداد: كمية تعود للخزان.
@@ -53,12 +53,15 @@ async function save(request: NextRequest, update: boolean) {
     if (![FUEL_SALE_TYPES.CREDIT, FUEL_SALE_TYPES.CASH, FUEL_SALE_TYPES.CHECK].includes(saleType as any)) throw new FuelError("نوع السند غير صالح")
 
     const counterId = id(data.counter_id)
+    let counterLimit: number | null = null
     let productId = id(data.product_id)
     let warehouseId = Number(reading.station_warehouse_id)
     if (counterId) {
-      const line = ((await sql`SELECT product_id, warehouse_id FROM fuel_reading_lines_tbl WHERE reading_id = ${readingId} AND counter_id = ${counterId}`) as any[])[0]
+      const line = ((await sql`SELECT product_id, warehouse_id, quantity, current_reading FROM fuel_reading_lines_tbl WHERE reading_id = ${readingId} AND counter_id = ${counterId}`) as any[])[0]
       if (!line) throw new FuelError("العداد غير موجود في هذه القراءة")
       productId = Number(line.product_id); warehouseId = Number(line.warehouse_id)
+      if (line.current_reading === null || line.current_reading === undefined) throw new FuelError("أدخل القراءة الحالية لهذا العداد في «قراءات العدادات» أولاً — المبيعات لا تتجاوز كمية القراءة")
+      counterLimit = Number(line.quantity || 0)
     } else if (saleType === FUEL_SALE_TYPES.CHECK) {
       throw new FuelError("فحص العداد يحتاج عداداً")
     }
@@ -73,6 +76,12 @@ async function save(request: NextRequest, update: boolean) {
     }
     const quantity = Number(data.quantity)
     if (!(quantity > 0)) throw new FuelError("الكمية يجب أن تكون أكبر من صفر")
+    // مجموع مبيعات العداد في القراءة (ذمم + نقدي + فحص عداد) لا يتجاوز كمية قراءته
+    if (counterId && counterLimit !== null) {
+      const used = Number(((await sql`SELECT COALESCE(SUM(quantity), 0) AS used FROM fuel_sales_tbl WHERE reading_id = ${readingId} AND counter_id = ${counterId} AND id <> ${update ? id(data.id) || 0 : 0}`) as any[])[0]?.used || 0)
+      const available = Math.round((counterLimit - used) * 1000) / 1000
+      if (quantity > available + 0.0005) throw new FuelError(`الكمية تتجاوز قراءة العداد — كمية العداد ${counterLimit}، المسجّل عليه ${used}، المتاح ${Math.max(0, available)}`)
+    }
     const listPrice = Math.max(0, Number(data.list_price) || 0)
     const price = Math.max(0, Number(data.price ?? listPrice) || 0)
     const amount = Math.round(quantity * price * 10000) / 10000
@@ -82,29 +91,31 @@ async function save(request: NextRequest, update: boolean) {
       car = ((await sql`SELECT * FROM fuel_customer_cars_tbl WHERE id = ${carId}`) as any[])[0]
       if (!car || (accountId && Number(car.account_id) !== accountId)) throw new FuelError("السيارة لا تتبع هذا الزبون")
     }
-    const couponNo = text(data.coupon_no, 30) || null
-    if (couponNo && saleType === FUEL_SALE_TYPES.CREDIT) {
-      const duplicate = ((await sql`SELECT r.code FROM fuel_sales_tbl f JOIN fuel_readings_tbl r ON r.id = f.reading_id WHERE f.coupon_no = ${couponNo} AND f.sale_type = 1 AND r.status <> 3 AND f.id <> ${id(data.id) || 0} LIMIT 1`) as any[])[0]
-      if (duplicate) throw new FuelError(`رقم الكوبون ${couponNo} مستخدم مسبقاً (قراءة ${duplicate.code})`)
+    // رقم الكوبون تلقائي (C + 9 أرقام) عند الإضافة ولا يتغير؛ السند اليدوي منفصل ولا يتكرر لسندات الذمم
+    const manualNo = text(data.manual_no, 30) || null
+    if (manualNo && saleType === FUEL_SALE_TYPES.CREDIT) {
+      const duplicate = ((await sql`SELECT r.code FROM fuel_sales_tbl f JOIN fuel_readings_tbl r ON r.id = f.reading_id WHERE f.manual_no = ${manualNo} AND f.sale_type = 1 AND r.status <> 3 AND f.id <> ${id(data.id) || 0} LIMIT 1`) as any[])[0]
+      if (duplicate) throw new FuelError(`السند اليدوي ${manualNo} مستخدم مسبقاً (قراءة ${duplicate.code})`)
     }
+    const couponNo = update ? null : await nextCouponNo()
     const v = {
-      saleType, couponNo, date: /^\d{4}-\d{2}-\d{2}$/.test(String(data.sale_date || "")) ? String(data.sale_date) : String(reading.reading_day),
+      saleType, couponNo, manualNo, date: /^\d{4}-\d{2}-\d{2}$/.test(String(data.sale_date || "")) ? String(data.sale_date) : String(reading.reading_day),
       time: /^\d{2}:\d{2}/.test(String(data.sale_time || "")) ? String(data.sale_time).slice(0, 5) : null,
       counterId, productId, warehouseId, accountId: saleType === FUEL_SALE_TYPES.CREDIT ? accountId : null,
       customerName: text(data.customer_name, 150) || (saleType === FUEL_SALE_TYPES.CASH ? "مبيعات نقدية" : saleType === FUEL_SALE_TYPES.CHECK ? "فحص عداد" : null),
       carId, carNo: text(data.car_no ?? car?.car_no, 30) || null, carType: text(data.car_type ?? car?.car_type, 60) || null, driver: text(data.driver ?? car?.driver, 120) || null,
-      quantity, listPrice, price, amount, salesmanId: id(data.salesman_id), note: text(data.note, 500) || null,
+      quantity, listPrice, price, amount, salesmanId: id(reading.salesman_id), note: text(data.note, 500) || null,
     }
     const saleId = update ? id(data.id) : null
     const rows = saleId
-      ? await sql`UPDATE fuel_sales_tbl SET sale_type = ${v.saleType}, coupon_no = ${v.couponNo}, sale_date = ${v.date}::date, sale_time = ${v.time}, counter_id = ${v.counterId},
+      ? await sql`UPDATE fuel_sales_tbl SET sale_type = ${v.saleType}, manual_no = ${v.manualNo}, sale_date = ${v.date}::date, sale_time = ${v.time}, counter_id = ${v.counterId},
           product_id = ${v.productId}, warehouse_id = ${v.warehouseId}, account_id = ${v.accountId}, customer_name = ${v.customerName}, car_id = ${v.carId}, car_no = ${v.carNo},
           car_type = ${v.carType}, driver = ${v.driver}, quantity = ${v.quantity}, list_price = ${v.listPrice}, price = ${v.price}, amount = ${v.amount},
           salesman_id = ${v.salesmanId}, note = ${v.note}, updated_at = CURRENT_TIMESTAMP
           WHERE id = ${saleId} AND reading_id = ${readingId} RETURNING id`
-      : await sql`INSERT INTO fuel_sales_tbl (reading_id, sale_type, coupon_no, sale_date, sale_time, counter_id, product_id, warehouse_id, account_id, customer_name, car_id, car_no, car_type, driver,
+      : await sql`INSERT INTO fuel_sales_tbl (reading_id, sale_type, coupon_no, manual_no, sale_date, sale_time, counter_id, product_id, warehouse_id, account_id, customer_name, car_id, car_no, car_type, driver,
           quantity, list_price, price, amount, salesman_id, note, created_by)
-          VALUES (${readingId}, ${v.saleType}, ${v.couponNo}, ${v.date}::date, ${v.time}, ${v.counterId}, ${v.productId}, ${v.warehouseId}, ${v.accountId}, ${v.customerName}, ${v.carId}, ${v.carNo},
+          VALUES (${readingId}, ${v.saleType}, ${v.couponNo}, ${v.manualNo}, ${v.date}::date, ${v.time}, ${v.counterId}, ${v.productId}, ${v.warehouseId}, ${v.accountId}, ${v.customerName}, ${v.carId}, ${v.carNo},
           ${v.carType}, ${v.driver}, ${v.quantity}, ${v.listPrice}, ${v.price}, ${v.amount}, ${v.salesmanId}, ${v.note}, ${auth.userId}) RETURNING id`
     if (!(rows as any[]).length) throw new FuelError("السند غير موجود", 404)
     // سيارة جديدة للزبون تُحفظ في ملف سيارات الزبائن (كالشامل: السيارة تُعرَّف من شاشة المبيعات)

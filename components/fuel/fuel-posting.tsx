@@ -10,7 +10,7 @@ import { SearchableSelect } from "@/components/common/searchable-select"
 import { confirmYesNo } from "@/components/ui/confirm-host"
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
 import { useTransactionPermission } from "@/components/auth/transaction-access-gate"
-import { errorText, FormSection, money, optionLabel, qty, StatusPill, todayIso, useFuelMeta } from "./fuel-shared"
+import { useFuelNotice, errorText, FormSection, money, optionLabel, qty, StatusPill, todayIso, useFuelMeta } from "./fuel-shared"
 import { ReadingSummary } from "./fuel-readings"
 
 // الترحيل وإصدار الفواتير (الشامل: ترحيل فواتير الذمم / البيع النقدية / قراءات العدادات) — خطوة واحدة لكل قراءة:
@@ -29,6 +29,7 @@ export default function FuelPosting() {
   const [selected, setSelected] = useState<any | null>(null)
   const [loading, setLoading] = useState(false)
   const [busy, setBusy] = useState(false)
+  const notice = useFuelNotice()
   const [message, setMessage] = useState<{ type: "error" | "success"; text: string } | null>(null)
 
   const load = useCallback(async () => {
@@ -61,14 +62,16 @@ export default function FuelPosting() {
       if (!response.ok) throw new Error(String(data.error || tr("تعذر التنفيذ")))
       setSelected(data.reading)
       setMessage({ type: "success", text: action === "post" ? tr("تم الترحيل وإصدار الفواتير: {0}", (data.invoices || []).map((invoice: any) => invoice.vch_code).join("، ") || "—") : tr("تم إلغاء الترحيل وإلغاء الفواتير") })
+      notice.success()
       await load()
-    } catch (reason) { setMessage({ type: "error", text: reason instanceof Error ? reason.message : tr("تعذر التنفيذ") }) } finally { setBusy(false) }
+    } catch (reason) { setMessage({ type: "error", text: reason instanceof Error ? reason.message : tr("تعذر التنفيذ") }); notice.failure(reason instanceof Error ? reason : tr("تعذر التنفيذ")) } finally { setBusy(false) }
   }
 
   const stations = [{ id: 0, label: tr("كل المحطات") }, ...meta.stations.map((station) => ({ id: Number(station.id), label: optionLabel(station) }))]
 
   return (
     <div dir={appDir()} className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-3 sm:p-4">
+      {notice.element}
       <VoucherListHero title={tr("الترحيل وإصدار الفواتير")} subtitle={tr("ترحيل قراءات العدادات: فاتورة مبيعات لكل زبون ذمم، وفاتورة نقدية للمحطة بصافي العدادات")}
         category={tr("بند المحروقات")} icon={FileCheck2}
         actions={<button type="button" onClick={() => void load()} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</button>} />
@@ -89,10 +92,10 @@ export default function FuelPosting() {
               : !rows.length ? <tr><td colSpan={11} className="py-8 text-center text-muted-foreground">{tr("لا توجد قراءات")}</td></tr>
               : rows.map((row) => (
                 <tr key={row.id} onClick={() => void select(row)} className={`cursor-pointer border-t transition hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20 ${selected?.id === row.id ? "bg-emerald-50 dark:bg-emerald-950/30" : ""}`}>
-                  <td className="px-3 py-2 font-mono font-bold">{row.code}</td><td className="px-3 py-2 font-mono" dir="ltr">{row.reading_date}</td><td className="px-3 py-2 text-center">{row.period}</td>
-                  <td className="px-3 py-2">{row.station_name}</td><td className="px-3 py-2 font-mono" dir="ltr">{qty(row.counter_quantity)}{Number(row.missing_count) > 0 && <span className="ms-1 text-amber-600">⚠ {row.missing_count}</span>}</td>
-                  <td className="px-3 py-2 font-mono" dir="ltr">{money(row.counter_amount)}</td><td className="px-3 py-2 font-mono" dir="ltr">{money(row.credit_amount)}</td>
-                  <td className="px-3 py-2 font-mono" dir="ltr">{money(row.check_amount)}</td><td className="px-3 py-2 text-center">{row.sales_count}</td>
+                  <td className="px-3 py-2 font-mono font-bold">{row.code}</td><td className="px-3 py-2 font-mono"><span dir="ltr">{row.reading_date}</span></td><td className="px-3 py-2 text-center">{row.period}</td>
+                  <td className="px-3 py-2">{row.station_name}</td><td className="px-3 py-2 font-mono"><span dir="ltr">{qty(row.counter_quantity)}{Number(row.missing_count) > 0 && <span className="ms-1 text-amber-600">⚠ {row.missing_count}</span>}</span></td>
+                  <td className="px-3 py-2 font-mono"><span dir="ltr">{money(row.counter_amount)}</span></td><td className="px-3 py-2 font-mono"><span dir="ltr">{money(row.credit_amount)}</span></td>
+                  <td className="px-3 py-2 font-mono"><span dir="ltr">{money(row.check_amount)}</span></td><td className="px-3 py-2 text-center">{row.sales_count}</td>
                   <td className="px-3 py-2"><StatusPill status={Number(row.status)} /></td><td className="max-w-56 truncate px-3 py-2 font-mono text-xs" title={row.invoices || ""}>{row.invoices || "—"}</td>
                 </tr>
               ))}
@@ -122,7 +125,7 @@ export default function FuelPosting() {
                   <thead className="bg-muted/60"><tr>{[tr("الفاتورة"), tr("النوع"), tr("المبلغ"), tr("الحالة")].map((label) => <th key={label} className="px-2 py-2 text-start font-bold">{label}</th>)}</tr></thead>
                   <tbody>{selected.invoices.map((invoice: any) => (
                     <tr key={invoice.id} className="border-t"><td className="px-2 py-1.5 font-mono font-bold">{invoice.vch_code}</td><td className="px-2 py-1.5">{invoice.kind === "cash" ? tr("نقدية") : tr("ذمم")}</td>
-                      <td className="px-2 py-1.5 font-mono" dir="ltr">{money(invoice.amount)}</td><td className="px-2 py-1.5">{Number(invoice.voucher_status) === 3 ? tr("ملغاة") : tr("معتمدة")}</td></tr>
+                      <td className="px-2 py-1.5 font-mono"><span dir="ltr">{money(invoice.amount)}</span></td><td className="px-2 py-1.5">{Number(invoice.voucher_status) === 3 ? tr("ملغاة") : tr("معتمدة")}</td></tr>
                   ))}</tbody>
                 </table>
               </div>

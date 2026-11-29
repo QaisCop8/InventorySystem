@@ -203,7 +203,7 @@ export async function GET(request: NextRequest) {
       case "detailed":
         text = `WITH ${rd}
           SELECT rd.code AS reading_code, to_char(f.sale_date, 'YYYY-MM-DD') AS sale_date, to_char(f.sale_time, 'HH24:MI') AS sale_time, s.name AS station_name,
-            CASE f.sale_type WHEN 1 THEN 'ذمم' WHEN 2 THEN 'نقدي' ELSE 'فحص عداد' END AS sale_type_name, f.coupon_no, COALESCE(c.name, 'خارج العداد') AS counter_name,
+            CASE f.sale_type WHEN 1 THEN 'ذمم' WHEN 2 THEN 'نقدي' ELSE 'فحص عداد' END AS sale_type_name, f.coupon_no, f.manual_no, COALESCE(c.name, 'خارج العداد') AS counter_name,
             p.product_name, a.code AS account_code, COALESCE(a.name, f.customer_name) AS account_name, f.car_no, f.car_type, f.driver,
             f.quantity::float AS quantity, f.list_price::float AS list_price, f.price::float AS price, f.amount::float AS amount, sm.name AS salesman_name,
             CASE WHEN rd.status = 2 THEN 'مرحّلة' ELSE 'مفتوحة' END AS status_name

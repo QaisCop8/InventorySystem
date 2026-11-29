@@ -25,7 +25,7 @@ const i = (key: string, label: string, sum = true): Column => ({ key, label, for
 const t = (key: string, label: string): Column => ({ key, label })
 const SALE_COLUMNS: Column[] = [
   t("reading_code", tr("القراءة")), t("sale_date", tr("التاريخ")), t("sale_time", tr("الوقت")), t("station_name", tr("المحطة")), t("sale_type_name", tr("النوع")),
-  t("coupon_no", tr("الكوبون")), t("counter_name", tr("العداد")), t("product_name", tr("الصنف")), t("account_name", tr("الزبون")), t("car_no", tr("السيارة")),
+  t("coupon_no", tr("الكوبون")), t("manual_no", tr("السند اليدوي")), t("counter_name", tr("العداد")), t("product_name", tr("الصنف")), t("account_name", tr("الزبون")), t("car_no", tr("السيارة")),
   t("driver", tr("السائق")), q("quantity", tr("الكمية")), m("price", tr("السعر"), false), m("amount", tr("المبلغ")), t("salesman_name", tr("البائع")), t("status_name", tr("الحالة")),
 ]
 

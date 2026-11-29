@@ -97,7 +97,11 @@ async function saveReading(request: NextRequest, update: boolean) {
   if (!auth.ok) return auth.response
   const date = isoDate(data.reading_date)
   if (!date) throw new FuelError("تاريخ القراءة مطلوب")
-  const code = String(data.code || "").trim().slice(0, 30) || await nextFuelCode("fuel_readings_tbl")
+  // رقم القراءة تلقائي ولا يُعدَّل: الجديدة تأخذ الرقم التالي والمعدَّلة تحتفظ برقمها
+  const code = update
+    ? String(((await sql`SELECT code FROM fuel_readings_tbl WHERE id = ${id(data.id) || 0}`) as any[])[0]?.code || "")
+    : await nextFuelCode("fuel_readings_tbl")
+  if (!code) throw new FuelError("القراءة غير موجودة", 404)
   const lines = Array.isArray(data.lines) ? data.lines : []
   if (!lines.length) throw new FuelError("لا توجد عدادات في القراءة — عرّف عدادات المحطة أولاً")
 
@@ -110,14 +114,14 @@ async function saveReading(request: NextRequest, update: boolean) {
     }
     const duplicate = ((await sql`SELECT id FROM fuel_readings_tbl WHERE code = ${code} AND id <> ${readingId || 0}`) as any[])[0]
     if (duplicate) throw new FuelError("رقم القراءة مستخدم مسبقاً")
-    const header = { period: Math.max(1, Math.trunc(Number(data.period) || 1)), from: time(data.from_time), to: time(data.to_time), note: String(data.note || "").trim().slice(0, 1000) || null }
+    const header = { salesmanId: id(data.salesman_id), period: Math.max(1, Math.trunc(Number(data.period) || 1)), from: time(data.from_time), to: time(data.to_time), note: String(data.note || "").trim().slice(0, 1000) || null }
     if (readingId) {
-      await sql`UPDATE fuel_readings_tbl SET code = ${code}, station_id = ${stationId}, branch_id = ${Number(station.branch_id)}, reading_date = ${date}::date, period = ${header.period},
+      await sql`UPDATE fuel_readings_tbl SET code = ${code}, station_id = ${stationId}, branch_id = ${Number(station.branch_id)}, reading_date = ${date}::date, period = ${header.period}, salesman_id = ${header.salesmanId},
         from_time = ${header.from}, to_time = ${header.to}, note = ${header.note}, updated_at = CURRENT_TIMESTAMP WHERE id = ${readingId}`
     } else {
       readingId = Number(((await sql`
-        INSERT INTO fuel_readings_tbl (code, station_id, branch_id, reading_date, period, from_time, to_time, note, created_by)
-        VALUES (${code}, ${stationId}, ${Number(station.branch_id)}, ${date}::date, ${header.period}, ${header.from}, ${header.to}, ${header.note}, ${auth.userId}) RETURNING id`) as any[])[0].id)
+        INSERT INTO fuel_readings_tbl (code, station_id, branch_id, reading_date, period, salesman_id, from_time, to_time, note, created_by)
+        VALUES (${code}, ${stationId}, ${Number(station.branch_id)}, ${date}::date, ${header.period}, ${header.salesmanId}, ${header.from}, ${header.to}, ${header.note}, ${auth.userId}) RETURNING id`) as any[])[0].id)
     }
 
     const counterIds = [...new Set(lines.map((line: any) => Number(line.counter_id)).filter((value: number) => value > 0))] as number[]
@@ -152,7 +156,8 @@ async function saveReading(request: NextRequest, update: boolean) {
       if (later && old && Number(old.current_reading) !== Number(current)) throw new FuelError(`العداد ${counter.name} له قراءة لاحقة (${later.code}) — لا يمكن تغيير قراءته الحالية`)
       const price = Math.max(0, Number(line.price) || 0)
       const amount = Math.round(quantity * price * 10000) / 10000
-      const salesmanId = id(line.salesman_id)
+      // البائع من رأس القراءة لكل العدادات
+      const salesmanId = header.salesmanId
       await sql`
         INSERT INTO fuel_reading_lines_tbl (reading_id, counter_id, product_id, warehouse_id, previous_reading, current_reading, rolled_over, quantity, price, amount, salesman_id, sort_order)
         VALUES (${readingId}, ${counterId}, ${Number(counter.product_id)}, ${Number(counter.effective_warehouse_id)}, ${previous}, ${current}, ${rolledOver}, ${quantity}, ${price}, ${amount}, ${salesmanId}, ${index})
@@ -160,6 +165,15 @@ async function saveReading(request: NextRequest, update: boolean) {
           current_reading = EXCLUDED.current_reading, rolled_over = EXCLUDED.rolled_over, quantity = EXCLUDED.quantity, price = EXCLUDED.price, amount = EXCLUDED.amount,
           salesman_id = EXCLUDED.salesman_id, sort_order = EXCLUDED.sort_order`
     }
+    // مبيعات القراءة تتبع بائع الرأس
+    await sql`UPDATE fuel_sales_tbl SET salesman_id = ${header.salesmanId} WHERE reading_id = ${readingId}`
+    // تخفيض القراءة الحالية تحت مجموع المبيعات المسجّلة على العداد
+    const over = ((await sql`
+      SELECT c.name, l.quantity, SUM(f.quantity) AS sold FROM fuel_sales_tbl f
+      JOIN fuel_reading_lines_tbl l ON l.reading_id = f.reading_id AND l.counter_id = f.counter_id JOIN fuel_counters_tbl c ON c.id = f.counter_id
+      WHERE f.reading_id = ${readingId} GROUP BY c.name, l.quantity, l.current_reading
+      HAVING l.current_reading IS NULL OR SUM(f.quantity) > l.quantity + 0.0005 LIMIT 1`) as any[])[0]
+    if (over) throw new FuelError(`مبيعات العداد ${over.name} (${Number(over.sold)}) أكبر من كمية قراءته (${Number(over.quantity)}) — عدّل القراءة أو المبيعات`)
     // مبيعات على عداد حُذف من القراءة
     const orphan = ((await sql`SELECT COUNT(*)::int AS n FROM fuel_sales_tbl WHERE reading_id = ${readingId} AND counter_id IS NOT NULL AND NOT (counter_id = ANY(${counterIds}::int[]))`) as any[])[0]
     if (Number(orphan?.n) > 0) throw new FuelError("توجد مبيعات على عداد حُذف من القراءة — احذف المبيعات أولاً")
