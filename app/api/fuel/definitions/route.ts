@@ -151,11 +151,12 @@ async function saveCounter(data: any, recordId: number | null) {
   const pump = text(data.pump_no, 10), nozzle = text(data.nozzle_no, 10)
   if (!/^\d{1,4}$/.test(pump)) throw new FuelError("رقم المضخة مطلوب — أرقام فقط بحد أقصى 4 خانات")
   if (!/^\d{1,4}$/.test(nozzle)) throw new FuelError("رقم المسدس مطلوب — أرقام فقط بحد أقصى 4 خانات")
-  const code = pump.padStart(4, "0") + nozzle.padStart(4, "0"), name = text(data.name, 120)
-  if (!name) throw new FuelError("اسم العداد مطلوب")
+  // اسم العداد لا يُدخل (مخفي) — يُولَّد للعرض في القراءات والتقارير
+  const code = pump.padStart(4, "0") + nozzle.padStart(4, "0"), name = text(data.name, 120) || `مضخة ${Number(pump)} - مسدس ${Number(nozzle)}`
   const stationId = id(data.station_id), productId = id(data.product_id), warehouseId = id(data.warehouse_id)
   if (!(await exists("fuel_stations_tbl", stationId))) throw new FuelError("المحطة مطلوبة")
   if (!(await exists("products", productId))) throw new FuelError("صنف العداد مطلوب")
+  if (!((await sql`SELECT 1 FROM fuel_station_items_tbl WHERE station_id = ${stationId} AND product_id = ${productId} LIMIT 1`) as any[])[0]) throw new FuelError("الصنف غير معرّف لهذه المحطة — عرّفه أولاً من «أصناف المحروقات»")
   if (warehouseId && !(await exists("warehouses", warehouseId))) throw new FuelError("المستودع غير صالح")
   const duplicate = ((await sql`SELECT id FROM fuel_counters_tbl WHERE code = ${code} AND id <> ${recordId || 0}`) as any[])[0]
   if (duplicate) throw new FuelError(`رقم العداد ${code} مستخدم مسبقاً — نفس المضخة والمسدس معرّفان لعداد آخر`)

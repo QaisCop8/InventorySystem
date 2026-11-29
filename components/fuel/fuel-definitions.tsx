@@ -89,8 +89,7 @@ const CONFIG: Record<Resource, Config> = {
       { key: "nozzle_no", label: tr("رقم المسدس"), kind: "text", required: true, digits: 4, hint: tr("أرقام فقط — 4 خانات كحد أقصى") },
       { key: "code", label: tr("رقم العداد"), kind: "text", required: true, computed: true, hint: tr("تلقائي: رقم المضخة (4 خانات) + رقم المسدس (4 خانات)، مثل 00010001") },
       { key: "station_id", label: tr("المحطة"), kind: "select", options: "stations", required: true },
-      { key: "name", label: tr("اسم العداد"), kind: "text", required: true },
-      { key: "product_id", label: tr("الصنف"), kind: "select", options: "products", required: true },
+      { key: "product_id", label: tr("الصنف"), kind: "select", options: "products", required: true, hint: tr("أصناف المحروقات المعرّفة للمحطة — عرّفها من «أصناف المحروقات»") },
       { key: "warehouse_id", label: tr("المستودع"), kind: "select", options: "warehouses", optional: true, hint: tr("فارغ = مستودع المحطة") },
       { key: "max_reading", label: tr("الحد الأعلى للعداد"), kind: "number", hint: tr("عند الوصول له يبدأ العداد من الصفر (قلب العداد)") },
       { key: "opening_reading", label: tr("قراءة أول المدة"), kind: "number", hint: tr("القراءة السابقة لأول قراءة") },
@@ -196,9 +195,15 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
     setPendingClose(null)
     setForm(null)
   }
+  // صنف العداد: أصناف المحروقات المعرّفة للمحطة المختارة فقط (شاشة «أصناف المحروقات»)
+  const fieldOptions = (field: Field) => (resource === "counters" && field.key === "product_id"
+    ? meta.stationItems.filter((item) => form?.station_id && Number(item.station_id) === Number(form.station_id))
+    : meta[field.options!] || [])
   const set = (patch: Record<string, any>) => setForm((current) => {
     if (!current) return current
     const next = { ...current, ...patch }
+    // تغيير المحطة: صنف غير معرّف للمحطة الجديدة يُفرَّغ
+    if (resource === "counters" && "station_id" in patch && next.product_id && !meta.stationItems.some((item) => Number(item.station_id) === Number(next.station_id) && Number(item.id) === Number(next.product_id))) next.product_id = ""
     // رقم العداد = رقم المضخة (4 خانات) + رقم المسدس (4 خانات): يتبعهما ما دام المستخدم لم يكتبه يدوياً
     if (resource === "counters" && ("pump_no" in patch || "nozzle_no" in patch)) {
       next.code = counterCode(next.pump_no, next.nozzle_no)
@@ -305,7 +310,7 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
                       {field.kind === "textarea" && <Textarea value={form[field.key]} disabled={readOnly} onChange={(event) => set({ [field.key]: event.target.value })} rows={2} />}
                       {field.kind === "select" && (
                         <SearchableSelect value={form[field.key] ? Number(form[field.key]) : null} disabled={readOnly}
-                          options={[...(field.optional ? [{ id: 0, label: tr("— بلا —") }] : []), ...(meta[field.options!] || []).map((option) => ({ id: Number(option.id), label: optionLabel(option) }))]}
+                          options={[...(field.optional ? [{ id: 0, label: tr("— بلا —") }] : []), ...fieldOptions(field).map((option) => ({ id: Number(option.id), label: optionLabel(option) }))]}
                           optionLabel="label" optionValue="id" placeholder={tr("اختر...")} searchPlaceholder={tr("بحث...")} emptyText={tr("لا توجد نتائج")}
                           onChange={(value) => set({ [field.key]: value ? String(value) : "" })} />
                       )}

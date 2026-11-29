@@ -2,7 +2,7 @@
 
 import { normalizeArabicSearch } from "@/lib/arabic-search"
 import { appDir } from "@/lib/i18n"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { Check, ChevronDown } from "lucide-react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils"
 
 // قائمة اختيار بحثية (Radix Popover + cmdk) للنوافذ: القائمة تُرسَم في طبقة فوق النافذة كلها (لا داخل منطقة التمرير)،
 // فلا تختفي تحت شريط الأزرار أو الأقسام التالية، وتنقلب للأعلى تلقائياً حين لا يتسع لها المكان بالأسفل.
+// القوائم الطويلة (آلاف الأصناف): البحث هنا لا في cmdk، ويُرسم أول MAX_RENDERED نتيجة فقط — رسم كل الخيارات كان يجمّد الصفحة.
+const MAX_RENDERED = 200
 // بديل PrimeDropdown (appendTo="self") في نوافذ Radix — الأخير يُحصَر داخل جسم النافذة القابل للتمرير.
 export function SearchableSelect<T extends Record<string, any>>({
   id, value, options, optionLabel, optionValue, placeholder = "اختر", searchPlaceholder = "بحث...", emptyText = "لا توجد نتائج", onChange, disabled, className,
@@ -27,9 +29,19 @@ export function SearchableSelect<T extends Record<string, any>>({
   className?: string
 }) {
   const [open, setOpen] = useState(false)
+  const [search, setSearch] = useState("")
   const selected = options.find((option) => String(option[optionValue]) === String(value ?? ""))
+  const { shown, total } = useMemo(() => {
+    if (!open) return { shown: [] as T[], total: 0 }
+    const term = normalizeArabicSearch(search).trim()
+    const matches = term ? options.filter((option) => normalizeArabicSearch(`${String(option[optionLabel])} ${String(option[optionValue])}`).includes(term)) : options
+    const head = matches.slice(0, MAX_RENDERED)
+    // الخيار المختار يبقى ظاهراً حتى لو خارج أول النتائج
+    if (selected && !term && !head.includes(selected)) head.unshift(selected)
+    return { shown: head, total: matches.length }
+  }, [open, search, options, optionLabel, optionValue, selected])
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={(next) => { setOpen(next); if (!next) setSearch("") }}>
       <PopoverTrigger asChild>
         <button
           id={id}
@@ -53,14 +65,12 @@ export function SearchableSelect<T extends Record<string, any>>({
         collisionPadding={12}
         className="z-[3100] w-[var(--radix-popover-trigger-width)] min-w-[220px] rounded-xl p-0 shadow-xl"
       >
-        <Command
-          filter={(itemValue, search) => (normalizeArabicSearch(itemValue).includes(normalizeArabicSearch(search).trim()) ? 1 : 0)}
-        >
-          <CommandInput placeholder={searchPlaceholder} className="text-start" />
+        <Command shouldFilter={false}>
+          <CommandInput placeholder={searchPlaceholder} className="text-start" value={search} onValueChange={setSearch} />
           <CommandList className="max-h-64">
             <CommandEmpty>{emptyText}</CommandEmpty>
             <CommandGroup>
-              {options.map((option) => {
+              {shown.map((option) => {
                 const optionKey = String(option[optionValue])
                 const isSelected = optionKey === String(value ?? "")
                 return (
@@ -77,6 +87,7 @@ export function SearchableSelect<T extends Record<string, any>>({
                 )
               })}
             </CommandGroup>
+            {total > MAX_RENDERED && <p className="px-3 py-2 text-center text-[11px] text-slate-500">{`${MAX_RENDERED} / ${total}`} —{appDir() === "rtl" ? "اكتب للبحث لتضييق النتائج" : "type to narrow the results"}</p>}
           </CommandList>
         </Command>
       </PopoverContent>
