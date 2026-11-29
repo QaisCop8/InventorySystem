@@ -2,13 +2,14 @@ import { NextResponse, type NextRequest } from "next/server"
 import sql, { withTenantTransaction } from "@/lib/database"
 import { authorizeTransaction } from "@/lib/transaction-permissions"
 import { filterAccessibleAccounts } from "@/lib/account-access"
-import { ensureFuelTables, FUEL_READING_STATUS, FUEL_SALE_TYPES, FuelError, fuelErrorStatus, loadReading, nextCouponNo } from "@/lib/fuel"
+import { ensureFuelTables, FUEL_READING_STATUS, FUEL_SALE_TYPES, FuelError, fuelErrorStatus, loadReading } from "@/lib/fuel"
 
 // مبيعات المحروقات على قراءة مفتوحة (الشامل Cobons: «المبيعات النقديه / الذمم / فحص عداد»):
 //  ذمم: زبون إجباري + رقم كوبون يدوي اختياري + سيارة الزبون/السائق، نقدي: اسم اختياري، فحص عداد: كمية تعود للخزان.
 //  العداد اختياري — بلا عداد = «مبيعات خارج العداد» (تُفوتر كاملة، لا تُطرح من قراءة عداد).
 // GET ?cars=1&account_id=   سيارات الزبون
 
+const COUPON_PATTERN = /^C[A-Z0-9]{9}$/
 const id = (value: unknown) => { const n = Number(value); return Number.isInteger(n) && n > 0 ? n : null }
 const text = (value: unknown, max: number) => String(value ?? "").trim().slice(0, max)
 const fail = (error: unknown, fallback: string) => {
@@ -97,7 +98,12 @@ async function save(request: NextRequest, update: boolean) {
       const duplicate = ((await sql`SELECT r.code FROM fuel_sales_tbl f JOIN fuel_readings_tbl r ON r.id = f.reading_id WHERE f.manual_no = ${manualNo} AND f.sale_type = 1 AND r.status <> 3 AND f.id <> ${id(data.id) || 0} LIMIT 1`) as any[])[0]
       if (duplicate) throw new FuelError(`السند اليدوي ${manualNo} مستخدم مسبقاً (قراءة ${duplicate.code})`)
     }
-    const couponNo = update ? null : await nextCouponNo()
+    // رقم الكوبون إجباري يُدخله المستخدم: 10 خانات تبدأ بـC (C + 9 أرقام/حروف) ولا يتكرر في أي قراءة
+    const couponNo = text(data.coupon_no, 30).toUpperCase()
+    if (!couponNo) throw new FuelError("رقم الكوبون مطلوب")
+    if (!COUPON_PATTERN.test(couponNo)) throw new FuelError("رقم الكوبون يجب أن يكون 10 خانات ويبدأ بالحرف C (مثل C000000001)")
+    const couponDuplicate = ((await sql`SELECT r.code FROM fuel_sales_tbl f JOIN fuel_readings_tbl r ON r.id = f.reading_id WHERE UPPER(f.coupon_no) = ${couponNo} AND f.id <> ${update ? id(data.id) || 0 : 0} LIMIT 1`) as any[])[0]
+    if (couponDuplicate) throw new FuelError(`رقم الكوبون ${couponNo} مستخدم مسبقاً (قراءة ${couponDuplicate.code})`)
     const v = {
       saleType, couponNo, manualNo, date: /^\d{4}-\d{2}-\d{2}$/.test(String(data.sale_date || "")) ? String(data.sale_date) : String(reading.reading_day),
       time: /^\d{2}:\d{2}/.test(String(data.sale_time || "")) ? String(data.sale_time).slice(0, 5) : null,
@@ -108,7 +114,7 @@ async function save(request: NextRequest, update: boolean) {
     }
     const saleId = update ? id(data.id) : null
     const rows = saleId
-      ? await sql`UPDATE fuel_sales_tbl SET sale_type = ${v.saleType}, manual_no = ${v.manualNo}, sale_date = ${v.date}::date, sale_time = ${v.time}, counter_id = ${v.counterId},
+      ? await sql`UPDATE fuel_sales_tbl SET sale_type = ${v.saleType}, coupon_no = ${v.couponNo}, manual_no = ${v.manualNo}, sale_date = ${v.date}::date, sale_time = ${v.time}, counter_id = ${v.counterId},
           product_id = ${v.productId}, warehouse_id = ${v.warehouseId}, account_id = ${v.accountId}, customer_name = ${v.customerName}, car_id = ${v.carId}, car_no = ${v.carNo},
           car_type = ${v.carType}, driver = ${v.driver}, quantity = ${v.quantity}, list_price = ${v.listPrice}, price = ${v.price}, amount = ${v.amount},
           salesman_id = ${v.salesmanId}, note = ${v.note}, updated_at = CURRENT_TIMESTAMP

@@ -28,6 +28,8 @@ const emptyForm = (saleType = 1): SaleForm => ({
   driver: "", save_car: false, quantity: "", list_price: "", price: "", amount: "", salesman_id: null, note: "",
 })
 const OUTSIDE_COUNTER = -1
+// رقم الكوبون: 10 خانات تبدأ بـC
+const COUPON_PATTERN = /^C[A-Z0-9]{9}$/
 const r3 = (value: number) => Math.round(value * 1000) / 1000
 const r4 = (value: number) => Math.round(value * 10000) / 10000
 
@@ -134,6 +136,9 @@ export default function FuelSales() {
   const save = async () => {
     if (!readingId) { setFormError(tr("اختر القراءة")); return }
     if (!form.counter_id) { setFormError(tr("اختر العداد (أو «خارج العداد»)")); return }
+    if (!form.coupon_no.trim()) { setFormError(tr("رقم الكوبون مطلوب")); return }
+    if (!COUPON_PATTERN.test(form.coupon_no)) { setFormError(tr("رقم الكوبون يجب أن يكون 10 خانات ويبدأ بالحرف C (مثل C000000001)")); return }
+    if ((reading?.sales || []).some((sale: any) => String(sale.coupon_no || "").toUpperCase() === form.coupon_no && Number(sale.id) !== Number(form.id || 0))) { setFormError(tr("رقم الكوبون {0} مستخدم مسبقاً في هذه القراءة", form.coupon_no)); return }
     if (counterNotRead) { setFormError(tr("أدخل القراءة الحالية لهذا العداد في «قراءات العدادات» أولاً")); return }
     if (available !== null && Number(form.quantity) > available + 0.0005) { setFormError(tr("الكمية تتجاوز قراءة العداد — المتاح {0}", qty(Math.max(0, available)))); return }
     setSaving(true); setFormError("")
@@ -204,7 +209,10 @@ export default function FuelSales() {
             </div>
             {/* الصف 1: الكوبون (تلقائي) · السند اليدوي · الوقت · البائع (من القراءة) */}
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              <div className="space-y-1.5"><Label>{tr("رقم الكوبون")}</Label><Input value={form.coupon_no || tr("تلقائي")} readOnly tabIndex={-1} dir="ltr" className="rounded-xl bg-muted font-mono font-bold tracking-wider" /></div>
+              <div className="space-y-1.5"><Label>{tr("رقم الكوبون")} <span className="text-rose-600">*</span></Label>
+                <Input value={form.coupon_no} disabled={readOnly} maxLength={10} dir="ltr" placeholder="C000000001" onChange={(event) => set({ coupon_no: event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10) })}
+                  className={`rounded-xl font-mono font-bold tracking-wider ${form.coupon_no && !COUPON_PATTERN.test(form.coupon_no) ? "border-rose-400" : ""}`} />
+                {form.coupon_no && !COUPON_PATTERN.test(form.coupon_no) && <p className="text-[11px] font-semibold text-rose-600">{tr("10 خانات تبدأ بالحرف C")} ({form.coupon_no.length}/10)</p>}</div>
               <div className="space-y-1.5"><Label>{tr("السند اليدوي")}</Label><Input value={form.manual_no} disabled={readOnly} onChange={(event) => set({ manual_no: event.target.value })} className="rounded-xl font-mono" /></div>
               <div className="space-y-1.5"><Label>{tr("الوقت")}</Label><Input type="time" dir="ltr" value={form.sale_time} disabled={readOnly} onChange={(event) => set({ sale_time: event.target.value })} className="rounded-xl" /></div>
               <div className="space-y-1.5"><Label>{tr("البائع")}</Label><Input value={reading.salesman_name || tr("— غير محدد في القراءة —")} readOnly tabIndex={-1} className="rounded-xl bg-muted" title={tr("البائع من رأس القراءة")} /></div>
