@@ -21,10 +21,13 @@ function ensureProductExtrasSchema() {
     await sql`CREATE TABLE IF NOT EXISTS product_related_items (id SERIAL PRIMARY KEY, product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE, related_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE, UNIQUE(product_id, related_id), CHECK (product_id <> related_id))`
     await sql`ALTER TABLE product_related_items ADD COLUMN IF NOT EXISTS add_price BOOLEAN NOT NULL DEFAULT TRUE`
     await sql`ALTER TABLE product_related_items ADD COLUMN IF NOT EXISTS no_kitchen_print BOOLEAN NOT NULL DEFAULT FALSE`
+    await sql`ALTER TABLE product_related_items ADD COLUMN IF NOT EXISTS quantity NUMERIC(18,6) NOT NULL DEFAULT 1`
+    await sql`ALTER TABLE product_related_items ADD COLUMN IF NOT EXISTS unit_id INTEGER`
   })
 }
 
-export type RelatedItemOption = { related_id: number; add_price: boolean; no_kitchen_print: boolean }
+/** quantity/unit_id/unit_name: كمية التابع لكل 1 من الصنف ووحدته (null = وحدة التابع الافتراضية) */
+export type RelatedItemOption = { related_id: number; add_price: boolean; no_kitchen_print: boolean; quantity: number; unit_id: number | null; unit_name: string }
 
 /**
  * لكل صنف: addon_groups = "المتغيرات والخصائص" (المجموعات وقيمها تصاعدياً)، و related_items_mode / related_ids =
@@ -36,11 +39,14 @@ export async function attachProductExtras<T extends { id: number | string }>(pro
   await ensureProductExtrasSchema()
   const [extras, relations] = await Promise.all([
     sql`SELECT id, attributes, related_items_mode, restaurant_extras, restaurant_extras_mode, restaurant_followup_group_id FROM products WHERE id = ANY(${ids}::int[]) AND (restaurant_followup_group_id IS NOT NULL OR CASE WHEN jsonb_typeof(attributes) = 'array' THEN jsonb_array_length(attributes) ELSE 0 END > 0 OR COALESCE(related_items_mode, 1) > 1 OR CASE WHEN jsonb_typeof(restaurant_extras) = 'array' THEN jsonb_array_length(restaurant_extras) ELSE 0 END > 0)`,
-    sql`SELECT product_id, related_id, add_price, no_kitchen_print FROM product_related_items WHERE product_id = ANY(${ids}::int[]) ORDER BY id`,
+    sql`
+      SELECT pri.product_id, pri.related_id, pri.add_price, pri.no_kitchen_print, pri.quantity::float8 AS quantity, pri.unit_id, u.unit_name
+      FROM product_related_items pri LEFT JOIN units u ON u.id = pri.unit_id
+      WHERE pri.product_id = ANY(${ids}::int[]) ORDER BY pri.id`,
   ])
   const extraById = new Map<number, any>((extras as any[]).map((row) => [Number(row.id), row]))
   const relatedById = new Map<number, RelatedItemOption[]>()
-  for (const row of relations as any[]) relatedById.set(Number(row.product_id), [...(relatedById.get(Number(row.product_id)) || []), { related_id: Number(row.related_id), add_price: row.add_price !== false, no_kitchen_print: row.no_kitchen_print === true }])
+  for (const row of relations as any[]) relatedById.set(Number(row.product_id), [...(relatedById.get(Number(row.product_id)) || []), { related_id: Number(row.related_id), add_price: row.add_price !== false, no_kitchen_print: row.no_kitchen_print === true, quantity: Number(row.quantity) > 0 ? Number(row.quantity) : 1, unit_id: Number(row.unit_id) || null, unit_name: String(row.unit_name || "") }])
   return products.map((product) => {
     const extra = extraById.get(Number(product.id))
     const groups = (Array.isArray(extra?.attributes) ? extra.attributes : [])

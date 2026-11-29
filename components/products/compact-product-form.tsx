@@ -211,9 +211,23 @@ interface RelatedProductItem {
   related_name?: string
   /** اضافة السعر عند الاختيار — لا = يُضاف التابع بسعر صفر */
   add_price?: boolean
-  /** عدم الطباعة في فواتير المطبخ والمطعم */
+  /** عدم الاظهار في فواتير المطعم: لا يُضاف لطلب الطاولة، ويُضاف لفاتورة الدفع (app/api/restaurant/orders/route.ts) */
   no_kitchen_print?: boolean
   ser?: number
+  /** كمية التابع لكل 1 من الصنف، بوحدة unit_id (فارغة = أول وحدة للتابع) */
+  quantity?: number
+  unit_id?: number | null
+  unit_name?: string
+  units?: { unit_id: number; unit_name: string }[]
+}
+
+// استيراد الأصناف التابعة من Excel: نفس معالج مكونات التصنيع (رقم الصنف + الوحدة + الكمية) بنصوص خاصة
+const RELATED_IMPORT_LABELS = {
+  title: "استيراد الأصناف التابعة من Excel",
+  description: "يُبحث عن الصنف التابع برقمه أو باركوده؛ الوحدة اختيارية (الرئيسية إن تُركت فارغة)، والصنف الموجود في الجدول تُستبدل كميته ووحدته",
+  templateFileName: "نموذج-الأصناف-التابعة",
+  importButtonLabel: "إضافة إلى الأصناف التابعة",
+  duplicate: "الصنف مكرر في الملف (السطر {0})",
 }
 
 interface ManufacturingComponentItem {
@@ -567,6 +581,7 @@ export function CompactProductForm({
   const [relatedProductRow, setRelatedProductRow] = useState<number | null>(null)
   // نافذة خيارات الصنف التابع بعد اختياره من البحث
   const [relatedOptionsDraft, setRelatedOptionsDraft] = useState<RelatedProductItem | null>(null)
+  const [relatedImportOpen, setRelatedImportOpen] = useState(false)
   const [manufacturingComponents, setManufacturingComponents] = useState<ManufacturingComponentItem[]>([])
   const [manufacturingComponentSearchOpen, setManufacturingComponentSearchOpen] = useState(false)
   // تكاليف الوصفة المعيارية لكل وحدة منتَجة — تُضاف تلقائياً لتكاليف سند الانتاج (2026-11-24)
@@ -1175,7 +1190,7 @@ export function CompactProductForm({
     setFormData(newFormData);
     setRelatedProducts([])
     setManufacturingComponents([])
-    if (Number(product.id) > 0) fetch(`/api/inventory/products/${product.id}/related-items`).then((r) => r.ok ? r.json() : []).then((rows) => setRelatedProducts(Array.isArray(rows) ? rows.map((row: RelatedProductItem, index: number) => ({ ...row, add_price: row.add_price !== false, no_kitchen_print: row.no_kitchen_print === true, product_id: Number(product.id), ser: index + 1 })) : [])).catch(() => setRelatedProducts([]))
+    if (Number(product.id) > 0) fetch(`/api/inventory/products/${product.id}/related-items`).then((r) => r.ok ? r.json() : []).then((rows) => setRelatedProducts(Array.isArray(rows) ? rows.map((row: RelatedProductItem, index: number) => ({ ...row, add_price: row.add_price !== false, no_kitchen_print: row.no_kitchen_print === true, quantity: Number(row.quantity) > 0 ? Number(row.quantity) : 1, product_id: Number(product.id), ser: index + 1 })) : [])).catch(() => setRelatedProducts([]))
     setRecipeCosts({ labor_cost: "", overhead_cost: "", packaging_cost: "", shelf_life_days: "" })
     if (Number(product.id) > 0) fetch(`/api/inventory/products/${product.id}/manufacturing-components?settings=1`).then((r) => r.ok ? r.json() : null).then((row) => { if (row) setRecipeCosts({ labor_cost: Number(row.labor_cost) ? String(row.labor_cost) : "", overhead_cost: Number(row.overhead_cost) ? String(row.overhead_cost) : "", packaging_cost: Number(row.packaging_cost) ? String(row.packaging_cost) : "", shelf_life_days: Number(row.shelf_life_days) ? String(row.shelf_life_days) : "" }) }).catch(() => undefined)
     if (Number(product.id) > 0) fetch(`/api/inventory/products/${product.id}/manufacturing-components`).then((r) => r.ok ? r.json() : []).then((rows) => setManufacturingComponents(Array.isArray(rows) ? rows.map((row: ManufacturingComponentItem, index: number) => ({ ...row, product_id: Number(product.id), ser: index + 1 })) : [])).catch(() => setManufacturingComponents([]))
@@ -2157,9 +2172,12 @@ export function CompactProductForm({
     columns: [
       { header: "##", name: "ser", width: 55 },
       { header: tr("رقم الصنف"), name: "related_code", width: 180, isReadOnly: true },
-      { header: tr("اسم الصنف"), name: "related_name", width: "*", minWidth: 220, isReadOnly: true },
+      { header: tr("اسم الصنف"), name: "related_name", width: "*", minWidth: 200, isReadOnly: true },
+      { header: tr("الكمية"), name: "quantity", width: 100, dataType: 2, format: "n4" },
+      { header: tr("الوحدة"), name: "unit_name", width: 120, isReadOnly: true },
+      { header: " ", name: "edit", width: 56, buttonBody: "button" as const, iconType: "edit", title: tr("الكمية والوحدة والخيارات"), isReadOnly: true, onClick: (_e: any, ctx: any) => editRelatedOptions(Number(ctx.row.dataItem?.ser || 0) - 1) },
       { header: tr("اضافة السعر عند الاختيار"), name: "add_price", width: 170, dataType: 3, align: "center" },
-      { header: tr("عدم الطباعة في فواتير المطبخ والمطعم"), name: "no_kitchen_print", width: 240, dataType: 3, align: "center" },
+      { header: tr("عدم الاظهار في فواتير المطعم"), name: "no_kitchen_print", width: 220, dataType: 3, align: "center" },
       // ترويسة فارغة (مسافة) — النص الفارغ يجعل الشبكة تعرض اسم الحقل "delete"
       { header: " ", name: "delete", width: 80, buttonBody: "button" as const, iconType: "delete", title: tr("حذف"), onClick: (_e: any, ctx: any) => deleteRelatedProduct(Number(ctx.row.dataItem?.ser || 0) - 1) },
     ],
@@ -2176,13 +2194,54 @@ export function CompactProductForm({
       return
     }
     setRelatedProductSearchOpen(false)
-    setRelatedOptionsDraft({ product_id: Number(formData.id), related_id: relatedId, related_code: product.product_code, related_name: product.product_name, add_price: true, no_kitchen_print: false })
+    setRelatedOptionsDraft({ product_id: Number(formData.id), related_id: relatedId, related_code: product.product_code, related_name: product.product_name, add_price: true, no_kitchen_print: false, quantity: 1, unit_id: null, unit_name: "", units: [] })
+    void loadRelatedUnits(relatedId).then((units) => setRelatedOptionsDraft((current) => current && current.related_id === relatedId
+      ? { ...current, units, unit_id: current.unit_id || units[0]?.unit_id || null, unit_name: current.unit_name || units[0]?.unit_name || "" } : current))
+  }
+
+  // وحدات الصنف التابع (لاختيار وحدة الكمية — مثلاً غرام/كيلو)
+  const loadRelatedUnits = async (relatedId: number): Promise<{ unit_id: number; unit_name: string }[]> => {
+    try {
+      const response = await fetch(`/api/products/${relatedId}/units`, { cache: "no-store" })
+      const rows = response.ok ? await response.json() : []
+      return (Array.isArray(rows) ? rows : []).map((row: any) => ({ unit_id: Number(row.unit_id), unit_name: String(row.unit_name || "") })).filter((row) => row.unit_id > 0)
+    } catch { return [] }
+  }
+
+  // تعديل كمية/وحدة/خيارات تابع موجود بنفس النافذة
+  const editRelatedOptions = (index: number) => {
+    const row = relatedProducts[index]
+    if (!row) return
+    setRelatedOptionsDraft({ ...row })
+    if (!row.units?.length) void loadRelatedUnits(Number(row.related_id)).then((units) => setRelatedOptionsDraft((current) => current && current.related_id === row.related_id ? { ...current, units } : current))
+  }
+
+  // من Excel: الصنف الموجود تُستبدل كميته ووحدته، والجديد يُضاف بالخيارات الافتراضية
+  const importRelatedProducts = (lines: ImportedComponentLine[]) => {
+    setRelatedProducts((current) => {
+      const next = [...current]
+      for (const { product, unit, quantity } of lines) {
+        if (Number(product.id) === Number(formData.id)) continue
+        const values = { related_code: product.product_code, related_name: product.product_name, quantity, unit_id: unit?.unit_id ?? null, unit_name: unit?.unit_name || "", units: product.units.map((entry) => ({ unit_id: entry.unit_id, unit_name: entry.unit_name })) }
+        const index = next.findIndex((row) => Number(row.related_id) === Number(product.id))
+        if (index >= 0) next[index] = { ...next[index], ...values }
+        else next.push({ product_id: Number(formData.id), related_id: Number(product.id), add_price: true, no_kitchen_print: false, ...values, ser: next.length + 1 })
+      }
+      return next.map((row, index) => ({ ...row, ser: index + 1 }))
+    })
   }
 
   const confirmRelatedOptions = () => {
     const draft = relatedOptionsDraft
     if (!draft) return
-    setRelatedProducts((current) => current.some((row) => Number(row.related_id) === Number(draft.related_id)) ? current : [...current, { ...draft, ser: current.length + 1 }])
+    if (!(Number(draft.quantity) > 0)) {
+      toast.current?.show({ severity: "error", summary: "", detail: tr("كمية الصنف التابع يجب أن تكون أكبر من صفر"), life: 3000 })
+      return
+    }
+    // موجود ⇐ تعديل خياراته، وإلا يُضاف سطراً جديداً
+    setRelatedProducts((current) => current.some((row) => Number(row.related_id) === Number(draft.related_id))
+      ? current.map((row) => Number(row.related_id) === Number(draft.related_id) ? { ...row, ...draft, ser: row.ser } : row)
+      : [...current, { ...draft, ser: current.length + 1 }])
     setRelatedOptionsDraft(null)
   }
 
@@ -2190,7 +2249,8 @@ export function CompactProductForm({
   const onRelatedCellEditEnded = (grid: wjGrid.FlexGrid, event: wjGrid.CellRangeEventArgs) => {
     const item = grid.rows[event.row]?.dataItem as RelatedProductItem | undefined
     if (!item) return
-    setRelatedProducts((current) => current.map((row) => row.ser === item.ser ? { ...row, add_price: item.add_price !== false, no_kitchen_print: item.no_kitchen_print === true } : row))
+    const quantity = Number(item.quantity)
+    setRelatedProducts((current) => current.map((row) => row.ser === item.ser ? { ...row, add_price: item.add_price !== false, no_kitchen_print: item.no_kitchen_print === true, quantity: quantity > 0 ? quantity : Number(row.quantity) > 0 ? Number(row.quantity) : 1 } : row))
   }
 
   const deleteRelatedProduct = (index: number) => {
@@ -2200,7 +2260,7 @@ export function CompactProductForm({
   }
 
   const saveRelatedProducts = async (productId: number) => {
-    const response = await fetch(`/api/inventory/products/${productId}/related-items`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ related_items: relatedProducts.map((row) => ({ related_id: row.related_id, add_price: row.add_price !== false, no_kitchen_print: row.no_kitchen_print === true })) }) })
+    const response = await fetch(`/api/inventory/products/${productId}/related-items`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ related_items: relatedProducts.map((row) => ({ related_id: row.related_id, add_price: row.add_price !== false, no_kitchen_print: row.no_kitchen_print === true, quantity: Number(row.quantity) > 0 ? Number(row.quantity) : 1, unit_id: Number(row.unit_id) || null })) }) })
     if (!response.ok) { const data = await response.json().catch(() => null); throw new Error(data?.error || tr("فشل حفظ الأصناف التابعة")) }
   }
   const calculateManufacturingComponentQuantity = (row: ManufacturingComponentItem) => {
@@ -3975,7 +4035,7 @@ export function CompactProductForm({
                   </TabsContent>
                   {!isService && <TabsContent value="related">
                     <Card>
-                      <CardHeader className="pb-2"><div className="flex items-center justify-between gap-2"><CardTitle className="text-lg">{tr("الأصناف التابعة")}</CardTitle><Button type="button" onClick={() => setRelatedProductSearchOpen(true)} disabled={!formData.id}><Plus className="me-2 h-4 w-4" />{tr("إضافة صنف")}</Button></div></CardHeader>
+                      <CardHeader className="pb-2"><div className="flex items-center justify-between gap-2"><CardTitle className="text-lg">{tr("الأصناف التابعة")}</CardTitle><div className="flex flex-wrap items-center gap-2"><Button type="button" variant="outline" onClick={() => setRelatedImportOpen(true)} disabled={!formData.id || !canUpdate}><FileSpreadsheet className="me-2 h-4 w-4" />{tr("استيراد من Excel")}</Button><Button type="button" onClick={() => setRelatedProductSearchOpen(true)} disabled={!formData.id}><Plus className="me-2 h-4 w-4" />{tr("إضافة صنف")}</Button></div></div></CardHeader>
                       <CardContent><div className="mb-4 max-w-xl"><Label>{tr("إضافة الأصناف التابعة")}</Label><select className="mt-1 h-10 w-full rounded-md border bg-background px-3" value={formData.related_items_mode || 1} onChange={(event) => updateFormData("related_items_mode", Number(event.target.value))}><option value={1}>{tr("عدم المعالجة")}</option><option value={2}>{tr("إضافة الأصناف التابعة فقط")}</option><option value={3}>{tr("إضافة الصنف والاصناف التابعة")}</option><option value={4}>{tr("اختيار يدوي من الاصناف التابعة")}</option></select></div>{!formData.id && <p className="mb-3 text-sm text-muted-foreground">{tr("احفظ الصنف أولاً لإضافة أصناف تابعة.")}</p>}<div className="w-full overflow-x-auto rounded-lg border"><DataGridView style={{ height: TABS_GRID_HEIGHT }} dataSource={relatedProducts} scheme={relatedProductScheme} cellEditEnded={onRelatedCellEditEnded} selectionChanged={(grid: wjGrid.FlexGrid) => setRelatedProductRow(grid.selection.row)} isReport={false} showContextMenu={false} dontConvertToCards={true} /></div><p className="mt-2 text-xs text-muted-foreground">{tr("F7: حذف الصف المحدد")}</p></CardContent>
                     </Card>
                   </TabsContent>}
@@ -4033,12 +4093,25 @@ export function CompactProductForm({
           <DialogHeader><DialogTitle>{tr("خيارات الصنف التابع")}</DialogTitle></DialogHeader>
           {relatedOptionsDraft && <div className="space-y-4">
             <div className="rounded-md border bg-muted/40 px-3 py-2 text-sm"><span className="font-mono">{relatedOptionsDraft.related_code}</span> — {relatedOptionsDraft.related_name}</div>
+            {/* الكمية لكل 1 من الصنف ووحدتها (مثلاً 150 غرام بطاطا لكل ساندويش) */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-1.5"><Label htmlFor="related-quantity">{tr("الكمية")}</Label>
+                <Input id="related-quantity" type="number" min={0} step="any" dir="ltr" value={relatedOptionsDraft.quantity ?? 1}
+                  onChange={(event) => setRelatedOptionsDraft((draft) => draft && { ...draft, quantity: event.target.value === "" ? 0 : Number(event.target.value) })} /></div>
+              <div className="grid gap-1.5"><Label htmlFor="related-unit">{tr("الوحدة")}</Label>
+                <select id="related-unit" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={relatedOptionsDraft.unit_id ? String(relatedOptionsDraft.unit_id) : ""}
+                  onChange={(event) => { const unit = relatedOptionsDraft.units?.find((row) => String(row.unit_id) === event.target.value); setRelatedOptionsDraft((draft) => draft && { ...draft, unit_id: unit?.unit_id || null, unit_name: unit?.unit_name || "" }) }}>
+                  {!relatedOptionsDraft.units?.length && <option value={relatedOptionsDraft.unit_id ? String(relatedOptionsDraft.unit_id) : ""}>{relatedOptionsDraft.unit_name || tr("الوحدة الافتراضية")}</option>}
+                  {(relatedOptionsDraft.units || []).map((unit) => <option key={unit.unit_id} value={String(unit.unit_id)}>{unit.unit_name}</option>)}
+                </select></div>
+            </div>
             <label className="flex cursor-pointer items-center gap-2 text-sm"><Checkbox checked={relatedOptionsDraft.add_price !== false} onCheckedChange={(checked) => setRelatedOptionsDraft((draft) => draft && { ...draft, add_price: checked === true })} />{tr("اضافة السعر عند الاختيار")}</label>
-            <label className="flex cursor-pointer items-center gap-2 text-sm"><Checkbox checked={relatedOptionsDraft.no_kitchen_print === true} onCheckedChange={(checked) => setRelatedOptionsDraft((draft) => draft && { ...draft, no_kitchen_print: checked === true })} />{tr("عدم الطباعة في فواتير المطبخ والمطعم")}</label>
+            <label className="flex cursor-pointer items-start gap-2 text-sm"><Checkbox className="mt-0.5" checked={relatedOptionsDraft.no_kitchen_print === true} onCheckedChange={(checked) => setRelatedOptionsDraft((draft) => draft && { ...draft, no_kitchen_print: checked === true })} /><span>{tr("عدم الاظهار في فواتير المطعم")}<span className="block text-xs text-muted-foreground">{tr("لا يُضاف لطلب الطاولة ولا يُطبع في المطبخ، ويُضاف لفاتورة المبيعات عند الدفع بسعر صفر")}</span></span></label>
           </div>}
           <DialogFooter className="gap-2"><Button type="button" variant="outline" onClick={() => setRelatedOptionsDraft(null)}>{tr("إلغاء")}</Button><Button type="button" onClick={confirmRelatedOptions}>{tr("موافق")}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
+      {formData.id > 0 && <ManufacturingComponentsImportDialog open={relatedImportOpen && canUpdate} onOpenChange={setRelatedImportOpen} productId={Number(formData.id)} onLines={importRelatedProducts} labels={RELATED_IMPORT_LABELS} />}
       {formData.id > 0 && <ManufacturingComponentsImportDialog open={manufacturingComponentsImportOpen && canUpdate} onOpenChange={setManufacturingComponentsImportOpen} productId={Number(formData.id)} onLines={importManufacturingComponents} />}
       <ProductSearchPopup
         visible={manufacturingComponentSearchOpen && canView && canUpdate}

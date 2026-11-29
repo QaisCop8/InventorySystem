@@ -22,7 +22,8 @@ export type Product = {
   groupPrinter: string; itemPrinter: string; imageUrl: string | null; hasImage: boolean; search: string; unitPrices: { unitId: number | null; unitName: string; price: number }[]
   addonGroups: AddonGroup[]; relatedMode: number; relatedIds: number[]
   /** خيارات كل تابع: addPrice = اضافة السعر عند الاختيار، noKitchenPrint = عدم الطباعة في فواتير المطبخ */
-  relatedItems: { id: number; addPrice: boolean; noKitchenPrint: boolean }[]
+  /** quantity/unitId/unitName: كمية التابع لكل 1 من الصنف ووحدته (null = وحدة التابع الافتراضية) */
+  relatedItems: { id: number; addPrice: boolean; noKitchenPrint: boolean; quantity: number; unitId: number | null; unitName: string }[]
   /** اضافات المطعم (تعريف الصنف): معالج «مع/بدون» عند الإضافة */
   extras?: { name: string; price: number; mode?: "toggle" | "multi"; options?: { name: string; price: number }[] }[]
   /** طريقة اختيار الإضافات: toggle = «مع/بدون» لكل إضافة، multi = اختيار واحد من متعدد بشاشة واحدة */

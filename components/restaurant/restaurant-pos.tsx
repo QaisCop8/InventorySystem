@@ -111,7 +111,7 @@ function normalizeCatalog(data: any): Catalog {
       addonGroups: (Array.isArray(row.addon_groups) ? row.addon_groups : []).map((group: any) => ({ name: String(group.name || ""), values: (group.values || []).map(String), prices: group.prices && typeof group.prices === "object" ? group.prices : {} })),
       relatedMode: Number(row.related_items_mode || 1),
       relatedIds: (Array.isArray(row.related_ids) ? row.related_ids : []).map(Number),
-      relatedItems: (Array.isArray(row.related_items) ? row.related_items : []).map((option: any) => ({ id: Number(option.related_id), addPrice: option.add_price !== false, noKitchenPrint: option.no_kitchen_print === true })),
+      relatedItems: (Array.isArray(row.related_items) ? row.related_items : []).map((option: any) => ({ id: Number(option.related_id), addPrice: option.add_price !== false, noKitchenPrint: option.no_kitchen_print === true, quantity: Number(option.quantity) > 0 ? Number(option.quantity) : 1, unitId: Number(option.unit_id) || null, unitName: String(option.unit_name || "") })),
       extras: (Array.isArray(row.restaurant_extras) ? row.restaurant_extras : []).map((extra: any) => ({
         name: String(extra.name || ""), price: Math.max(0, Number(extra.price) || 0),
         // «طريقة الاختيار» لكل إضافة: مع/بدون، أو اختيار واحد من متعدد من خياراتها
@@ -712,13 +712,16 @@ export default function RestaurantPos() {
     }
     // «اظهار الاصناف التابعة بعد اختيار الصنف» مفعّل في الموقع: الصنف وحده — التوابع تُضاف يدوياً بزر «الاضافات»
     if (catalog?.point?.related_on_demand) { addLines(product, [], true); return }
-    const related = product.relatedMode > 1 ? product.relatedIds.map((id) => productById.get(id)).filter((row): row is Product => Boolean(row)) : []
-    const missing = product.relatedMode > 1 ? product.relatedIds.length - related.length : 0
+    // «عدم الاظهار في فواتير المطعم»: التابع لا يُضاف للطاولة — يضيفه الخادم لفاتورة الدفع
+    const visibleIds = product.relatedMode > 1 ? visibleRelatedIds(product) : []
+    const related = visibleIds.map((id) => productById.get(id)).filter((row): row is Product => Boolean(row))
+    const missing = visibleIds.length - related.length
     if (missing > 0) setMessage({ type: "error", text: tr("{0} من توابع {1} غير متاحة في قائمة هذا الموقع وتم تخطيها", missing, product.name) })
     if (product.relatedMode === 4 && related.length) { setRelatedPick({ product, options: related, selected: [] }); return }
     addLines(product, product.relatedMode === 2 || product.relatedMode === 3 ? related : [], product.relatedMode !== 2 || !related.length)
   }
 
+  const visibleRelatedIds = (product: Product) => (product.relatedIds || []).filter((id) => !product.relatedItems?.some((option) => option.id === id && option.noKitchenPrint))
   const addLines = (product: Product, related: Product[], includeParent: boolean, chosen?: ExtraChoice[], attrs?: { addons: Addon[]; note: string }) => {
     // الترتيب: «الخصائص والميزات» أولاً ثم «اضافات المطعم» — الإلغاء في أي منهما لا يضيف شيئاً
     // «المتغيرات والخصائص»: الاختيار قبل الإضافة — الصنف لا يظهر في الطلب حتى يُختار
@@ -745,11 +748,18 @@ export default function RestaurantPos() {
     }
     const parentKey = `${product.id}-${Date.now()}-${Math.random()}`
     const optionOf = (id: number) => product.relatedItems?.find((option) => option.id === id)
-    const lines: { product: Product; key: string; price: number; relatedOf?: string; noKitchenPrint?: boolean }[] = [
-      ...(includeParent ? [{ product, key: parentKey, price: product.price }] : []),
+    // التابع بكميته ووحدته المعرّفة في الصنف (مثلاً 150 غرام) وسعر تلك الوحدة — كان دائماً 1 من الوحدة الافتراضية
+    const lines: { product: Product; key: string; price: number; unitId: number | null; unitName: string; quantity: number; relatedOf?: string; noKitchenPrint?: boolean }[] = [
+      ...(includeParent ? [{ product, key: parentKey, price: product.price, unitId: product.unitId, unitName: product.unitName, quantity: 1 }] : []),
       ...related.map((row) => {
         const option = optionOf(row.id)
-        return { product: row, key: `${parentKey}-${row.id}`, price: option?.addPrice === false ? 0 : row.price, relatedOf: product.name, noKitchenPrint: option?.noKitchenPrint === true }
+        const unitId = option?.unitId || row.unitId
+        const unitPrice = unitId && unitId !== row.unitId ? row.unitPrices?.find((entry) => entry.unitId === unitId) : null
+        return {
+          product: row, key: `${parentKey}-${row.id}`, price: option?.addPrice === false ? 0 : unitPrice ? unitPrice.price : row.price,
+          unitId, unitName: unitPrice?.unitName || (unitId === row.unitId ? row.unitName : option?.unitName || row.unitName),
+          quantity: option?.quantity && option.quantity > 0 ? option.quantity : 1, relatedOf: product.name, noKitchenPrint: option?.noKitchenPrint === true,
+        }
       }),
     ]
     // تابع له خصائص وميزات: سطر مستقل (لا يُدمج مع سطر سابق) وتُفتح نافذة الاختيار بعد إضافته
@@ -764,10 +774,10 @@ export default function RestaurantPos() {
           if (extrasTotal > 0 && service) next = [...next, { key: `${parentKey}-extras`, productId: service.id, name: tr("اضافات"), unitId: service.unitId, unitName: service.unitName, price: extrasTotal, quantity: 1, discount: 0, note: "", addons: [], groupPrinter: "", category: line.product.category, relatedOf: line.product.name, noKitchenPrint: true, extrasOf: parentKey }]
           continue
         }
-        const index = hasAddons(line.product) ? -1 : next.findIndex((row) => row.productId === line.product.id && row.unitId === line.product.unitId && row.price === line.price && !row.note && !row.discount && !row.addons.length && row.relatedOf === line.relatedOf && Boolean(row.noKitchenPrint) === Boolean(line.noKitchenPrint))
+        const index = hasAddons(line.product) ? -1 : next.findIndex((row) => row.productId === line.product.id && row.unitId === line.unitId && row.price === line.price && !row.note && !row.discount && !row.addons.length && row.relatedOf === line.relatedOf && Boolean(row.noKitchenPrint) === Boolean(line.noKitchenPrint))
         next = index >= 0
-          ? next.map((row, i) => i === index ? { ...row, quantity: round4(row.quantity + 1) } : row)
-          : [...next, { key: line.key, productId: line.product.id, name: line.product.name, unitId: line.product.unitId, unitName: line.product.unitName, price: line.price, quantity: 1, discount: 0, note: "", addons: [], groupPrinter: line.product.groupPrinter, category: line.product.category, relatedOf: line.relatedOf, noKitchenPrint: line.noKitchenPrint }]
+          ? next.map((row, i) => i === index ? { ...row, quantity: round4(row.quantity + line.quantity) } : row)
+          : [...next, { key: line.key, productId: line.product.id, name: line.product.name, unitId: line.unitId, unitName: line.unitName, price: line.price, quantity: line.quantity, discount: 0, note: "", addons: [], groupPrinter: line.product.groupPrinter, category: line.product.category, relatedOf: line.relatedOf, noKitchenPrint: line.noKitchenPrint }]
       }
       return next
     })
@@ -809,7 +819,7 @@ export default function RestaurantPos() {
   }
 
   // «الاضافات»: توابع صنف موجود في الطلب (الأحدث أولاً) — تُضاف بلا الصنف نفسه
-  const relatedOptionsOf = (product: Product) => (product.relatedIds || []).map((id) => productById.get(id)).filter((row): row is Product => Boolean(row))
+  const relatedOptionsOf = (product: Product) => visibleRelatedIds(product).map((id) => productById.get(id)).filter((row): row is Product => Boolean(row))
   const openRelatedFor = (product: Product) => {
     setRelatedPick({ product, options: relatedOptionsOf(product), selected: [], includeParent: false })
   }
@@ -1068,6 +1078,8 @@ export default function RestaurantPos() {
     setMessage({ type: "success", text: result.offline
       ? tr("حُفظ الدفع دون اتصال{0} — تُصدر الفاتورة عند عودة الاتصال{1}", result.closed ? " وأُغلقت الطاولة" : "", change > 0 ? ` — الباقي للعميل ${money(change)}` : "")
       : tr("تم حفظ الفاتورة {0}{1}{2}", result.vch_code || "", result.closed ? " وإغلاق الطاولة" : " — دفعة جزئية، الطاولة ما زالت مفتوحة", change > 0 ? ` — الباقي للعميل ${money(change)}` : "") })
+    // الدفع تمّ لكن سند الانتاج التلقائي تعذّر (لا يوقف الدفع) — تنبيه ليُنشأ يدوياً
+    if (result.production_error) setMessage({ type: "error", text: tr("تم حفظ الفاتورة {0} لكن تعذر إنشاء سند الانتاج التلقائي: {1}", result.vch_code || "", String(result.production_error)) })
     if (order.location_id && !result.offline) void loadCatalog(catalogIdOf(order), true)
   }
 

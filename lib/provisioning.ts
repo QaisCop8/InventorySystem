@@ -6,7 +6,6 @@ import { existsSync } from "fs"
 import managementSql, { ensureManagementTables } from "./management-db"
 import { getPoolForDb } from "./database"
 import { withDatabaseName } from "./db-url"
-import { NEW_COMPANY_FONT_FAMILY, NEW_COMPANY_FONT_SIZE } from "./user-font"
 
 function generateDbName(): string {
   return `co_${crypto.randomBytes(4).toString("hex")}`
@@ -557,32 +556,6 @@ async function seedDefaultPriceCategory(tenantClient: ReturnType<typeof getPoolF
   )
 }
 
-/**
- * خط الشركة الجديدة: أعمدة الخط تُضاف هنا بقيم Arabic Transparent / 16 (سكربت التأسيس لا يحويها، وكانت تُضاف
- * لاحقاً من /api/settings/user بافتراضي Cairo / 14 — ADD COLUMN IF NOT EXISTS هناك لا يغيّر ما ثبّتناه هنا).
- * كل مستخدم يُنشأ في الشركة يرث القيم الافتراضية، ويمكنه تغييرها من «اعدادات الخطوط».
- */
-async function seedDefaultUserFont(tenantClient: ReturnType<typeof getPoolForDb>) {
-  // قيم افتراضية فقط (يُطبَّق على المدير المُدرَج بعدها وعلى كل مستخدم لاحق) — ولا تُعطّل أبداً إنشاء/اعتماد الشركة
-  const family = NEW_COMPANY_FONT_FAMILY.replace(/'/g, "''")
-  const size = Math.round(Number(NEW_COMPANY_FONT_SIZE)) || 14
-  const gridDefaults = JSON.stringify({ headerFontFamily: NEW_COMPANY_FONT_FAMILY }).replace(/'/g, "''")
-  const statements = [
-    `ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS font_family VARCHAR(100) DEFAULT '${family}'`,
-    `ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS font_size INTEGER DEFAULT ${size}`,
-    `ALTER TABLE user_settings ALTER COLUMN font_family SET DEFAULT '${family}'`,
-    `ALTER TABLE user_settings ALTER COLUMN font_size SET DEFAULT ${size}`,
-    `ALTER TABLE user_settings ALTER COLUMN datagrid_settings SET DEFAULT '${gridDefaults}'::jsonb`,
-  ]
-  for (const statement of statements) {
-    try {
-      await tenantClient.query(statement, [])
-    } catch (error) {
-      console.warn("[provisioning] default font step skipped:", statement, error)
-    }
-  }
-}
-
 async function tableExists(tenantClient: ReturnType<typeof getPoolForDb>, tableName: string) {
   const rows = await tenantClient.query(
     `SELECT to_regclass($1) AS table_name`,
@@ -701,7 +674,6 @@ export async function provisionCompanyDatabase(
   await seedDefaultPriceCategory(tenantClient)
   await seedDefaultSystemSettings(tenantClient)
   await seedManagementAccessDefinitions(tenantClient)
-  await seedDefaultUserFont(tenantClient)
 
   // A bootstrapped or partially seeded database may contain the placeholder admin under
   // either unique key. Clear both identities before inserting the company's owner;

@@ -20,6 +20,8 @@ type Props = {
   onOpenChange: (open: boolean) => void
   productId: number
   onLines: (lines: ImportedComponentLine[]) => void
+  /** نصوص بديلة (استيراد الأصناف التابعة يستخدم نفس المعالج والبحث) */
+  labels?: { title: string; description: string; templateFileName: string; importButtonLabel: string; duplicate: string }
 }
 
 const normalize = (value: unknown) => String(value ?? "").trim().toLowerCase()
@@ -32,7 +34,7 @@ const pickUnit = (product: ImportedComponent, unitText: unknown) => {
 }
 
 /** استيراد مكونات التصنيع من Excel: رقم الصنف + الوحدة + الكمية المطلوبة. */
-export function ManufacturingComponentsImportDialog({ open, onOpenChange, productId, onLines }: Props) {
+export function ManufacturingComponentsImportDialog({ open, onOpenChange, productId, onLines, labels }: Props) {
   // نتيجة البحث لكل رقم/باركود — لا يُعاد البحث مع كل تعديل في شاشة المراجعة
   const lookupCache = useRef(new Map<string, ImportedComponent | null>())
   const onLinesRef = useRef(onLines)
@@ -52,10 +54,10 @@ export function ManufacturingComponentsImportDialog({ open, onOpenChange, produc
       for (const code of pending) lookupCache.current.set(code, found.find((row) => row.code === code) || null)
     }
     return {
-      title: tr("استيراد مكونات التصنيع من Excel"),
-      description: tr("يُبحث عن المكوّن برقمه أو باركوده؛ الوحدة اختيارية (الرئيسية إن تُركت فارغة)، والمكوّن الموجود في الجدول تُستبدل كميته"),
-      templateFileName: "نموذج-مكونات-التصنيع",
-      importButtonLabel: tr("إضافة إلى مكونات التصنيع"),
+      title: labels?.title || tr("استيراد مكونات التصنيع من Excel"),
+      description: labels?.description || tr("يُبحث عن المكوّن برقمه أو باركوده؛ الوحدة اختيارية (الرئيسية إن تُركت فارغة)، والمكوّن الموجود في الجدول تُستبدل كميته"),
+      templateFileName: labels?.templateFileName || "نموذج-مكونات-التصنيع",
+      importButtonLabel: labels?.importButtonLabel || tr("إضافة إلى مكونات التصنيع"),
       closeOnSuccess: true,
       fields: [
         { key: "code", label: tr("رقم الصنف"), required: true, aliases: ["barcode", "code", "الباركود", "باركود", "product_code", "كود الصنف", "رقم المكون"], example: "1001" },
@@ -73,7 +75,8 @@ export function ManufacturingComponentsImportDialog({ open, onOpenChange, produc
           if (code && !product) add(row.id, { field: "code", message: tr("الصنف {0} غير موجود", code) })
           if (product) {
             if (pickUnit(product, row.data.unit) === undefined) add(row.id, { field: "unit", message: tr("الوحدة {0} ليست من وحدات الصنف ({1})", String(row.data.unit), product.units.map((unit) => unit.unit_name).join("، ")) })
-            if (seen.has(product.id)) add(row.id, { field: "code", message: tr("المكوّن مكرر في الملف (السطر {0})", seen.get(product.id)) })
+            if (product.id === productId) add(row.id, { field: "code", message: tr("لا يمكن إضافة الصنف نفسه") })
+            if (seen.has(product.id)) add(row.id, { field: "code", message: labels?.duplicate ? tr(labels.duplicate, seen.get(product.id)) : tr("المكوّن مكرر في الملف (السطر {0})", seen.get(product.id)) })
             else seen.set(product.id, row.id)
           }
           if (row.data.quantity !== null && row.data.quantity !== undefined && Number(row.data.quantity) <= 0) add(row.id, { field: "quantity", message: tr("الكمية يجب أن تكون أكبر من صفر") })
@@ -100,7 +103,7 @@ export function ManufacturingComponentsImportDialog({ open, onOpenChange, produc
         }
       },
     }
-  }, [productId])
+  }, [productId, labels])
 
   return <ExcelImportWizard open={open} onOpenChange={(value) => { if (!value) lookupCache.current.clear(); onOpenChange(value) }} config={config} />
 }

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server"
+import { AsyncLocalStorage } from "node:async_hooks"
 import sql, { memoInTransaction, resolveCurrentDbName } from "@/lib/database"
 import { ensurePermissionTables, getGrantedBranchIds, hasEffectivePermission, isSystemAdmin } from "@/lib/permissions"
 import { getSessionUser } from "@/lib/tenant-auth"
@@ -104,6 +105,14 @@ async function userHasBranchMembership(userId: string, branchId: number): Promis
   return rows.length === 0 || rows.some((row: any) => Number(row.branch_id) === branchId)
 }
 
+// سندات يولّدها الخادم نفسه نيابةً عن عملية أخرى (مثل سند الانتاج التلقائي عند دفع فاتورة المطعم): داخل هذا النطاق لا
+// يُشترط أن يملك المستخدم صلاحية الإضافة/الترحيل لعائلات السندات المحددة — الجلسة وعضوية الفرع تبقى مفحوصة. لا يُفعَّل إلا
+// من كود الخادم (withSystemTransactionPermission)، ولا يمكن لأي طلب من المتصفح تفعيله.
+const systemTransactionScope = new AsyncLocalStorage<Set<TransactionFamily>>()
+export function withSystemTransactionPermission<T>(families: (TransactionFamily | null)[], run: () => Promise<T>) {
+  return systemTransactionScope.run(new Set(families.filter((family): family is TransactionFamily => Boolean(family))), run)
+}
+
 export async function authorizeTransaction(
   request: NextRequest,
   family: TransactionFamily,
@@ -149,7 +158,7 @@ export async function authorizeTransaction(
   if (!(await userHasBranchMembership(user.user_id, branchId))) {
     return { ok: false, response: NextResponse.json({ error: "المستخدم غير مخول للعمل على هذا الفرع" }, { status: 403 }) }
   }
-  if (!(await hasEffectivePermission(user.user_id, accessId, branchId))) {
+  if (!systemTransactionScope.getStore()?.has(family) && !(await hasEffectivePermission(user.user_id, accessId, branchId))) {
     return {
       ok: false,
       response: NextResponse.json({ error: `لا توجد لديك صلاحية ${transactionPermissionName(family, action)} على هذا الفرع` }, { status: 403 }),

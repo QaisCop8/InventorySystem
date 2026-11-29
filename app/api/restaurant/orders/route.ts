@@ -25,6 +25,8 @@ import { mergeKitchen, splitKitchen, syncKitchen } from "@/lib/restaurant-kitche
 import { enqueueTickets, ownsOrder, waiterName, type QueuedTicket } from "@/lib/restaurant-waiters"
 import type { RestaurantPermission } from "@/lib/transaction-permission-definitions"
 import { savePosSaleCore } from "@/app/api/pos/_sale-core"
+import { autoProduceForSale } from "@/lib/restaurant-auto-production"
+import { ensureProductionTables } from "@/lib/production-vouchers"
 import { ensureRestaurantCustodyTables, getOpenRestaurantSession, recordRestaurantSaleCash } from "@/lib/restaurant-custody"
 import { ensurePosTables } from "@/app/api/pos/_lib"
 import { ensureTables as ensureSalesTables } from "@/app/api/sales-vouchers/_lib"
@@ -74,6 +76,40 @@ const ACTION_PERMISSIONS: Record<string, RestaurantPermission[]> = {
 // الدفع والإغلاق للكاشير على أي طاولة؛ تحويل الطاولة لنادل آخر بصلاحيته المستقلة.
 const KITCHEN_SYNC_ACTIONS = new Set(["add_items", "update_item", "remove_item", "merge", "split", "cancel"])
 const OWNED_ACTIONS = new Set(["update_order", "add_items", "update_item", "remove_item", "transfer", "merge", "unmerge", "split", "cancel", "print"])
+
+
+/**
+ * توابع الصنف المؤشَّرة «عدم الاظهار في فواتير المطعم» (product_related_items.no_kitchen_print) لصنف يضيف توابعه
+ * (related_items_mode > 1): سطر لكل تابع بكمية الصنف الأب × كمية التابع، بوحدة التابع (أو أول وحدة) وبسعر صفر — في فاتورة الدفع فقط.
+ */
+async function hiddenRelatedLines(lines: { productId: number; quantity: number }[], parentAccounts: Map<number, number>) {
+  const parentIds = [...new Set(lines.map((line) => line.productId).filter((id) => id > 0))]
+  if (!parentIds.length) return []
+  const relations = await sql`
+    SELECT pri.product_id, pri.related_id, pri.quantity::float8 AS relation_quantity, p.product_code, p.product_name, p.selling_account_id, COALESCE(pri.unit_id, fu.unit_id) AS unit_id, u.unit_name
+    FROM product_related_items pri
+    JOIN products parent ON parent.id = pri.product_id AND COALESCE(parent.related_items_mode, 1) > 1
+    JOIN products p ON p.id = pri.related_id
+    LEFT JOIN LATERAL (SELECT pu.unit_id FROM product_units pu WHERE pu.product_id = pri.related_id ORDER BY pu.id LIMIT 1) fu ON TRUE
+    LEFT JOIN units u ON u.id = COALESCE(pri.unit_id, fu.unit_id)
+    WHERE pri.no_kitchen_print AND pri.product_id = ANY(${parentIds}::int[])
+    ORDER BY pri.id` as any[]
+  const result: any[] = []
+  for (const line of lines) {
+    if (!(line.quantity > 0)) continue
+    for (const row of relations.filter((relation) => Number(relation.product_id) === line.productId)) {
+      // كمية الصنف × كمية التابع المعرّفة (مثلاً 2 زنجر × 150 غرام)
+      const quantity = Math.round(line.quantity * (Number(row.relation_quantity) > 0 ? Number(row.relation_quantity) : 1) * 1e6) / 1e6
+      result.push({
+        product_id: Number(row.related_id), item_id: Number(row.related_id), product_code: row.product_code, product_name: row.product_name, item_name: row.product_name,
+        unit_id: Number(row.unit_id) || null, unit_name: row.unit_name || "", unit: row.unit_name || "",
+        quantity, qnty: quantity, unit_price: 0, price: 0, discount_percent: 0, discount: 0, total_price: 0, line_amount: 0,
+        account_id: Number(row.selling_account_id) || parentAccounts.get(line.productId) || null,
+      })
+    }
+  }
+  return result
+}
 
 async function assertOwns(ctx: Ctx, order: any) {
   if (ownsOrder(order, ctx.userId, ctx.permissions.manageAllTables)) return
@@ -565,6 +601,29 @@ async function handlePay(ctx: Ctx, order: any) {
       ...invoiceAttributes(item),
     })),
   }
+  // توابع «عدم الاظهار في فواتير المطعم» لا تُضاف لطلب الطاولة — تُضاف هنا لفاتورة الدفع (بسعر صفر، تُخصم من المخزون)
+  body.items.push(...await hiddenRelatedLines(selected.map(({ item, quantity }) => ({ productId: Number(item.product_id), quantity })), accounts))
+  // «عمل سند انتاج تلقائيا عند حفظ الفاتورة»: قبل الفاتورة وداخل نفس المعاملة — الصنف المنتَج يدخل المستودع ثم تُخرجه الفاتورة
+  // (وإلا رُفض بيعه برصيد صفر). فشل الانتاج لا يوقف الدفع: يُنفَّذ داخل SAVEPOINT فيُتراجع عنه وحده، ويُكمل الدفع بلا سند
+  // انتاج (يُسجَّل السبب في سجل المطعم ويُعاد للشاشة production_error).
+  let production: { id: number; code: string } | null = null
+  let productionError: string | null = null
+  if (location.auto_production === true) {
+    await sql`SAVEPOINT restaurant_auto_production`
+    try {
+      production = await autoProduceForSale(ctx.request, {
+        userId: ctx.userId, branchId: Number(point.branch_id), warehouseId: Number(point.main_warehouse_id), date: now.slice(0, 10),
+        lines: body.items.map((item: any) => ({ productId: Number(item.product_id), unitId: Number(item.unit_id) || null, quantity: Number(item.quantity) })),
+        note: `انتاج تلقائي — مطعم ${location.name} طلب ${order.order_no}`,
+      })
+      await sql`RELEASE SAVEPOINT restaurant_auto_production`
+    } catch (error) {
+      await sql`ROLLBACK TO SAVEPOINT restaurant_auto_production`
+      production = null
+      productionError = error instanceof Error ? error.message : "تعذر إنشاء سند الانتاج"
+      console.warn(`[restaurant] auto production skipped for order ${order.order_no}: ${productionError}`)
+    }
+  }
   // نفس محرك فاتورة الكاشير (فاتورة + سند قبض + شيكات) بلا عهدة كاشير
   await sql`SELECT pg_advisory_xact_lock(hashtext(${`pos-sale:${body.pos_client_sale_id}`}))`
   const response = await savePosSaleCore(ctx.request, body, {
@@ -587,13 +646,15 @@ async function handlePay(ctx: Ctx, order: any) {
   `
   if (customer) await sql`UPDATE restaurant_orders_tbl SET customer_id = ${Number(customer.id)} WHERE id = ${Number(order.id)}`
   const closed = await closeIfSettled(Number(order.id), ctx.userId)
-  await logRestaurant(Number(order.id), "pay", { voucher_id: Number(voucher?.id), vch_code: voucher?.vch_code, amount: num(voucher?.amount), partial: !closed }, ctx.userId)
+  await logRestaurant(Number(order.id), "pay", { voucher_id: Number(voucher?.id), vch_code: voucher?.vch_code, amount: num(voucher?.amount), partial: !closed, ...(production ? { production_code: production.code } : {}), ...(productionError ? { production_error: productionError } : {}) }, ctx.userId)
   return {
     voucher_id: Number(voucher?.id) || null,
     vch_code: String(voucher?.vch_code || saved.vch_code || ""),
     amount: num(voucher?.amount),
     closed,
     receipt_vch_code: saved.receipt_vch_code || null,
+    production_code: production?.code || null,
+    production_error: productionError,
   }
 }
 
@@ -645,7 +706,7 @@ export async function POST(request: NextRequest) {
 
     if (action === "pay") {
       // تهيئة جداول الفاتورة قبل فتح المعاملة (كما في api/pos/sales) حتى لا تحجز أوامر DDL أقفالاً طوال الحفظ
-      await ensureSalesTables(); await ensurePosTables(); await ensureVoucherTables(); await ensureStockVoucherTables(); await ensureDiscountCardTables(); await ensureRestaurantCustodyTables()
+      await ensureSalesTables(); await ensurePosTables(); await ensureVoucherTables(); await ensureStockVoucherTables(); await ensureDiscountCardTables(); await ensureRestaurantCustodyTables(); await ensureProductionTables()
       await loadStoredSettings()
     }
 

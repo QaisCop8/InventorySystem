@@ -333,7 +333,7 @@ export function DraftOrderForm({
       product_name: p.product_name || p.name,
       product_image: p.product_image || p.display_image || null,
       unit_name: unit?.unit_name || p.first_unit || "",
-      quantity: Number(p.minimum_order_quantity || 1) || 1,
+      quantity: Number(p.related_quantity || p.minimum_order_quantity || 1) || 1,
       price: Number(
         unit?.price ?? p.sale_price ?? p.selling_price ?? p.first_price ?? 0,
       ),

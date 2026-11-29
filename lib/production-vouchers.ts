@@ -505,7 +505,7 @@ async function activeWarehouse(id: unknown, label: string) {
 // الترحيل يرحّلهما (status 2)، وإلغاء الترحيل يلغيهما ثم يعيد إنشاءهما محفوظين، والحذف يحذفهما.
 
 /** الدفتر الافتراضي للمستخدم لنوع السند، وإلا أول دفتر مسموح له. */
-async function userBookFor(userId: string, vchType: number, label: string) {
+async function userBookFor(userId: string, vchType: number, label: string, anyBook = false) {
   const rows = (await sql`
     SELECT p.vch_book_id, p.is_default
     FROM voucher_book_user_permissions_tbl p JOIN user_settings us ON us.id = p.user_id
@@ -513,6 +513,11 @@ async function userBookFor(userId: string, vchType: number, label: string) {
     ORDER BY (p.is_default = 1) DESC, p.vch_book_id
     LIMIT 1
   `.catch(() => [])) as any[]
+  if (!rows[0] && anyBook) {
+    // سند انتاج تلقائي (فاتورة المطعم): المستخدم قد لا يملك دفتر هذا النوع — أول دفتر معرّف له لدى أي مستخدم
+    const fallback = (await sql`SELECT vch_book_id FROM voucher_book_user_permissions_tbl WHERE voucher_type_id = ${vchType} ORDER BY (is_default = 1) DESC, vch_book_id LIMIT 1`.catch(() => [])) as any[]
+    if (fallback[0]) return Number(fallback[0].vch_book_id)
+  }
   if (!rows[0]) throw new ProductionError(`لا يوجد دفتر سندات مسموح لك لـ${label} — عرّفه من صلاحيات دفاتر السندات`)
   return Number(rows[0].vch_book_id)
 }
@@ -588,6 +593,8 @@ const itemPayload = (line: any, quantity: number, storeId: number, extra: { expi
 type SyncContext = {
   request: NextRequest; userId: string; branchId: number; code: string; note: string | null; vchDate: string
   finishedStoreId: number; rawStoreId: number; produced: any[]; raw: any[]
+  /** سند تلقائي: يُقبل أي دفتر معرّف لنوع السند إن لم يكن للمستخدم دفتر */
+  anyBook?: boolean
 }
 type Links = { in_voucher_id: number | null; out_voucher_id: number | null }
 
@@ -603,7 +610,7 @@ async function linkedPayload(ctx: SyncContext, vchType: number, status: number, 
   // الفرع أو التاريخ تغيّر: الرقم يُعاد توليده فقط لسند جديد؛ القائم يحتفظ برقمه
   const header = existing
     ? { id: Number(existing.id), vch_type: vchType, vch_code: existing.vch_code, vch_date: ctx.vchDate, vch_book_id: existing.vch_book_id, branch_id: ctx.branchId, currency_id: existing.currency_id, rate: Number(existing.rate) || 1 }
-    : await voucherHeaderPayload(ctx.request, vchType, await userBookFor(ctx.userId, vchType, vchType === STOCK_OUT_VCH_TYPE ? "سند اخراج بضاعة" : "سند ادخال بضاعة"), ctx.branchId, ctx.vchDate)
+    : await voucherHeaderPayload(ctx.request, vchType, await userBookFor(ctx.userId, vchType, vchType === STOCK_OUT_VCH_TYPE ? "سند اخراج بضاعة" : "سند ادخال بضاعة", ctx.anyBook === true), ctx.branchId, ctx.vchDate)
   const label = `سند انتاج رقم ${ctx.code}${ctx.note ? ` — ${ctx.note}` : ""}`
   if (vchType === STOCK_OUT_VCH_TYPE) {
     const allocations = await allocateRawLines(ctx.raw, ctx.rawStoreId, ctx.branchId, existing ? Number(existing.id) : null)
@@ -659,7 +666,7 @@ async function contextFor(request: NextRequest, production: any, userId: string)
 // ───────────── الحفظ ─────────────
 
 /** إنشاء/تعديل سند انتاج غير مرحّل مع سندَيه المرتبطين (محفوظين) — الترحيل منفصل (postProduction). */
-export async function saveProduction(request: NextRequest, data: any, userId: string, branchId: number, existingId: number | null) {
+export async function saveProduction(request: NextRequest, data: any, userId: string, branchId: number, existingId: number | null, options: { anyBook?: boolean } = {}) {
   const vchDate = /^\d{4}-\d{2}-\d{2}$/.test(String(data.vch_date || "")) ? String(data.vch_date) : null
   if (!vchDate) throw new ProductionError("التاريخ غير صالح")
   const finished = await activeWarehouse(data.finished_store_id, "مستودع المواد الجاهزة")
@@ -722,7 +729,7 @@ export async function saveProduction(request: NextRequest, data: any, userId: st
     if (!id) throw new ProductionError("تعذر توليد رقم سند الانتاج — أعد المحاولة")
   }
 
-  const ctx: SyncContext = { request, userId, branchId, code, note, vchDate, finishedStoreId: finished, rawStoreId: raw, produced: produced.map(withMeta), raw: rawLines.map(withMeta) }
+  const ctx: SyncContext = { request, userId, branchId, code, note, vchDate, finishedStoreId: finished, rawStoreId: raw, produced: produced.map(withMeta), raw: rawLines.map(withMeta), anyBook: options.anyBook === true }
   let links: Links
   try {
     links = await syncLinked(ctx, { in_voucher_id: previous?.in_voucher_id ?? null, out_voucher_id: previous?.out_voucher_id ?? null }, 1, previous ? await contextFor(request, previous, userId) : undefined)

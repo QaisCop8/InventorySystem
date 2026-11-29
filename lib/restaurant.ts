@@ -46,6 +46,8 @@ export async function ensureRestaurantTables() {
       "max_discount_percent NUMERIC(7,3) NOT NULL DEFAULT 100", "invoice_print_mode INTEGER NOT NULL DEFAULT 1", "print_by_item_group BOOLEAN NOT NULL DEFAULT TRUE", "kitchen_print_confirm BOOLEAN NOT NULL DEFAULT FALSE",
       // 2026-11-20 «اظهار الاصناف التابعة بعد اختيار الصنف»: الصنف يُضاف وحده، والتوابع تُختار يدوياً بزر «الاضافات»
       "related_on_demand BOOLEAN NOT NULL DEFAULT FALSE",
+      // 2026-11-29 «عمل سند انتاج تلقائياً عند حفظ الفاتورة»: الأصناف ذات مكونات التصنيع تُنتج من مكوناتها عند الدفع (lib/restaurant-auto-production.ts)
+      "auto_production BOOLEAN NOT NULL DEFAULT FALSE",
       // ايميل مدير النظام + ايميل المسؤول: رمز التفعيل عند طلب صلاحية غير ممنوحة (lib/permission-approvals.ts)
       "admin_email VARCHAR(150)", "manager_email VARCHAR(150)", "admin_pin_hash VARCHAR(200)", "manager_pin_hash VARCHAR(200)",
       // خدمة الطاولات: خدمة (products.type=2) تُضاف تلقائياً عند فتح طاولة، وتُرحَّل على "حساب المبيعات" المعرّف في الخدمة
