@@ -1,0 +1,248 @@
+"use client"
+
+import { tr, appDir } from "@/lib/i18n"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { Edit, Loader2, Plus, ReceiptText, RefreshCw, Save, Trash2, X } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Checkbox } from "@/components/ui/checkbox"
+import { SearchableSelect } from "@/components/common/searchable-select"
+import AutoCompleteAccount from "@/components/customer/auto-complete-account"
+import { confirmYesNo } from "@/components/ui/confirm-host"
+import { useNavigationGuard } from "@/lib/navigation-guard"
+import { VoucherListHero } from "@/components/common/voucher-list-shell"
+import { useTransactionPermission } from "@/components/auth/transaction-access-gate"
+import { errorText, FormSection, money, optionLabel, qty, SALE_TYPES, saleTypeOf, StatusPill, useFuelMeta } from "./fuel-shared"
+import { ReadingSummary } from "./fuel-readings"
+
+// المبيعات النقدية / الذمم / فحص عداد (الشامل Cobons) على قراءة مفتوحة للمحطة: إدخال سريع (نموذج ثابت أعلى القائمة)،
+// الذمم بزبون وسيارته وكوبون يدوي، النقدي باسم اختياري، فحص العداد يعود للخزان. بلا عداد = مبيعات خارج العداد.
+type SaleForm = {
+  id?: number; sale_type: number; coupon_no: string; sale_time: string; counter_id: number | null; product_id: number | null
+  account_id: string; customer_name: string; car_id: number | null; car_no: string; car_type: string; driver: string; save_car: boolean
+  quantity: string; list_price: string; price: string; amount: string; salesman_id: number | null; note: string
+}
+const emptyForm = (saleType = 1): SaleForm => ({
+  sale_type: saleType, coupon_no: "", sale_time: "", counter_id: null, product_id: null, account_id: "", customer_name: "", car_id: null, car_no: "", car_type: "",
+  driver: "", save_car: false, quantity: "", list_price: "", price: "", amount: "", salesman_id: null, note: "",
+})
+const r3 = (value: number) => Math.round(value * 1000) / 1000
+const r4 = (value: number) => Math.round(value * 10000) / 10000
+
+export default function FuelSales() {
+  const can = useTransactionPermission()
+  const canCreate = can("fuel_sale", "create", true), canUpdate = can("fuel_sale", "update", true), canDelete = can("fuel_sale", "delete", true)
+  const { meta } = useFuelMeta()
+  const [stationId, setStationId] = useState<number | null>(null)
+  const [readings, setReadings] = useState<any[]>([])
+  const [readingId, setReadingId] = useState<number | null>(null)
+  const [reading, setReading] = useState<any | null>(null)
+  const [cars, setCars] = useState<any[]>([])
+  const [form, setForm] = useState<SaleForm>(emptyForm())
+  const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState("")
+  const [formError, setFormError] = useState("")
+  const initialRef = useRef(JSON.stringify(emptyForm()))
+
+  useEffect(() => { if (!stationId && meta.stations.length === 1) setStationId(Number(meta.stations[0].id)) }, [meta.stations, stationId])
+
+  const loadReadings = useCallback(async () => {
+    if (!stationId) { setReadings([]); return }
+    const response = await fetch(`/api/fuel/readings?list=1&station_id=${stationId}&status=1`, { cache: "no-store" })
+    if (!response.ok) { setError(await errorText(response, tr("تعذر تحميل القراءات"))); return }
+    const rows = await response.json()
+    setReadings(rows)
+    setReadingId((current) => (current && rows.some((row: any) => Number(row.id) === current) ? current : rows[0] ? Number(rows[0].id) : null))
+  }, [stationId])
+  useEffect(() => { void loadReadings() }, [loadReadings])
+
+  const loadReading = useCallback(async () => {
+    if (!readingId) { setReading(null); return }
+    setLoading(true); setError("")
+    try {
+      const response = await fetch(`/api/fuel/sales?reading_id=${readingId}`, { cache: "no-store" })
+      if (!response.ok) throw new Error(await errorText(response, tr("تعذر تحميل المبيعات")))
+      setReading(await response.json())
+    } catch (reason) { setError(reason instanceof Error ? reason.message : tr("تعذر التحميل")) } finally { setLoading(false) }
+  }, [readingId])
+  useEffect(() => { void loadReading() }, [loadReading])
+
+  // سيارات الزبون المختار
+  useEffect(() => {
+    const accountId = Number(form.account_id)
+    if (form.sale_type !== 1 || !accountId) { setCars([]); return }
+    let alive = true
+    fetch(`/api/fuel/sales?cars=1&account_id=${accountId}`, { cache: "no-store" }).then((response) => (response.ok ? response.json() : [])).then((rows) => { if (alive) setCars(rows) }).catch(() => undefined)
+    return () => { alive = false }
+  }, [form.account_id, form.sale_type])
+
+  const dirty = JSON.stringify(form) !== initialRef.current
+  useNavigationGuard(() => dirty, (continueNavigation) => {
+    void confirmYesNo(tr("توجد مبيعات غير محفوظة. هل تريد المتابعة دون حفظ؟")).then((ok) => { if (ok) { resetForm(); continueNavigation() } })
+  })
+  const resetForm = (saleType = form.sale_type) => { const value = emptyForm(saleType); initialRef.current = JSON.stringify(value); setForm(value); setFormError("") }
+
+  const lines: any[] = reading?.lines || []
+  const stationProducts = useMemo(() => meta.stationItems.filter((item) => Number(item.station_id) === stationId), [meta.stationItems, stationId])
+  const priceFor = (counterId: number | null, productId: number | null) => {
+    const line = lines.find((entry) => Number(entry.counter_id) === counterId)
+    if (line) return Number(line.price || 0)
+    return Number(stationProducts.find((item) => Number(item.id) === productId)?.price || 0)
+  }
+  const set = (patch: Partial<SaleForm>) => setForm((current) => {
+    const next = { ...current, ...patch }
+    if ("counter_id" in patch || "product_id" in patch) {
+      const line = lines.find((entry) => Number(entry.counter_id) === next.counter_id)
+      if (line) { next.product_id = Number(line.product_id); if (!next.salesman_id && line.salesman_id) next.salesman_id = Number(line.salesman_id) }
+      const price = priceFor(next.counter_id, next.product_id)
+      next.list_price = String(price)
+      if (!current.id || !next.price) next.price = String(price)
+    }
+    // الكمية أو السعر ⇐ المبلغ، والمبلغ ⇐ الكمية (بيع بالمبلغ)
+    if ("amount" in patch) { const price = Number(next.price); if (price > 0) next.quantity = String(r3(Number(next.amount || 0) / price)) }
+    else if ("quantity" in patch || "price" in patch || "counter_id" in patch || "product_id" in patch) next.amount = next.quantity ? String(r4(Number(next.quantity || 0) * Number(next.price || 0))) : ""
+    return next
+  })
+
+  const edit = (sale: any) => {
+    const value: SaleForm = {
+      id: Number(sale.id), sale_type: Number(sale.sale_type), coupon_no: sale.coupon_no || "", sale_time: sale.sale_time || "",
+      counter_id: sale.counter_id ? Number(sale.counter_id) : null, product_id: Number(sale.product_id), account_id: sale.account_id ? String(sale.account_id) : "",
+      customer_name: sale.customer_name || "", car_id: sale.car_id ? Number(sale.car_id) : null, car_no: sale.car_no || "", car_type: sale.car_type || "", driver: sale.driver || "",
+      save_car: false, quantity: String(sale.quantity), list_price: String(sale.list_price), price: String(sale.price), amount: String(sale.amount),
+      salesman_id: sale.salesman_id ? Number(sale.salesman_id) : null, note: sale.note || "",
+    }
+    initialRef.current = JSON.stringify(value); setForm(value); setFormError("")
+  }
+
+  const save = async () => {
+    if (!readingId) { setFormError(tr("اختر القراءة")); return }
+    setSaving(true); setFormError("")
+    try {
+      const response = await fetch("/api/fuel/sales", {
+        method: form.id ? "PUT" : "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...form, reading_id: readingId, account_id: Number(form.account_id) || null, quantity: Number(form.quantity), list_price: Number(form.list_price), price: Number(form.price) }),
+      })
+      if (!response.ok) throw new Error(await errorText(response, tr("تعذر حفظ المبيعات")))
+      setReading(await response.json())
+      resetForm(form.sale_type)
+      void loadReadings()
+    } catch (reason) { setFormError(reason instanceof Error ? reason.message : tr("تعذر حفظ المبيعات")) } finally { setSaving(false) }
+  }
+
+  const remove = async (sale: any) => {
+    if (!(await confirmYesNo(tr("هل أنت متأكد من حذف هذا السند؟")))) return
+    const response = await fetch(`/api/fuel/sales?id=${sale.id}`, { method: "DELETE" })
+    if (!response.ok) { setError(await errorText(response, tr("تعذر الحذف"))); return }
+    setReading(await response.json())
+    if (form.id === Number(sale.id)) resetForm()
+  }
+
+  const open = Number(reading?.status) === 1
+  const readOnly = !open || (form.id ? !canUpdate : !canCreate)
+  const stations = meta.stations.map((station) => ({ id: Number(station.id), label: optionLabel(station) }))
+  const readingOptions = readings.map((row) => ({ id: Number(row.id), label: `${row.code} — ${row.reading_date} (${tr("فترة")} ${row.period})` }))
+  const counterOptions = [{ id: 0, label: tr("خارج العداد") }, ...lines.map((line) => ({ id: Number(line.counter_id), label: `${line.counter_name} — ${line.product_name}` }))]
+  const productOptions = (stationProducts.length ? stationProducts : meta.products).map((product) => ({ id: Number(product.id), label: optionLabel(product) }))
+  const salesmen = [{ id: 0, label: tr("— بلا —") }, ...meta.salesmen.map((salesman) => ({ id: Number(salesman.id), label: optionLabel(salesman) }))]
+  const carOptions = [{ id: 0, label: tr("— سيارة أخرى —") }, ...cars.map((car) => ({ id: Number(car.id), label: `${car.car_no}${car.car_type ? ` — ${car.car_type}` : ""}${car.driver ? ` (${car.driver})` : ""}` }))]
+  const sales: any[] = reading?.sales || []
+
+  return (
+    <div dir={appDir()} className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-3 sm:p-4">
+      <VoucherListHero title={tr("المبيعات النقدية / الذمم / فحص عداد")} subtitle={tr("مبيعات المحطة على قراءة مفتوحة: ذمم بزبون وسيارة وكوبون، نقدي، وفحص عداد يعود للخزان")}
+        category={tr("بند المحروقات")} icon={ReceiptText}
+        actions={<button type="button" onClick={() => { void loadReadings(); void loadReading() }} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</button>} />
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="space-y-1.5"><Label>{tr("المحطة")}</Label><SearchableSelect value={stationId} options={stations} optionLabel="label" optionValue="id" placeholder={tr("اختر المحطة")} onChange={(value) => { setStationId(Number(value) || null); setReadingId(null); resetForm() }} /></div>
+        <div className="space-y-1.5"><Label>{tr("القراءة (الوردية المفتوحة)")}</Label><SearchableSelect value={readingId} options={readingOptions} optionLabel="label" optionValue="id" placeholder={readings.length ? tr("اختر القراءة") : tr("لا توجد قراءة مفتوحة — أنشئها من «قراءات العدادات»")} onChange={(value) => { setReadingId(Number(value) || null); resetForm() }} /></div>
+        {reading && <div className="flex items-end gap-2 pb-1 text-sm"><StatusPill status={Number(reading.status)} /><span className="text-muted-foreground">{reading.station_name} — {reading.reading_date}</span></div>}
+      </div>
+      {error && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-200">{error}</p>}
+
+      {reading && (
+        <>
+          <FormSection icon={form.id ? <Edit className="h-4 w-4" /> : <Plus className="h-4 w-4" />} title={form.id ? tr("تعديل سند") : tr("سند جديد")}>
+            <div className="mb-3 flex flex-wrap gap-2">
+              {SALE_TYPES.map((type) => (
+                <button key={type.value} type="button" disabled={readOnly} onClick={() => set({ sale_type: type.value, ...(type.value !== 1 ? { account_id: "", car_id: null } : {}) })}
+                  className={`rounded-xl border-2 px-5 py-2 text-sm font-bold transition ${form.sale_type === type.value ? `${type.tone} border-current` : "border-transparent bg-muted text-muted-foreground hover:bg-muted/70"}`}>{tr(type.label)}</button>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
+              <div className="col-span-2 space-y-1.5"><Label>{tr("العداد")}</Label><SearchableSelect value={form.counter_id || 0} options={counterOptions} optionLabel="label" optionValue="id" disabled={readOnly} onChange={(value) => set({ counter_id: Number(value) || null })} /></div>
+              {!form.counter_id && <div className="col-span-2 space-y-1.5"><Label>{tr("الصنف")}</Label><SearchableSelect value={form.product_id} options={productOptions} optionLabel="label" optionValue="id" disabled={readOnly} placeholder={tr("اختر الصنف")} onChange={(value) => set({ product_id: Number(value) || null })} /></div>}
+              <div className="space-y-1.5"><Label>{tr("رقم الكوبون / السند اليدوي")}</Label><Input value={form.coupon_no} disabled={readOnly} onChange={(event) => set({ coupon_no: event.target.value })} className="rounded-xl font-mono" /></div>
+              <div className="space-y-1.5"><Label>{tr("الوقت")}</Label><Input type="time" dir="ltr" value={form.sale_time} disabled={readOnly} onChange={(event) => set({ sale_time: event.target.value })} className="rounded-xl" /></div>
+              {form.sale_type === 1 ? (
+                <>
+                  <div className="col-span-2"><AutoCompleteAccount label={`${tr("الزبون")} *`} value={form.account_id} valueMode="id" disabled={readOnly} onValueChange={(value: string) => set({ account_id: value, car_id: null })}
+                    leafOnly showCostCenterButton={false} showCostCenterDialog={false} requiredTypeValues={[2, 3, 5]} searchAllowedTypeValues={[2, 3, 5]} branchId={Number(reading.branch_id) || null} /></div>
+                  <div className="col-span-2 space-y-1.5"><Label>{tr("السيارة")}</Label><SearchableSelect value={form.car_id || 0} options={carOptions} optionLabel="label" optionValue="id" disabled={readOnly || !form.account_id}
+                    onChange={(value) => { const car = cars.find((entry) => Number(entry.id) === Number(value)); set(car ? { car_id: Number(car.id), car_no: car.car_no || "", car_type: car.car_type || "", driver: car.driver || "" } : { car_id: null }) }} /></div>
+                </>
+              ) : (
+                <div className="col-span-2 space-y-1.5"><Label>{tr("اسم الزبون")}</Label><Input value={form.customer_name} disabled={readOnly} placeholder={form.sale_type === 2 ? tr("مبيعات نقدية") : tr("فحص عداد")} onChange={(event) => set({ customer_name: event.target.value })} className="rounded-xl" /></div>
+              )}
+              <div className="space-y-1.5"><Label>{tr("رقم السيارة")}</Label><Input value={form.car_no} disabled={readOnly || Boolean(form.car_id)} onChange={(event) => set({ car_no: event.target.value })} className="rounded-xl" /></div>
+              <div className="space-y-1.5"><Label>{tr("نوع السيارة")}</Label><Input value={form.car_type} disabled={readOnly || Boolean(form.car_id)} onChange={(event) => set({ car_type: event.target.value })} className="rounded-xl" /></div>
+              <div className="space-y-1.5"><Label>{tr("السائق")}</Label><Input value={form.driver} disabled={readOnly} onChange={(event) => set({ driver: event.target.value })} className="rounded-xl" /></div>
+              <div className="space-y-1.5"><Label>{tr("الكمية")} *</Label><Input type="number" step="any" dir="ltr" value={form.quantity} disabled={readOnly} onChange={(event) => set({ quantity: event.target.value })} className="rounded-xl font-mono" /></div>
+              <div className="space-y-1.5"><Label>{tr("السعر")}{Number(form.list_price) > 0 && Number(form.price) !== Number(form.list_price) ? <span className="ms-1 text-[11px] text-amber-600">({tr("السعر النقدي")} {form.list_price})</span> : null}</Label>
+                <Input type="number" step="any" dir="ltr" value={form.price} disabled={readOnly} onChange={(event) => set({ price: event.target.value })} className="rounded-xl font-mono" /></div>
+              <div className="space-y-1.5"><Label>{tr("المبلغ")}</Label><Input type="number" step="any" dir="ltr" value={form.amount} disabled={readOnly} onChange={(event) => set({ amount: event.target.value })} className="rounded-xl font-mono" title={tr("إدخال المبلغ يحسب الكمية")} /></div>
+              <div className="col-span-2 space-y-1.5"><Label>{tr("البائع")}</Label><SearchableSelect value={form.salesman_id || 0} options={salesmen} optionLabel="label" optionValue="id" disabled={readOnly} onChange={(value) => set({ salesman_id: Number(value) || null })} /></div>
+              <div className="col-span-2 space-y-1.5"><Label>{tr("ملاحظات")}</Label><Input value={form.note} disabled={readOnly} onChange={(event) => set({ note: event.target.value })} className="rounded-xl" /></div>
+            </div>
+            {form.sale_type === 1 && form.account_id && !form.car_id && form.car_no.trim() && (
+              <label className="mt-3 inline-flex items-center gap-2 text-sm"><Checkbox checked={form.save_car} disabled={readOnly} onCheckedChange={(checked) => set({ save_car: checked === true })} />{tr("حفظ السيارة في سيارات الزبون")}</label>
+            )}
+            {formError && <p role="alert" className="mt-3 rounded-xl bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-200">{formError}</p>}
+            {!readOnly && (
+              <div className="mt-3 flex justify-end gap-2">
+                {(form.id || dirty) && <Button variant="outline" onClick={() => resetForm()}><X className="me-2 h-4 w-4" />{tr("جديد")}</Button>}
+                <Button onClick={() => void save()} disabled={saving} className="bg-gradient-to-l from-teal-600 to-emerald-600">{saving ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Save className="me-2 h-4 w-4" />}{tr("حفظ")}</Button>
+              </div>
+            )}
+            {!open && <p className="mt-3 rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">{tr("القراءة مرحّلة — لا يمكن تعديل مبيعاتها")}</p>}
+          </FormSection>
+
+          <div className="overflow-auto rounded-2xl border bg-card shadow-sm">
+            <table className="w-full min-w-[1000px] text-sm">
+              <thead className="sticky top-0 bg-muted/80"><tr>{[tr("النوع"), tr("الكوبون"), tr("الوقت"), tr("العداد"), tr("الصنف"), tr("الزبون"), tr("السيارة"), tr("السائق"), tr("الكمية"), tr("السعر"), tr("المبلغ"), tr("البائع"), ""].map((label, index) => <th key={index} className="whitespace-nowrap px-3 py-2.5 text-start font-bold">{label}</th>)}</tr></thead>
+              <tbody>
+                {!sales.length ? <tr><td colSpan={13} className="py-8 text-center text-muted-foreground">{tr("لا توجد مبيعات على هذه القراءة")}</td></tr> : sales.map((sale) => {
+                  const type = saleTypeOf(sale.sale_type)
+                  return (
+                    <tr key={sale.id} className={`border-t transition hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20 ${form.id === Number(sale.id) ? "bg-emerald-50 dark:bg-emerald-950/30" : ""}`} onDoubleClick={() => edit(sale)}>
+                      <td className="px-3 py-2"><span className={`rounded-full px-2 py-0.5 text-xs font-bold ${type.tone}`}>{tr(type.label)}</span></td>
+                      <td className="px-3 py-2 font-mono">{sale.coupon_no || "—"}</td>
+                      <td className="px-3 py-2 font-mono text-xs" dir="ltr">{sale.sale_time || "—"}</td>
+                      <td className="px-3 py-2">{sale.counter_name || <span className="text-amber-700">{tr("خارج العداد")}</span>}</td>
+                      <td className="px-3 py-2">{sale.product_name}</td>
+                      <td className="px-3 py-2">{sale.account_name || sale.customer_name || "—"}</td>
+                      <td className="px-3 py-2">{sale.car_no || "—"}{sale.car_type ? <span className="text-xs text-muted-foreground"> {sale.car_type}</span> : null}</td>
+                      <td className="px-3 py-2">{sale.driver || "—"}</td>
+                      <td className="px-3 py-2 font-mono" dir="ltr">{qty(sale.quantity)}</td>
+                      <td className="px-3 py-2 font-mono" dir="ltr">{money(sale.price)}</td>
+                      <td className="px-3 py-2 font-mono font-bold" dir="ltr">{money(sale.amount)}</td>
+                      <td className="px-3 py-2">{sale.salesman_name || "—"}</td>
+                      <td className="px-3 py-2"><div className="flex justify-end gap-1">
+                        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => edit(sale)} title={tr("تعديل")}><Edit className="h-4 w-4" /></Button>
+                        {open && canDelete && <Button size="icon" variant="ghost" className="h-8 w-8 text-rose-600" onClick={() => void remove(sale)} title={tr("حذف")}><Trash2 className="h-4 w-4" /></Button>}
+                      </div></td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+          <ReadingSummary summary={reading.summary} />
+        </>
+      )}
+    </div>
+  )
+}

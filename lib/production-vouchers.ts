@@ -113,6 +113,9 @@ export async function ensureProductionTables() {
         sort_order INTEGER NOT NULL DEFAULT 0
       )`
     await sql`CREATE INDEX IF NOT EXISTS idx_production_costs_production ON production_voucher_costs_tbl(production_id, sort_order)`
+    // 2026-11-29 فاتورة المطعم التي ولّدت سند الانتاج التلقائي — إلغاء الفاتورة يلغي السند (lib/restaurant-auto-production.ts)
+    await sql`ALTER TABLE production_vouchers_tbl ADD COLUMN IF NOT EXISTS sale_voucher_id INTEGER`
+    await sql`CREATE INDEX IF NOT EXISTS idx_production_sale_voucher ON production_vouchers_tbl(sale_voucher_id) WHERE sale_voucher_id IS NOT NULL`
     // أمر الانتاج الذي يُنفَّذ به السند (lib/production-orders.ts)
     await sql`ALTER TABLE production_vouchers_tbl ADD COLUMN IF NOT EXISTS order_id INTEGER`
     // أوامر الانتاج (lib/production-orders.ts)
@@ -866,6 +869,18 @@ export async function unpostProduction(request: NextRequest, id: number, userId:
     UPDATE production_vouchers_tbl SET status = 1, in_voucher_id = ${links.in_voucher_id}, out_voucher_id = ${links.out_voucher_id},
       posted_by = NULL, posted_at = NULL, updated_at = CURRENT_TIMESTAMP
     WHERE id = ${id}`
+}
+
+/** إلغاء نهائي (حالة «ملغى»): يُلغي سندَي الإدخال والإخراج المرتبطين (أو يحذفهما إن كانا محفوظين) ولا يعيد إنشاءهما.
+ *  يُستخدم لسند الانتاج التلقائي عند إلغاء فاتورة المطعم. ممنوع مع وجود نقل فعّال. */
+export async function cancelProduction(request: NextRequest, id: number) {
+  const production = await loadProduction(id)
+  if (!production || production.status === PRODUCTION_STATUS.CANCELLED) return
+  if (production.transfers.some((transfer: any) => transfer.status === 1 || transfer.status === PRODUCTION_RELEASING_STATUS)) throw new ProductionError(`سند الانتاج ${production.code}: يوجد نقل الى مستودع مرتبط بالسند — ألغِ النقل أولاً`)
+  // الإدخال أولاً (يُرفض إن صُرف المنتَج ولا يكفي الرصيد)، ثم الإخراج
+  await removeLinked(request, production.branch_id, production.in_voucher_id)
+  await removeLinked(request, production.branch_id, production.out_voucher_id)
+  await sql`UPDATE production_vouchers_tbl SET status = ${PRODUCTION_STATUS.CANCELLED}, updated_at = CURRENT_TIMESTAMP WHERE id = ${id}`
 }
 
 // ───────────── نقل الى مستودع (ارسالية داخلية) ─────────────

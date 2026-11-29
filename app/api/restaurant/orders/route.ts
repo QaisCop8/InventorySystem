@@ -25,7 +25,7 @@ import { mergeKitchen, splitKitchen, syncKitchen } from "@/lib/restaurant-kitche
 import { enqueueTickets, ownsOrder, waiterName, type QueuedTicket } from "@/lib/restaurant-waiters"
 import type { RestaurantPermission } from "@/lib/transaction-permission-definitions"
 import { savePosSaleCore } from "@/app/api/pos/_sale-core"
-import { autoProduceForSale } from "@/lib/restaurant-auto-production"
+import { autoProduceForSale, linkAutoProductionToSale } from "@/lib/restaurant-auto-production"
 import { ensureProductionTables } from "@/lib/production-vouchers"
 import { ensureRestaurantCustodyTables, getOpenRestaurantSession, recordRestaurantSaleCash } from "@/lib/restaurant-custody"
 import { ensurePosTables } from "@/app/api/pos/_lib"
@@ -636,6 +636,8 @@ async function handlePay(ctx: Ctx, order: any) {
   // رقم الوردية GUID على الفاتورة مثل الكاشير (وردية المطعم بدل عهدة نقطة البيع)
   const voucher = (await sql`UPDATE voucher_header_tbl SET shift_guid = ${String(session.shift_guid)}::uuid WHERE id = ${Number(saved.id)} RETURNING id, vch_code, amount`)[0]
   await recordRestaurantSaleCash(session, point, body, String(voucher?.vch_code || ""), ctx.userId)
+  // إلغاء الفاتورة لاحقاً يلغي سند الانتاج التلقائي معها (cancelAutoProductionForSale في إلغاء سند المبيعات)
+  if (production) await linkAutoProductionToSale(production.id, Number(voucher?.id) || 0)
   for (const { item, quantity } of selected) {
     await sql`UPDATE restaurant_order_items_tbl SET paid_quantity = paid_quantity + ${quantity}, updated_at = NOW() WHERE id = ${Number(item.id)}`
   }

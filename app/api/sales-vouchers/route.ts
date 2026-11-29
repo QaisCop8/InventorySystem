@@ -7,6 +7,7 @@ import { withVoucherAudit } from "@/lib/voucher-audit"
 import sql, { withTenantTransaction } from "@/lib/database"
 import { missingSelectionsMessage } from "@/lib/voucher-item-attributes"
 import { deletePosRelatedVouchers } from "@/app/api/pos/_receipts"
+import { cancelAutoProductionForSale } from "@/lib/restaurant-auto-production"
 import { isMixedPosReturn, needsPosReceipt } from "@/lib/pos-receipt"
 import { reversePosSessionPayments } from "@/app/api/pos/_session-payments"
 import {
@@ -726,6 +727,11 @@ async function putHandler(request: NextRequest) {
           ? await getSalesOrderIdsForVoucher(voucher.id) : []
         await reverseSalesVoucherStockMovement(voucher.id)
         await sql`UPDATE voucher_header_tbl SET status=3,vch_status=1,last_update_date=CURRENT_TIMESTAMP WHERE id=${voucher.id}`
+        // سند انتاج تلقائي من فاتورة المطعم: يُلغى مع الفاتورة (بعد عودة المنتَج للمستودع)
+        // فشله يرمي خطأ فتُتراجع المعاملة كلها (إرجاع رد هنا كان سيُثبّت إلغاء الفاتورة وحدها)
+        await cancelAutoProductionForSale(request, Number(voucher.id)).catch((error) => {
+          throw Object.assign(new Error(error instanceof Error ? error.message : "تعذر إلغاء سند الانتاج المرتبط"), { status: 400 })
+        })
         await refreshSalesOrderFulfillment(affectedOrderIds)
       }
       const savedItems = await fetchSalesVoucherItems(Number(voucher.id))

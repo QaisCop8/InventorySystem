@@ -90,6 +90,17 @@ export const REPORT_DEFINITIONS: ReportDefinition[] = [
   { section: "income-tax-report", title: "ضريبة دخل الموظفين" },
   { section: "attendance-detailed-report", title: "دخول الموظفين تفصيلي" },
   { section: "attendance-summary-report", title: "دخول الموظفين إجمالي" },
+  { section: "fuel-counters-report", title: "العدادات إجمالي" },
+  { section: "fuel-custody-report", title: "تسليم عهدة مندوب - محروقات" },
+  { section: "fuel-stock-report", title: "أرصدة مخزون المحروقات" },
+  { section: "fuel-customers-report", title: "أرصدة ومبيعات زبائن المحروقات" },
+  { section: "fuel-items-report", title: "تقرير أصناف حسب المحطة" },
+  { section: "fuel-salesmen-report", title: "تقرير عمولة البيع - محروقات" },
+  { section: "fuel-outside-report", title: "تقرير مبيعات خارج العداد" },
+  { section: "fuel-cars-report", title: "تقرير سيارات الزبائن - محروقات" },
+  { section: "fuel-discount-report", title: "تقرير إجمالي الخصم - محروقات" },
+  { section: "fuel-period-report", title: "إجمالي مبيعات المحروقات حسب فترة" },
+  { section: "fuel-detailed-report", title: "تقرير المحروقات تفصيلي" },
 ]
 
 /** اسم الصلاحية كما يظهر في شاشة الصلاحيات. */

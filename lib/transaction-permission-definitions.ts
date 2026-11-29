@@ -74,6 +74,14 @@ export const TRANSACTION_FAMILIES = {
   hr_salary_loans: "القروض",
   hr_cash_deductions: "خصم نقدي",
   hr_salary_journal: "إغلاق وتنفيذ قيد الراتب",
+  // بند المحروقات (محطات الوقود، lib/fuel.ts) — الأسماء مطابقة لعناوين القائمة الجانبية
+  fuel_station: "محطات المحروقات",
+  fuel_item: "أصناف المحروقات",
+  fuel_counter: "عدادات المحروقات",
+  fuel_customer_car: "سيارات زبائن المحروقات",
+  fuel_reading: "قراءات عدادات المحروقات",
+  fuel_sale: "مبيعات المحروقات (ذمم / نقدي / فحص عداد)",
+  fuel_posting: "ترحيل قراءات المحروقات وإصدار الفواتير",
 } as const
 
 export const HR_TRANSACTION_FAMILIES = (Object.keys(TRANSACTION_FAMILIES) as (keyof typeof TRANSACTION_FAMILIES)[])
@@ -330,6 +338,13 @@ export const TRANSACTION_FAMILY_ACTIONS: Partial<Record<TransactionFamily, Trans
   hr_attendance_processing: ["access", "view", "create"],
   hr_attendance_editor: ["access", "view", "update", "delete"],
   hr_salary_journal: ["access", "view", "post"],
+  fuel_station: ["access", "view", "create", "update", "delete"],
+  fuel_item: ["access", "view", "create", "update", "delete"],
+  fuel_counter: ["access", "view", "create", "update", "delete"],
+  fuel_customer_car: ["access", "view", "create", "update", "delete"],
+  fuel_reading: ["access", "view", "create", "update", "delete"],
+  fuel_sale: ["access", "view", "create", "update", "delete"],
+  fuel_posting: ["access", "view", "post"],
 }
 
 /** أسماء أوضح لبعض الصلاحيات بدل "{الإجراء} {الحركة}" (مثل "تعديل تعديل الأصناف"). يجب أن تبقى فريدة في access_list. */
@@ -357,6 +372,7 @@ export const TRANSACTION_PERMISSION_NAME_OVERRIDES: Partial<Record<TransactionFa
   hr_attendance_editor: { view: "استعلام سجلات الدوام", update: "تعديل سجلات الدوام يدوياً", delete: "حذف سجلات الدوام" },
   hr_attendance_transactions: { post: "اعتماد حركات الدوام (إضافي وخصومات)" },
   hr_salary_journal: { post: "تنفيذ إغلاق الرواتب وقيد الراتب" },
+  fuel_posting: { post: "ترحيل وإلغاء ترحيل قراءات المحروقات" },
 }
 
 export const transactionActionsFor = (family: TransactionFamily): TransactionAction[] =>
@@ -469,6 +485,13 @@ const TRANSACTION_SECTIONS: Record<string, TransactionFamily> = {
   "salary-loans": "hr_salary_loans",
   "cash-deductions": "hr_cash_deductions",
   "salary-journal": "hr_salary_journal",
+  "fuel-stations": "fuel_station",
+  "fuel-items": "fuel_item",
+  "fuel-counters": "fuel_counter",
+  "fuel-customer-cars": "fuel_customer_car",
+  "fuel-readings": "fuel_reading",
+  "fuel-sales": "fuel_sale",
+  "fuel-posting": "fuel_posting",
 }
 
 export function transactionFamilyForSection(section: string | null | undefined): TransactionFamily | null {

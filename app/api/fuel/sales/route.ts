@@ -1,0 +1,136 @@
+import { NextResponse, type NextRequest } from "next/server"
+import sql, { withTenantTransaction } from "@/lib/database"
+import { authorizeTransaction } from "@/lib/transaction-permissions"
+import { filterAccessibleAccounts } from "@/lib/account-access"
+import { ensureFuelTables, FUEL_READING_STATUS, FUEL_SALE_TYPES, FuelError, fuelErrorStatus, loadReading } from "@/lib/fuel"
+
+// مبيعات المحروقات على قراءة مفتوحة (الشامل Cobons: «المبيعات النقديه / الذمم / فحص عداد»):
+//  ذمم: زبون إجباري + رقم كوبون يدوي اختياري + سيارة الزبون/السائق، نقدي: اسم اختياري، فحص عداد: كمية تعود للخزان.
+//  العداد اختياري — بلا عداد = «مبيعات خارج العداد» (تُفوتر كاملة، لا تُطرح من قراءة عداد).
+// GET ?cars=1&account_id=   سيارات الزبون
+
+const id = (value: unknown) => { const n = Number(value); return Number.isInteger(n) && n > 0 ? n : null }
+const text = (value: unknown, max: number) => String(value ?? "").trim().slice(0, max)
+const fail = (error: unknown, fallback: string) => {
+  if (!(error instanceof FuelError)) console.error("fuel sales", error)
+  return NextResponse.json({ error: error instanceof Error ? error.message : fallback }, { status: fuelErrorStatus(error) })
+}
+
+export async function GET(request: NextRequest) {
+  try {
+    await ensureFuelTables()
+    const auth = await authorizeTransaction(request, "fuel_sale", "view")
+    if (!auth.ok) return auth.response
+    const params = request.nextUrl.searchParams
+    if (params.get("cars") === "1") {
+      const accountId = id(params.get("account_id"))
+      const rows = await sql`
+        SELECT car.id, car.car_no, car.car_type, car.driver, car.product_id, car.account_id, a.name AS account_name
+        FROM fuel_customer_cars_tbl car JOIN account_tbl a ON a.id = car.account_id
+        WHERE car.is_active AND (${accountId || 0} = 0 OR car.account_id = ${accountId || 0})
+        ORDER BY car.car_no LIMIT 2000`
+      return NextResponse.json(await filterAccessibleAccounts(request, rows as any[], "account_id"))
+    }
+    const readingId = id(params.get("reading_id"))
+    if (!readingId) throw new FuelError("القراءة مطلوبة")
+    const reading = await loadReading(readingId)
+    if (!reading) throw new FuelError("القراءة غير موجودة", 404)
+    return NextResponse.json(reading)
+  } catch (error) { return fail(error, "تعذر تحميل المبيعات") }
+}
+
+async function save(request: NextRequest, update: boolean) {
+  const data = await request.json().catch(() => ({}))
+  const readingId = id(data.reading_id)
+  if (!readingId) throw new FuelError("اختر القراءة")
+  return withTenantTransaction(async () => {
+    const reading = ((await sql`SELECT r.*, to_char(r.reading_date, 'YYYY-MM-DD') AS reading_day, s.warehouse_id AS station_warehouse_id FROM fuel_readings_tbl r JOIN fuel_stations_tbl s ON s.id = r.station_id WHERE r.id = ${readingId} FOR UPDATE OF r`) as any[])[0]
+    if (!reading) throw new FuelError("القراءة غير موجودة", 404)
+    const auth = await authorizeTransaction(request, "fuel_sale", update ? "update" : "create", Number(reading.branch_id))
+    if (!auth.ok) return auth.response
+    if (Number(reading.status) !== FUEL_READING_STATUS.OPEN) throw new FuelError("القراءة مرحّلة — لا يمكن تعديل مبيعاتها (ألغِ الترحيل أولاً)")
+    const saleType = Number(data.sale_type)
+    if (![FUEL_SALE_TYPES.CREDIT, FUEL_SALE_TYPES.CASH, FUEL_SALE_TYPES.CHECK].includes(saleType as any)) throw new FuelError("نوع السند غير صالح")
+
+    const counterId = id(data.counter_id)
+    let productId = id(data.product_id)
+    let warehouseId = Number(reading.station_warehouse_id)
+    if (counterId) {
+      const line = ((await sql`SELECT product_id, warehouse_id FROM fuel_reading_lines_tbl WHERE reading_id = ${readingId} AND counter_id = ${counterId}`) as any[])[0]
+      if (!line) throw new FuelError("العداد غير موجود في هذه القراءة")
+      productId = Number(line.product_id); warehouseId = Number(line.warehouse_id)
+    } else if (saleType === FUEL_SALE_TYPES.CHECK) {
+      throw new FuelError("فحص العداد يحتاج عداداً")
+    }
+    if (!productId) throw new FuelError("الصنف مطلوب (أو اختر العداد)")
+
+    const accountId = id(data.account_id)
+    if (saleType === FUEL_SALE_TYPES.CREDIT) {
+      if (!accountId) throw new FuelError("مبيعات الذمم تحتاج زبوناً")
+      const account = ((await sql`SELECT id, name FROM account_tbl WHERE id = ${accountId} AND COALESCE(status, 1) <> 3`) as any[])[0]
+      if (!account) throw new FuelError("الزبون غير صالح")
+      if (!(await filterAccessibleAccounts(request, [account], "id", reading.branch_id)).length) throw new FuelError("لا توجد لديك صلاحية على حساب هذا الزبون", 403)
+    }
+    const quantity = Number(data.quantity)
+    if (!(quantity > 0)) throw new FuelError("الكمية يجب أن تكون أكبر من صفر")
+    const listPrice = Math.max(0, Number(data.list_price) || 0)
+    const price = Math.max(0, Number(data.price ?? listPrice) || 0)
+    const amount = Math.round(quantity * price * 10000) / 10000
+    const carId = id(data.car_id)
+    let car: any = null
+    if (carId) {
+      car = ((await sql`SELECT * FROM fuel_customer_cars_tbl WHERE id = ${carId}`) as any[])[0]
+      if (!car || (accountId && Number(car.account_id) !== accountId)) throw new FuelError("السيارة لا تتبع هذا الزبون")
+    }
+    const couponNo = text(data.coupon_no, 30) || null
+    if (couponNo && saleType === FUEL_SALE_TYPES.CREDIT) {
+      const duplicate = ((await sql`SELECT r.code FROM fuel_sales_tbl f JOIN fuel_readings_tbl r ON r.id = f.reading_id WHERE f.coupon_no = ${couponNo} AND f.sale_type = 1 AND r.status <> 3 AND f.id <> ${id(data.id) || 0} LIMIT 1`) as any[])[0]
+      if (duplicate) throw new FuelError(`رقم الكوبون ${couponNo} مستخدم مسبقاً (قراءة ${duplicate.code})`)
+    }
+    const v = {
+      saleType, couponNo, date: /^\d{4}-\d{2}-\d{2}$/.test(String(data.sale_date || "")) ? String(data.sale_date) : String(reading.reading_day),
+      time: /^\d{2}:\d{2}/.test(String(data.sale_time || "")) ? String(data.sale_time).slice(0, 5) : null,
+      counterId, productId, warehouseId, accountId: saleType === FUEL_SALE_TYPES.CREDIT ? accountId : null,
+      customerName: text(data.customer_name, 150) || (saleType === FUEL_SALE_TYPES.CASH ? "مبيعات نقدية" : saleType === FUEL_SALE_TYPES.CHECK ? "فحص عداد" : null),
+      carId, carNo: text(data.car_no ?? car?.car_no, 30) || null, carType: text(data.car_type ?? car?.car_type, 60) || null, driver: text(data.driver ?? car?.driver, 120) || null,
+      quantity, listPrice, price, amount, salesmanId: id(data.salesman_id), note: text(data.note, 500) || null,
+    }
+    const saleId = update ? id(data.id) : null
+    const rows = saleId
+      ? await sql`UPDATE fuel_sales_tbl SET sale_type = ${v.saleType}, coupon_no = ${v.couponNo}, sale_date = ${v.date}::date, sale_time = ${v.time}, counter_id = ${v.counterId},
+          product_id = ${v.productId}, warehouse_id = ${v.warehouseId}, account_id = ${v.accountId}, customer_name = ${v.customerName}, car_id = ${v.carId}, car_no = ${v.carNo},
+          car_type = ${v.carType}, driver = ${v.driver}, quantity = ${v.quantity}, list_price = ${v.listPrice}, price = ${v.price}, amount = ${v.amount},
+          salesman_id = ${v.salesmanId}, note = ${v.note}, updated_at = CURRENT_TIMESTAMP
+          WHERE id = ${saleId} AND reading_id = ${readingId} RETURNING id`
+      : await sql`INSERT INTO fuel_sales_tbl (reading_id, sale_type, coupon_no, sale_date, sale_time, counter_id, product_id, warehouse_id, account_id, customer_name, car_id, car_no, car_type, driver,
+          quantity, list_price, price, amount, salesman_id, note, created_by)
+          VALUES (${readingId}, ${v.saleType}, ${v.couponNo}, ${v.date}::date, ${v.time}, ${v.counterId}, ${v.productId}, ${v.warehouseId}, ${v.accountId}, ${v.customerName}, ${v.carId}, ${v.carNo},
+          ${v.carType}, ${v.driver}, ${v.quantity}, ${v.listPrice}, ${v.price}, ${v.amount}, ${v.salesmanId}, ${v.note}, ${auth.userId}) RETURNING id`
+    if (!(rows as any[]).length) throw new FuelError("السند غير موجود", 404)
+    // سيارة جديدة للزبون تُحفظ في ملف سيارات الزبائن (كالشامل: السيارة تُعرَّف من شاشة المبيعات)
+    if (v.accountId && v.carNo && !v.carId && data.save_car === true) {
+      await sql`INSERT INTO fuel_customer_cars_tbl (account_id, car_no, car_type, driver, product_id) VALUES (${v.accountId}, ${v.carNo}, ${v.carType}, ${v.driver}, ${v.productId}) ON CONFLICT (account_id, car_no) DO NOTHING`
+    }
+    return NextResponse.json(await loadReading(readingId))
+  })
+}
+
+export async function POST(request: NextRequest) {
+  try { await ensureFuelTables(); return await save(request, false) } catch (error) { return fail(error, "تعذر حفظ المبيعات") }
+}
+export async function PUT(request: NextRequest) {
+  try { await ensureFuelTables(); return await save(request, true) } catch (error) { return fail(error, "تعذر حفظ المبيعات") }
+}
+export async function DELETE(request: NextRequest) {
+  try {
+    await ensureFuelTables()
+    const saleId = id(request.nextUrl.searchParams.get("id"))
+    const row = ((await sql`SELECT f.reading_id, r.status, r.branch_id FROM fuel_sales_tbl f JOIN fuel_readings_tbl r ON r.id = f.reading_id WHERE f.id = ${saleId || 0}`) as any[])[0]
+    if (!row) throw new FuelError("السند غير موجود", 404)
+    const auth = await authorizeTransaction(request, "fuel_sale", "delete", Number(row.branch_id))
+    if (!auth.ok) return auth.response
+    if (Number(row.status) !== FUEL_READING_STATUS.OPEN) throw new FuelError("القراءة مرحّلة — لا يمكن حذف مبيعاتها")
+    await sql`DELETE FROM fuel_sales_tbl WHERE id = ${saleId}`
+    return NextResponse.json(await loadReading(Number(row.reading_id)))
+  } catch (error) { return fail(error, "تعذر الحذف") }
+}

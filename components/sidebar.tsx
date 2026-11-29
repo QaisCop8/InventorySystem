@@ -68,7 +68,7 @@ import {
   X,
   PanelRightClose,
   PanelRightOpen,
-  LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat } from "lucide-react"
+  LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen } from "lucide-react"
 import { useMenuTheme } from "@/contexts/menu-theme-context"
 import { useSavingLock } from "@/lib/saving-lock"
 import { PoweredBy } from "@/components/brand/powered-by"
@@ -424,6 +424,53 @@ export const menuItems: MenuItem[] = [
           { title: tr("المطعم حسب النادل"), section: "restaurant-waiters-report", icon: UserRound },
           { title: tr("المطعم حسب الموقع"), section: "restaurant-locations-report", icon: MapPin },
           { title: tr("أوقات الذروة في المطعم"), section: "restaurant-hours-report", icon: Timer },
+        ],
+      },
+    ],
+  },
+  {
+    // بند المحروقات (محطات الوقود) — منقول من الشامل (lib/fuel.ts)
+    id: "fuel",
+    title: tr("بند المحروقات"),
+    icon: Fuel,
+    submenu: [
+      {
+        title: tr("الملفات"),
+        section: "fuel-files",
+        icon: FolderOpen,
+        submenu: [
+          { title: tr("المحطات"), section: "fuel-stations", icon: Fuel },
+          { title: tr("أصناف المحروقات"), section: "fuel-items", icon: Droplets },
+          { title: tr("العدادات"), section: "fuel-counters", icon: Gauge },
+          { title: tr("سيارات الزبائن"), section: "fuel-customer-cars", icon: Car },
+        ],
+      },
+      {
+        title: tr("الحركات"),
+        section: "fuel-transactions",
+        icon: Receipt,
+        submenu: [
+          { title: tr("قراءات العدادات"), section: "fuel-readings", icon: Gauge },
+          { title: tr("المبيعات النقدية / الذمم / فحص عداد"), section: "fuel-sales", icon: ReceiptText },
+          { title: tr("الترحيل وإصدار الفواتير"), section: "fuel-posting", icon: FileCheck2 },
+        ],
+      },
+      {
+        title: tr("التقارير"),
+        section: "fuel-reports",
+        icon: BarChart3,
+        submenu: [
+          { title: tr("العدادات إجمالي"), section: "fuel-counters-report", icon: BarChart3 },
+          { title: tr("تسليم عهدة مندوب - محروقات"), section: "fuel-custody-report", icon: BarChart3 },
+          { title: tr("أرصدة مخزون المحروقات"), section: "fuel-stock-report", icon: BarChart3 },
+          { title: tr("أرصدة ومبيعات زبائن المحروقات"), section: "fuel-customers-report", icon: BarChart3 },
+          { title: tr("تقرير أصناف حسب المحطة"), section: "fuel-items-report", icon: BarChart3 },
+          { title: tr("تقرير عمولة البيع - محروقات"), section: "fuel-salesmen-report", icon: BarChart3 },
+          { title: tr("تقرير مبيعات خارج العداد"), section: "fuel-outside-report", icon: BarChart3 },
+          { title: tr("تقرير سيارات الزبائن - محروقات"), section: "fuel-cars-report", icon: BarChart3 },
+          { title: tr("تقرير إجمالي الخصم - محروقات"), section: "fuel-discount-report", icon: BarChart3 },
+          { title: tr("إجمالي مبيعات المحروقات حسب فترة"), section: "fuel-period-report", icon: BarChart3 },
+          { title: tr("تقرير المحروقات تفصيلي"), section: "fuel-detailed-report", icon: BarChart3 },
         ],
       },
     ],

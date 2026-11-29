@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server"
 import sql from "@/lib/database"
-import { postProduction, productionProductsInfo, saveProduction } from "@/lib/production-vouchers"
+import { cancelProduction, postProduction, productionProductsInfo, saveProduction } from "@/lib/production-vouchers"
 import { STOCK_IN_VCH_TYPE, STOCK_OUT_VCH_TYPE } from "@/app/api/stock-vouchers/_lib"
 import { transactionFamilyForVoucherType, withSystemTransactionPermission } from "@/lib/transaction-permissions"
 
@@ -67,5 +67,32 @@ export async function autoProduceForSale(request: NextRequest, input: { userId: 
     await postProduction(request, id, input.userId)
     const row = ((await sql`SELECT code FROM production_vouchers_tbl WHERE id = ${id}`) as any[])[0]
     return { id, code: String(row?.code || "") }
+  })
+}
+
+/** يربط سند الانتاج التلقائي بفاتورة المطعم التي ولّدته (لإلغائه مع الفاتورة) */
+export async function linkAutoProductionToSale(productionId: number, saleVoucherId: number) {
+  if (productionId > 0 && saleVoucherId > 0) await sql`UPDATE production_vouchers_tbl SET sale_voucher_id = ${saleVoucherId} WHERE id = ${productionId}`
+}
+
+/** إلغاء فاتورة مبيعات: سندات الانتاج التلقائي المرتبطة بها تُلغى معها (داخل نفس المعاملة — فشلها يمنع إلغاء الفاتورة).
+ *  يُستدعى بعد عكس حركة مخزون الفاتورة، فيعود المنتَج للمستودع قبل إلغاء سند ادخاله. */
+export async function cancelAutoProductionForSale(request: NextRequest, saleVoucherId: number) {
+  const column = (await sql`
+    SELECT 1 FROM information_schema.columns
+    WHERE table_name = 'production_vouchers_tbl' AND column_name = 'sale_voucher_id' AND table_schema = ANY(current_schemas(false))
+    LIMIT 1`) as any[]
+  if (!column.length) return [] as string[]
+  const rows = (await sql`SELECT id, code FROM production_vouchers_tbl WHERE sale_voucher_id = ${saleVoucherId} AND status <> 3 ORDER BY id FOR UPDATE`) as any[]
+  if (!rows.length) return [] as string[]
+  return withSystemTransactionPermission([transactionFamilyForVoucherType(STOCK_IN_VCH_TYPE), transactionFamilyForVoucherType(STOCK_OUT_VCH_TYPE)], async () => {
+    for (const row of rows) {
+      try {
+        await cancelProduction(request, Number(row.id))
+      } catch (error) {
+        throw new Error(`تعذر إلغاء سند الانتاج التلقائي ${row.code}: ${error instanceof Error ? error.message : "خطأ غير معروف"}`)
+      }
+    }
+    return rows.map((row) => String(row.code))
   })
 }
