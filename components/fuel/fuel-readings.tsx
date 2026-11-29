@@ -49,6 +49,8 @@ export default function FuelReadings() {
   const [saving, setSaving] = useState(false)
   const [preparing, setPreparing] = useState(false)
   const initialRef = useRef("")
+  // إغلاق بتغييرات غير محفوظة: يُسأل داخل النافذة (لا confirmYesNo — يظهر خلف نافذة Radix ولا يُضغط)
+  const [pendingClose, setPendingClose] = useState<null | (() => void)>(null)
 
   const load = useCallback(async () => {
     setLoading(true); setError("")
@@ -62,7 +64,7 @@ export default function FuelReadings() {
 
   const dirty = form !== null && JSON.stringify(form) !== initialRef.current
   useNavigationGuard(() => dirty, (continueNavigation) => {
-    void confirmYesNo(tr("توجد تغييرات غير محفوظة على القراءة. هل تريد المتابعة دون حفظ؟")).then((ok) => { if (ok) { setForm(null); continueNavigation() } })
+    setPendingClose(() => () => { setForm(null); continueNavigation() })
   })
   const openWith = (value: Reading) => { initialRef.current = JSON.stringify(value); setFormError(""); setForm(value) }
 
@@ -93,8 +95,9 @@ export default function FuelReadings() {
       lines: data.lines.map((line: any) => ({ ...line, previous_locked: true, rolled_over: line.rolled_over === true, salesman_id: line.salesman_id ? Number(line.salesman_id) : null })),
     })
   }
-  const close = async () => {
-    if (dirty && !(await confirmYesNo(tr("توجد تغييرات غير محفوظة. هل تريد الإغلاق دون حفظ؟")))) return
+  const close = () => {
+    if (dirty) { setPendingClose(() => () => setForm(null)); return }
+    setPendingClose(null)
     setForm(null)
   }
 
@@ -200,7 +203,7 @@ export default function FuelReadings() {
         </table>
       </div>
 
-      <Dialog open={form !== null} onOpenChange={(open) => { if (!open) void close() }}>
+      <Dialog open={form !== null} onOpenChange={(open) => { if (!open) close() }}>
         <DialogContent className="flex max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-6xl flex-col overflow-hidden" dir={appDir()}>
           <DialogHeader>
             <DialogTitle className="flex flex-wrap items-center gap-2"><Gauge className="h-5 w-5 text-emerald-600" />{form?.id ? tr("قراءة رقم {0}", form.code) : tr("قراءة جديدة")}{form?.status && <StatusPill status={form.status} />}</DialogTitle>
@@ -252,7 +255,7 @@ export default function FuelReadings() {
                                 onChange={(event) => setLine(index, { current_reading: event.target.value === "" ? null : Number(event.target.value) })} /></td>
                               <td className="px-2 py-1.5 text-center">
                                 {needsRollover ? <label className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700"><Checkbox checked={line.rolled_over} disabled={readOnly || !(line.max_reading > 0)}
-                                  onCheckedChange={async (checked) => { if (checked && !(await confirmYesNo(tr("هل أنت متأكد من قلب العداد {0}؟", line.counter_name)))) return; setLine(index, { rolled_over: checked === true }) }} /><RotateCcw className="h-3.5 w-3.5" /></label> : <span className="text-muted-foreground">—</span>}
+                                  title={tr("قلب العداد: العداد وصل حده الأعلى وبدأ من الصفر")} onCheckedChange={(checked) => setLine(index, { rolled_over: checked === true })} /><RotateCcw className="h-3.5 w-3.5" /></label> : <span className="text-muted-foreground">—</span>}
                               </td>
                               <td className="px-2 py-1.5 font-mono font-bold" dir="ltr">{qty(line.quantity)}</td>
                               <td className="px-2 py-1.5"><Input type="number" step="any" dir="ltr" className="h-9 w-28 rounded-lg font-mono" value={line.price} disabled={readOnly} onChange={(event) => setLine(index, { price: Number(event.target.value) || 0 })} /></td>
@@ -271,8 +274,17 @@ export default function FuelReadings() {
               {formError && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-200">{formError}</p>}
             </div>
           )}
+          {pendingClose && (
+            <div role="alertdialog" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+              <span>{tr("توجد تغييرات غير محفوظة. هل تريد الإغلاق دون حفظ؟")}</span>
+              <span className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => setPendingClose(null)}>{tr("رجوع")}</Button>
+                <Button size="sm" className="bg-rose-600 hover:bg-rose-700" onClick={() => { const action = pendingClose; setPendingClose(null); action() }}>{tr("إغلاق دون حفظ")}</Button>
+              </span>
+            </div>
+          )}
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => void close()}>{tr("إغلاق")}</Button>
+            <Button variant="outline" onClick={() => close()}>{tr("إغلاق")}</Button>
             {!readOnly && <Button onClick={() => void save()} disabled={saving || !form?.lines.length} className="bg-gradient-to-l from-teal-600 to-emerald-600">{saving && <Loader2 className="me-2 h-4 w-4 animate-spin" />}{tr("حفظ")}</Button>}
           </DialogFooter>
         </DialogContent>

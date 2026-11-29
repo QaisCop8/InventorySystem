@@ -78,16 +78,16 @@ const CONFIG: Record<Resource, Config> = {
     summary: (row) => `${row.product_name} — ${row.station_name}`,
   },
   counters: {
-    family: "fuel_counter", title: tr("العدادات"), icon: Gauge, addLabel: tr("إضافة عداد"), nextCode: true,
+    family: "fuel_counter", title: tr("العدادات"), icon: Gauge, addLabel: tr("إضافة عداد"),
     subtitle: tr("عدادات المضخات: المحطة والصنف والمستودع، الحد الأعلى (لقلب العداد) وقراءة أول المدة"),
     fields: [
-      { key: "code", label: tr("رقم العداد"), kind: "text", required: true },
-      { key: "name", label: tr("اسم العداد"), kind: "text", required: true },
       { key: "station_id", label: tr("المحطة"), kind: "select", options: "stations", required: true },
-      { key: "product_id", label: tr("الصنف"), kind: "select", options: "products", required: true },
-      { key: "warehouse_id", label: tr("المستودع"), kind: "select", options: "warehouses", optional: true, hint: tr("فارغ = مستودع المحطة") },
       { key: "pump_no", label: tr("رقم المضخة"), kind: "text" },
       { key: "nozzle_no", label: tr("رقم المسدس"), kind: "text" },
+      { key: "code", label: tr("رقم العداد"), kind: "text", required: true, hint: tr("تلقائي من رقم المضخة + رقم المسدس (4 خانات لكل منهما، مثل 00010001) — يمكن تعديله") },
+      { key: "name", label: tr("اسم العداد"), kind: "text", required: true },
+      { key: "product_id", label: tr("الصنف"), kind: "select", options: "products", required: true },
+      { key: "warehouse_id", label: tr("المستودع"), kind: "select", options: "warehouses", optional: true, hint: tr("فارغ = مستودع المحطة") },
       { key: "max_reading", label: tr("الحد الأعلى للعداد"), kind: "number", hint: tr("عند الوصول له يبدأ العداد من الصفر (قلب العداد)") },
       { key: "opening_reading", label: tr("قراءة أول المدة"), kind: "number", hint: tr("القراءة السابقة لأول قراءة") },
       { key: "sort_order", label: tr("الترتيب"), kind: "number" },
@@ -122,6 +122,11 @@ const CONFIG: Record<Resource, Config> = {
   },
 }
 
+/** رقم العداد التلقائي: المضخة 4 خانات + المسدس 4 خانات (المضخة 1 والمسدس 1 ⇐ 00010001) */
+const counterCode = (pump: unknown, nozzle: unknown) => {
+  const part = (value: unknown) => { const text = String(value ?? "").trim(); return text ? text.padStart(4, "0").slice(-4) : "" }
+  return part(pump) && part(nozzle) ? part(pump) + part(nozzle) : ""
+}
 const str = (value: unknown) => (value === null || value === undefined ? "" : String(value))
 
 function FuelDefinitions({ resource }: { resource: Resource }) {
@@ -137,6 +142,8 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
   const [formError, setFormError] = useState("")
   const [saving, setSaving] = useState(false)
   const initialRef = useRef("")
+  // إغلاق بتغييرات غير محفوظة: يُسأل داخل النافذة (لا confirmYesNo — يظهر خلف نافذة Radix ولا يُضغط)
+  const [pendingClose, setPendingClose] = useState<null | (() => void)>(null)
 
   const load = useCallback(async () => {
     setLoading(true); setError("")
@@ -158,7 +165,7 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
 
   const dirty = form !== null && JSON.stringify(form) !== initialRef.current
   useNavigationGuard(() => dirty, (continueNavigation) => {
-    void confirmYesNo(tr("توجد تغييرات غير محفوظة. هل تريد المتابعة دون حفظ؟")).then((ok) => { if (ok) { setForm(null); continueNavigation() } })
+    setPendingClose(() => () => { setForm(null); continueNavigation() })
   })
 
   const openForm = async (row?: any) => {
@@ -173,15 +180,28 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
         if (response?.ok) value.code = String((await response.json()).code || "")
       }
       if (resource === "stations" && meta.branches.length === 1) value.branch_id = String(meta.branches[0].id)
+      // محطة واحدة معرّفة ⇐ تُختار تلقائياً
+      const activeStations = meta.stations.filter((station) => station.is_active !== false)
+      if (config.fields.some((field) => field.options === "stations") && activeStations.length === 1) value.station_id = String(activeStations[0].id)
     }
     initialRef.current = JSON.stringify(value)
     setFormError(""); setForm(value)
   }
-  const close = async () => {
-    if (dirty && !(await confirmYesNo(tr("توجد تغييرات غير محفوظة. هل تريد الإغلاق دون حفظ؟")))) return
+  const close = () => {
+    if (dirty) { setPendingClose(() => () => setForm(null)); return }
+    setPendingClose(null)
     setForm(null)
   }
-  const set = (patch: Record<string, any>) => setForm((current) => (current ? { ...current, ...patch } : current))
+  const set = (patch: Record<string, any>) => setForm((current) => {
+    if (!current) return current
+    const next = { ...current, ...patch }
+    // رقم العداد = رقم المضخة (4 خانات) + رقم المسدس (4 خانات): يتبعهما ما دام المستخدم لم يكتبه يدوياً
+    if (resource === "counters" && ("pump_no" in patch || "nozzle_no" in patch)) {
+      const previousAuto = counterCode(current.pump_no, current.nozzle_no)
+      if (!String(current.code || "").trim() || current.code === previousAuto) next.code = counterCode(next.pump_no, next.nozzle_no)
+    }
+    return next
+  })
 
   const save = async () => {
     if (!form) return
@@ -264,7 +284,7 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
         </table>
       </div>
 
-      <Dialog open={form !== null} onOpenChange={(open) => { if (!open) void close() }}>
+      <Dialog open={form !== null} onOpenChange={(open) => { if (!open) close() }}>
         <DialogContent className="flex max-h-[calc(100vh-2rem)] max-w-3xl flex-col overflow-hidden" dir={appDir()}>
           <DialogHeader><DialogTitle className="flex items-center gap-2"><Icon className="h-5 w-5 text-emerald-600" />{form?.id ? tr("تعديل") : config.addLabel}</DialogTitle></DialogHeader>
           {form && (
@@ -301,8 +321,17 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
               {formError && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-200">{formError}</p>}
             </div>
           )}
+          {pendingClose && (
+            <div role="alertdialog" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+              <span>{tr("توجد تغييرات غير محفوظة. هل تريد الإغلاق دون حفظ؟")}</span>
+              <span className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => setPendingClose(null)}>{tr("رجوع")}</Button>
+                <Button size="sm" className="bg-rose-600 hover:bg-rose-700" onClick={() => { const action = pendingClose; setPendingClose(null); action() }}>{tr("إغلاق دون حفظ")}</Button>
+              </span>
+            </div>
+          )}
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => void close()}>{tr("إغلاق")}</Button>
+            <Button variant="outline" onClick={() => close()}>{tr("إغلاق")}</Button>
             {!readOnly && <Button onClick={() => void save()} disabled={saving} className="bg-gradient-to-l from-teal-600 to-emerald-600">{saving && <Loader2 className="me-2 h-4 w-4 animate-spin" />}{tr("حفظ")}</Button>}
           </DialogFooter>
         </DialogContent>
