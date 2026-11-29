@@ -143,6 +143,7 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
   const [error, setError] = useState("")
   const [form, setForm] = useState<Record<string, any> | null>(null)
   const [formError, setFormError] = useState("")
+  const [formInfo, setFormInfo] = useState("")
   const [saving, setSaving] = useState(false)
   const initialRef = useRef("")
   const notice = useFuelNotice()
@@ -172,6 +173,16 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
     setPendingClose(() => () => { setForm(null); continueNavigation() })
   })
 
+  // العدادات: عند الخروج من رقم المضخة/المسدس — إن كان رقم العداد (المضخة+المسدس) معرّفاً لعداد آخر يُحمَّل للتعديل بدل رفض الحفظ
+  const loadExistingCounter = async () => {
+    if (resource !== "counters" || !form) return
+    const code = counterCode(form.pump_no, form.nozzle_no)
+    if (!code) return
+    const existing = rows.find((row) => String(row.code) === code && Number(row.id) !== Number(form.id || 0))
+    if (!existing) return
+    await openForm(existing)
+    setFormInfo(tr("رقم العداد {0} معرّف مسبقاً ({1}) — تم عرضه للتعديل", code, String(existing.station_name || existing.name || "")))
+  }
   const openForm = async (row?: any) => {
     const value: Record<string, any> = { ...config.defaults }
     if (row) {
@@ -189,7 +200,7 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
       if (config.fields.some((field) => field.options === "stations") && activeStations.length === 1) value.station_id = String(activeStations[0].id)
     }
     initialRef.current = JSON.stringify(value)
-    setFormError(""); setForm(value)
+    setFormError(""); setFormInfo(""); setForm(value)
   }
   const close = () => {
     if (dirty) { setPendingClose(() => () => setForm(null)); return }
@@ -308,7 +319,7 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
                     <div key={field.key} className={`space-y-1.5 ${field.wide ? "sm:col-span-2" : ""}`}>
                       {field.kind !== "account" && <Label>{field.label}{field.required && <span className="text-rose-600"> *</span>}</Label>}
                       {field.kind === "text" && <Input value={form[field.key]} disabled={readOnly} readOnly={field.computed} tabIndex={field.computed ? -1 : undefined}
-                        inputMode={field.digits ? "numeric" : undefined} maxLength={field.digits} dir={field.digits || field.computed ? "ltr" : undefined}
+                        inputMode={field.digits ? "numeric" : undefined} onBlur={field.digits ? () => void loadExistingCounter() : undefined} maxLength={field.digits} dir={field.digits || field.computed ? "ltr" : undefined}
                         onChange={(event) => { if (field.computed) return; const value = field.digits ? event.target.value.replace(/\D/g, "").slice(0, field.digits) : event.target.value; set({ [field.key]: value }) }}
                         className={`rounded-xl ${field.computed ? "bg-muted font-mono font-bold tracking-widest" : ""} ${field.digits ? "font-mono" : ""}`} />}
                       {field.kind === "number" && <Input type="number" dir="ltr" step="any" value={form[field.key]} disabled={readOnly} onChange={(event) => set({ [field.key]: event.target.value })} className="rounded-xl" />}
@@ -334,6 +345,7 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
                   ))}
                 </div>
               </FormSection>
+              {formInfo && <p role="status" className="rounded-xl bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">{formInfo}</p>}
               {formError && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-200">{formError}</p>}
             </div>
           )}

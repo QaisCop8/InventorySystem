@@ -213,7 +213,7 @@ export default function FuelReadings() {
 
       <Dialog open={form !== null} onOpenChange={(open) => { if (!open) close() }}>
         {/* نافذة وسطية كبيرة (النسخة المضمّنة inline ظهرت فارغة) — لا تُغلق بالضغط خارجها */}
-        <DialogContent className="flex h-[calc(100vh-2rem)] max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-7xl flex-col gap-3 overflow-hidden" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+        <DialogContent className="flex max-h-[calc(100vh-7rem)] w-[calc(100vw-2rem)] max-w-7xl flex-col gap-3 overflow-hidden" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
           <DialogHeader>
             <DialogTitle className="flex flex-wrap items-center gap-2"><Gauge className="h-5 w-5 text-emerald-600" />{form?.id ? tr("قراءة رقم {0}", form.code) : tr("قراءة جديدة")}{form?.status && <StatusPill status={form.status} />}</DialogTitle>
           </DialogHeader>
@@ -221,7 +221,7 @@ export default function FuelReadings() {
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1">
               {posted && <p className="rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">{tr("القراءة مرحّلة وصدرت فواتيرها — ألغِ الترحيل من شاشة «الترحيل وإصدار الفواتير» لتعديلها")}</p>}
               <FormSection icon={<CalendarClock className="h-4 w-4" />} title={tr("بيانات القراءة")}>
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                   <div className="col-span-2 space-y-1.5">
                     <Label>{tr("المحطة")} <span className="text-rose-600">*</span></Label>
                     <SearchableSelect value={form.station_id || null} options={stations} optionLabel="label" optionValue="id" disabled={readOnly || Boolean(form.id)} placeholder={tr("اختر المحطة")}
@@ -235,7 +235,7 @@ export default function FuelReadings() {
                   <div className="space-y-1.5"><Label>{tr("الفترة / الوردية")}</Label><Input type="number" min={1} dir="ltr" value={form.period} disabled={readOnly} onChange={(event) => setForm({ ...form, period: Number(event.target.value) || 1 })} className="rounded-xl" /></div>
                   <div className="space-y-1.5"><Label>{tr("من ساعة")}</Label><Input type="time" dir="ltr" value={form.from_time} disabled={readOnly} onChange={(event) => setForm({ ...form, from_time: event.target.value })} className="rounded-xl" /></div>
                   <div className="space-y-1.5"><Label>{tr("الى ساعة")}</Label><Input type="time" dir="ltr" value={form.to_time} disabled={readOnly} onChange={(event) => setForm({ ...form, to_time: event.target.value })} className="rounded-xl" /></div>
-                  <div className="col-span-2 space-y-1.5 md:col-span-4 xl:col-span-8"><Label>{tr("ملاحظات")}</Label><Input value={form.note} disabled={readOnly} onChange={(event) => setForm({ ...form, note: event.target.value })} className="rounded-xl" /></div>
+                  <div className="col-span-2 space-y-1.5 md:col-span-4"><Label>{tr("ملاحظات")}</Label><Input value={form.note} disabled={readOnly} onChange={(event) => setForm({ ...form, note: event.target.value })} className="rounded-xl" /></div>
                 </div>
               </FormSection>
 
@@ -287,7 +287,7 @@ export default function FuelReadings() {
               </span>
             </div>
           )}
-          <DialogFooter className="gap-2">
+          <DialogFooter className="shrink-0 gap-2 border-t pt-3">
             <Button variant="outline" onClick={() => close()}>{tr("إغلاق")}</Button>
             {!readOnly && <Button onClick={() => void save()} disabled={saving || !form?.lines.length} className="bg-gradient-to-l from-teal-600 to-emerald-600">{saving && <Loader2 className="me-2 h-4 w-4 animate-spin" />}{tr("حفظ")}</Button>}
           </DialogFooter>
