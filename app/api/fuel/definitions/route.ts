@@ -147,14 +147,18 @@ async function saveItem(data: any, recordId: number | null) {
 }
 
 async function saveCounter(data: any, recordId: number | null) {
-  const code = text(data.code, 20), name = text(data.name, 120)
-  if (!code || !name) throw new FuelError("رقم العداد واسمه مطلوبان")
+  // رقم العداد = رقم المضخة (4 خانات) + رقم المسدس (4 خانات) — يُحسب هنا دائماً ولا يُقبل من المتصفح
+  const pump = text(data.pump_no, 10), nozzle = text(data.nozzle_no, 10)
+  if (!/^\d{1,4}$/.test(pump)) throw new FuelError("رقم المضخة مطلوب — أرقام فقط بحد أقصى 4 خانات")
+  if (!/^\d{1,4}$/.test(nozzle)) throw new FuelError("رقم المسدس مطلوب — أرقام فقط بحد أقصى 4 خانات")
+  const code = pump.padStart(4, "0") + nozzle.padStart(4, "0"), name = text(data.name, 120)
+  if (!name) throw new FuelError("اسم العداد مطلوب")
   const stationId = id(data.station_id), productId = id(data.product_id), warehouseId = id(data.warehouse_id)
   if (!(await exists("fuel_stations_tbl", stationId))) throw new FuelError("المحطة مطلوبة")
   if (!(await exists("products", productId))) throw new FuelError("صنف العداد مطلوب")
   if (warehouseId && !(await exists("warehouses", warehouseId))) throw new FuelError("المستودع غير صالح")
   const duplicate = ((await sql`SELECT id FROM fuel_counters_tbl WHERE code = ${code} AND id <> ${recordId || 0}`) as any[])[0]
-  if (duplicate) throw new FuelError("رقم العداد مستخدم مسبقاً")
+  if (duplicate) throw new FuelError(`رقم العداد ${code} مستخدم مسبقاً — نفس المضخة والمسدس معرّفان لعداد آخر`)
   const maxReading = Math.max(0, num(data.max_reading)), opening = Math.max(0, num(data.opening_reading))
   if (maxReading > 0 && opening > maxReading) throw new FuelError("قراءة أول المدة أكبر من الحد الأعلى للعداد")
   if (recordId) {
@@ -162,7 +166,7 @@ async function saveCounter(data: any, recordId: number | null) {
     const used = ((await sql`SELECT c.product_id, c.station_id, EXISTS (SELECT 1 FROM fuel_reading_lines_tbl l WHERE l.counter_id = c.id) AS used FROM fuel_counters_tbl c WHERE c.id = ${recordId}`) as any[])[0]
     if (used?.used && (Number(used.product_id) !== productId || Number(used.station_id) !== stationId)) throw new FuelError("العداد له قراءات — لا يمكن تغيير صنفه أو محطته (عرّف عداداً جديداً)")
   }
-  const v = { code, name, stationId, productId, warehouseId, pump: text(data.pump_no, 20) || null, nozzle: text(data.nozzle_no, 20) || null, maxReading, opening, sort: Math.trunc(num(data.sort_order)), active: data.is_active !== false }
+  const v = { code, name, stationId, productId, warehouseId, pump, nozzle, maxReading, opening, sort: Math.trunc(num(data.sort_order)), active: data.is_active !== false }
   return recordId
     ? sql`UPDATE fuel_counters_tbl SET code = ${v.code}, name = ${v.name}, station_id = ${v.stationId}, product_id = ${v.productId}, warehouse_id = ${v.warehouseId},
         pump_no = ${v.pump}, nozzle_no = ${v.nozzle}, max_reading = ${v.maxReading}, opening_reading = ${v.opening}, sort_order = ${v.sort}, is_active = ${v.active}, updated_at = CURRENT_TIMESTAMP

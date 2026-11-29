@@ -24,6 +24,10 @@ type Resource = "stations" | "items" | "counters" | "cars"
 type Field = {
   key: string; label: string; kind: "text" | "number" | "select" | "account" | "switch" | "textarea"
   options?: keyof FuelMeta; required?: boolean; hint?: string; accountTypes?: number[]; wide?: boolean; optional?: boolean
+  /** أرقام فقط بحد أقصى digits خانات */
+  digits?: number
+  /** محسوب تلقائياً — للعرض فقط */
+  computed?: boolean
 }
 type Column = { key: string; label: string; format?: "money" | "qty" | "bool" | "int" }
 type Config = {
@@ -81,10 +85,10 @@ const CONFIG: Record<Resource, Config> = {
     family: "fuel_counter", title: tr("العدادات"), icon: Gauge, addLabel: tr("إضافة عداد"),
     subtitle: tr("عدادات المضخات: المحطة والصنف والمستودع، الحد الأعلى (لقلب العداد) وقراءة أول المدة"),
     fields: [
+      { key: "pump_no", label: tr("رقم المضخة"), kind: "text", required: true, digits: 4, hint: tr("أرقام فقط — 4 خانات كحد أقصى") },
+      { key: "nozzle_no", label: tr("رقم المسدس"), kind: "text", required: true, digits: 4, hint: tr("أرقام فقط — 4 خانات كحد أقصى") },
+      { key: "code", label: tr("رقم العداد"), kind: "text", required: true, computed: true, hint: tr("تلقائي: رقم المضخة (4 خانات) + رقم المسدس (4 خانات)، مثل 00010001") },
       { key: "station_id", label: tr("المحطة"), kind: "select", options: "stations", required: true },
-      { key: "pump_no", label: tr("رقم المضخة"), kind: "text" },
-      { key: "nozzle_no", label: tr("رقم المسدس"), kind: "text" },
-      { key: "code", label: tr("رقم العداد"), kind: "text", required: true, hint: tr("تلقائي من رقم المضخة + رقم المسدس (4 خانات لكل منهما، مثل 00010001) — يمكن تعديله") },
       { key: "name", label: tr("اسم العداد"), kind: "text", required: true },
       { key: "product_id", label: tr("الصنف"), kind: "select", options: "products", required: true },
       { key: "warehouse_id", label: tr("المستودع"), kind: "select", options: "warehouses", optional: true, hint: tr("فارغ = مستودع المحطة") },
@@ -197,8 +201,7 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
     const next = { ...current, ...patch }
     // رقم العداد = رقم المضخة (4 خانات) + رقم المسدس (4 خانات): يتبعهما ما دام المستخدم لم يكتبه يدوياً
     if (resource === "counters" && ("pump_no" in patch || "nozzle_no" in patch)) {
-      const previousAuto = counterCode(current.pump_no, current.nozzle_no)
-      if (!String(current.code || "").trim() || current.code === previousAuto) next.code = counterCode(next.pump_no, next.nozzle_no)
+      next.code = counterCode(next.pump_no, next.nozzle_no)
     }
     return next
   })
@@ -294,7 +297,10 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
                   {config.fields.filter((field) => field.kind !== "switch").map((field) => (
                     <div key={field.key} className={`space-y-1.5 ${field.wide ? "sm:col-span-2" : ""}`}>
                       {field.kind !== "account" && <Label>{field.label}{field.required && <span className="text-rose-600"> *</span>}</Label>}
-                      {field.kind === "text" && <Input value={form[field.key]} disabled={readOnly} onChange={(event) => set({ [field.key]: event.target.value })} className="rounded-xl" />}
+                      {field.kind === "text" && <Input value={form[field.key]} disabled={readOnly} readOnly={field.computed} tabIndex={field.computed ? -1 : undefined}
+                        inputMode={field.digits ? "numeric" : undefined} maxLength={field.digits} dir={field.digits || field.computed ? "ltr" : undefined}
+                        onChange={(event) => { if (field.computed) return; const value = field.digits ? event.target.value.replace(/\D/g, "").slice(0, field.digits) : event.target.value; set({ [field.key]: value }) }}
+                        className={`rounded-xl ${field.computed ? "bg-muted font-mono font-bold tracking-widest" : ""} ${field.digits ? "font-mono" : ""}`} />}
                       {field.kind === "number" && <Input type="number" dir="ltr" step="any" value={form[field.key]} disabled={readOnly} onChange={(event) => set({ [field.key]: event.target.value })} className="rounded-xl" />}
                       {field.kind === "textarea" && <Textarea value={form[field.key]} disabled={readOnly} onChange={(event) => set({ [field.key]: event.target.value })} rows={2} />}
                       {field.kind === "select" && (

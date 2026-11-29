@@ -31,6 +31,14 @@ function enqueue(request: Omit<Request, "resolve">): Promise<boolean> {
       resolve(request.kind === "confirm" ? window.confirm(request.message) : (window.alert(request.message), true))
       return
     }
+    // نفس السؤال معروض/منتظر مسبقاً (مثل إغلاق نافذة يُطلب مرتين: زر X + الضغط خارجها) ⇐ لا يُكرَّر — يأخذ نفس الجواب.
+    // كان السؤال الثاني يبقى ظاهراً بعد «تأكيد» الأول فيبدو أن الرسالة لا تُغلق.
+    const pending = queue.find((entry) => entry.kind === request.kind && entry.message === request.message)
+    if (pending) {
+      const previous = pending.resolve
+      pending.resolve = (value) => { previous(value); resolve(value) }
+      return
+    }
     queue.push({ ...request, resolve })
     notify()
   })
