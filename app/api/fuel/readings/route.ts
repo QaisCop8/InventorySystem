@@ -28,7 +28,10 @@ async function template(stationId: number, date: string) {
     LEFT JOIN products p ON p.id = c.product_id
     LEFT JOIN warehouses w ON w.id = COALESCE(c.warehouse_id, s.warehouse_id)
     LEFT JOIN fuel_item_prices_v i ON i.station_id = c.station_id AND i.product_id = c.product_id
-    WHERE c.station_id = ${stationId} AND c.is_active ORDER BY c.sort_order, c.code`) as any[]
+    WHERE c.station_id = ${stationId} AND c.is_active
+      -- عدادات الشفتات المفتوحة لا تدخل قراءة عادية (تُقرأ عند إغلاق الشفت)
+      AND NOT EXISTS (SELECT 1 FROM fuel_reading_lines_tbl l JOIN fuel_readings_tbl r ON r.id = l.reading_id WHERE l.counter_id = c.id AND r.is_shift AND r.status = ${FUEL_READING_STATUS.OPEN})
+    ORDER BY c.sort_order, c.code`) as any[]
   const lines = []
   for (const counter of counters) {
     const previous = await previousCounterReading(Number(counter.id), date, null)
@@ -127,6 +130,11 @@ async function saveReading(request: NextRequest, update: boolean) {
 
     const counterIds = [...new Set(lines.map((line: any) => Number(line.counter_id)).filter((value: number) => value > 0))] as number[]
     if (counterIds.length !== lines.length) throw new FuelError("عداد مكرر أو غير صالح في القراءة")
+    // عداد في شفت مفتوح يُقرأ عند إغلاق الشفت — قراءة عادية عليه تكسر القراءة الافتتاحية/الختامية للشفت
+    const inShift = (await sql`
+      SELECT DISTINCT c.name, r.code FROM fuel_reading_lines_tbl l JOIN fuel_readings_tbl r ON r.id = l.reading_id JOIN fuel_counters_tbl c ON c.id = l.counter_id
+      WHERE l.counter_id = ANY(${counterIds}::int[]) AND r.is_shift AND r.status = ${FUEL_READING_STATUS.OPEN} AND r.id <> ${readingId}`) as any[]
+    if (inShift.length) throw new FuelError(`عدادات في شفت مفتوح — تُقرأ عند إغلاق الشفت من شاشة «الشفتات»: ${inShift.map((row) => `${row.name} (شفت ${row.code})`).join("، ")}`)
     const counters = new Map<number, any>(((await sql`
       SELECT c.*, COALESCE(c.warehouse_id, s.warehouse_id) AS effective_warehouse_id FROM fuel_counters_tbl c JOIN fuel_stations_tbl s ON s.id = c.station_id
       WHERE c.id = ANY(${counterIds}::int[])`) as any[]).map((row) => [Number(row.id), row]))

@@ -1,7 +1,7 @@
 "use client"
 
 import { tr, appDir } from "@/lib/i18n"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Eye, Loader2, Lock, LockOpen, Play, RefreshCw, Timer, Trash2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -12,7 +12,7 @@ import { SearchableSelect } from "@/components/common/searchable-select"
 import { confirmYesNo } from "@/components/ui/confirm-host"
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
 import { useTransactionPermission } from "@/components/auth/transaction-access-gate"
-import { errorText, money, optionLabel, qty, todayIso, useFuelMeta, useFuelNotice } from "./fuel-shared"
+import { enterAsTab, errorText, money, optionLabel, qty, todayIso, useFuelMeta, useFuelNotice } from "./fuel-shared"
 import { ReadingSummary } from "./fuel-readings"
 
 // الشفتات: فتح شفت لبائع على عدادات يختارها (القراءة الافتتاحية تثبت) ← الكوبونات تُفوتر فوراً من شاشة المبيعات
@@ -88,6 +88,9 @@ export default function FuelShifts() {
   const [closing, setClosing] = useState<Record<number, { current: string; rolled: boolean }>>({})
   const [closeTime, setCloseTime] = useState(nowTime)
   const [confirmClose, setConfirmClose] = useState(false)
+  // Enter = Tab في نافذتي الفتح والإغلاق — بعد آخر حقل يُركَّز زر التنفيذ
+  const openButtonRef = useRef<HTMLButtonElement>(null)
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
   const showShift = async (row: any) => {
     setDialogError(""); setConfirmClose(false)
     const response = await fetch(`/api/fuel/shifts?id=${row.id}`, { cache: "no-store" })
@@ -205,7 +208,7 @@ export default function FuelShifts() {
         <DialogContent className="flex max-h-[calc(100vh-4rem)] max-w-3xl flex-col overflow-hidden" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
           <DialogHeader><DialogTitle className="flex items-center gap-2"><Play className="h-5 w-5 text-emerald-600" />{tr("فتح شفت")}</DialogTitle></DialogHeader>
           {openForm && (
-            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 pb-1">
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 pb-1" onKeyDown={(event) => enterAsTab(event, openButtonRef.current)}>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5"><Label>{tr("المحطة")} *</Label><SearchableSelect value={openForm.station_id} options={stations} optionLabel="label" optionValue="id" placeholder={tr("اختر المحطة")} onChange={(value) => setOpenForm({ ...openForm, station_id: Number(value) || null, counter_ids: [] })} /></div>
                 <div className="space-y-1.5"><Label>{tr("البائع / المندوب")} *</Label><SearchableSelect value={openForm.salesman_id} options={salesmen} optionLabel="label" optionValue="id" placeholder={tr("اختر البائع")} onChange={(value) => setOpenForm({ ...openForm, salesman_id: Number(value) || null })} /></div>
@@ -245,7 +248,7 @@ export default function FuelShifts() {
           )}
           <DialogFooter className="shrink-0 gap-2 border-t pt-3">
             <Button variant="outline" disabled={busy} onClick={() => setOpenForm(null)}><X className="me-2 h-4 w-4" />{tr("إغلاق")}</Button>
-            <Button disabled={busy} onClick={() => void submitOpen()} className="bg-gradient-to-l from-teal-600 to-emerald-600">{busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Play className="me-2 h-4 w-4" />}{tr("فتح الشفت")} ({openForm?.counter_ids.length || 0})</Button>
+            <Button ref={openButtonRef} disabled={busy} onClick={() => void submitOpen()} className="bg-gradient-to-l from-teal-600 to-emerald-600">{busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Play className="me-2 h-4 w-4" />}{tr("فتح الشفت")} ({openForm?.counter_ids.length || 0})</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -258,7 +261,7 @@ export default function FuelShifts() {
             {shift && <ShiftStatus status={shift.status} />}
             <span className="text-sm font-normal text-muted-foreground">{shift?.station_name} — {shift?.salesman_name}</span></DialogTitle></DialogHeader>
           {shift && (
-            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 pb-1">
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 pb-1" onKeyDown={(event) => enterAsTab(event, closeButtonRef.current)}>
               <div className="overflow-auto rounded-xl border">
                 <table className="w-full min-w-[860px] table-fixed text-sm">
                   <colgroup><col className="w-[20%]" /><col className="w-[14%]" /><col className="w-[12%]" /><col className="w-[14%]" /><col className="w-[7%]" /><col className="w-[11%]" /><col className="w-[11%]" /><col className="w-[11%]" /></colgroup>
@@ -312,14 +315,14 @@ export default function FuelShifts() {
               <span>{tr("إغلاق الشفت {0} وترحيله؟ تصدر فاتورة نقدية بالباقي ولا يمكن إضافة كوبونات بعدها.", String(shift.code))}</span>
               <span className="flex gap-2">
                 <Button size="sm" variant="outline" onClick={() => setConfirmClose(false)}>{tr("رجوع")}</Button>
-                <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => void submitClose()}>{tr("نعم، أغلق الشفت")}</Button>
+                <Button size="sm" autoFocus className="bg-emerald-600 hover:bg-emerald-700" onClick={() => void submitClose()}>{tr("نعم، أغلق الشفت")}</Button>
               </span>
             </div>
           )}
           <DialogFooter className="shrink-0 flex-wrap items-center gap-2 border-t pt-3">
             {shiftOpen && canClose && <div className="me-auto flex items-center gap-2 text-sm"><Label>{tr("وقت الإغلاق")}</Label><Input type="time" dir="ltr" value={closeTime} onChange={(event) => setCloseTime(event.target.value)} className="h-9 w-32 rounded-lg" /></div>}
             <Button variant="outline" disabled={busy} onClick={() => setShift(null)}><X className="me-2 h-4 w-4" />{tr("إغلاق النافذة")}</Button>
-            {shiftOpen && canClose && <Button disabled={busy} onClick={() => void submitClose()} className="bg-gradient-to-l from-teal-600 to-emerald-600">{busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Lock className="me-2 h-4 w-4" />}{tr("إغلاق الشفت وترحيله")}</Button>}
+            {shiftOpen && canClose && <Button ref={closeButtonRef} disabled={busy} onClick={() => void submitClose()} className="bg-gradient-to-l from-teal-600 to-emerald-600">{busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Lock className="me-2 h-4 w-4" />}{tr("إغلاق الشفت وترحيله")}</Button>}
           </DialogFooter>
         </DialogContent>
       </Dialog>

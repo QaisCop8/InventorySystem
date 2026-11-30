@@ -14,7 +14,7 @@ import { confirmYesNo } from "@/components/ui/confirm-host"
 import { useNavigationGuard } from "@/lib/navigation-guard"
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
 import { useTransactionPermission } from "@/components/auth/transaction-access-gate"
-import { useFuelNotice, errorText, FormSection, money, optionLabel, qty, StatusPill, todayIso, useFuelMeta } from "./fuel-shared"
+import { enterAsTab, useFuelNotice, errorText, FormSection, money, optionLabel, qty, StatusPill, todayIso, useFuelMeta } from "./fuel-shared"
 
 // قراءات العدادات (الشامل: «القراءات»): وردية لمحطة — سطر لكل عداد نشط، السابقة من آخر قراءة للعداد (تُعدَّل في
 // أول قراءة فقط)، الحالية تُدخل نهاية الوردية (يمكن حفظ القراءة بدونها لإدخال المبيعات أثناء الوردية).
@@ -53,6 +53,8 @@ export default function FuelReadings() {
   const [preparing, setPreparing] = useState(false)
   const initialRef = useRef("")
   const notice = useFuelNotice()
+  // Enter = Tab في نافذة القراءة — بعد آخر حقل يُركَّز زر الحفظ
+  const saveButtonRef = useRef<HTMLButtonElement>(null)
   // إغلاق بتغييرات غير محفوظة: يُسأل داخل النافذة (لا confirmYesNo — يظهر خلف نافذة Radix ولا يُضغط)
   const [pendingClose, setPendingClose] = useState<null | (() => void)>(null)
 
@@ -218,7 +220,7 @@ export default function FuelReadings() {
             <DialogTitle className="flex flex-wrap items-center gap-2"><Gauge className="h-5 w-5 text-emerald-600" />{form?.id ? tr("قراءة رقم {0}", form.code) : tr("قراءة جديدة")}{form?.status && <StatusPill status={form.status} />}</DialogTitle>
           </DialogHeader>
           {form && (
-            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1">
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1" onKeyDown={(event) => enterAsTab(event, saveButtonRef.current)}>
               {posted && <p className="rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">{tr("القراءة مرحّلة وصدرت فواتيرها — ألغِ الترحيل من شاشة «الترحيل وإصدار الفواتير» لتعديلها")}</p>}
               <FormSection icon={<CalendarClock className="h-4 w-4" />} title={tr("بيانات القراءة")}>
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -289,7 +291,7 @@ export default function FuelReadings() {
           )}
           <DialogFooter className="shrink-0 gap-2 border-t pt-3">
             <Button variant="outline" onClick={() => close()}>{tr("إغلاق")}</Button>
-            {!readOnly && <Button onClick={() => void save()} disabled={saving || !form?.lines.length} className="bg-gradient-to-l from-teal-600 to-emerald-600">{saving && <Loader2 className="me-2 h-4 w-4 animate-spin" />}{tr("حفظ")}</Button>}
+            {!readOnly && <Button ref={saveButtonRef} onClick={() => void save()} disabled={saving || !form?.lines.length} className="bg-gradient-to-l from-teal-600 to-emerald-600">{saving && <Loader2 className="me-2 h-4 w-4 animate-spin" />}{tr("حفظ")}</Button>}
           </DialogFooter>
         </DialogContent>
       </Dialog>

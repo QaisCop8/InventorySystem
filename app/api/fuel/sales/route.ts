@@ -111,6 +111,9 @@ async function save(request: NextRequest, update: boolean) {
       }
     } else if (saleType === FUEL_SALE_TYPES.CHECK) {
       throw new FuelError("فحص العداد يحتاج عداداً")
+    } else if (!update) {
+      // «خارج العداد» أُلغي للكوبونات الجديدة — القديمة المحفوظة بلا عداد تبقى قابلة للتعديل
+      throw new FuelError("اختر العداد")
     }
     if (!productId) throw new FuelError("الصنف مطلوب (أو اختر العداد)")
 

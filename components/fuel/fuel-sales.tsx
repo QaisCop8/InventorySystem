@@ -263,7 +263,9 @@ export default function FuelSales() {
   // الشفت المفتوح: الختامية تُدخل عند الإغلاق ⇐ كل عدادات الشفت متاحة بلا حد كمية الآن (يُتحقق عند الإغلاق)
   const isShift = reading?.is_shift === true
   // العداد اختيار إجباري: عدادات القراءة ثم «خارج العداد» (-1) — بلا قيمة افتراضية
-  const counterOptions = [...lines.filter((line) => isShift || (line.current_reading !== null && line.current_reading !== undefined)).map((line) => ({ id: Number(line.counter_id), label: isShift ? `${line.counter_name} — ${line.product_name}` : `${line.counter_name} — ${line.product_name} (${qty(line.quantity)})` })), { id: OUTSIDE_COUNTER, label: tr("خارج العداد") }]
+  const counterOptions = [...lines.filter((line) => isShift || (line.current_reading !== null && line.current_reading !== undefined)).map((line) => ({ id: Number(line.counter_id), label: isShift ? `${line.counter_name} — ${line.product_name}` : `${line.counter_name} — ${line.product_name} (${qty(line.quantity)})` })),
+    // «خارج العداد» أُزيل من الاختيار (2026-11-30) — يظهر فقط لتعديل كوبون قديم محفوظ بلا عداد
+    ...(form.counter_id === OUTSIDE_COUNTER ? [{ id: OUTSIDE_COUNTER, label: tr("خارج العداد") }] : [])]
   // المتاح على العداد = كمية القراءة − مبيعاته المسجّلة (عدا السند المعدَّل)
   const counterLine = form.counter_id && form.counter_id > 0 ? lines.find((line) => Number(line.counter_id) === form.counter_id) : null
   const available = counterLine && !isShift ? Math.round((Number(counterLine.quantity || 0) - (reading?.sales || []).filter((sale: any) => Number(sale.counter_id) === form.counter_id && Number(sale.id) !== Number(form.id || 0)).reduce((sum: number, sale: any) => sum + Number(sale.quantity || 0), 0)) * 1000) / 1000 : null

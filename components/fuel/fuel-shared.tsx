@@ -1,7 +1,7 @@
 "use client"
 
 import { tr } from "@/lib/i18n"
-import { useCallback, useEffect, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useState, type KeyboardEvent, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { CheckCircle2, X, XCircle } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
@@ -67,6 +67,22 @@ export function useFuelNotice() {
     document.body,
   ) : null
   return { success, failure, element }
+}
+
+/**
+ * Enter = Tab داخل حاوية (نوافذ المحروقات): ينتقل للحقل التالي القابل للإدخال (بترتيب الصفحة)، وبعد آخر حقل
+ * يُركّز last (زر الحفظ/الإغلاق). لا يتدخل إن عالج الحقل Enter بنفسه أو كان على زر/قائمة مفتوحة.
+ */
+export function enterAsTab(event: KeyboardEvent<HTMLElement>, last?: HTMLElement | null) {
+  if (event.key !== "Enter" || event.defaultPrevented || event.shiftKey || event.ctrlKey || event.altKey || event.nativeEvent.isComposing) return
+  const target = event.target as HTMLElement
+  if (!(target instanceof HTMLInputElement) || target.type === "checkbox" || target.getAttribute("aria-expanded") === "true") return
+  const fields = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("input, textarea, select, button[role='combobox']"))
+    .filter((element) => !(element as HTMLInputElement).disabled && !(element as HTMLInputElement).readOnly && element.tabIndex !== -1 && element.offsetParent !== null && (element as HTMLInputElement).type !== "checkbox")
+  const next = fields[fields.indexOf(target) + 1]
+  event.preventDefault()
+  if (next) { next.focus(); if (next instanceof HTMLInputElement && !["date", "time"].includes(next.type)) next.select?.() }
+  else last?.focus()
 }
 
 export function FormSection({ icon, title, hint, children }: { icon: ReactNode; title: string; hint?: string; children: ReactNode }) {
