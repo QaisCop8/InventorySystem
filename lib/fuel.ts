@@ -183,6 +183,11 @@ export async function ensureFuelTables() {
       WITH base AS (SELECT COALESCE(MAX(SUBSTRING(coupon_no FROM 2)::bigint), 0) AS n FROM fuel_sales_tbl WHERE coupon_no ~ '^C[0-9]{9}$'),
       numbered AS (SELECT id, ROW_NUMBER() OVER (ORDER BY id) AS rn FROM fuel_sales_tbl WHERE coupon_no IS NULL)
       UPDATE fuel_sales_tbl f SET coupon_no = 'C' || LPAD((base.n + numbered.rn)::text, 9, '0') FROM numbered, base WHERE f.id = numbered.id`
+    // 2026-11-29 ترحيل دفعات (كالشامل): فاتورة نقدية واحدة لكل محطة + فاتورة لكل زبون ذمم لكل القراءات المرحّلة معاً
+    await sql`CREATE TABLE IF NOT EXISTS fuel_postings_tbl (id SERIAL PRIMARY KEY, station_id INTEGER NOT NULL, reading_codes TEXT, invoice_date DATE, created_by VARCHAR(50), created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)`
+    await sql`CREATE TABLE IF NOT EXISTS fuel_posting_invoices_tbl (id SERIAL PRIMARY KEY, posting_id INTEGER NOT NULL REFERENCES fuel_postings_tbl(id) ON DELETE CASCADE, voucher_id INTEGER NOT NULL, vch_code VARCHAR(40), kind VARCHAR(10) NOT NULL, account_id INTEGER, amount NUMERIC(18,4) NOT NULL DEFAULT 0)`
+    await sql`ALTER TABLE fuel_readings_tbl ADD COLUMN IF NOT EXISTS posting_id INTEGER`
+    await sql`CREATE INDEX IF NOT EXISTS idx_fuel_readings_posting ON fuel_readings_tbl(posting_id)`
     await sql`CREATE UNIQUE INDEX IF NOT EXISTS uq_fuel_sales_coupon ON fuel_sales_tbl(coupon_no) WHERE coupon_no IS NOT NULL`
   })
 }
@@ -260,7 +265,11 @@ export async function loadReading(id: number) {
       LEFT JOIN account_tbl a ON a.id = f.account_id
       LEFT JOIN salesmen sm ON sm.id = f.salesman_id
       WHERE f.reading_id = ${id} ORDER BY f.id`,
-    sql`SELECT i.*, v.status AS voucher_status FROM fuel_reading_invoices_tbl i LEFT JOIN voucher_header_tbl v ON v.id = i.voucher_id WHERE i.reading_id = ${id} ORDER BY i.id`,
+    sql`
+      SELECT i.id, i.voucher_id, i.vch_code, i.kind, i.account_id, i.amount, v.status AS voucher_status FROM fuel_reading_invoices_tbl i LEFT JOIN voucher_header_tbl v ON v.id = i.voucher_id WHERE i.reading_id = ${id}
+      UNION ALL
+      SELECT pi.id, pi.voucher_id, pi.vch_code, pi.kind, pi.account_id, pi.amount, v.status FROM fuel_posting_invoices_tbl pi JOIN fuel_readings_tbl r ON r.posting_id = pi.posting_id LEFT JOIN voucher_header_tbl v ON v.id = pi.voucher_id WHERE r.id = ${id}
+      ORDER BY 1`,
   ])
   const num = (value: unknown) => (value == null ? null : Number(value))
   return {
@@ -363,109 +372,155 @@ async function createInvoice(request: NextRequest, ctx: { station: any; reading:
   return { id: Number(saved.id), vch_code: String(saved.vch_code || vchCode), amount: Number(saved.amount || 0) }
 }
 
-/** ترحيل القراءة: فواتير الذمم لكل زبون + الفاتورة النقدية للمحطة، داخل معاملة المستدعي */
-export async function postFuelReading(request: NextRequest, readingId: number, userId: string) {
+/**
+ * ترحيل دفعة قراءات (كالشامل: ترحيل حسب الفترة والمحطة) — لكل محطة في الدفعة:
+ *  • فاتورة ذمم واحدة لكل زبون تجمع مبيعاته في كل القراءات والعدادات المختارة
+ *  • فاتورة نقدية واحدة للمحطة = الكوبونات النقدية + باقي كل عداد (كمية العداد − الذمم − النقدي − فحص العداد) بسعر قراءته
+ * العداد بلا قراءة حالية (لم يعمل عليه أحد) = كميته صفر: تُثبَّت الحالية = السابقة. داخل معاملة المستدعي.
+ */
+export async function postFuelReadings(request: NextRequest, readingIds: number[], userId: string) {
   await ensureSalesTables()
-  const locked = ((await sql`SELECT id, status FROM fuel_readings_tbl WHERE id = ${readingId} FOR UPDATE`) as any[])[0]
-  if (!locked) throw new FuelError("القراءة غير موجودة", 404)
-  if (Number(locked.status) !== FUEL_READING_STATUS.OPEN) throw new FuelError("القراءة مرحّلة أو ملغاة مسبقاً")
-  const reading = (await loadReading(readingId))!
-  const station = await loadStation(Number(reading.station_id))
-  if (!station) throw new FuelError("المحطة غير موجودة")
-  if (!(Number(station.sales_book_id) > 0)) throw new FuelError("الرجاء تحديد دفتر فواتير المبيعات في تعريف المحطة")
-  if (!(Number(station.cash_account_id) > 0)) throw new FuelError("الرجاء تحديد حساب الصندوق في تعريف المحطة")
-  if (!reading.lines.length && !reading.sales.length) throw new FuelError("لا توجد قراءات أو مبيعات للترحيل")
-  const missing = reading.lines.filter((line: any) => line.current_reading == null)
-  if (missing.length) throw new FuelError(`أدخل القراءة الحالية للعدادات: ${missing.map((line: any) => line.counter_name).join("، ")}`)
+  const ids = [...new Set(readingIds.filter((value) => Number.isInteger(value) && value > 0))]
+  if (!ids.length) throw new FuelError("لا توجد قراءات مفتوحة للترحيل ضمن الفلاتر المحددة")
+  const locked = (await sql`SELECT id, status, station_id, code FROM fuel_readings_tbl WHERE id = ANY(${ids}::int[]) ORDER BY reading_date, id FOR UPDATE`) as any[]
+  if (locked.length !== ids.length) throw new FuelError("بعض القراءات غير موجودة — حدّث الشاشة", 404)
+  const notOpen = locked.filter((row) => Number(row.status) !== FUEL_READING_STATUS.OPEN)
+  if (notOpen.length) throw new FuelError(`قراءات مرحّلة مسبقاً: ${notOpen.map((row) => row.code).join("، ")} — حدّث الشاشة`)
 
-  // كميات الذمم + النقدي + فحص العداد لا تتجاوز قراءة العداد (الشامل: «كميات الذمم اكبر من قراءة العدادات»)
-  const negatives = reading.summary.counters.filter((row: any) => row.remaining_quantity < -EPS)
-  if (negatives.length) {
-    throw new FuelError(`لا تستطيع إصدار الفواتير بسبب كميات سالبة — مبيعات العداد أكبر من قراءته: ${negatives.map((row: any) => `${row.counter_name} (${row.counter_quantity} < ${round(row.credit_quantity + row.cash_quantity + row.check_quantity)})`).join("، ")}`)
-  }
+  // عداد لم يُقرأ = لم يعمل ⇐ الحالية = السابقة (كمية صفر)
+  await sql`
+    UPDATE fuel_reading_lines_tbl SET current_reading = previous_reading, rolled_over = FALSE, quantity = 0, amount = 0
+    WHERE reading_id = ANY(${ids}::int[]) AND current_reading IS NULL`
 
   const settings = await loadStoredSettings()
   const taxRate = Math.max(0, Number(settings.tax_rate || 0))
-  if (taxRate > 0 && !(Number(station.tax_account_id) > 0)) throw new FuelError("الرجاء تحديد حساب الضريبة في تعريف المحطة (توجد نسبة ضريبة في الإعدادات)")
   const currencyId = Number(await getBaseCurrencyId()) || 1
-  const productIds = [...new Set([...reading.lines.map((line: any) => Number(line.product_id)), ...reading.sales.map((sale: any) => Number(sale.product_id))])]
-  const productRows = (await sql`
-    SELECT p.id, p.product_code, p.product_name, p.measurment_unit AS unit_id, u.unit_name, p.selling_account_id
-    FROM products p LEFT JOIN units u ON u.id = p.measurment_unit WHERE p.id = ANY(${productIds}::int[])`) as any[]
-  const productInfo = new Map<number, any>(productRows.map((row) => [Number(row.id), row]))
-  productInfo.set(-1, { default_selling_account_id: Number(settings.default_selling_account_id) || null })
-  const ctx = { station, reading, userId, currencyId, taxRate, productInfo }
-  const label = `محروقات ${station.name} — قراءة ${reading.code}${Number(reading.period) > 1 ? ` (فترة ${reading.period})` : ""}`
+  const byStation = new Map<number, number[]>()
+  for (const row of locked) byStation.set(Number(row.station_id), [...(byStation.get(Number(row.station_id)) || []), Number(row.id)])
 
-  const created: { voucher: { id: number; vch_code: string; amount: number }; kind: "credit" | "cash"; accountId: number | null }[] = []
-  await withSystemTransactionPermission(["sales_invoice"], async () => {
-    // فواتير الذمم: فاتورة لكل زبون (أسطر لكل صنف/سعر/مستودع)، والسيارات والكوبونات في البيان
-    const credit = reading.sales.filter((sale: any) => Number(sale.sale_type) === FUEL_SALE_TYPES.CREDIT)
-    const byCustomer = new Map<number, any[]>()
-    for (const sale of credit) {
-      const accountId = Number(sale.account_id)
-      if (!(accountId > 0)) throw new FuelError(`مبيعات الذمم تحتاج زبوناً (كوبون ${sale.coupon_no || sale.id})`)
-      byCustomer.set(accountId, [...(byCustomer.get(accountId) || []), sale])
-    }
-    for (const [accountId, sales] of byCustomer) {
-      const cars = [...new Set(sales.map((sale) => String(sale.car_no || "").trim()).filter(Boolean))]
-      const coupons = [...new Set(sales.map((sale) => String(sale.coupon_no || "").trim()).filter(Boolean))]
-      const voucher = await createInvoice(request, ctx, {
-        accountId, customerName: String(sales[0].account_name || sales[0].customer_name || ""),
-        note: `${label}${cars.length ? ` — سيارات: ${cars.join("، ")}` : ""}${coupons.length ? ` — كوبونات: ${coupons.join("، ")}` : ""}`.slice(0, 480),
-        lines: mergeLines(sales.map((sale) => ({ product_id: Number(sale.product_id), warehouse_id: Number(sale.warehouse_id), quantity: Number(sale.quantity), price: Number(sale.price) }))),
-      })
-      created.push({ voucher, kind: "credit", accountId })
-    }
+  const result: { id: number; vch_code: string; kind: string; amount: number }[] = []
+  for (const [stationId, stationReadingIds] of byStation) {
+    const station = await loadStation(stationId)
+    if (!station) throw new FuelError("المحطة غير موجودة")
+    if (!(Number(station.sales_book_id) > 0)) throw new FuelError(`الرجاء تحديد دفتر فواتير المبيعات في تعريف المحطة ${station.name}`)
+    if (!(Number(station.cash_account_id) > 0)) throw new FuelError(`الرجاء تحديد حساب الصندوق في تعريف المحطة ${station.name}`)
+    if (taxRate > 0 && !(Number(station.tax_account_id) > 0)) throw new FuelError(`الرجاء تحديد حساب الضريبة في تعريف المحطة ${station.name} (توجد نسبة ضريبة في الإعدادات)`)
 
-    // الفاتورة النقدية: الكوبونات النقدية بسعرها + باقي العداد (بعد الذمم والنقدي وفحص العداد) بسعر القراءة
-    const cashLines: InvoiceLine[] = reading.sales
-      .filter((sale: any) => Number(sale.sale_type) === FUEL_SALE_TYPES.CASH)
-      .map((sale: any) => ({ product_id: Number(sale.product_id), warehouse_id: Number(sale.warehouse_id), quantity: Number(sale.quantity), price: Number(sale.price) }))
-    for (const line of reading.lines) {
-      const row = reading.summary.counters.find((entry: any) => entry.counter_id === Number(line.counter_id))
-      if (row && row.remaining_quantity > EPS) cashLines.push({ product_id: Number(line.product_id), warehouse_id: Number(line.warehouse_id), quantity: row.remaining_quantity, price: Number(line.price) })
-    }
-    const merged = mergeLines(cashLines)
-    if (merged.length) {
-      const voucher = await createInvoice(request, ctx, { accountId: null, customerName: `مبيعات نقدية — ${station.name}`, note: label, lines: merged })
-      created.push({ voucher, kind: "cash", accountId: null })
-    }
-  })
+    const readings = [] as any[]
+    for (const readingId of stationReadingIds) readings.push((await loadReading(readingId))!)
+    // كميات المبيعات لا تتجاوز قراءة أي عداد (الشامل: «كميات الذمم اكبر من قراءة العدادات»)
+    const negatives = readings.flatMap((reading) => reading.summary.counters.filter((row: any) => row.remaining_quantity < -EPS).map((row: any) => `${reading.code}: ${row.counter_name}`))
+    if (negatives.length) throw new FuelError(`لا تستطيع إصدار الفواتير بسبب كميات سالبة — مبيعات العداد أكبر من قراءته: ${negatives.join("، ")}`)
 
-  for (const row of created) {
+    const allSales = readings.flatMap((reading) => reading.sales)
+    const productIds = [...new Set([...readings.flatMap((reading) => reading.lines.map((line: any) => Number(line.product_id))), ...allSales.map((sale: any) => Number(sale.product_id))])]
+    const productRows = productIds.length ? (await sql`
+      SELECT p.id, p.product_code, p.product_name, p.measurment_unit AS unit_id, u.unit_name, p.selling_account_id
+      FROM products p LEFT JOIN units u ON u.id = p.measurment_unit WHERE p.id = ANY(${productIds}::int[])`) as any[] : []
+    const productInfo = new Map<number, any>(productRows.map((row) => [Number(row.id), row]))
+    productInfo.set(-1, { default_selling_account_id: Number(settings.default_selling_account_id) || null })
+    // تاريخ الفواتير = آخر تاريخ قراءة في الدفعة
+    const date = readings.map((reading) => String(reading.reading_date)).sort().at(-1)!
+    const codes = readings.map((reading) => reading.code)
+    const ctx = { station, reading: { reading_date: date }, userId, currencyId, taxRate, productInfo }
+    const label = `محروقات ${station.name} — ${codes.length > 1 ? `القراءات ${codes.join("، ")}` : `قراءة ${codes[0]}`}`
+
+    const created: { voucher: { id: number; vch_code: string; amount: number }; kind: "credit" | "cash"; accountId: number | null }[] = []
+    await withSystemTransactionPermission(["sales_invoice"], async () => {
+      const byCustomer = new Map<number, any[]>()
+      for (const sale of allSales.filter((sale: any) => Number(sale.sale_type) === FUEL_SALE_TYPES.CREDIT)) {
+        const accountId = Number(sale.account_id)
+        if (!(accountId > 0)) throw new FuelError(`مبيعات الذمم تحتاج زبوناً (كوبون ${sale.coupon_no || sale.id})`)
+        byCustomer.set(accountId, [...(byCustomer.get(accountId) || []), sale])
+      }
+      for (const [accountId, sales] of byCustomer) {
+        const cars = [...new Set(sales.map((sale) => String(sale.car_no || "").trim()).filter(Boolean))]
+        const coupons = [...new Set(sales.map((sale) => String(sale.coupon_no || "").trim()).filter(Boolean))]
+        const voucher = await createInvoice(request, ctx, {
+          accountId, customerName: String(sales[0].account_name || sales[0].customer_name || ""),
+          note: `${label}${cars.length ? ` — سيارات: ${cars.join("، ")}` : ""}${coupons.length ? ` — كوبونات: ${coupons.join("، ")}` : ""}`.slice(0, 480),
+          lines: mergeLines(sales.map((sale) => ({ product_id: Number(sale.product_id), warehouse_id: Number(sale.warehouse_id), quantity: Number(sale.quantity), price: Number(sale.price) }))),
+        })
+        created.push({ voucher, kind: "credit", accountId })
+      }
+      const cashLines: InvoiceLine[] = allSales
+        .filter((sale: any) => Number(sale.sale_type) === FUEL_SALE_TYPES.CASH)
+        .map((sale: any) => ({ product_id: Number(sale.product_id), warehouse_id: Number(sale.warehouse_id), quantity: Number(sale.quantity), price: Number(sale.price) }))
+      for (const reading of readings) {
+        for (const line of reading.lines) {
+          const row = reading.summary.counters.find((entry: any) => entry.counter_id === Number(line.counter_id))
+          if (row && row.remaining_quantity > EPS) cashLines.push({ product_id: Number(line.product_id), warehouse_id: Number(line.warehouse_id), quantity: row.remaining_quantity, price: Number(line.price) })
+        }
+      }
+      const merged = mergeLines(cashLines)
+      if (merged.length) {
+        const voucher = await createInvoice(request, ctx, { accountId: null, customerName: `مبيعات نقدية — ${station.name}`, note: label.slice(0, 480), lines: merged })
+        created.push({ voucher, kind: "cash", accountId: null })
+      }
+    })
+
+    const posting = ((await sql`
+      INSERT INTO fuel_postings_tbl (station_id, reading_codes, invoice_date, created_by) VALUES (${stationId}, ${codes.join("، ")}, ${date}::date, ${userId}) RETURNING id`) as any[])[0]
+    for (const row of created) {
+      await sql`
+        INSERT INTO fuel_posting_invoices_tbl (posting_id, voucher_id, vch_code, kind, account_id, amount)
+        VALUES (${Number(posting.id)}, ${row.voucher.id}, ${row.voucher.vch_code}, ${row.kind}, ${row.accountId}, ${row.voucher.amount})`
+      result.push({ id: row.voucher.id, vch_code: row.voucher.vch_code, kind: row.kind, amount: row.voucher.amount })
+    }
     await sql`
-      INSERT INTO fuel_reading_invoices_tbl (reading_id, voucher_id, vch_code, kind, account_id, amount)
-      VALUES (${readingId}, ${row.voucher.id}, ${row.voucher.vch_code}, ${row.kind}, ${row.accountId}, ${row.voucher.amount})`
+      UPDATE fuel_readings_tbl SET status = ${FUEL_READING_STATUS.POSTED}, posting_id = ${Number(posting.id)}, posted_by = ${userId}, posted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+      WHERE id = ANY(${stationReadingIds}::int[])`
   }
-  await sql`UPDATE fuel_readings_tbl SET status = ${FUEL_READING_STATUS.POSTED}, posted_by = ${userId}, posted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ${readingId}`
-  return created.map((row) => ({ id: row.voucher.id, vch_code: row.voucher.vch_code, kind: row.kind, amount: row.voucher.amount }))
+  return result
 }
 
-/** إلغاء الترحيل: تُلغى فواتير القراءة (حالة ملغاة) وتعود القراءة مفتوحة للتعديل */
-export async function unpostFuelReading(request: NextRequest, readingId: number) {
-  const locked = ((await sql`SELECT id, status, branch_id FROM fuel_readings_tbl WHERE id = ${readingId} FOR UPDATE`) as any[])[0]
-  if (!locked) throw new FuelError("القراءة غير موجودة", 404)
-  if (Number(locked.status) !== FUEL_READING_STATUS.POSTED) throw new FuelError("القراءة غير مرحّلة")
-  const later = ((await sql`
-    SELECT r.code FROM fuel_reading_lines_tbl l JOIN fuel_readings_tbl r ON r.id = l.reading_id
-    WHERE r.status = 2 AND r.id <> ${readingId} AND l.counter_id IN (SELECT counter_id FROM fuel_reading_lines_tbl WHERE reading_id = ${readingId})
-      AND (r.reading_date, r.id) > (SELECT reading_date, id FROM fuel_readings_tbl WHERE id = ${readingId})
-    LIMIT 1`) as any[])[0]
-  if (later) throw new FuelError(`توجد قراءة مرحّلة لاحقة لنفس العدادات (${later.code}) — ألغِ ترحيلها أولاً`)
-  const invoices = (await sql`
-    SELECT i.voucher_id, v.vch_type, v.branch_id, v.status FROM fuel_reading_invoices_tbl i JOIN voucher_header_tbl v ON v.id = i.voucher_id
-    WHERE i.reading_id = ${readingId}`) as any[]
+/** ترحيل قراءة واحدة (توافق) */
+export const postFuelReading = (request: NextRequest, readingId: number, userId: string) => postFuelReadings(request, [readingId], userId)
+
+async function cancelInvoices(request: NextRequest, voucherIds: number[]) {
+  if (!voucherIds.length) return
+  const invoices = (await sql`SELECT id, vch_type, branch_id, status FROM voucher_header_tbl WHERE id = ANY(${voucherIds}::int[])`) as any[]
   await withSystemTransactionPermission(["sales_invoice"], async () => {
     for (const invoice of invoices) {
       if (Number(invoice.status) === 3) continue
-      const response = await updateSalesVoucher(forwardRequest(request, "/api/sales-vouchers", "PUT", { id: Number(invoice.voucher_id), vch_type: Number(invoice.vch_type), branch_id: Number(invoice.branch_id), status: 3 }, Number(invoice.branch_id)))
+      const response = await updateSalesVoucher(forwardRequest(request, "/api/sales-vouchers", "PUT", { id: Number(invoice.id), vch_type: Number(invoice.vch_type), branch_id: Number(invoice.branch_id), status: 3 }, Number(invoice.branch_id)))
       if (!response.ok) {
         const body = await response.json().catch(() => ({}))
         throw new FuelError(`تعذر إلغاء الفاتورة: ${String(body?.error || "خطأ غير معروف")}`)
       }
     }
   })
-  await sql`DELETE FROM fuel_reading_invoices_tbl WHERE reading_id = ${readingId}`
-  await sql`UPDATE fuel_readings_tbl SET status = ${FUEL_READING_STATUS.OPEN}, posted_by = NULL, posted_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ${readingId}`
+}
+
+/**
+ * إلغاء الترحيل: فواتير الدفعة مشتركة بين قراءاتها ⇐ تُلغى الدفعة كاملة (كل فواتيرها) وتعود كل قراءاتها مفتوحة.
+ * يُرجع رموز القراءات التي أُعيد فتحها.
+ */
+export async function unpostFuelReading(request: NextRequest, readingId: number) {
+  const locked = ((await sql`SELECT id, status, posting_id FROM fuel_readings_tbl WHERE id = ${readingId} FOR UPDATE`) as any[])[0]
+  if (!locked) throw new FuelError("القراءة غير موجودة", 404)
+  if (Number(locked.status) !== FUEL_READING_STATUS.POSTED) throw new FuelError("القراءة غير مرحّلة")
+  const postingId = Number(locked.posting_id) || null
+  const batch = postingId ? ((await sql`SELECT id, code FROM fuel_readings_tbl WHERE posting_id = ${postingId} FOR UPDATE`) as any[]) : [{ id: readingId }]
+  const batchIds = batch.map((row) => Number(row.id))
+  const later = ((await sql`
+    SELECT r.code FROM fuel_reading_lines_tbl l JOIN fuel_readings_tbl r ON r.id = l.reading_id
+    WHERE r.status = 2 AND NOT (r.id = ANY(${batchIds}::int[])) AND l.counter_id IN (SELECT counter_id FROM fuel_reading_lines_tbl WHERE reading_id = ANY(${batchIds}::int[]))
+      AND (r.reading_date, r.id) > (SELECT MAX(reading_date), MAX(id) FROM fuel_readings_tbl WHERE id = ANY(${batchIds}::int[]))
+    LIMIT 1`) as any[])[0]
+  if (later) throw new FuelError(`توجد قراءة مرحّلة لاحقة لنفس العدادات (${later.code}) — ألغِ ترحيلها أولاً`)
+  if (postingId) {
+    const invoices = (await sql`SELECT voucher_id FROM fuel_posting_invoices_tbl WHERE posting_id = ${postingId}`) as any[]
+    await cancelInvoices(request, invoices.map((row) => Number(row.voucher_id)))
+    await sql`UPDATE fuel_readings_tbl SET status = ${FUEL_READING_STATUS.OPEN}, posting_id = NULL, posted_by = NULL, posted_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE posting_id = ${postingId}`
+    await sql`DELETE FROM fuel_posting_invoices_tbl WHERE posting_id = ${postingId}`
+    await sql`DELETE FROM fuel_postings_tbl WHERE id = ${postingId}`
+  } else {
+    // ترحيل قديم (قراءة واحدة)
+    const invoices = (await sql`SELECT voucher_id FROM fuel_reading_invoices_tbl WHERE reading_id = ${readingId}`) as any[]
+    await cancelInvoices(request, invoices.map((row) => Number(row.voucher_id)))
+    await sql`DELETE FROM fuel_reading_invoices_tbl WHERE reading_id = ${readingId}`
+    await sql`UPDATE fuel_readings_tbl SET status = ${FUEL_READING_STATUS.OPEN}, posted_by = NULL, posted_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ${readingId}`
+  }
+  return batch.map((row: any) => String(row.code || ""))
 }

@@ -77,6 +77,28 @@ export default function FuelSales() {
   }, [readingId])
   useEffect(() => { void loadReading() }, [loadReading])
 
+  // سعر الصنف حسب فئة سعر الزبون (ذمم): عند اختيار الزبون أو تغيّر الصنف — السند المفتوح للتعديل يحتفظ بسعره المحفوظ
+  const priceKeyRef = useRef("")
+  const [customerPriceNote, setCustomerPriceNote] = useState("")
+  useEffect(() => {
+    const accountId = Number(form.account_id), productId = Number(form.product_id)
+    const key = `${form.sale_type}|${accountId}|${productId}|${form.counter_id}`
+    if (key === priceKeyRef.current) return
+    priceKeyRef.current = key
+    setCustomerPriceNote("")
+    if (form.sale_type !== 1 || !accountId || !productId) return
+    let alive = true
+    fetch(`/api/fuel/sales?customer-price=1&account_id=${accountId}&product_id=${productId}`, { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (!alive || !data || !(Number(data.price) > 0)) return
+        set({ price: String(Number(data.price)) })
+        setCustomerPriceNote(data.category_name ? tr("سعر فئة الزبون: {0}", String(data.category_name)) : tr("سعر فئة الزبون"))
+      })
+      .catch(() => undefined)
+    return () => { alive = false }
+  }, [form.account_id, form.product_id, form.sale_type, form.counter_id]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // سيارات الزبون المختار
   useEffect(() => {
     const accountId = Number(form.account_id)
@@ -156,6 +178,8 @@ export default function FuelSales() {
       save_car: false, quantity: String(sale.quantity), list_price: String(sale.list_price), price: String(sale.price), amount: String(sale.amount),
       salesman_id: sale.salesman_id ? Number(sale.salesman_id) : null, note: sale.note || "",
     }
+    // السند المحفوظ يحتفظ بسعره — لا يُعاد تسعيره من فئة الزبون عند فتحه
+    priceKeyRef.current = `${value.sale_type}|${Number(value.account_id)}|${Number(value.product_id)}|${value.counter_id}`
     initialRef.current = JSON.stringify(value); setForm(value); setFormError(""); setPendingClose(null); setCouponOpen(true)
   }
 
@@ -286,7 +310,7 @@ export default function FuelSales() {
               <div className="space-y-1.5"><Label>{tr("الكمية")} *</Label><Input type="number" step="any" dir="ltr" value={form.quantity} disabled={readOnly} onChange={(event) => set({ quantity: event.target.value })} className={`rounded-xl font-mono ${available !== null && Number(form.quantity) > available + 0.0005 ? "border-rose-400" : ""}`} />
                 {counterNotRead ? <p className="text-[11px] font-semibold text-rose-600">{tr("أدخل القراءة الحالية للعداد أولاً")}</p>
                   : available !== null && <p className={`text-[11px] font-semibold ${Number(form.quantity) > available + 0.0005 ? "text-rose-600" : "text-emerald-700"}`}>{tr("المتاح على العداد")}: <span dir="ltr">{qty(available)}</span></p>}</div>
-              <div className="space-y-1.5"><Label>{tr("السعر")}{Number(form.list_price) > 0 && Number(form.price) !== Number(form.list_price) ? <span className="ms-1 text-[11px] text-amber-600">({tr("السعر النقدي")} {form.list_price})</span> : null}</Label>
+              <div className="space-y-1.5"><Label>{tr("السعر")}{Number(form.list_price) > 0 && Number(form.price) !== Number(form.list_price) ? <span className="ms-1 text-[11px] text-amber-600">({tr("السعر النقدي")} {form.list_price})</span> : null}{customerPriceNote && <span className="ms-1 text-[11px] font-semibold text-sky-700">· {customerPriceNote}</span>}</Label>
                 <Input type="number" step="any" dir="ltr" value={form.price} disabled={readOnly} onChange={(event) => set({ price: event.target.value })} className="rounded-xl font-mono" /></div>
               <div className="space-y-1.5"><Label>{tr("المبلغ")}</Label><Input type="number" step="any" dir="ltr" value={form.amount} disabled={readOnly} onChange={(event) => set({ amount: event.target.value })} className="rounded-xl font-mono font-bold" title={tr("إدخال المبلغ يحسب الكمية")} /></div>
             </div>

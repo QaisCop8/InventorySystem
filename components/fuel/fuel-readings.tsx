@@ -178,7 +178,7 @@ export default function FuelReadings() {
       <div className="min-h-0 flex-1 overflow-auto rounded-2xl border bg-card shadow-sm">
         <table className="w-full min-w-[900px] text-sm">
           <thead className="sticky top-0 z-10 bg-muted/80 backdrop-blur">
-            <tr>{[tr("رقم القراءة"), tr("التاريخ"), tr("الفترة"), tr("المحطة"), tr("من - الى"), tr("كمية العدادات"), tr("مبلغ العدادات"), tr("الذمم"), tr("فحص عداد"), tr("المبيعات"), tr("الحالة"), tr("الفواتير"), ""].map((label, index) => <th key={index} className="whitespace-nowrap px-3 py-2.5 text-start font-bold">{label}</th>)}</tr>
+            <tr>{[tr("رقم القراءة"), tr("التاريخ"), tr("الفترة"), tr("المحطة"), tr("من - الى"), tr("كمية العدادات"), tr("مبلغ العدادات"), tr("الذمم"), tr("فحص عداد"), tr("المبيعات"), tr("الحالة"), tr("الفواتير"), ""].map((label, index) => <th key={index} className={`whitespace-nowrap px-3 py-2.5 font-bold ${[0, 3, 11, 12].includes(index) ? "text-start" : "text-center"}`}>{label}</th>)}</tr>
           </thead>
           <tbody>
             {loading && !rows.length ? (
@@ -188,16 +188,16 @@ export default function FuelReadings() {
             ) : rows.map((row) => (
               <tr key={row.id} className="border-t transition hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20" onDoubleClick={() => void openExisting(row)}>
                 <td className="px-3 py-2 font-mono font-bold">{row.code}</td>
-                <td className="px-3 py-2 font-mono"><span dir="ltr">{row.reading_date}</span></td>
+                <td className="px-3 py-2 font-mono text-center"><span dir="ltr">{row.reading_date}</span></td>
                 <td className="px-3 py-2 text-center">{row.period}</td>
                 <td className="px-3 py-2">{row.station_name}</td>
-                <td className="px-3 py-2 font-mono text-xs"><span dir="ltr">{row.from_time || "—"} → {row.to_time || "—"}</span></td>
-                <td className="px-3 py-2 font-mono"><span dir="ltr">{qty(row.counter_quantity)}{Number(row.missing_count) > 0 && <span className="ms-1 text-amber-600" title={tr("عدادات بلا قراءة حالية")}>⚠ {row.missing_count}</span>}</span></td>
-                <td className="px-3 py-2 font-mono"><span dir="ltr">{money(row.counter_amount)}</span></td>
-                <td className="px-3 py-2 font-mono"><span dir="ltr">{money(row.credit_amount)}</span></td>
-                <td className="px-3 py-2 font-mono"><span dir="ltr">{money(row.check_amount)}</span></td>
+                <td className="px-3 py-2 font-mono text-xs text-center"><span dir="ltr">{row.from_time || "—"} → {row.to_time || "—"}</span></td>
+                <td className="px-3 py-2 font-mono text-center"><span dir="ltr">{qty(row.counter_quantity)}{Number(row.missing_count) > 0 && <span className="ms-1 text-amber-600" title={tr("عدادات بلا قراءة حالية")}>⚠ {row.missing_count}</span>}</span></td>
+                <td className="px-3 py-2 font-mono text-center"><span dir="ltr">{money(row.counter_amount)}</span></td>
+                <td className="px-3 py-2 font-mono text-center"><span dir="ltr">{money(row.credit_amount)}</span></td>
+                <td className="px-3 py-2 font-mono text-center"><span dir="ltr">{money(row.check_amount)}</span></td>
                 <td className="px-3 py-2 text-center">{row.sales_count}</td>
-                <td className="px-3 py-2"><StatusPill status={Number(row.status)} /></td>
+                <td className="px-3 py-2 text-center"><StatusPill status={Number(row.status)} /></td>
                 <td className="max-w-48 truncate px-3 py-2 font-mono text-xs" title={row.invoices || ""}>{row.invoices || "—"}</td>
                 <td className="px-3 py-2">
                   <div className="flex justify-end gap-1">
@@ -246,7 +246,7 @@ export default function FuelReadings() {
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[760px] table-fixed text-sm">
                       <colgroup>{["22%", "18%", "13%", "13%", "7%", "9%", "9%", "9%"].map((width, index) => <col key={index} style={{ width }} />)}</colgroup>
-                      <thead className="bg-muted/60"><tr>{[tr("العداد"), tr("الصنف"), tr("القراءة السابقة"), tr("القراءة الحالية"), tr("قلب العداد"), tr("الكمية"), tr("السعر"), tr("المبلغ")].map((label) => <th key={label} className="whitespace-nowrap px-2 py-2 text-start font-bold">{label}</th>)}</tr></thead>
+                      <thead className="bg-muted/60"><tr>{[tr("العداد"), tr("الصنف"), tr("القراءة السابقة"), tr("القراءة الحالية"), tr("قلب العداد"), tr("الكمية"), tr("السعر"), tr("المبلغ")].map((label, index) => <th key={label} className={`whitespace-nowrap px-2 py-2 font-bold ${index < 4 ? "text-start" : "text-center"}`}>{label}</th>)}</tr></thead>
                       <tbody>
                         {form.lines.map((line, index) => {
                           const needsRollover = line.current_reading !== null && line.current_reading < line.previous_reading
@@ -262,14 +262,14 @@ export default function FuelReadings() {
                                 {needsRollover ? <label className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700"><Checkbox checked={line.rolled_over} disabled={readOnly || !(line.max_reading > 0)}
                                   title={tr("قلب العداد: العداد وصل حده الأعلى وبدأ من الصفر")} onCheckedChange={(checked) => setLine(index, { rolled_over: checked === true })} /><RotateCcw className="h-3.5 w-3.5" /></label> : <span className="text-muted-foreground">—</span>}
                               </td>
-                              <td className="px-2 py-1.5 font-mono font-bold"><span dir="ltr">{qty(line.quantity)}</span></td>
+                              <td className="px-2 py-1.5 font-mono font-bold text-center"><span dir="ltr">{qty(line.quantity)}</span></td>
                               <td className="px-2 py-1.5"><Input type="number" step="any" dir="ltr" className="h-9 w-full rounded-lg font-mono" value={line.price} disabled={readOnly} onChange={(event) => setLine(index, { price: Number(event.target.value) || 0 })} /></td>
-                              <td className="px-2 py-1.5 font-mono"><span dir="ltr">{money(line.amount)}</span></td>
+                              <td className="px-2 py-1.5 font-mono text-center"><span dir="ltr">{money(line.amount)}</span></td>
                             </tr>
                           )
                         })}
                       </tbody>
-                      <tfoot><tr className="border-t-2 bg-muted/40 font-bold"><td colSpan={5} className="px-2 py-2">{tr("المجموع")}</td><td className="px-2 py-2 font-mono"><span dir="ltr">{qty(totals.quantity)}</span></td><td /><td className="px-2 py-2 font-mono"><span dir="ltr">{money(totals.amount)}</span></td></tr></tfoot>
+                      <tfoot><tr className="border-t-2 bg-muted/40 font-bold"><td colSpan={5} className="px-2 py-2">{tr("المجموع")}</td><td className="px-2 py-2 font-mono text-center"><span dir="ltr">{qty(totals.quantity)}</span></td><td /><td className="px-2 py-2 font-mono text-center"><span dir="ltr">{money(totals.amount)}</span></td></tr></tfoot>
                     </table>
                   </div>
                 )}
@@ -305,22 +305,22 @@ export function ReadingSummary({ summary }: { summary: any }) {
     <FormSection icon={<Gauge className="h-4 w-4" />} title={tr("ملخص القراءة")} hint={tr("الصافي النقدي = الكوبونات النقدية + (كمية العداد − الذمم − النقدي − فحص العداد) × السعر")}>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[860px] text-sm">
-          <thead className="bg-muted/60"><tr>{[tr("العداد"), tr("الصنف"), tr("كمية العداد"), tr("ذمم"), tr("نقدي (كوبونات)"), tr("فحص عداد"), tr("الباقي النقدي"), tr("مبلغ الذمم"), tr("الصافي النقدي")].map((label) => <th key={label} className="whitespace-nowrap px-2 py-2 text-start font-bold">{label}</th>)}</tr></thead>
+          <thead className="bg-muted/60"><tr>{[tr("العداد"), tr("الصنف"), tr("كمية العداد"), tr("ذمم"), tr("نقدي (كوبونات)"), tr("فحص عداد"), tr("الباقي النقدي"), tr("مبلغ الذمم"), tr("الصافي النقدي")].map((label, index) => <th key={label} className={`whitespace-nowrap px-2 py-2 font-bold ${index < 2 ? "text-start" : "text-center"}`}>{label}</th>)}</tr></thead>
           <tbody>
             {rows.map((row) => (
               <tr key={row.counter_id} className={`border-t ${row.remaining_quantity < -0.0005 ? "bg-rose-50 dark:bg-rose-950/30" : ""}`}>
                 <td className="px-2 py-1.5">{row.counter_name}</td><td className="px-2 py-1.5">{row.product_name}</td>
-                <td className="px-2 py-1.5 font-mono"><span dir="ltr">{qty(row.counter_quantity)}</span></td><td className="px-2 py-1.5 font-mono"><span dir="ltr">{qty(row.credit_quantity)}</span></td>
-                <td className="px-2 py-1.5 font-mono"><span dir="ltr">{qty(row.cash_quantity)}</span></td><td className="px-2 py-1.5 font-mono"><span dir="ltr">{qty(row.check_quantity)}</span></td>
-                <td className={`px-2 py-1.5 font-mono font-bold ${row.remaining_quantity < -0.0005 ? "text-rose-700" : ""}`}><span dir="ltr">{qty(row.remaining_quantity)}</span></td>
-                <td className="px-2 py-1.5 font-mono"><span dir="ltr">{money(row.credit_amount)}</span></td><td className="px-2 py-1.5 font-mono font-bold"><span dir="ltr">{money(row.net_cash)}</span></td>
+                <td className="px-2 py-1.5 font-mono text-center"><span dir="ltr">{qty(row.counter_quantity)}</span></td><td className="px-2 py-1.5 font-mono text-center"><span dir="ltr">{qty(row.credit_quantity)}</span></td>
+                <td className="px-2 py-1.5 font-mono text-center"><span dir="ltr">{qty(row.cash_quantity)}</span></td><td className="px-2 py-1.5 font-mono text-center"><span dir="ltr">{qty(row.check_quantity)}</span></td>
+                <td className={`px-2 py-1.5 text-center font-mono font-bold ${row.remaining_quantity < -0.0005 ? "text-rose-700" : ""}`}><span dir="ltr">{qty(row.remaining_quantity)}</span></td>
+                <td className="px-2 py-1.5 font-mono text-center"><span dir="ltr">{money(row.credit_amount)}</span></td><td className="px-2 py-1.5 font-mono font-bold text-center"><span dir="ltr">{money(row.net_cash)}</span></td>
               </tr>
             ))}
           </tbody>
           <tfoot><tr className="border-t-2 bg-muted/40 font-bold">
             <td colSpan={2} className="px-2 py-2">{tr("المجموع")}{summary.totals?.outside_count ? ` (${tr("خارج العداد")}: ${summary.totals.outside_count})` : ""}</td>
-            <td className="px-2 py-2 font-mono"><span dir="ltr">{qty(summary.totals?.counter_quantity)}</span></td><td colSpan={4} />
-            <td className="px-2 py-2 font-mono"><span dir="ltr">{money(summary.totals?.credit_amount)}</span></td><td className="px-2 py-2 font-mono"><span dir="ltr">{money(summary.totals?.net_cash)}</span></td>
+            <td className="px-2 py-2 font-mono text-center"><span dir="ltr">{qty(summary.totals?.counter_quantity)}</span></td><td colSpan={4} />
+            <td className="px-2 py-2 font-mono text-center"><span dir="ltr">{money(summary.totals?.credit_amount)}</span></td><td className="px-2 py-2 font-mono text-center"><span dir="ltr">{money(summary.totals?.net_cash)}</span></td>
           </tr></tfoot>
         </table>
       </div>

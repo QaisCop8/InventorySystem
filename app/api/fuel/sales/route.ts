@@ -28,6 +28,19 @@ export async function GET(request: NextRequest) {
       const row = ((await sql`SELECT COALESCE(MAX(SUBSTRING(coupon_no FROM 2)::bigint), 0) + 1 AS next FROM fuel_sales_tbl WHERE coupon_no ~ '^C[0-9]{9}$'`) as any[])[0]
       return NextResponse.json({ coupon_no: "C" + String(Number(row?.next) || 1).padStart(9, "0") })
     }
+    // سعر الصنف حسب فئة سعر الزبون (account_tbl.pricecategory ⇐ product_prices بالوحدة الرئيسية) — null إن لم يُعرَّف
+    if (params.get("customer-price") === "1") {
+      const accountId = id(params.get("account_id")), productId = id(params.get("product_id"))
+      if (!accountId || !productId) return NextResponse.json({ price: null })
+      const row = ((await sql`
+        WITH cat AS (SELECT NULLIF((to_jsonb(a)->>'pricecategory'), '')::int AS id FROM account_tbl a WHERE a.id = ${accountId})
+        SELECT pp.price::float AS price, pc.name AS category_name
+        FROM cat JOIN product_prices pp ON pp.price_category_id = cat.id AND pp.product_id = ${productId}
+        JOIN products p ON p.id = pp.product_id LEFT JOIN pricecategory pc ON pc.id = cat.id
+        LEFT JOIN product_units pu ON pu.product_id = pp.product_id AND pu.unit_id = pp.unit_id
+        ORDER BY (pp.unit_id = p.measurment_unit) DESC, (COALESCE(pu.to_main_qnty, 1) = 1) DESC, pp.id LIMIT 1`) as any[])[0]
+      return NextResponse.json(row && Number(row.price) > 0 ? { price: Number(row.price), category_name: row.category_name || null } : { price: null })
+    }
     if (params.get("cars") === "1") {
       const accountId = id(params.get("account_id"))
       const rows = await sql`

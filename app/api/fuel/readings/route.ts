@@ -3,7 +3,7 @@ import sql, { withTenantTransaction } from "@/lib/database"
 import { authorizeTransaction } from "@/lib/transaction-permissions"
 import {
   counterQuantity, ensureFuelTables, FUEL_READING_STATUS, FuelError, fuelErrorStatus, loadReading, loadStation, nextFuelCode,
-  postFuelReading, previousCounterReading, unpostFuelReading,
+  postFuelReadings, previousCounterReading, unpostFuelReading,
 } from "@/lib/fuel"
 
 // قراءات العدادات (الشامل FuelReadingCount): رأس القراءة (محطة/تاريخ/فترة/من-الى ساعة) + سطر لكل عداد.
@@ -76,7 +76,7 @@ export async function GET(request: NextRequest) {
         COALESCE((SELECT SUM(amount) FROM fuel_sales_tbl WHERE reading_id = r.id AND sale_type = 3), 0)::float AS check_amount,
         (SELECT COUNT(*)::int FROM fuel_sales_tbl WHERE reading_id = r.id) AS sales_count,
         (SELECT COUNT(*)::int FROM fuel_reading_lines_tbl WHERE reading_id = r.id AND current_reading IS NULL) AS missing_count,
-        (SELECT string_agg(vch_code, '، ' ORDER BY id) FROM fuel_reading_invoices_tbl WHERE reading_id = r.id) AS invoices
+        COALESCE((SELECT string_agg(vch_code, '، ' ORDER BY id) FROM fuel_posting_invoices_tbl WHERE posting_id = r.posting_id), (SELECT string_agg(vch_code, '، ' ORDER BY id) FROM fuel_reading_invoices_tbl WHERE reading_id = r.id)) AS invoices, r.posting_id
       FROM fuel_readings_tbl r JOIN fuel_stations_tbl s ON s.id = r.station_id LEFT JOIN branches b ON b.id = r.branch_id
       WHERE (${stationId || 0} = 0 OR r.station_id = ${stationId || 0}) AND (${status} = 0 OR r.status = ${status})
         AND r.reading_date BETWEEN ${from}::date AND ${to}::date
@@ -181,21 +181,27 @@ async function saveReading(request: NextRequest, update: boolean) {
   })
 }
 
+// ترحيل دفعة: كل القراءات المفتوحة الظاهرة حسب الفلاتر (ids) — فاتورة نقدية لكل محطة + فاتورة لكل زبون ذمم.
+// إلغاء الترحيل لقراءة يُلغي دفعتها كاملة (الفواتير مشتركة بين قراءاتها).
 async function postAction(request: NextRequest, action: "post" | "unpost") {
   const data = await request.json().catch(() => ({}))
-  const readingId = id(data.id)
-  if (!readingId) throw new FuelError("القراءة مطلوبة")
-  const row = ((await sql`SELECT branch_id FROM fuel_readings_tbl WHERE id = ${readingId}`) as any[])[0]
-  if (!row) throw new FuelError("القراءة غير موجودة", 404)
-  const auth = await authorizeTransaction(request, "fuel_posting", "post", Number(row.branch_id))
-  if (!auth.ok) return auth.response
+  const ids = [...new Set((Array.isArray(data.ids) ? data.ids : [data.id]).map((value: unknown) => id(value)).filter(Boolean))] as number[]
+  if (!ids.length) throw new FuelError(action === "post" ? "لا توجد قراءات مفتوحة للترحيل ضمن الفلاتر المحددة" : "القراءة مطلوبة")
+  const rows = (await sql`SELECT DISTINCT branch_id FROM fuel_readings_tbl WHERE id = ANY(${ids}::int[])`) as any[]
+  if (!rows.length) throw new FuelError("القراءة غير موجودة", 404)
+  let userId = ""
+  for (const row of rows) {
+    const auth = await authorizeTransaction(request, "fuel_posting", "post", Number(row.branch_id))
+    if (!auth.ok) return auth.response
+    userId = auth.userId
+  }
   return withTenantTransaction(async () => {
     if (action === "post") {
-      const invoices = await postFuelReading(request, readingId, auth.userId)
-      return NextResponse.json({ ok: true, invoices, reading: await loadReading(readingId) })
+      const invoices = await postFuelReadings(request, ids, userId)
+      return NextResponse.json({ ok: true, invoices, reading: ids.length === 1 ? await loadReading(ids[0]) : null })
     }
-    await unpostFuelReading(request, readingId)
-    return NextResponse.json({ ok: true, reading: await loadReading(readingId) })
+    const reopened = await unpostFuelReading(request, ids[0])
+    return NextResponse.json({ ok: true, reopened, reading: await loadReading(ids[0]) })
   })
 }
 
