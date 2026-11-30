@@ -15,7 +15,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { ReportGrid, type ReportGridColumn } from "@/components/reports/report-grid"
 import { amountFractionOptions } from "@/lib/decimals"
 
-// تقارير بند المحروقات (app/api/reports/fuel): مكوّن واحد بعدة أنواع — كل نوع شاشة وصلاحية مستقلة.
+// تقارير نظام ادارة محطات الوقود (app/api/reports/fuel): مكوّن واحد بعدة أنواع — كل نوع شاشة وصلاحية مستقلة.
 type View = "counters" | "custody" | "stock" | "customers" | "items" | "salesmen" | "outside" | "cars" | "discount" | "period" | "detailed"
 type Column = { key: string; label: string; format?: "money" | "qty" | "int"; sum?: boolean }
 
@@ -127,7 +127,7 @@ export function FuelReport({ view }: { view: View }) {
 
   return (
     <ReportPage loading={loading}>
-      <ReportHeader icon={Fuel} category={tr("بند المحروقات")} title={config.title} description={config.description}
+      <ReportHeader icon={Fuel} category={tr("نظام ادارة محطات الوقود")} title={config.title} description={config.description}
         actions={<Button className="bg-white text-emerald-800 hover:bg-emerald-50" onClick={(event) => void printReportFrom(event.currentTarget)} disabled={!hasData}><Printer className="me-2 h-4 w-4" />{tr("طباعة")}</Button>} />
 
       <ReportFilters>

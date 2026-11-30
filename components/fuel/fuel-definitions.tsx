@@ -19,7 +19,7 @@ import type { TransactionFamily } from "@/lib/transaction-permission-definitions
 import { normalizeArabicSearch } from "@/lib/arabic-search"
 import { useFuelNotice, errorText, FormSection, money, optionLabel, qty, SwitchRow, useFuelMeta, type FuelMeta } from "./fuel-shared"
 
-// ملفات بند المحروقات: شاشة واحدة بإعدادات لكل ملف (المحطات / أصناف المحروقات / العدادات / سيارات الزبائن)
+// ملفات نظام ادارة محطات الوقود: شاشة واحدة بإعدادات لكل ملف (المحطات / أصناف المحروقات / العدادات / سيارات الزبائن)
 type Resource = "stations" | "items" | "counters" | "cars"
 type Field = {
   key: string; label: string; kind: "text" | "number" | "select" | "account" | "switch" | "textarea"
@@ -270,7 +270,7 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
   return (
     <div dir={appDir()} className="flex h-full min-h-0 flex-col gap-4 p-3 sm:p-4">
       {notice.element}
-      <VoucherListHero title={config.title} subtitle={config.subtitle} category={tr("بند المحروقات")} icon={Icon} addLabel={config.addLabel}
+      <VoucherListHero title={config.title} subtitle={config.subtitle} category={tr("نظام ادارة محطات الوقود")} icon={Icon} addLabel={config.addLabel}
         onNew={canCreate ? () => void openForm() : undefined}
         actions={<button type="button" onClick={() => void load()} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</button>} />
 

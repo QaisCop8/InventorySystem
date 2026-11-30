@@ -5,7 +5,7 @@ import { authorizeTransaction } from "@/lib/transaction-permissions"
 import type { TransactionFamily } from "@/lib/transaction-permission-definitions"
 import { ensureFuelTables, FuelError, fuelErrorStatus, nextFuelCode } from "@/lib/fuel"
 
-// ملفات بند المحروقات: المحطات، أصناف المحروقات (سعر كل صنف في المحطة)، العدادات، سيارات الزبائن.
+// ملفات نظام ادارة محطات الوقود: المحطات، أصناف المحروقات (سعر كل صنف في المحطة)، العدادات، سيارات الزبائن.
 // resource = stations | items | counters | cars — كل ملف صلاحية مستقلة (lib/transaction-permission-definitions.ts).
 const RESOURCES = {
   stations: "fuel_station",

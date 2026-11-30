@@ -108,7 +108,7 @@ export default function FuelPosting() {
     <div dir={appDir()} className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-3 sm:p-4">
       {notice.element}
       <VoucherListHero title={tr("الترحيل وإصدار الفواتير")} subtitle={tr("ترحيل قراءات الفترة: فاتورة نقدية واحدة لكل محطة، وفاتورة واحدة لكل زبون ذمم لكل القراءات والعدادات")}
-        category={tr("بند المحروقات")} icon={FileCheck2}
+        category={tr("نظام ادارة محطات الوقود")} icon={FileCheck2}
         actions={<button type="button" onClick={() => void load()} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</button>} />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

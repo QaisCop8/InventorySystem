@@ -162,7 +162,7 @@ export default function FuelReadings() {
     <div dir={appDir()} className="flex h-full min-h-0 flex-col gap-4 p-3 sm:p-4">
       {notice.element}
       <VoucherListHero title={tr("قراءات العدادات")} subtitle={tr("قراءة عدادات المحطة لكل وردية: السابقة تلقائياً من آخر قراءة، والكمية = الحالية − السابقة (أو قلب العداد)")}
-        category={tr("بند المحروقات")} icon={Gauge} addLabel={tr("قراءة جديدة")} onNew={canCreate ? openNew : undefined}
+        category={tr("نظام ادارة محطات الوقود")} icon={Gauge} addLabel={tr("قراءة جديدة")} onNew={canCreate ? openNew : undefined}
         actions={<button type="button" onClick={() => void load()} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</button>} />
 
       <div className="flex flex-wrap items-end gap-3">

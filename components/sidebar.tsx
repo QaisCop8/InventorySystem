@@ -429,9 +429,9 @@ export const menuItems: MenuItem[] = [
     ],
   },
   {
-    // بند المحروقات (محطات الوقود) — منقول من الشامل (lib/fuel.ts)
+    // نظام ادارة محطات الوقود (محطات الوقود) — منقول من الشامل (lib/fuel.ts)
     id: "fuel",
-    title: tr("بند المحروقات"),
+    title: tr("نظام ادارة محطات الوقود"),
     icon: Fuel,
     submenu: [
       {

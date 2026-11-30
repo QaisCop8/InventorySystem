@@ -8,7 +8,7 @@ import { getBaseCurrencyId } from "@/lib/auto-journals"
 import { withSystemTransactionPermission } from "@/lib/transaction-permissions"
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
-// بند المحروقات (محطات الوقود) — منقول من الشامل (CaseStation/CountList/Cars/FuelReadingCount/Cobons/PostInvois*):
+// نظام ادارة محطات الوقود (محطات الوقود) — منقول من الشامل (CaseStation/CountList/Cars/FuelReadingCount/Cobons/PostInvois*):
 //  الملفات: المحطات (فرع + مستودع + صندوق + دفتر فواتير)، أصناف المحروقات لكل محطة بسعرها، العدادات (مضخة/مسدس
 //           لصنف ومستودع، حد أعلى لقلب العداد)، سيارات الزبائن (رقم/نوع/سائق لكل زبون ذمم).
 //  الحركات: قراءة العدادات (وردية لمحطة: السابقة تلقائياً من آخر قراءة، الحالية، الكمية = الحالية − السابقة أو قلب العداد)،

@@ -257,7 +257,7 @@ const componentMap: Record<string, React.ComponentType<any>> = {
   "cheques-detailed-report": lazyNamed(() => import("@/components/reports/cheques-report"), "ChequesDetailedReport"),
   "orders-by-salesman-report": lazyNamed(() => import("@/components/reports/orders-report"), "OrdersBySalesmanReport"),
   "restaurant-kitchen": lazyNamed(() => import("@/components/restaurant/kitchen-display"), "default"),
-  // بند المحروقات (components/fuel)
+  // نظام ادارة محطات الوقود (components/fuel)
   "fuel-stations": lazyNamed(() => import("@/components/fuel/fuel-definitions"), "FuelStations"),
   "fuel-items": lazyNamed(() => import("@/components/fuel/fuel-definitions"), "FuelItems"),
   "fuel-counters": lazyNamed(() => import("@/components/fuel/fuel-definitions"), "FuelCounters"),

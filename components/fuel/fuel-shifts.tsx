@@ -153,7 +153,7 @@ export default function FuelShifts() {
     <div dir={appDir()} className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-3 sm:p-4">
       {notice.element}
       <VoucherListHero title={tr("الشفتات")} subtitle={tr("فتح شفت لبائع على عدادات محددة، الكوبونات تُفوتر فوراً، والإغلاق بالقراءات الختامية يرحّل الباقي النقدي")}
-        category={tr("بند المحروقات")} icon={Timer}
+        category={tr("نظام ادارة محطات الوقود")} icon={Timer}
         actions={<div className="flex gap-2">
           <button type="button" onClick={() => void load()} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</button>
           {canOpen && <button type="button" onClick={startOpen} className="inline-flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-teal-700 shadow transition hover:bg-teal-50"><Play className="h-4 w-4" />{tr("فتح شفت")}</button>}

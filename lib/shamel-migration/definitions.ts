@@ -424,14 +424,22 @@ export async function processCustomers(rows: Row[], ctx: StepContext) {
     if (isEmployee) await sql`UPDATE account_tbl SET type = ${EMPLOYEE_ACCOUNT_TYPE} WHERE id = ${accountIdValue} AND COALESCE(type, 1) = 1`
     if (isEmployee) return migrateEmployee(r, shamelCode, code, name, accountIdValue, fatherId)
 
+    // فئة سعر الزبون: «Price Class» بالشامل من 0 (S_price[Price_class]) ⇐ نفس خريطة أسعار الأصناف (سعر البيع n+1).
+    // كانت mapOne وحدها: الفئة لا تُربط إلا عند ترحيل صنف له سعر بها ⇐ زبائن الفئات 2..6 يُرحَّلون بالفئة 1.
+    const pricePos = Math.trunc(num(r.priceclass_pos))
+    const priceCategory = (await priceCategoryFor(pricePos >= 0 && pricePos < 6 ? pricePos : 0)) || 1
+
     const existing = (await sql`SELECT id FROM customers WHERE customer_code = ${code} OR account_id = ${accountIdValue} LIMIT 1`)[0] as any
-    if (existing) { await mapSet("customer", shamelCode, Number(existing.id)); return "updated" }
+    if (existing) {
+      // إعادة الترحيل تصحّح فئة السعر لزبائن رُحّلوا سابقاً بفئة خاطئة
+      await sql`UPDATE customers SET pricecategory = ${priceCategory} WHERE id = ${Number(existing.id)}`
+      await mapSet("customer", shamelCode, Number(existing.id)); return "updated"
+    }
 
     const cityPos = num(r.city_pos)
     const cityId = cityPos > 0 ? await mapOne("city", String(cityPos)) : null
     const cityName = cityId ? text((await sql`SELECT name FROM cities WHERE id = ${cityId}`)[0]?.name) : null
     const salesmanId = text(r.salesman_code) ? await mapOne("salesman", text(r.salesman_code)) : null
-    const priceCategory = (await mapOne("price_class", String(num(r.priceclass_pos)))) || 1
     const phones = [text(r.phone), text(r.phone2), text(r.phone3)].filter(Boolean)
     const id = await insertRow("customers", {
       customer_code: await fitCode("customers", "customer_code", code, shamelCode), name, customer_name_en: text(r.name_lang2) || null, mobile1: phones[0] || null, mobile2: phones[1] || null,

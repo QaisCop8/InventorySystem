@@ -7,7 +7,7 @@ import { CheckCircle2, X, XCircle } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { amountFractionOptions } from "@/lib/decimals"
 
-// أدوات مشتركة لشاشات بند المحروقات (components/fuel)
+// أدوات مشتركة لشاشات نظام ادارة محطات الوقود (components/fuel)
 
 export type Option = { id: number; code?: string; name: string; [key: string]: any }
 export type FuelMeta = {

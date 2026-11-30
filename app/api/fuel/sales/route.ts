@@ -28,12 +28,12 @@ export async function GET(request: NextRequest) {
       const row = ((await sql`SELECT COALESCE(MAX(SUBSTRING(coupon_no FROM 2)::bigint), 0) + 1 AS next FROM fuel_sales_tbl WHERE coupon_no ~ '^C[0-9]{9}$'`) as any[])[0]
       return NextResponse.json({ coupon_no: "C" + String(Number(row?.next) || 1).padStart(9, "0") })
     }
-    // سعر الصنف حسب فئة سعر الزبون (account_tbl.pricecategory ⇐ product_prices بالوحدة الرئيسية) — null إن لم يُعرَّف
+    // سعر الصنف حسب فئة سعر الزبون (customers.pricecategory للحساب، كالكاشير ⇐ product_prices بالوحدة الرئيسية) — null إن لم يُعرَّف
     if (params.get("customer-price") === "1") {
       const accountId = id(params.get("account_id")), productId = id(params.get("product_id"))
       if (!accountId || !productId) return NextResponse.json({ price: null })
       const row = ((await sql`
-        WITH cat AS (SELECT NULLIF((to_jsonb(a)->>'pricecategory'), '')::int AS id FROM account_tbl a WHERE a.id = ${accountId})
+        WITH cat AS (SELECT c.pricecategory::int AS id FROM customers c WHERE c.account_id = ${accountId} AND COALESCE(c.isdeleted, false) = false AND c.pricecategory IS NOT NULL ORDER BY c.id DESC LIMIT 1)
         SELECT pp.price::float AS price, pc.name AS category_name
         FROM cat JOIN product_prices pp ON pp.price_category_id = cat.id AND pp.product_id = ${productId}
         JOIN products p ON p.id = pp.product_id LEFT JOIN pricecategory pc ON pc.id = cat.id

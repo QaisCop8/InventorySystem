@@ -273,7 +273,7 @@ export default function FuelSales() {
     <div dir={appDir()} className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-3 sm:p-4">
       {notice.element}
       <VoucherListHero title={tr("المبيعات النقدية / الذمم / فحص عداد")} subtitle={tr("مبيعات المحطة على قراءة مفتوحة: ذمم بزبون وسيارة وكوبون، نقدي، وفحص عداد يعود للخزان")}
-        category={tr("بند المحروقات")} icon={ReceiptText}
+        category={tr("نظام ادارة محطات الوقود")} icon={ReceiptText}
         actions={<button type="button" onClick={() => { void reloadMeta(); void loadReadings(); void loadReading() }} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</button>} />
 
       {/* الصف 1: المحطة والفترة · الصف 2: القراءة والعداد (أعرض) وحالة القراءة */}

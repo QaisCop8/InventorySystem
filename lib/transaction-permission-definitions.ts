@@ -74,7 +74,7 @@ export const TRANSACTION_FAMILIES = {
   hr_salary_loans: "القروض",
   hr_cash_deductions: "خصم نقدي",
   hr_salary_journal: "إغلاق وتنفيذ قيد الراتب",
-  // بند المحروقات (محطات الوقود، lib/fuel.ts) — الأسماء مطابقة لعناوين القائمة الجانبية
+  // نظام ادارة محطات الوقود (محطات الوقود، lib/fuel.ts) — الأسماء مطابقة لعناوين القائمة الجانبية
   fuel_station: "محطات المحروقات",
   fuel_item: "أصناف المحروقات",
   fuel_counter: "عدادات المحروقات",
