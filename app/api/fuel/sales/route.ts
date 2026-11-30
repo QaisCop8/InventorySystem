@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import sql, { withTenantTransaction } from "@/lib/database"
 import { authorizeTransaction } from "@/lib/transaction-permissions"
 import { filterAccessibleAccounts } from "@/lib/account-access"
-import { ensureFuelTables, FUEL_READING_STATUS, FUEL_SALE_TYPES, FuelError, fuelErrorStatus, loadReading } from "@/lib/fuel"
+import { cancelFuelSaleInvoice, ensureFuelTables, FUEL_READING_STATUS, FUEL_SALE_TYPES, FuelError, fuelErrorStatus, invoiceFuelSale, loadReading } from "@/lib/fuel"
 
 // مبيعات المحروقات على قراءة مفتوحة (الشامل Cobons: «المبيعات النقديه / الذمم / فحص عداد»):
 //  ذمم: زبون إجباري + رقم كوبون يدوي اختياري + سيارة الزبون/السائق، نقدي: اسم اختياري، فحص عداد: كمية تعود للخزان.
@@ -67,7 +67,8 @@ async function save(request: NextRequest, update: boolean) {
     if (!reading) throw new FuelError("القراءة غير موجودة", 404)
     const auth = await authorizeTransaction(request, "fuel_sale", update ? "update" : "create", Number(reading.branch_id))
     if (!auth.ok) return auth.response
-    if (Number(reading.status) !== FUEL_READING_STATUS.OPEN) throw new FuelError("القراءة مرحّلة — لا يمكن تعديل مبيعاتها (ألغِ الترحيل أولاً)")
+    const isShift = reading.is_shift === true
+    if (Number(reading.status) !== FUEL_READING_STATUS.OPEN) throw new FuelError(isShift ? "الشفت مغلق — لا يمكن إضافة أو تعديل كوبوناته (افتح شفتاً جديداً)" : "القراءة مرحّلة — لا يمكن تعديل مبيعاتها (ألغِ الترحيل أولاً)")
     const saleType = Number(data.sale_type)
     if (![FUEL_SALE_TYPES.CREDIT, FUEL_SALE_TYPES.CASH, FUEL_SALE_TYPES.CHECK].includes(saleType as any)) throw new FuelError("نوع السند غير صالح")
 
@@ -79,8 +80,11 @@ async function save(request: NextRequest, update: boolean) {
       const line = ((await sql`SELECT product_id, warehouse_id, quantity, current_reading FROM fuel_reading_lines_tbl WHERE reading_id = ${readingId} AND counter_id = ${counterId}`) as any[])[0]
       if (!line) throw new FuelError("العداد غير موجود في هذه القراءة")
       productId = Number(line.product_id); warehouseId = Number(line.warehouse_id)
-      if (line.current_reading === null || line.current_reading === undefined) throw new FuelError("أدخل القراءة الحالية لهذا العداد في «قراءات العدادات» أولاً — المبيعات لا تتجاوز كمية القراءة")
-      counterLimit = Number(line.quantity || 0)
+      // الشفت المفتوح: القراءة الختامية تُدخل عند الإغلاق (يُتحقق هناك أن الكوبونات لا تتجاوز كمية العداد)
+      if (!isShift) {
+        if (line.current_reading === null || line.current_reading === undefined) throw new FuelError("أدخل القراءة الحالية لهذا العداد في «قراءات العدادات» أولاً — المبيعات لا تتجاوز كمية القراءة")
+        counterLimit = Number(line.quantity || 0)
+      }
     } else if (saleType === FUEL_SALE_TYPES.CHECK) {
       throw new FuelError("فحص العداد يحتاج عداداً")
     }
@@ -146,7 +150,10 @@ async function save(request: NextRequest, update: boolean) {
     if (v.accountId && v.carNo && !v.carId && data.save_car === true) {
       await sql`INSERT INTO fuel_customer_cars_tbl (account_id, car_no, car_type, driver, product_id) VALUES (${v.accountId}, ${v.carNo}, ${v.carType}, ${v.driver}, ${v.productId}) ON CONFLICT (account_id, car_no) DO NOTHING`
     }
-    return NextResponse.json(await loadReading(readingId))
+    // كوبون الشفت يُفوتر فوراً (ذمم/نقدي) — التعديل يلغي فاتورته السابقة ويصدر غيرها؛ أي خطأ يلغي حفظ الكوبون
+    let invoice: { id: number; vch_code: string } | null = null
+    if (isShift) invoice = await invoiceFuelSale(request, Number((rows as any[])[0].id), auth.userId)
+    return NextResponse.json({ ...(await loadReading(readingId)), saved_invoice: invoice })
   })
 }
 
@@ -160,12 +167,16 @@ export async function DELETE(request: NextRequest) {
   try {
     await ensureFuelTables()
     const saleId = id(request.nextUrl.searchParams.get("id"))
-    const row = ((await sql`SELECT f.reading_id, r.status, r.branch_id FROM fuel_sales_tbl f JOIN fuel_readings_tbl r ON r.id = f.reading_id WHERE f.id = ${saleId || 0}`) as any[])[0]
+    const row = ((await sql`SELECT f.reading_id, f.voucher_id, r.status, r.branch_id, r.is_shift FROM fuel_sales_tbl f JOIN fuel_readings_tbl r ON r.id = f.reading_id WHERE f.id = ${saleId || 0}`) as any[])[0]
     if (!row) throw new FuelError("السند غير موجود", 404)
     const auth = await authorizeTransaction(request, "fuel_sale", "delete", Number(row.branch_id))
     if (!auth.ok) return auth.response
-    if (Number(row.status) !== FUEL_READING_STATUS.OPEN) throw new FuelError("القراءة مرحّلة — لا يمكن حذف مبيعاتها")
-    await sql`DELETE FROM fuel_sales_tbl WHERE id = ${saleId}`
-    return NextResponse.json(await loadReading(Number(row.reading_id)))
+    if (Number(row.status) !== FUEL_READING_STATUS.OPEN) throw new FuelError(row.is_shift ? "الشفت مغلق — لا يمكن حذف كوبوناته" : "القراءة مرحّلة — لا يمكن حذف مبيعاتها")
+    // كوبون الشفت المفوتر: تُلغى فاتورته مع الحذف (معاً أو لا شيء)
+    return await withTenantTransaction(async () => {
+      if (Number(row.voucher_id) > 0) await cancelFuelSaleInvoice(request, saleId!)
+      await sql`DELETE FROM fuel_sales_tbl WHERE id = ${saleId}`
+      return NextResponse.json(await loadReading(Number(row.reading_id)))
+    })
   } catch (error) { return fail(error, "تعذر الحذف") }
 }

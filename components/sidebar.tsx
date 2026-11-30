@@ -450,6 +450,7 @@ export const menuItems: MenuItem[] = [
         section: "fuel-transactions",
         icon: Receipt,
         submenu: [
+          { title: tr("الشفتات (فتح / إغلاق)"), section: "fuel-shifts", icon: Timer },
           { title: tr("قراءات العدادات"), section: "fuel-readings", icon: Gauge },
           { title: tr("المبيعات النقدية / الذمم / فحص عداد"), section: "fuel-sales", icon: ReceiptText },
           { title: tr("الترحيل وإصدار الفواتير"), section: "fuel-posting", icon: FileCheck2 },

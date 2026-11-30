@@ -52,7 +52,7 @@ export function useFuelNotice() {
     const timer = setTimeout(() => setNotice(null), notice.type === "success" ? 3000 : 8000)
     return () => clearTimeout(timer)
   }, [notice])
-  const success = useCallback(() => setNotice({ type: "success", text: tr("تمت العملية بنجاح"), at: Date.now() }), [])
+  const success = useCallback((detail?: string) => setNotice({ type: "success", text: detail ? `${tr("تمت العملية بنجاح")} — ${detail}` : tr("تمت العملية بنجاح"), at: Date.now() }), [])
   const failure = useCallback((reason: unknown) => {
     const detail = reason instanceof Error ? reason.message : String(reason || "")
     setNotice({ type: "error", text: detail ? `${tr("فشلت العملية")}: ${detail}` : tr("فشلت العملية"), at: Date.now() })

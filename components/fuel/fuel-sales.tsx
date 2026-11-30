@@ -198,16 +198,17 @@ export default function FuelSales() {
         body: JSON.stringify({ ...form, reading_id: readingId, account_id: Number(form.account_id) || null, quantity: Number(form.quantity), list_price: Number(form.list_price), price: Number(form.price) }),
       })
       if (!response.ok) throw new Error(await errorText(response, tr("تعذر حفظ المبيعات")))
-      setReading(await response.json())
+      const saved = await response.json()
+      setReading(saved)
       resetForm(form.sale_type)
       setCouponOpen(false)
-      notice.success()
+      notice.success(saved?.saved_invoice?.vch_code ? tr("فاتورة رقم {0}", String(saved.saved_invoice.vch_code)) : undefined)
       void loadReadings()
     } catch (reason) { setFormError(reason instanceof Error ? reason.message : tr("تعذر حفظ المبيعات")); notice.failure(reason instanceof Error ? reason : tr("تعذر حفظ المبيعات")) } finally { setSaving(false) }
   }
 
   const remove = async (sale: any) => {
-    if (!(await confirmYesNo(tr("هل أنت متأكد من حذف هذا السند؟")))) return
+    if (!(await confirmYesNo(sale.voucher_id ? tr("حذف الكوبون {0}؟ ستُلغى فاتورته {1}.", String(sale.coupon_no || ""), String(sale.vch_code || "")) : tr("هل أنت متأكد من حذف هذا السند؟")))) return
     const response = await fetch(`/api/fuel/sales?id=${sale.id}`, { method: "DELETE" })
     if (!response.ok) { const text = await errorText(response, tr("تعذر الحذف")); setError(text); notice.failure(text); return }
     setReading(await response.json())
@@ -218,13 +219,15 @@ export default function FuelSales() {
   const open = Number(reading?.status) === 1
   const readOnly = !open || (form.id ? !canUpdate : !canCreate)
   const stations = meta.stations.map((station) => ({ id: Number(station.id), label: optionLabel(station) }))
-  const readingOptions = readings.map((row) => ({ id: Number(row.id), label: `${row.code} — ${row.reading_date} (${tr("فترة")} ${row.period})` }))
+  const readingOptions = readings.map((row) => ({ id: Number(row.id), label: row.is_shift ? `${tr("شفت")} ${row.code} — ${row.salesman_name || ""} — ${row.reading_date}` : `${row.code} — ${row.reading_date} (${tr("فترة")} ${row.period})` }))
+  // الشفت المفتوح: الختامية تُدخل عند الإغلاق ⇐ كل عدادات الشفت متاحة بلا حد كمية الآن (يُتحقق عند الإغلاق)
+  const isShift = reading?.is_shift === true
   // العداد اختيار إجباري: عدادات القراءة ثم «خارج العداد» (-1) — بلا قيمة افتراضية
-  const counterOptions = [...lines.filter((line) => line.current_reading !== null && line.current_reading !== undefined).map((line) => ({ id: Number(line.counter_id), label: `${line.counter_name} — ${line.product_name} (${qty(line.quantity)})` })), { id: OUTSIDE_COUNTER, label: tr("خارج العداد") }]
+  const counterOptions = [...lines.filter((line) => isShift || (line.current_reading !== null && line.current_reading !== undefined)).map((line) => ({ id: Number(line.counter_id), label: isShift ? `${line.counter_name} — ${line.product_name}` : `${line.counter_name} — ${line.product_name} (${qty(line.quantity)})` })), { id: OUTSIDE_COUNTER, label: tr("خارج العداد") }]
   // المتاح على العداد = كمية القراءة − مبيعاته المسجّلة (عدا السند المعدَّل)
   const counterLine = form.counter_id && form.counter_id > 0 ? lines.find((line) => Number(line.counter_id) === form.counter_id) : null
-  const available = counterLine ? Math.round((Number(counterLine.quantity || 0) - (reading?.sales || []).filter((sale: any) => Number(sale.counter_id) === form.counter_id && Number(sale.id) !== Number(form.id || 0)).reduce((sum: number, sale: any) => sum + Number(sale.quantity || 0), 0)) * 1000) / 1000 : null
-  const counterNotRead = Boolean(counterLine) && (counterLine.current_reading === null || counterLine.current_reading === undefined)
+  const available = counterLine && !isShift ? Math.round((Number(counterLine.quantity || 0) - (reading?.sales || []).filter((sale: any) => Number(sale.counter_id) === form.counter_id && Number(sale.id) !== Number(form.id || 0)).reduce((sum: number, sale: any) => sum + Number(sale.quantity || 0), 0)) * 1000) / 1000 : null
+  const counterNotRead = Boolean(counterLine) && !isShift && (counterLine.current_reading === null || counterLine.current_reading === undefined)
   const productOptions = (stationProducts.length ? stationProducts : meta.products).map((product) => ({ id: Number(product.id), label: optionLabel(product) }))
   const carOptions = [{ id: 0, label: tr("— سيارة أخرى —") }, ...cars.map((car) => ({ id: Number(car.id), label: `${car.car_no}${car.car_type ? ` — ${car.car_type}` : ""}${car.driver ? ` (${car.driver})` : ""}` }))]
   const sales: any[] = reading?.sales || []
@@ -244,10 +247,10 @@ export default function FuelSales() {
           <div className="space-y-1.5"><Label>{tr("إلى تاريخ")}</Label><Input type="date" dir="ltr" value={toDate} onChange={(event) => { setToDate(event.target.value); setReadingId(null) }} className="rounded-xl" /></div>
         </div>
         <div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] md:items-end">
-          <div className="space-y-1.5"><Label>{tr("القراءة (الوردية المفتوحة)")}</Label><SearchableSelect value={readingId} options={readingOptions} optionLabel="label" optionValue="id" placeholder={readings.length ? tr("اختر القراءة") : tr("لا توجد قراءة مفتوحة — أنشئها من «قراءات العدادات»")} onChange={(value) => { setReadingId(Number(value) || null); resetForm(form.sale_type, false) }} /></div>
+          <div className="space-y-1.5"><Label>{tr("الشفت / القراءة المفتوحة")}</Label><SearchableSelect value={readingId} options={readingOptions} optionLabel="label" optionValue="id" placeholder={readings.length ? tr("اختر الشفت / القراءة") : tr("لا يوجد شفت مفتوح — افتح شفتاً من «الشفتات»")} onChange={(value) => { setReadingId(Number(value) || null); resetForm(form.sale_type, false) }} /></div>
           <div className="min-w-0 space-y-1.5"><Label>{tr("العداد")} <span className="text-rose-600">*</span></Label>
             <SearchableSelect value={form.counter_id} options={counterOptions} optionLabel="label" optionValue="id" disabled={!reading || readOnly}
-            placeholder={reading && !lines.some((line) => line.current_reading !== null && line.current_reading !== undefined) ? tr("لا توجد عدادات لها قراءة حالية في هذه القراءة") : tr("اختر العداد")}
+            placeholder={reading && !isShift && !lines.some((line) => line.current_reading !== null && line.current_reading !== undefined) ? tr("لا توجد عدادات لها قراءة حالية في هذه القراءة") : tr("اختر العداد")}
             onChange={(value) => set({ counter_id: Number(value) || null })} /></div>
           {reading ? <div className="flex h-10 items-center gap-2 whitespace-nowrap rounded-xl bg-muted/50 px-3 text-sm"><StatusPill status={Number(reading.status)} /><span className="text-muted-foreground">{reading.station_name} — <span dir="ltr">{reading.reading_date}</span></span></div> : <div />}
         </div>
@@ -258,8 +261,9 @@ export default function FuelSales() {
         <>
           {/* الكوبونات تُضاف/تُعدَّل في نافذة منفصلة — زر «إضافة كوبون» */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-3 shadow-sm">
-            <div className="flex items-center gap-2 text-sm"><ReceiptText className="h-4 w-4 text-emerald-600" />{tr("كوبونات القراءة")}: <b>{sales.length}</b>
-              {!open && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">{tr("القراءة مرحّلة — لا يمكن تعديل مبيعاتها")}</span>}</div>
+            <div className="flex items-center gap-2 text-sm"><ReceiptText className="h-4 w-4 text-emerald-600" />{isShift ? tr("كوبونات الشفت") : tr("كوبونات القراءة")}: <b>{sales.length}</b>
+              {!open && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">{isShift ? tr("الشفت مغلق — لا يمكن إضافة أو تعديل كوبوناته") : tr("القراءة مرحّلة — لا يمكن تعديل مبيعاتها")}</span>}
+              {open && isShift && <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-800 dark:bg-sky-950/40 dark:text-sky-200">{tr("شفت مفتوح — كوبون الذمم/النقدي يُفوتر فوراً عند الحفظ")}</span>}</div>
             {open && canCreate && <Button onClick={openNewCoupon} className="bg-gradient-to-l from-teal-600 to-emerald-600"><Plus className="me-2 h-4 w-4" />{tr("إضافة كوبون")}</Button>}
           </div>
           <Dialog open={couponOpen} onOpenChange={(value) => { if (!value) closeCoupon() }}>
@@ -338,9 +342,9 @@ export default function FuelSales() {
 
           <div className="overflow-auto rounded-2xl border bg-card shadow-sm">
             <table className="w-full min-w-[1000px] text-sm">
-              <thead className="sticky top-0 bg-muted/80"><tr>{[tr("النوع"), tr("الكوبون"), tr("الوقت"), tr("العداد"), tr("الصنف"), tr("الزبون"), tr("السيارة"), tr("السائق"), tr("الكمية"), tr("السعر"), tr("المبلغ"), tr("البائع"), ""].map((label, index) => <th key={index} className="whitespace-nowrap px-3 py-2.5 text-start font-bold">{label}</th>)}</tr></thead>
+              <thead className="sticky top-0 bg-muted/80"><tr>{[tr("النوع"), tr("الكوبون"), tr("الوقت"), tr("العداد"), tr("الصنف"), tr("الزبون"), tr("السيارة"), tr("السائق"), tr("الكمية"), tr("السعر"), tr("المبلغ"), tr("البائع"), tr("الفاتورة"), ""].map((label, index) => <th key={index} className="whitespace-nowrap px-3 py-2.5 text-start font-bold">{label}</th>)}</tr></thead>
               <tbody>
-                {!sales.length ? <tr><td colSpan={13} className="py-8 text-center text-muted-foreground">{tr("لا توجد مبيعات على هذه القراءة")}</td></tr> : sales.map((sale) => {
+                {!sales.length ? <tr><td colSpan={14} className="py-8 text-center text-muted-foreground">{tr("لا توجد مبيعات على هذه القراءة")}</td></tr> : sales.map((sale) => {
                   const type = saleTypeOf(sale.sale_type)
                   return (
                     <tr key={sale.id} className={`border-t transition hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20 ${form.id === Number(sale.id) ? "bg-emerald-50 dark:bg-emerald-950/30" : ""}`} onDoubleClick={() => edit(sale)}>
@@ -356,6 +360,7 @@ export default function FuelSales() {
                       <td className="px-3 py-2 font-mono"><span dir="ltr">{money(sale.price)}</span></td>
                       <td className="px-3 py-2 font-mono font-bold"><span dir="ltr">{money(sale.amount)}</span></td>
                       <td className="px-3 py-2">{sale.salesman_name || "—"}</td>
+                      <td className="px-3 py-2 font-mono text-xs">{sale.vch_code || "—"}</td>
                       <td className="px-3 py-2"><div className="flex justify-end gap-1">
                         <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => edit(sale)} title={tr("تعديل")}><Edit className="h-4 w-4" /></Button>
                         {open && canDelete && <Button size="icon" variant="ghost" className="h-8 w-8 text-rose-600" onClick={() => void remove(sale)} title={tr("حذف")}><Trash2 className="h-4 w-4" /></Button>}

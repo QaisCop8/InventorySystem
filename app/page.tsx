@@ -262,6 +262,7 @@ const componentMap: Record<string, React.ComponentType<any>> = {
   "fuel-items": lazyNamed(() => import("@/components/fuel/fuel-definitions"), "FuelItems"),
   "fuel-counters": lazyNamed(() => import("@/components/fuel/fuel-definitions"), "FuelCounters"),
   "fuel-customer-cars": lazyNamed(() => import("@/components/fuel/fuel-definitions"), "FuelCustomerCars"),
+  "fuel-shifts": lazyNamed(() => import("@/components/fuel/fuel-shifts"), "default"),
   "fuel-readings": lazyNamed(() => import("@/components/fuel/fuel-readings"), "default"),
   "fuel-sales": lazyNamed(() => import("@/components/fuel/fuel-sales"), "default"),
   "fuel-posting": lazyNamed(() => import("@/components/fuel/fuel-posting"), "default"),

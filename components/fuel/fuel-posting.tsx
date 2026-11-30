@@ -59,7 +59,8 @@ export default function FuelPosting() {
   }
 
   // القراءات المفتوحة الظاهرة حسب الفلاتر = دفعة الترحيل
-  const openRows = useMemo(() => rows.filter((row) => Number(row.status) === 1), [rows])
+  // الشفتات المفتوحة تُرحَّل بإغلاقها من شاشة «الشفتات» لا من الترحيل الدفعي
+  const openRows = useMemo(() => rows.filter((row) => Number(row.status) === 1 && !row.is_shift), [rows])
   const openTotals = useMemo(() => ({
     quantity: openRows.reduce((sum, row) => sum + Number(row.counter_quantity || 0), 0),
     amount: openRows.reduce((sum, row) => sum + Number(row.counter_amount || 0), 0),

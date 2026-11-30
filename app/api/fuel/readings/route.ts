@@ -69,7 +69,7 @@ export async function GET(request: NextRequest) {
     const from = isoDate(params.get("from")) || "1900-01-01", to = isoDate(params.get("to")) || "2999-12-31"
     const rows = await sql`
       SELECT r.id, r.code, to_char(r.reading_date, 'YYYY-MM-DD') AS reading_date, r.period, to_char(r.from_time, 'HH24:MI') AS from_time, to_char(r.to_time, 'HH24:MI') AS to_time,
-        r.status, r.note, r.station_id, s.name AS station_name, b.branch_name,
+        r.status, r.note, r.station_id, s.name AS station_name, b.branch_name, r.is_shift, sm.name AS salesman_name,
         COALESCE((SELECT SUM(quantity) FROM fuel_reading_lines_tbl WHERE reading_id = r.id), 0)::float AS counter_quantity,
         COALESCE((SELECT SUM(amount) FROM fuel_reading_lines_tbl WHERE reading_id = r.id), 0)::float AS counter_amount,
         COALESCE((SELECT SUM(amount) FROM fuel_sales_tbl WHERE reading_id = r.id AND sale_type = 1), 0)::float AS credit_amount,
@@ -77,7 +77,7 @@ export async function GET(request: NextRequest) {
         (SELECT COUNT(*)::int FROM fuel_sales_tbl WHERE reading_id = r.id) AS sales_count,
         (SELECT COUNT(*)::int FROM fuel_reading_lines_tbl WHERE reading_id = r.id AND current_reading IS NULL) AS missing_count,
         COALESCE((SELECT string_agg(vch_code, '، ' ORDER BY id) FROM fuel_posting_invoices_tbl WHERE posting_id = r.posting_id), (SELECT string_agg(vch_code, '، ' ORDER BY id) FROM fuel_reading_invoices_tbl WHERE reading_id = r.id)) AS invoices, r.posting_id
-      FROM fuel_readings_tbl r JOIN fuel_stations_tbl s ON s.id = r.station_id LEFT JOIN branches b ON b.id = r.branch_id
+      FROM fuel_readings_tbl r JOIN fuel_stations_tbl s ON s.id = r.station_id LEFT JOIN branches b ON b.id = r.branch_id LEFT JOIN salesmen sm ON sm.id = r.salesman_id
       WHERE (${stationId || 0} = 0 OR r.station_id = ${stationId || 0}) AND (${status} = 0 OR r.status = ${status})
         AND r.reading_date BETWEEN ${from}::date AND ${to}::date
         AND r.branch_id = ANY(${auth.branchIds}::int[])
@@ -108,8 +108,9 @@ async function saveReading(request: NextRequest, update: boolean) {
   return withTenantTransaction(async () => {
     let readingId = update ? id(data.id) : null
     if (update) {
-      const current = ((await sql`SELECT status FROM fuel_readings_tbl WHERE id = ${readingId || 0} FOR UPDATE`) as any[])[0]
+      const current = ((await sql`SELECT status, is_shift FROM fuel_readings_tbl WHERE id = ${readingId || 0} FOR UPDATE`) as any[])[0]
       if (!current) throw new FuelError("القراءة غير موجودة", 404)
+      if (current.is_shift) throw new FuelError("هذه القراءة شفت — تُدار وتُغلق من شاشة «الشفتات»")
       if (Number(current.status) !== FUEL_READING_STATUS.OPEN) throw new FuelError("هذه القراءة مرحّلة — ألغِ الترحيل أولاً لتعديلها")
     }
     const duplicate = ((await sql`SELECT id FROM fuel_readings_tbl WHERE code = ${code} AND id <> ${readingId || 0}`) as any[])[0]
@@ -187,6 +188,11 @@ async function postAction(request: NextRequest, action: "post" | "unpost") {
   const data = await request.json().catch(() => ({}))
   const ids = [...new Set((Array.isArray(data.ids) ? data.ids : [data.id]).map((value: unknown) => id(value)).filter(Boolean))] as number[]
   if (!ids.length) throw new FuelError(action === "post" ? "لا توجد قراءات مفتوحة للترحيل ضمن الفلاتر المحددة" : "القراءة مطلوبة")
+  // الشفت يُرحَّل بإغلاقه من شاشة الشفتات — لا يدخل الترحيل الدفعي
+  if (action === "post") {
+    const shifts = (await sql`SELECT code FROM fuel_readings_tbl WHERE id = ANY(${ids}::int[]) AND is_shift`) as any[]
+    if (shifts.length) throw new FuelError(`شفتات مفتوحة لا تُرحَّل من هنا — أغلقها من شاشة «الشفتات»: ${shifts.map((row) => row.code).join("، ")}`)
+  }
   const rows = (await sql`SELECT DISTINCT branch_id FROM fuel_readings_tbl WHERE id = ANY(${ids}::int[])`) as any[]
   if (!rows.length) throw new FuelError("القراءة غير موجودة", 404)
   let userId = ""
@@ -222,7 +228,7 @@ export async function DELETE(request: NextRequest) {
   try {
     await ensureFuelTables()
     const readingId = id(request.nextUrl.searchParams.get("id"))
-    const row = ((await sql`SELECT status, branch_id, reading_date, id FROM fuel_readings_tbl WHERE id = ${readingId || 0}`) as any[])[0]
+    const row = ((await sql`SELECT status, branch_id, reading_date, id, is_shift FROM fuel_readings_tbl WHERE id = ${readingId || 0}`) as any[])[0]
     if (!row) throw new FuelError("القراءة غير موجودة", 404)
     const auth = await authorizeTransaction(request, "fuel_reading", "delete", Number(row.branch_id))
     if (!auth.ok) return auth.response
@@ -232,6 +238,11 @@ export async function DELETE(request: NextRequest) {
       WHERE r.status <> 3 AND r.id <> ${readingId} AND l.counter_id IN (SELECT counter_id FROM fuel_reading_lines_tbl WHERE reading_id = ${readingId})
         AND (r.reading_date, r.id) > (SELECT reading_date, id FROM fuel_readings_tbl WHERE id = ${readingId}) LIMIT 1`) as any[])[0]
     if (later) throw new FuelError(`توجد قراءة لاحقة لنفس العدادات (${later.code}) — احذفها أولاً`)
+    // شفت بكوبونات مفوترة: احذف الكوبونات أولاً (يلغي فواتيرها) — الحذف المتسلسل يترك الفواتير بلا كوبون
+    if (row.is_shift) {
+      const invoiced = ((await sql`SELECT COUNT(*)::int AS n FROM fuel_sales_tbl WHERE reading_id = ${readingId} AND voucher_id IS NOT NULL`) as any[])[0]
+      if (Number(invoiced?.n) > 0) throw new FuelError("للشفت كوبونات مفوترة — احذف الكوبونات أولاً من شاشة المبيعات (تُلغى فواتيرها)")
+    }
     await sql`DELETE FROM fuel_readings_tbl WHERE id = ${readingId}`
     return NextResponse.json({ ok: true })
   } catch (error) { return fail(error, "تعذر حذف القراءة") }

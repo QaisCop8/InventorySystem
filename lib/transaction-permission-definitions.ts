@@ -82,6 +82,7 @@ export const TRANSACTION_FAMILIES = {
   fuel_reading: "قراءات عدادات المحروقات",
   fuel_sale: "مبيعات المحروقات (ذمم / نقدي / فحص عداد)",
   fuel_posting: "ترحيل قراءات المحروقات وإصدار الفواتير",
+  fuel_shift: "شفتات المحروقات (فتح / إغلاق)",
 } as const
 
 export const HR_TRANSACTION_FAMILIES = (Object.keys(TRANSACTION_FAMILIES) as (keyof typeof TRANSACTION_FAMILIES)[])
@@ -345,6 +346,7 @@ export const TRANSACTION_FAMILY_ACTIONS: Partial<Record<TransactionFamily, Trans
   fuel_reading: ["access", "view", "create", "update", "delete"],
   fuel_sale: ["access", "view", "create", "update", "delete"],
   fuel_posting: ["access", "view", "post"],
+  fuel_shift: ["access", "view", "create", "post", "delete"],
 }
 
 /** أسماء أوضح لبعض الصلاحيات بدل "{الإجراء} {الحركة}" (مثل "تعديل تعديل الأصناف"). يجب أن تبقى فريدة في access_list. */
@@ -373,6 +375,7 @@ export const TRANSACTION_PERMISSION_NAME_OVERRIDES: Partial<Record<TransactionFa
   hr_attendance_transactions: { post: "اعتماد حركات الدوام (إضافي وخصومات)" },
   hr_salary_journal: { post: "تنفيذ إغلاق الرواتب وقيد الراتب" },
   fuel_posting: { post: "ترحيل وإلغاء ترحيل قراءات المحروقات" },
+  fuel_shift: { create: "فتح شفت محروقات", post: "إغلاق شفت المحروقات وترحيله / إعادة فتحه", delete: "حذف شفت محروقات مفتوح" },
 }
 
 export const transactionActionsFor = (family: TransactionFamily): TransactionAction[] =>
@@ -492,6 +495,7 @@ const TRANSACTION_SECTIONS: Record<string, TransactionFamily> = {
   "fuel-readings": "fuel_reading",
   "fuel-sales": "fuel_sale",
   "fuel-posting": "fuel_posting",
+  "fuel-shifts": "fuel_shift",
 }
 
 export function transactionFamilyForSection(section: string | null | undefined): TransactionFamily | null {
