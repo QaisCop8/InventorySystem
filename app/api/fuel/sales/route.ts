@@ -50,7 +50,13 @@ export async function GET(request: NextRequest) {
       const rules = await activeRules({ accountId, date, branchId: id(params.get("branch_id")), vchType: SALES_INVOICE_VCH_TYPE, productIds: [productId] })
       if (rules.length) {
         // الكمية 0: عروض «حد أدنى للكمية» لا تُطبَّق هنا (الكمية تُدخل بعد اختيار الزبون)
-        const promo = computePromotions([{ key: "x", product_id: productId, unit_id: Number(product?.measurment_unit) || null, quantity: Math.max(0, Number(params.get("quantity")) || 0) }], rules, { voucherCurrencyId: null, baseCurrencyId: null }).lines[0]
+        // وحدة البيع: وحدة الصنف الأساسية من وحداته (product_units بعلاقة 1) — measurment_unit قد لا تكون من وحداته
+        // بعد ترحيل الشامل فلا يطابق عرضاً مُعرَّفاً على الوحدة (ربطة). صنف بوحدة واحدة ⇐ أي وحدة في العرض تطابق.
+        const units = (await sql`
+          SELECT pu.unit_id FROM product_units pu JOIN products p ON p.id = pu.product_id WHERE pu.product_id = ${productId}
+          ORDER BY (COALESCE(pu.to_main_qnty, 1) = 1) DESC, (pu.unit_id = p.measurment_unit) DESC, pu.id`) as any[]
+        const unitId = units.length > 1 ? Number(units[0].unit_id) || Number(product?.measurment_unit) || null : null
+        const promo = computePromotions([{ key: "x", product_id: productId, unit_id: unitId, quantity: Math.max(0, Number(params.get("quantity")) || 0) }], rules, { voucherCurrencyId: null, baseCurrencyId: null }).lines[0]
         const name = promo?.promotions?.[0]?.name || ""
         if (promo?.special_price != null && promo.special_price > 0) return NextResponse.json({ price: promo.special_price, source: "promotion", label: name })
         // خصم لفترة: نسبة من سعر فئة الزبون، وإلا من سعر الصنف المعروض (base_price)
