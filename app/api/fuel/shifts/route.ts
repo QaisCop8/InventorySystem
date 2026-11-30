@@ -31,7 +31,7 @@ async function stationCounters(stationId: number, date: string) {
          WHERE l.counter_id = c.id AND r.status = ${FUEL_READING_STATUS.OPEN} ORDER BY r.id LIMIT 1) AS busy_in
     FROM fuel_counters_tbl c JOIN fuel_stations_tbl s ON s.id = c.station_id
     LEFT JOIN products p ON p.id = c.product_id
-    LEFT JOIN fuel_station_items_tbl i ON i.station_id = c.station_id AND i.product_id = c.product_id
+    LEFT JOIN fuel_item_prices_v i ON i.station_id = c.station_id AND i.product_id = c.product_id
     WHERE c.station_id = ${stationId} AND c.is_active ORDER BY c.sort_order, c.code`) as any[]
   const rows = []
   for (const counter of counters) {
@@ -101,7 +101,7 @@ async function openShift(request: NextRequest, data: any) {
     const counters = (await sql`
       SELECT c.*, COALESCE(c.warehouse_id, s.warehouse_id) AS effective_warehouse_id, COALESCE(i.price, 0) AS price
       FROM fuel_counters_tbl c JOIN fuel_stations_tbl s ON s.id = c.station_id
-      LEFT JOIN fuel_station_items_tbl i ON i.station_id = c.station_id AND i.product_id = c.product_id
+      LEFT JOIN fuel_item_prices_v i ON i.station_id = c.station_id AND i.product_id = c.product_id
       WHERE c.id = ANY(${counterIds}::int[]) AND c.station_id = ${stationId} AND c.is_active`) as any[]
     if (counters.length !== counterIds.length) throw new FuelError("بعض العدادات لا تتبع المحطة أو موقوفة")
     // العداد لا يعمل عليه شفتان/قراءتان مفتوحتان معاً
@@ -142,7 +142,10 @@ async function closeShift(request: NextRequest, data: any) {
     const shift = ((await sql`SELECT status FROM fuel_readings_tbl WHERE id = ${shiftId} FOR UPDATE`) as any[])[0]
     if (Number(shift.status) !== FUEL_READING_STATUS.OPEN) throw new FuelError("الشفت مغلق مسبقاً — حدّث الشاشة")
     const lines = (await sql`
-      SELECT l.*, c.name AS counter_name, c.max_reading FROM fuel_reading_lines_tbl l JOIN fuel_counters_tbl c ON c.id = l.counter_id WHERE l.reading_id = ${shiftId}`) as any[]
+      SELECT l.*, c.name AS counter_name, c.max_reading, i.price AS station_price
+      FROM fuel_reading_lines_tbl l JOIN fuel_counters_tbl c ON c.id = l.counter_id JOIN fuel_readings_tbl r ON r.id = l.reading_id
+      LEFT JOIN fuel_item_prices_v i ON i.station_id = r.station_id AND i.product_id = l.product_id AND i.is_active
+      WHERE l.reading_id = ${shiftId}`) as any[]
     for (const line of lines) {
       const entry = input.get(Number(line.counter_id)) || {}
       const raw = entry.current_reading
@@ -153,8 +156,10 @@ async function closeShift(request: NextRequest, data: any) {
       if (maxReading > 0 && current > maxReading) throw new FuelError(`القراءة الختامية للعداد ${line.counter_name} أكبر من حده الأعلى (${maxReading})`)
       let result
       try { result = counterQuantity(previous, current, maxReading, entry.rolled_over === true) } catch (error) { throw new FuelError(`${line.counter_name}: ${error instanceof Error ? error.message : ""}`) }
-      const amount = Math.round(result.quantity * Number(line.price) * 10000) / 10000
-      await sql`UPDATE fuel_reading_lines_tbl SET current_reading = ${current}, rolled_over = ${result.rolledOver}, quantity = ${result.quantity}, amount = ${amount} WHERE id = ${Number(line.id)}`
+      // الباقي النقدي بسعر صنف العداد الحالي في المحطة
+      const price = Number(line.station_price) > 0 ? Number(line.station_price) : Number(line.price)
+      const amount = Math.round(result.quantity * price * 10000) / 10000
+      await sql`UPDATE fuel_reading_lines_tbl SET current_reading = ${current}, rolled_over = ${result.rolledOver}, quantity = ${result.quantity}, price = ${price}, amount = ${amount} WHERE id = ${Number(line.id)}`
     }
     await sql`UPDATE fuel_readings_tbl SET to_time = ${time(data.time)}, closed_at = CURRENT_TIMESTAMP, closed_by = ${auth.userId}, updated_at = CURRENT_TIMESTAMP WHERE id = ${shiftId}`
     // الترحيل يتحقق أن كوبونات كل عداد لا تتجاوز كميته ويصدر فاتورة نقدية بالباقي

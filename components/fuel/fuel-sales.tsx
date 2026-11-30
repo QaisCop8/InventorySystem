@@ -1,7 +1,7 @@
 "use client"
 
 import { tr, appDir } from "@/lib/i18n"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react"
 import { Edit, Loader2, Plus, ReceiptText, RefreshCw, Save, Trash2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -37,7 +37,7 @@ const r4 = (value: number) => Math.round(value * 10000) / 10000
 export default function FuelSales() {
   const can = useTransactionPermission()
   const canCreate = can("fuel_sale", "create", true), canUpdate = can("fuel_sale", "update", true), canDelete = can("fuel_sale", "delete", true)
-  const { meta } = useFuelMeta()
+  const { meta, reload: reloadMeta } = useFuelMeta()
   const [stationId, setStationId] = useState<number | null>(null)
   // فترة القراءات المفتوحة: افتراضياً من أول الشهر الحالي حتى اليوم
   const [fromDate, setFromDate] = useState(() => `${todayIso().slice(0, 7)}-01`)
@@ -108,6 +108,33 @@ export default function FuelSales() {
     return () => { alive = false }
   }, [form.account_id, form.sale_type])
 
+  // Enter = Tab داخل نافذة الكوبون: ينتقل للحقل التالي القابل للإدخال، وبعد آخر حقل إلى زر الحفظ.
+  // لا يتدخل إن عالجه الحقل نفسه (قائمة اقتراحات الزبون) ولا على الأزرار/القوائم (Enter يفتحها).
+  const saveButtonRef = useRef<HTMLButtonElement>(null)
+  const enterAsTab = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Enter" || event.defaultPrevented || event.shiftKey || event.ctrlKey || event.altKey || (event.nativeEvent as KeyboardEvent).isComposing) return
+    const target = event.target as HTMLElement
+    if (!(target instanceof HTMLInputElement) || target.type === "checkbox" || target.getAttribute("aria-expanded") === "true") return
+    const fields = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("input, textarea, select, button[role='combobox']"))
+      .filter((element) => !(element as HTMLInputElement).disabled && !(element as HTMLInputElement).readOnly && element.tabIndex !== -1 && element.offsetParent !== null && (element as HTMLInputElement).type !== "checkbox")
+    const next = fields[fields.indexOf(target) + 1]
+    event.preventDefault()
+    if (next) { next.focus(); if (next instanceof HTMLInputElement && next.type !== "date" && next.type !== "time") next.select?.() }
+    else saveButtonRef.current?.focus()
+  }
+
+  // اختصارات نافذة الكوبون: F3 حفظ · F4 ذمم · F5 نقدي · F6 فحص عداد (المستمع العام في lib/hotkeys يترك المفاتيح للنافذة المفتوحة)
+  const couponKeysRef = useRef<(event: KeyboardEvent) => void>(() => undefined)
+  couponKeysRef.current = (event: KeyboardEvent) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    const type = ({ F4: 1, F5: 2, F6: 3 } as Record<string, number>)[event.key]
+    if (event.key !== "F3" && !type) return
+    event.preventDefault(); event.stopPropagation()
+    if (event.repeat || readOnly || saving || pendingClose) return
+    if (event.key === "F3") { (document.activeElement as HTMLElement | null)?.blur?.(); window.setTimeout(() => void save(), 0); return }
+    set({ sale_type: type, ...(type !== 1 ? { account_id: "", car_id: null } : {}) })
+  }
+
   const dirty = JSON.stringify(form) !== initialRef.current
   // نافذة الكوبون: مفتوحة/مغلقة، وسؤال الإغلاق بتغييرات غير محفوظة داخل النافذة (confirmYesNo يُرسم خلف نافذة Radix)
   const [couponOpen, setCouponOpen] = useState(false)
@@ -115,6 +142,12 @@ export default function FuelSales() {
   useNavigationGuard(() => couponOpen && dirty, (continueNavigation) => {
     setPendingClose(() => () => { setCouponOpen(false); resetForm(); continueNavigation() })
   })
+  useEffect(() => {
+    if (!couponOpen) return
+    const listener = (event: KeyboardEvent) => couponKeysRef.current(event)
+    window.addEventListener("keydown", listener, true)
+    return () => window.removeEventListener("keydown", listener, true)
+  }, [couponOpen])
   const closeCoupon = () => {
     if (dirty) { setPendingClose(() => () => { setCouponOpen(false); resetForm() }); return }
     setPendingClose(null); setCouponOpen(false); resetForm()
@@ -129,7 +162,7 @@ export default function FuelSales() {
     if (keepCounter && form.counter_id) {
       value.counter_id = form.counter_id
       const line = (reading?.lines || []).find((entry: any) => Number(entry.counter_id) === form.counter_id)
-      if (line) { value.product_id = Number(line.product_id); value.list_price = String(Number(line.price || 0)); value.price = value.list_price; value.salesman_id = line.salesman_id ? Number(line.salesman_id) : null }
+      if (line) { value.product_id = Number(line.product_id); value.list_price = String(priceFor(form.counter_id, Number(line.product_id))); value.price = value.list_price; value.salesman_id = line.salesman_id ? Number(line.salesman_id) : null }
     }
     initialRef.current = JSON.stringify(value); setForm(value); setFormError("")
     void suggestCoupon()
@@ -150,23 +183,26 @@ export default function FuelSales() {
 
   const lines: any[] = reading?.lines || []
   const stationProducts = useMemo(() => meta.stationItems.filter((item) => Number(item.station_id) === stationId), [meta.stationItems, stationId])
+  // سعر صنف العداد الحالي في المحطة («أصناف المحروقات») — ثم سعر سطر القراءة/الشفت إن لم يُعرَّف
   const priceFor = (counterId: number | null, productId: number | null) => {
     const line = lines.find((entry) => Number(entry.counter_id) === counterId)
-    if (line) return Number(line.price || 0)
-    return Number(stationProducts.find((item) => Number(item.id) === productId)?.price || 0)
+    const itemId = line ? Number(line.product_id) : productId
+    const stationPrice = Number(stationProducts.find((item) => Number(item.id) === itemId)?.price || 0)
+    return stationPrice > 0 ? stationPrice : Number(line?.price || 0)
   }
   const set = (patch: Partial<SaleForm>) => setForm((current) => {
     const next = { ...current, ...patch }
-    if ("counter_id" in patch || "product_id" in patch) {
+    if ("counter_id" in patch || "product_id" in patch || "sale_type" in patch) {
       const line = lines.find((entry) => Number(entry.counter_id) === next.counter_id)
       if (line) { next.product_id = Number(line.product_id); if (!next.salesman_id && line.salesman_id) next.salesman_id = Number(line.salesman_id) }
       const price = priceFor(next.counter_id, next.product_id)
       next.list_price = String(price)
-      if (!current.id || !next.price) next.price = String(price)
+      // النقدي وفحص العداد بسعر صنف العداد دائماً؛ الذمم يبدأ به ثم فئة سعر الزبون
+      if (next.sale_type !== 1 || !current.id || !next.price) next.price = String(price)
     }
     // الكمية أو السعر ⇐ المبلغ، والمبلغ ⇐ الكمية (بيع بالمبلغ)
     if ("amount" in patch) { const price = Number(next.price); if (price > 0) next.quantity = String(r3(Number(next.amount || 0) / price)) }
-    else if ("quantity" in patch || "price" in patch || "counter_id" in patch || "product_id" in patch) next.amount = next.quantity ? String(r4(Number(next.quantity || 0) * Number(next.price || 0))) : ""
+    else if ("quantity" in patch || "price" in patch || "counter_id" in patch || "product_id" in patch || "sale_type" in patch) next.amount = next.quantity ? String(r4(Number(next.quantity || 0) * Number(next.price || 0))) : ""
     return next
   })
 
@@ -189,6 +225,7 @@ export default function FuelSales() {
     if (!form.coupon_no.trim()) { setFormError(tr("رقم الكوبون مطلوب")); return }
     if (!COUPON_PATTERN.test(form.coupon_no)) { setFormError(tr("رقم الكوبون يجب أن يكون 10 خانات ويبدأ بالحرف C (مثل C000000001)")); return }
     if ((reading?.sales || []).some((sale: any) => String(sale.coupon_no || "").toUpperCase() === form.coupon_no && Number(sale.id) !== Number(form.id || 0))) { setFormError(tr("رقم الكوبون {0} مستخدم مسبقاً في هذه القراءة", form.coupon_no)); return }
+    if (form.sale_type === 2 && !form.manual_no.trim()) { setFormError(tr("السند اليدوي مطلوب للمبيعات النقدية")); return }
     if (counterNotRead) { setFormError(tr("أدخل القراءة الحالية لهذا العداد في «قراءات العدادات» أولاً")); return }
     if (available !== null && Number(form.quantity) > available + 0.0005) { setFormError(tr("الكمية تتجاوز قراءة العداد — المتاح {0}", qty(Math.max(0, available)))); return }
     setSaving(true); setFormError("")
@@ -237,7 +274,7 @@ export default function FuelSales() {
       {notice.element}
       <VoucherListHero title={tr("المبيعات النقدية / الذمم / فحص عداد")} subtitle={tr("مبيعات المحطة على قراءة مفتوحة: ذمم بزبون وسيارة وكوبون، نقدي، وفحص عداد يعود للخزان")}
         category={tr("بند المحروقات")} icon={ReceiptText}
-        actions={<button type="button" onClick={() => { void loadReadings(); void loadReading() }} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</button>} />
+        actions={<button type="button" onClick={() => { void reloadMeta(); void loadReadings(); void loadReading() }} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</button>} />
 
       {/* الصف 1: المحطة والفترة · الصف 2: القراءة والعداد (أعرض) وحالة القراءة */}
       <div className="rounded-2xl border bg-card p-3 shadow-sm sm:p-4">
@@ -272,11 +309,12 @@ export default function FuelSales() {
                 <DialogTitle className="flex flex-wrap items-center gap-2">{form.id ? <Edit className="h-5 w-5 text-emerald-600" /> : <Plus className="h-5 w-5 text-emerald-600" />}{form.id ? tr("تعديل كوبون") : tr("إضافة كوبون")}
                   <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">{counterOptions.find((option) => option.id === form.counter_id)?.label || tr("بلا عداد")}</span></DialogTitle>
               </DialogHeader>
-              <div className="min-h-0 flex-1 overflow-y-auto px-1 pb-1">
+              <div className="min-h-0 flex-1 overflow-y-auto px-1 pb-1" onKeyDown={enterAsTab}>
             <div className="mb-3 flex flex-wrap gap-2">
               {SALE_TYPES.map((type) => (
                 <button key={type.value} type="button" disabled={readOnly} onClick={() => set({ sale_type: type.value, ...(type.value !== 1 ? { account_id: "", car_id: null } : {}) })}
-                  className={`rounded-xl border-2 px-5 py-2 text-sm font-bold transition ${form.sale_type === type.value ? `${type.tone} border-current` : "border-transparent bg-muted text-muted-foreground hover:bg-muted/70"}`}>{tr(type.label)}</button>
+                  className={`rounded-xl border-2 px-5 py-2 text-sm font-bold transition ${form.sale_type === type.value ? `${type.tone} border-current` : "border-transparent bg-muted text-muted-foreground hover:bg-muted/70"}`}>{tr(type.label)}
+                  <kbd className="ms-2 rounded border border-current/30 px-1 font-mono text-[10px] font-normal opacity-70" dir="ltr">{({ 1: "F4", 2: "F5", 3: "F6" } as Record<number, string>)[type.value]}</kbd></button>
               ))}
             </div>
             {/* الصف 1: الكوبون (تلقائي) · السند اليدوي · الوقت · البائع (من القراءة) */}
@@ -285,7 +323,7 @@ export default function FuelSales() {
                 <Input value={form.coupon_no} disabled={readOnly} maxLength={10} dir="ltr" placeholder="C000000001" onChange={(event) => set({ coupon_no: event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10) })}
                   className={`rounded-xl font-mono font-bold tracking-wider placeholder:font-normal placeholder:text-slate-300 ${form.coupon_no && !COUPON_PATTERN.test(form.coupon_no) ? "border-rose-400" : ""}`} />
                 {form.coupon_no && !COUPON_PATTERN.test(form.coupon_no) && <p className="text-[11px] font-semibold text-rose-600">{tr("10 خانات تبدأ بالحرف C")} ({form.coupon_no.length}/10)</p>}</div>
-              <div className="space-y-1.5"><Label>{tr("السند اليدوي")}</Label><Input value={form.manual_no} disabled={readOnly} onChange={(event) => set({ manual_no: event.target.value })} className="rounded-xl font-mono" /></div>
+              <div className="space-y-1.5"><Label>{tr("السند اليدوي")}{form.sale_type === 2 && <span className="text-rose-600"> *</span>}</Label><Input value={form.manual_no} disabled={readOnly} onChange={(event) => set({ manual_no: event.target.value })} className="rounded-xl font-mono" /></div>
               <div className="space-y-1.5"><Label>{tr("الوقت")}</Label><Input type="time" dir="ltr" value={form.sale_time} disabled={readOnly} onChange={(event) => set({ sale_time: event.target.value })} className="rounded-xl" /></div>
               <div className="space-y-1.5"><Label>{tr("البائع")}</Label><Input value={reading.salesman_name || tr("— غير محدد في القراءة —")} readOnly tabIndex={-1} className="rounded-xl bg-muted" title={tr("البائع من رأس القراءة")} /></div>
             </div>
@@ -315,7 +353,9 @@ export default function FuelSales() {
                 {counterNotRead ? <p className="text-[11px] font-semibold text-rose-600">{tr("أدخل القراءة الحالية للعداد أولاً")}</p>
                   : available !== null && <p className={`text-[11px] font-semibold ${Number(form.quantity) > available + 0.0005 ? "text-rose-600" : "text-emerald-700"}`}>{tr("المتاح على العداد")}: <span dir="ltr">{qty(available)}</span></p>}</div>
               <div className="space-y-1.5"><Label>{tr("السعر")}{Number(form.list_price) > 0 && Number(form.price) !== Number(form.list_price) ? <span className="ms-1 text-[11px] text-amber-600">({tr("السعر النقدي")} {form.list_price})</span> : null}{customerPriceNote && <span className="ms-1 text-[11px] font-semibold text-sky-700">· {customerPriceNote}</span>}</Label>
-                <Input type="number" step="any" dir="ltr" value={form.price} disabled={readOnly} onChange={(event) => set({ price: event.target.value })} className="rounded-xl font-mono" /></div>
+                <Input type="number" step="any" dir="ltr" value={form.price} disabled={readOnly} readOnly={form.sale_type !== 1} tabIndex={form.sale_type !== 1 ? -1 : undefined}
+                  title={form.sale_type !== 1 ? tr("سعر صنف العداد في المحطة") : undefined} onChange={(event) => set({ price: event.target.value })}
+                  className={`rounded-xl font-mono ${form.sale_type !== 1 ? "bg-muted" : ""}`} /></div>
               <div className="space-y-1.5"><Label>{tr("المبلغ")}</Label><Input type="number" step="any" dir="ltr" value={form.amount} disabled={readOnly} onChange={(event) => set({ amount: event.target.value })} className="rounded-xl font-mono font-bold" title={tr("إدخال المبلغ يحسب الكمية")} /></div>
             </div>
             <div className="mt-3 space-y-1.5"><Label>{tr("ملاحظات")}</Label><Input value={form.note} disabled={readOnly} onChange={(event) => set({ note: event.target.value })} className="rounded-xl" /></div>
@@ -335,7 +375,7 @@ export default function FuelSales() {
               )}
               <DialogFooter className="gap-2">
                 <Button variant="outline" onClick={() => closeCoupon()}><X className="me-2 h-4 w-4" />{tr("إغلاق")}</Button>
-                {!readOnly && <Button onClick={() => void save()} disabled={saving} className="bg-gradient-to-l from-teal-600 to-emerald-600">{saving ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Save className="me-2 h-4 w-4" />}{tr("حفظ")}</Button>}
+                {!readOnly && <Button ref={saveButtonRef} onClick={() => void save()} disabled={saving} className="bg-gradient-to-l from-teal-600 to-emerald-600">{saving ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Save className="me-2 h-4 w-4" />}{tr("حفظ")}<kbd className="ms-2 rounded border border-white/40 px-1 font-mono text-[10px] font-normal" dir="ltr">F3</kbd></Button>}
               </DialogFooter>
             </DialogContent>
           </Dialog>

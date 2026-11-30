@@ -105,8 +105,19 @@ async function save(request: NextRequest, update: boolean) {
       const available = Math.round((counterLimit - used) * 1000) / 1000
       if (quantity > available + 0.0005) throw new FuelError(`الكمية تتجاوز قراءة العداد — كمية العداد ${counterLimit}، المسجّل عليه ${used}، المتاح ${Math.max(0, available)}`)
     }
-    const listPrice = Math.max(0, Number(data.list_price) || 0)
-    const price = Math.max(0, Number(data.price ?? listPrice) || 0)
+    // السعر = سعر صنف العداد الحالي في المحطة («أصناف المحروقات») — النقدي وفحص العداد به حتماً؛
+    // الذمم قد يختلف (فئة سعر الزبون أو تعديل يدوي) ويبقى سعر المحطة «السعر النقدي» للمقارنة
+    // سعر المحطة، وإن كان صفراً فسعر الصنف الافتراضي (فئة السعر 1 بالوحدة الرئيسية)
+    const stationItem = ((await sql`
+      SELECT COALESCE(NULLIF((SELECT price FROM fuel_station_items_tbl WHERE station_id = ${Number(reading.station_id)} AND product_id = ${productId} AND is_active LIMIT 1), 0), (
+        SELECT pp.price FROM product_prices pp JOIN products p ON p.id = pp.product_id LEFT JOIN product_units pu ON pu.product_id = pp.product_id AND pu.unit_id = pp.unit_id
+        WHERE pp.product_id = ${productId} AND pp.price_category_id = 1 AND pp.price > 0
+        ORDER BY (pp.unit_id = p.measurment_unit) DESC, (COALESCE(pu.to_main_qnty, 1) = 1) DESC, pp.id LIMIT 1)) AS price`) as any[])[0]
+    const counterLine = counterId ? ((await sql`SELECT price FROM fuel_reading_lines_tbl WHERE reading_id = ${readingId} AND counter_id = ${counterId}`) as any[])[0] : null
+    const listPrice = Math.max(0, Number(stationItem?.price) || Number(counterLine?.price) || Number(data.list_price) || 0)
+    if (!(listPrice > 0) && saleType !== FUEL_SALE_TYPES.CREDIT) throw new FuelError("لا يوجد سعر لصنف العداد في هذه المحطة — عرّفه من «أصناف المحروقات»")
+    const price = saleType === FUEL_SALE_TYPES.CREDIT ? Math.max(0, Number(data.price ?? listPrice) || 0) : listPrice
+    if (!(price > 0)) throw new FuelError("السعر مطلوب")
     const amount = Math.round(quantity * price * 10000) / 10000
     const carId = id(data.car_id)
     let car: any = null
@@ -116,6 +127,7 @@ async function save(request: NextRequest, update: boolean) {
     }
     // رقم الكوبون تلقائي (C + 9 أرقام) عند الإضافة ولا يتغير؛ السند اليدوي منفصل ولا يتكرر لسندات الذمم
     const manualNo = text(data.manual_no, 30) || null
+    if (!manualNo && saleType === FUEL_SALE_TYPES.CASH) throw new FuelError("السند اليدوي مطلوب للمبيعات النقدية")
     if (manualNo && saleType === FUEL_SALE_TYPES.CREDIT) {
       const duplicate = ((await sql`SELECT r.code FROM fuel_sales_tbl f JOIN fuel_readings_tbl r ON r.id = f.reading_id WHERE f.manual_no = ${manualNo} AND f.sale_type = 1 AND r.status <> 3 AND f.id <> ${id(data.id) || 0} LIMIT 1`) as any[])[0]
       if (duplicate) throw new FuelError(`السند اليدوي ${manualNo} مستخدم مسبقاً (قراءة ${duplicate.code})`)

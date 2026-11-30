@@ -197,6 +197,14 @@ export async function ensureFuelTables() {
     await sql`ALTER TABLE fuel_readings_tbl ADD COLUMN IF NOT EXISTS closed_by VARCHAR(50)`
     await sql`ALTER TABLE fuel_sales_tbl ADD COLUMN IF NOT EXISTS voucher_id INTEGER`
     await sql`ALTER TABLE fuel_sales_tbl ADD COLUMN IF NOT EXISTS vch_code VARCHAR(40)`
+    // السعر الفعلي لصنف المحطة: سعر «أصناف المحروقات»، وإن كان صفراً فسعر الصنف الافتراضي (فئة السعر 1 بالوحدة الرئيسية)
+    await sql`
+      CREATE OR REPLACE VIEW fuel_item_prices_v AS
+      SELECT i.station_id, i.product_id, i.is_active, COALESCE(NULLIF(i.price, 0), (
+        SELECT pp.price FROM product_prices pp JOIN products p ON p.id = pp.product_id LEFT JOIN product_units pu ON pu.product_id = pp.product_id AND pu.unit_id = pp.unit_id
+        WHERE pp.product_id = i.product_id AND pp.price_category_id = 1 AND pp.price > 0
+        ORDER BY (pp.unit_id = p.measurment_unit) DESC, (COALESCE(pu.to_main_qnty, 1) = 1) DESC, pp.id LIMIT 1), 0) AS price
+      FROM fuel_station_items_tbl i`
   })
 }
 

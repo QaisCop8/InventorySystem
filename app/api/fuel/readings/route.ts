@@ -27,7 +27,7 @@ async function template(stationId: number, date: string) {
     FROM fuel_counters_tbl c JOIN fuel_stations_tbl s ON s.id = c.station_id
     LEFT JOIN products p ON p.id = c.product_id
     LEFT JOIN warehouses w ON w.id = COALESCE(c.warehouse_id, s.warehouse_id)
-    LEFT JOIN fuel_station_items_tbl i ON i.station_id = c.station_id AND i.product_id = c.product_id
+    LEFT JOIN fuel_item_prices_v i ON i.station_id = c.station_id AND i.product_id = c.product_id
     WHERE c.station_id = ${stationId} AND c.is_active ORDER BY c.sort_order, c.code`) as any[]
   const lines = []
   for (const counter of counters) {
