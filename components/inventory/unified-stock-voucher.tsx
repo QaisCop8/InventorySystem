@@ -2717,7 +2717,7 @@ export default function UnifiedStockVoucher({
 
             <fieldset className="contents">
               <TabsContent value="items" className={`${voucherTabPanelClass} flex-1 data-[state=active]:flex data-[state=active]:flex-col`}>
-                <div className="flex min-h-[300px] w-full max-w-full flex-1 flex-col overflow-x-auto">
+                <div className="voucher-lines-grid flex min-h-[300px] w-full max-w-full flex-1 flex-col overflow-x-auto">
                   <DataGridView
                     key={`stock-items-${form.id}-${form.status}`}
                   allowSorting={false}
@@ -2773,7 +2773,7 @@ export default function UnifiedStockVoucher({
 
               {isUseVoucher && (
                 <TabsContent value="accounts" className={`${voucherTabPanelClass} space-y-3`}>
-                  <div className="w-full max-w-full overflow-x-auto">
+                  <div className="voucher-lines-grid w-full max-w-full overflow-x-auto">
                     <DataGridView
                       innerRef={accountsGridRef}
                       style={{ height: "300px" }}

@@ -4243,7 +4243,7 @@ function UnifiedSalesOrder({
                 </div>
               </CardHeader>
               <CardContent className="min-w-0 px-3 pb-3 sm:px-4 sm:pb-4">
-                <div className="w-full max-w-full overflow-x-auto">
+                <div className="voucher-lines-grid w-full max-w-full overflow-x-auto">
                 <DataGridView
                   style={{ height: '300px' }}
                   ref={gridRef}

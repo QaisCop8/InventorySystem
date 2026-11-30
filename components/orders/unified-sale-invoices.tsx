@@ -3964,7 +3964,7 @@ function UnifiedSaleInvoices({
 
                 </div>
               </CardHeader>
-              <CardContent>
+              <CardContent className="voucher-lines-grid">
                 <DataGridView
                   style={{ maxHeight: '280px' }}
                   ref={gridRef}

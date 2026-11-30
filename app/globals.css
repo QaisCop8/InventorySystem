@@ -687,6 +687,14 @@ td {
   font-size: var(--font-size-custom, 14px) !important;
 }
 
+/* جداول أسطر السندات (ارسالية/طلبية/فاتورة/قبض/قيد/سندات مخزون): خط أصغر من الافتراضي. */
+.voucher-lines-grid .wj-flexgrid,
+.voucher-lines-grid .wj-flexgrid .wj-cell,
+.voucher-lines-grid .wj-flexgrid .wj-header,
+.voucher-lines-grid .wj-flexgrid input {
+  font-size: calc(var(--font-size-custom, 14px) - 2px) !important;
+}
+
 /* Source-selection grids use the same dark header treatment as the ERP data grids. */
 .invoice-source-grid .wj-flexgrid .wj-colheaders .wj-cell,
 .invoice-source-grid .wj-flexgrid .wj-header {

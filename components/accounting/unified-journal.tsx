@@ -1252,7 +1252,7 @@ export default function UnifiedJournal({
                     {tr("إضافة سطر")}
                   </Button>
                 </div>
-                <div className="h-[clamp(240px,38vh,440px)] min-h-0 w-full max-w-full overflow-auto">
+                <div className="voucher-lines-grid h-[clamp(240px,38vh,440px)] min-h-0 w-full max-w-full overflow-auto">
                   <DataGridView
                     innerRef={gridRef}
                     containerStyle={{ height: "100%", minHeight: 0, width: "100%", maxWidth: "100%", overflow: "auto" }}

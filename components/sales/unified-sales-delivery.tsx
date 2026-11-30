@@ -3107,7 +3107,7 @@ export default function UnifiedSalesDelivery({
         {
           header: tr("المستودع"),
           name: "warehouse_name",
-          width: 120,
+          width: 200,
           isReadOnly: true,
           visible: Util.getVoucherSettingScreenData(voucherType, "store"),
         },
@@ -3914,7 +3914,7 @@ export default function UnifiedSalesDelivery({
                     onDelete={(row) => void removeItemRow(row)}
                   />
                 ) : (
-                <div className="w-full max-w-full overflow-x-auto">
+                <div className="voucher-lines-grid w-full max-w-full overflow-x-auto">
                   <DataGridView
                     key={`sales-delivery-items-${gridResetToken}-${form.id}-${form.status}`}
                     allowSorting={false}
@@ -3940,7 +3940,7 @@ export default function UnifiedSalesDelivery({
 
               {showAccountsTab && (
                 <TabsContent value="accounts" className="mt-4 min-h-[360px] space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-                  <div className="w-full max-w-full overflow-x-auto">
+                  <div className="voucher-lines-grid w-full max-w-full overflow-x-auto">
                     <DataGridView
                       key={`sales-delivery-accounts-${gridResetToken}-${form.id}-${form.status}`}
                       innerRef={accountsGridRef}

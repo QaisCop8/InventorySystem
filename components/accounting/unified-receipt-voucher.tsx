@@ -2658,7 +2658,7 @@ export default function UnifiedReceiptVoucher({
                     {tr("إضافة شيك")}
                   </Button>
                 </div>
-                <div className="receipt-grid-scroll w-full max-w-full">
+                <div className="voucher-lines-grid receipt-grid-scroll w-full max-w-full">
                   {renderChequeGrid ? (
                     <DataGridView
                       innerRef={chequeGridRef}
@@ -2788,7 +2788,7 @@ export default function UnifiedReceiptVoucher({
                     {tr("إضافة سطر")}
                   </Button>
                 </div>
-                <div className="receipt-grid-scroll w-full max-w-full">
+                <div className="voucher-lines-grid receipt-grid-scroll w-full max-w-full">
                   <DataGridView
                     innerRef={journalGridRef}
                     style={{ height: "240px" }}
