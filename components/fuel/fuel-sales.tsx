@@ -87,16 +87,16 @@ export default function FuelSales() {
     priceKeyRef.current = key
     setCustomerPriceNote("")
     if (form.sale_type !== 1 || !accountId || !productId) return
-    let alive = true
+    // الرد يُطبَّق ما دام نفس المفتاح (الزبون/الصنف/النوع) هو الحالي — لا إلغاء بتنظيف الأثر: اختيار الزبون قد يعيد
+    // تشغيل الأثر بنفس المفتاح (القيمة تصل مرتين) فيُلغى الطلب الأول ويُتخطّى الثاني ⇐ يبقى السعر الافتراضي (12 بدل 10)
     fetch(`/api/fuel/sales?customer-price=1&account_id=${accountId}&product_id=${productId}`, { cache: "no-store" })
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
-        if (!alive || !data || !(Number(data.price) > 0)) return
+        if (priceKeyRef.current !== key || !data || !(Number(data.price) > 0)) return
         set({ price: String(Number(data.price)) })
         setCustomerPriceNote(data.category_name ? tr("سعر فئة الزبون: {0}", String(data.category_name)) : tr("سعر فئة الزبون"))
       })
       .catch(() => undefined)
-    return () => { alive = false }
   }, [form.account_id, form.product_id, form.sale_type, form.counter_id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // سيارات الزبون المختار
