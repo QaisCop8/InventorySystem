@@ -19,13 +19,52 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Switch } from "@/components/ui/switch"
 import {
-  CalendarRange, Check, ChevronDown,
+  CalendarRange, Check, ChevronDown, Coins, FileText, History, SlidersHorizontal, WalletCards,
   Download, Filter, Landmark, Loader2, Printer, RefreshCcw, Search, UsersRound,
 } from "lucide-react"
 
 type ReportKind = "receivables" | "accounting"
+
+// «خيارات أخرى» في كشف الحساب (2026-11-30): بطاقات تبديل (أيقونة + عنوان + شرح + مفتاح) بدل قائمة منسدلة،
+// والزر يعرض عدد الخيارات المفعّلة ونقاطها الملوّنة.
+type StatementOptionKey = "showOpening" | "showTransactionCurrency" | "showInvoiceDetails" | "showCheques"
+const STATEMENT_OPTIONS: { key: StatementOptionKey; title: string; hint: string; icon: typeof History; tone: string }[] = [
+  { key: "showOpening", title: "إظهار الرصيد السابق", hint: "سطر رصيد ما قبل الفترة في أول الكشف", icon: History, tone: "from-emerald-400 to-teal-500" },
+  { key: "showTransactionCurrency", title: "إظهار عملة الحركة", hint: "المبلغ بعملة السند الأصلية بجانب عملة الكشف", icon: Coins, tone: "from-amber-400 to-orange-500" },
+  { key: "showInvoiceDetails", title: "إظهار تفاصيل الفاتورة", hint: "أصناف كل فاتورة تحت سطرها", icon: FileText, tone: "from-sky-400 to-indigo-500" },
+  { key: "showCheques", title: "إظهار تفاصيل الشيكات", hint: "الشيكات المرتبطة بالسندات وحالاتها", icon: WalletCards, tone: "from-fuchsia-400 to-rose-500" },
+]
+function StatementOptions<T extends Record<StatementOptionKey, boolean>>({ filters, setFilters }: { filters: T; setFilters: (value: T) => void }) {
+  const active = STATEMENT_OPTIONS.filter(option => filters[option.key])
+  return <div className="space-y-2"><Label>{tr("خيارات أخرى")}</Label>
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type="button" className="group flex h-10 w-full items-center gap-2 rounded-xl border border-emerald-200 bg-gradient-to-l from-emerald-50/80 to-white px-3 text-sm transition hover:border-emerald-400 hover:shadow-sm dark:border-emerald-900 dark:from-emerald-950/40 dark:to-slate-950">
+          <SlidersHorizontal className="h-4 w-4 shrink-0 text-emerald-600"/>
+          <span className="min-w-0 flex-1 truncate text-start font-semibold text-emerald-800 dark:text-emerald-200">{active.length ? tr("{0} مفعّلة", active.length) : tr("بدون خيارات")}</span>
+          <span className="flex -space-x-1 rtl:space-x-reverse">{active.map(option => <span key={option.key} className={`h-2.5 w-2.5 rounded-full bg-gradient-to-br ring-2 ring-white dark:ring-slate-950 ${option.tone}`}/>)}</span>
+          <ChevronDown className="h-4 w-4 shrink-0 text-emerald-600 transition group-data-[state=open]:rotate-180"/>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent dir={appDir()} align="start" className="w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl p-2">
+        <div className="flex items-center justify-between px-2 pb-2 pt-1">
+          <span className="text-xs font-black text-slate-500">{tr("خيارات العرض")}</span>
+          <button type="button" className="text-[11px] font-bold text-emerald-700 hover:underline" onClick={() => setFilters({ ...filters, ...Object.fromEntries(STATEMENT_OPTIONS.map(option => [option.key, active.length < STATEMENT_OPTIONS.length])) })}>{active.length < STATEMENT_OPTIONS.length ? tr("تفعيل الكل") : tr("إلغاء الكل")}</button>
+        </div>
+        <div className="space-y-1.5">{STATEMENT_OPTIONS.map(option => {
+          const on = filters[option.key], Icon = option.icon
+          return <label key={option.key} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-2.5 transition ${on ? "border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/30" : "border-transparent hover:bg-slate-50 dark:hover:bg-slate-900"}`}>
+            <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white shadow-sm transition ${option.tone} ${on ? "" : "opacity-40 grayscale"}`}><Icon className="h-4 w-4"/></span>
+            <span className="min-w-0 flex-1"><span className="block text-sm font-bold">{tr(option.title)}</span><span className="block text-[11px] text-muted-foreground">{tr(option.hint)}</span></span>
+            <Switch checked={on} onCheckedChange={value => setFilters({ ...filters, [option.key]: value })}/>
+          </label>
+        })}</div>
+      </PopoverContent>
+    </Popover>
+  </div>
+}
 export type ReportOption = { id: number; code?: string; name?: string; account_code?: string; account_name?: string; currency_code?: string; currency_name?: string; branch_code?: string; branch_name?: string }
 type ReportRow = {
   id: number; voucher_id: number; vch_type: number; vch_code: string; vch_date: string; voucher_type_name: string; voucher_status: number
@@ -284,7 +323,7 @@ export function AccountStatementReport({ kind }: { kind: ReportKind }) {
           <ReportMultiChoice label={tr("المندوبون")} options={meta.salesmen} selected={filters.salesmanIds} onChange={salesmanIds => setFilters({...filters,salesmanIds})} placeholder={tr("جميع المندوبين")}/>
           <div className="space-y-2"><Label>{tr("حالة السند")}</Label><Select value={filters.status} onValueChange={status => setFilters({...filters,status})}><SelectTrigger className="rounded-xl"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="posted">{tr("معتمد فقط")}</SelectItem><SelectItem value="draft">{tr("مسودة فقط")}</SelectItem><SelectItem value="all">{tr("الكل")}</SelectItem></SelectContent></Select></div>
           <OtherCurrenciesFilter checked={filters.showOtherCurrencies} onCheckedChange={showOtherCurrencies=>setFilters({...filters,showOtherCurrencies})}/>
-          <div className="space-y-2"><Label>{tr("خيارات أخرى")}</Label><DropdownMenu dir={appDir()}><DropdownMenuTrigger asChild><Button type="button" variant="outline" className="w-full justify-between rounded-xl border-emerald-200 font-normal text-emerald-700 hover:bg-emerald-50"><span>{tr("خيارات أخرى")}</span><ChevronDown className="h-4 w-4"/></Button></DropdownMenuTrigger><DropdownMenuContent align="start" className="w-64"><DropdownMenuLabel>{tr("خيارات العرض")}</DropdownMenuLabel><DropdownMenuCheckboxItem className="data-[state=checked]:bg-emerald-500 data-[state=checked]:text-white" checked={filters.showOpening} onCheckedChange={showOpening => setFilters({...filters,showOpening})}>{tr("إظهار الرصيد السابق")}</DropdownMenuCheckboxItem><DropdownMenuCheckboxItem className="data-[state=checked]:bg-emerald-500 data-[state=checked]:text-white" checked={filters.showTransactionCurrency} onCheckedChange={showTransactionCurrency => setFilters({...filters,showTransactionCurrency})}>{tr("إظهار عملة الحركة")}</DropdownMenuCheckboxItem><DropdownMenuCheckboxItem className="data-[state=checked]:bg-emerald-500 data-[state=checked]:text-white" checked={filters.showCounterAccounts} onCheckedChange={showCounterAccounts => setFilters({...filters,showCounterAccounts})}>{tr("إظهار الحسابات المقابلة")}</DropdownMenuCheckboxItem><DropdownMenuCheckboxItem className="data-[state=checked]:bg-emerald-500 data-[state=checked]:text-white" checked={filters.showInvoiceDetails} onCheckedChange={showInvoiceDetails => setFilters({...filters,showInvoiceDetails})}>{tr("إظهار تفاصيل الفاتورة")}</DropdownMenuCheckboxItem><DropdownMenuCheckboxItem className="data-[state=checked]:bg-emerald-500 data-[state=checked]:text-white" checked={filters.showCheques} onCheckedChange={showCheques => setFilters({...filters,showCheques})}>{tr("إظهار تفاصيل الشيكات")}</DropdownMenuCheckboxItem><DropdownMenuCheckboxItem className="data-[state=checked]:bg-emerald-500 data-[state=checked]:text-white" checked={filters.showNotDueCheques} onCheckedChange={showNotDueCheques => setFilters({...filters,showNotDueCheques})}>{tr("إظهار غير المستحقة فقط")}</DropdownMenuCheckboxItem><DropdownMenuCheckboxItem className="data-[state=checked]:bg-emerald-500 data-[state=checked]:text-white" checked={filters.showReturnedCheques} onCheckedChange={showReturnedCheques => setFilters({...filters,showReturnedCheques})}>{tr("إظهار الراجعة فقط")}</DropdownMenuCheckboxItem></DropdownMenuContent></DropdownMenu></div>
+          <StatementOptions filters={filters} setFilters={setFilters}/>
         </div>
 
         <div className="mt-4 flex flex-wrap justify-end gap-2"><Button variant="outline" onClick={reset}><RefreshCcw className="me-2 h-4 w-4"/>{tr("مسح الفلاتر")}</Button><Button data-report-apply onClick={() => void runReport()} disabled={loading || loadingMeta} className="min-w-36 rounded-xl bg-gradient-to-l from-teal-600 to-emerald-600 shadow-lg shadow-teal-600/20 hover:from-teal-700 hover:to-emerald-700">{loading ? <Loader2 className="me-2 h-4 w-4 animate-spin"/> : <Search className="me-2 h-4 w-4"/>}{tr("عرض النتائج")}</Button></div>
