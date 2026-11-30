@@ -46,11 +46,9 @@ async function meta(userId: string) {
     sql`SELECT c.id, c.code, c.name, c.station_id, c.product_id, c.warehouse_id, c.max_reading, c.is_active, p.product_name FROM fuel_counters_tbl c LEFT JOIN products p ON p.id = c.product_id ORDER BY c.station_id, c.sort_order, c.code`,
     sql`SELECT id, name FROM cost_centers WHERE COALESCE(status, 1) <> 3 ORDER BY name`,
     // سعر الصنف في المحطة، وإن كان صفراً فسعر الصنف الافتراضي (فئة السعر 1 بالوحدة الرئيسية)
-    sql`SELECT i.station_id, i.product_id AS id, COALESCE(NULLIF(i.price, 0), (
-          SELECT pp.price FROM product_prices pp LEFT JOIN product_units pu ON pu.product_id = pp.product_id AND pu.unit_id = pp.unit_id
-          WHERE pp.product_id = i.product_id AND pp.price_category_id = 1 AND pp.price > 0
-          ORDER BY (pp.unit_id = p.measurment_unit) DESC, (COALESCE(pu.to_main_qnty, 1) = 1) DESC, pp.id LIMIT 1), 0)::float AS price, i.price::float AS station_price, p.product_code AS code, p.product_name AS name
-        FROM fuel_station_items_tbl i JOIN products p ON p.id = i.product_id WHERE i.is_active ORDER BY p.product_name`,
+    sql`SELECT i.station_id, i.product_id AS id, v.price::float AS price, i.price::float AS station_price, p.product_code AS code, p.product_name AS name
+        FROM fuel_station_items_tbl i JOIN products p ON p.id = i.product_id JOIN fuel_item_prices_v v ON v.station_id = i.station_id AND v.product_id = i.product_id
+        WHERE i.is_active ORDER BY p.product_name`,
   ])
   return { branches, warehouses, books, salesmen, products, stations, counters, costCenters, stationItems }
 }

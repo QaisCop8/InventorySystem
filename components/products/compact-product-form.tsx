@@ -2420,7 +2420,10 @@ export function CompactProductForm({
           // racing with ProductCodeInput's Byid request and sometimes replacing
           // prices/navigation state with an incomplete product snapshot.
           // مع فحص التغييرات غير المحفوظة (نافذة "تم تعديل السجل هل تريد الحفظ؟")
-          await loadData("Byid", Number(product.id), true)
+          // كتابة رقم صنف موجود للانتقال إليه ليست تعديلاً: يُقارَن النموذج بخط الأساس مع إرجاع الرقم الأصلي —
+          // إن لم يتغيّر غيره يُحمَّل الصنف مباشرة بلا سؤال «تغييرات غير محفوظة»
+          const onlyCodeChanged = getFormDataHash({ ...formData, product_code: baselineCodeRef.current }) === initialHash.current
+          await loadData("Byid", Number(product.id), !onlyCodeChanged)
           return
 
           const unitsWithNames = (product.units ?? []).map((unit: any) => {

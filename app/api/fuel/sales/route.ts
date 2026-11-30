@@ -108,11 +108,7 @@ async function save(request: NextRequest, update: boolean) {
     // السعر = سعر صنف العداد الحالي في المحطة («أصناف المحروقات») — النقدي وفحص العداد به حتماً؛
     // الذمم قد يختلف (فئة سعر الزبون أو تعديل يدوي) ويبقى سعر المحطة «السعر النقدي» للمقارنة
     // سعر المحطة، وإن كان صفراً فسعر الصنف الافتراضي (فئة السعر 1 بالوحدة الرئيسية)
-    const stationItem = ((await sql`
-      SELECT COALESCE(NULLIF((SELECT price FROM fuel_station_items_tbl WHERE station_id = ${Number(reading.station_id)} AND product_id = ${productId} AND is_active LIMIT 1), 0), (
-        SELECT pp.price FROM product_prices pp JOIN products p ON p.id = pp.product_id LEFT JOIN product_units pu ON pu.product_id = pp.product_id AND pu.unit_id = pp.unit_id
-        WHERE pp.product_id = ${productId} AND pp.price_category_id = 1 AND pp.price > 0
-        ORDER BY (pp.unit_id = p.measurment_unit) DESC, (COALESCE(pu.to_main_qnty, 1) = 1) DESC, pp.id LIMIT 1)) AS price`) as any[])[0]
+    const stationItem = ((await sql`SELECT price FROM fuel_item_prices_v WHERE station_id = ${Number(reading.station_id)} AND product_id = ${productId} AND is_active LIMIT 1`) as any[])[0]
     const counterLine = counterId ? ((await sql`SELECT price FROM fuel_reading_lines_tbl WHERE reading_id = ${readingId} AND counter_id = ${counterId}`) as any[])[0] : null
     const listPrice = Math.max(0, Number(stationItem?.price) || Number(counterLine?.price) || Number(data.list_price) || 0)
     if (!(listPrice > 0) && saleType !== FUEL_SALE_TYPES.CREDIT) throw new FuelError("لا يوجد سعر لصنف العداد في هذه المحطة — عرّفه من «أصناف المحروقات»")

@@ -202,8 +202,8 @@ export async function ensureFuelTables() {
       CREATE OR REPLACE VIEW fuel_item_prices_v AS
       SELECT i.station_id, i.product_id, i.is_active, COALESCE(NULLIF(i.price, 0), (
         SELECT pp.price FROM product_prices pp JOIN products p ON p.id = pp.product_id LEFT JOIN product_units pu ON pu.product_id = pp.product_id AND pu.unit_id = pp.unit_id
-        WHERE pp.product_id = i.product_id AND pp.price_category_id = 1 AND pp.price > 0
-        ORDER BY (pp.unit_id = p.measurment_unit) DESC, (COALESCE(pu.to_main_qnty, 1) = 1) DESC, pp.id LIMIT 1), 0) AS price
+        WHERE pp.product_id = i.product_id AND pp.price > 0
+        ORDER BY (pp.unit_id = p.measurment_unit) DESC, (COALESCE(pu.to_main_qnty, 1) = 1) DESC, (pp.price_category_id = 1) DESC, pp.price_category_id, pp.id LIMIT 1), 0) AS price
       FROM fuel_station_items_tbl i`
   })
 }
