@@ -771,7 +771,7 @@ export function SystemSettings({ initialSection }: { initialSection?: SettingsSe
       <Messages innerRef={message} />
 
       {/* الرأس: نفس تدرّج الزمردي/الفيروزي المعتمد في رؤوس السندات ومعالج الاستيراد */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-l from-emerald-700 via-emerald-600 to-teal-600 px-5 py-5 text-white shadow-lg sm:px-6">
+      <div className="horizon-flat relative overflow-hidden rounded-2xl bg-gradient-to-l from-emerald-700 via-emerald-600 to-teal-600 px-5 py-5 text-white shadow-lg sm:px-6">
         <div className="pointer-events-none absolute -end-10 -top-12 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
         <div className="pointer-events-none absolute -bottom-16 end-1/3 h-40 w-40 rounded-full bg-teal-300/20 blur-2xl" />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

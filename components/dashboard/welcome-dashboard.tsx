@@ -220,34 +220,29 @@ export default function WelcomeDashboard({ onOpenSection }: WelcomeDashboardProp
   const scopeLabel = data ? (data.scope.all ? tr("كل الفروع") : data.scope.branches[0]?.name ?? "") : ""
 
   return <div dir={appDir()} className="min-h-full space-y-4 bg-slate-50 p-3 sm:p-5 dark:bg-slate-950">
-    {/* 2026-11-21: نفس ترويسة النظام الجديدة (VoucherListHero variant="board" — .board-hero في voucher-list-theme.css) */}
-    <header className="board-hero relative overflow-hidden">
-      <div className="board-hero-grid" aria-hidden />
-      <div className="board-hero-orb" aria-hidden />
-      <div className="relative flex flex-wrap items-end justify-between gap-5">
-        <div className="flex min-w-0 items-center gap-4">
-          <span className="board-hero-icon"><Sparkles className="h-7 w-7" /></span>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="board-hero-chip">{company || tr("لوحة المعلومات")}</span>
-              {scopeLabel && <span className="board-hero-chip">{scopeLabel}</span>}
-              <span className="board-hero-date"><CalendarDays className="h-3.5 w-3.5" />{dateText}</span>
-            </div>
-            <h1 className="board-hero-title !whitespace-normal">{tr("لوحة المعلومات")}</h1>
-            {/* 2026-11-22: لا نعرض البريد الإلكتروني في الترويسة — التحية بالاسم الحقيقي فقط */}
-            <p className="board-hero-sub">{tr(greeting())}{user?.fullName && !user.fullName.includes("@") ? tr("، {0}", user.fullName) : ""}</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {data?.scope.canSwitch && <div className="flex rounded-full bg-white/15 p-1 text-xs font-bold ring-1 ring-white/20 backdrop-blur" role="group" aria-label={tr("نطاق الفروع")}>
-            <button type="button" onClick={() => setScopeAll(false)} className={cn("rounded-full px-3.5 py-1.5 transition", !scopeAll ? "bg-white text-emerald-800 shadow-sm" : "text-white/90 hover:bg-white/15")}>{tr("الفرع الحالي")}</button>
-            <button type="button" onClick={() => setScopeAll(true)} className={cn("rounded-full px-3.5 py-1.5 transition", scopeAll ? "bg-white text-emerald-800 shadow-sm" : "text-white/90 hover:bg-white/15")}>{tr("كل الفروع")}</button>
+    {/* 2026-11-30: نفس ترويسة النظام «خط الأفق» (VoucherListHero — .horizon-hero في voucher-list-theme.css) */}
+    <header className="horizon-hero relative">
+      <div className="horizon-top">
+        <span className="horizon-icon"><Sparkles className="h-6 w-6" /></span>
+        <h1 className="horizon-title">{tr("لوحة المعلومات")}</h1>
+        <span className="horizon-line" aria-hidden />
+        <div className="horizon-actions">
+          {data?.scope.canSwitch && <div className="flex rounded-full border border-emerald-200 bg-white/80 p-1 text-xs font-bold dark:border-emerald-900 dark:bg-slate-900/70" role="group" aria-label={tr("نطاق الفروع")}>
+            <button type="button" onClick={() => setScopeAll(false)} className={cn("rounded-full px-3.5 py-1.5 transition", !scopeAll ? "bg-emerald-600 text-white shadow-sm" : "text-slate-600 hover:bg-emerald-50 dark:text-slate-300 dark:hover:bg-emerald-950/50")}>{tr("الفرع الحالي")}</button>
+            <button type="button" onClick={() => setScopeAll(true)} className={cn("rounded-full px-3.5 py-1.5 transition", scopeAll ? "bg-emerald-600 text-white shadow-sm" : "text-slate-600 hover:bg-emerald-50 dark:text-slate-300 dark:hover:bg-emerald-950/50")}>{tr("كل الفروع")}</button>
           </div>}
           <DownloadsMenu />
-          <button type="button" onClick={() => void load()} disabled={loading} className="flex h-10 items-center gap-1.5 rounded-full bg-white/15 px-4 text-xs font-bold text-white ring-1 ring-white/20 backdrop-blur transition hover:bg-white/25 disabled:opacity-60" title={tr("تحديث")}>
+          <button type="button" onClick={() => void load()} disabled={loading} className="horizon-ghost" title={tr("تحديث")}>
             <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />{data ? new Date(data.generatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : tr("تحديث")}
           </button>
         </div>
+      </div>
+      <div className="horizon-sub">
+        <span className="horizon-chip">{company || tr("لوحة المعلومات")}</span>
+        {scopeLabel && <span className="horizon-chip">{scopeLabel}</span>}
+        <span className="horizon-date"><CalendarDays className="h-3.5 w-3.5" />{dateText}</span>
+        {/* 2026-11-22: لا نعرض البريد الإلكتروني في الترويسة — التحية بالاسم الحقيقي فقط */}
+        <span className="horizon-text">{tr(greeting())}{user?.fullName && !user.fullName.includes("@") ? tr("، {0}", user.fullName) : ""}</span>
       </div>
     </header>
 

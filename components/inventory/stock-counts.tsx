@@ -583,7 +583,7 @@ function StockCountEditor({ countId, onBack }: { countId: number; onBack: () => 
   return (
     <div className="space-y-4" dir={appDir()}>
       {/* الرأس */}
-      <div className="rounded-2xl bg-gradient-to-l from-emerald-700 via-emerald-600 to-teal-600 px-5 py-4 text-white shadow-lg">
+      <div className="horizon-flat rounded-2xl bg-gradient-to-l from-emerald-700 via-emerald-600 to-teal-600 px-5 py-4 text-white shadow-lg">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => (dirty ? setConfirm({ message: tr("توجد كميات غير محفوظة، هل تريد الخروج دون حفظ؟"), run: onBack }) : onBack())}

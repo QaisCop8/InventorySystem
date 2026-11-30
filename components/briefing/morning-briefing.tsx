@@ -85,7 +85,7 @@ export default function MorningBriefing() {
   return (
     // بعرض الصفحة كاملاً (كان max-w-7xl في المنتصف) وبنفس خلفية/هوامش ولون رأس بقية الصفحات (page-hero)
     <div dir={appDir()} className="min-h-full w-full space-y-4 bg-slate-50 p-3 sm:p-5 dark:bg-slate-950">
-      <div className="page-hero flex flex-col gap-3 rounded-2xl p-5 md:flex-row md:items-center md:justify-between">
+      <div className="page-hero horizon-flat flex flex-col gap-3 rounded-2xl p-5 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-3">
           <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white/20"><Sunrise className="h-6 w-6" /></span>
           <div>

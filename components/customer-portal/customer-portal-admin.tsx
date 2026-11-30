@@ -137,7 +137,7 @@ export function CustomerPortalAdmin() {
 
   return (
     <div dir={appDir()} className="mx-auto w-full max-w-7xl space-y-4 p-1 md:p-2">
-      <div className="flex flex-col gap-3 rounded-3xl bg-gradient-to-l from-emerald-700 to-teal-600 p-5 text-white shadow-lg md:flex-row md:items-center md:justify-between">
+      <div className="horizon-flat flex flex-col gap-3 rounded-3xl bg-gradient-to-l from-emerald-700 to-teal-600 p-5 text-white shadow-lg md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-3">
           <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white/20"><Globe className="h-6 w-6" /></span>
           <div>

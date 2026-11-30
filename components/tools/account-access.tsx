@@ -94,7 +94,7 @@ export default function AccountAccess() {
 
   return (
     <div className="space-y-4 p-4" dir={appDir()}>
-      <header className="relative overflow-hidden rounded-[28px] bg-gradient-to-l from-emerald-700 via-teal-600 to-cyan-600 p-6 text-white shadow-xl">
+      <header className="horizon-flat relative overflow-hidden rounded-[28px] bg-gradient-to-l from-emerald-700 via-teal-600 to-cyan-600 p-6 text-white shadow-xl">
         <div className="flex items-center gap-4">
           <div className="grid h-14 w-14 place-items-center rounded-2xl bg-white/20 ring-1 ring-white/25"><KeyRound /></div>
           <div>

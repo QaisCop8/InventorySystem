@@ -3196,3 +3196,81 @@ td {
   --viz-seq-4: #6da7ec;
   --viz-seq-5: #9ec5f4;
 }
+
+/* ===== ترويسة «خط الأفق» لبقية الصفحات (2026-11-30) =====
+   VoucherListHero/لوحة المعلومات يبنيان .horizon-hero مباشرة (voucher-list-theme.css). الرؤوس القديمة المبنية يدوياً
+   بالتدرّج الأخضر (header.page-hero، .horizon-flat، رؤوس التقارير والشيكات) تُسطَّح هنا: بلا صندوق، نص داكن،
+   خط متدرّج سفلي تجري عليه نقطة ضوء، أيقونات/شارات بخلفية نعناعية، وأزرار كبسولات. رؤوس النوافذ (DialogHeader) لا تتأثر. */
+@property --hz-x { syntax: "<percentage>"; initial-value: 0%; inherits: false; }
+html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) {
+  position: relative;
+  overflow: visible !important;
+  padding: 6px 2px 16px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: #052e25 !important;
+  background: linear-gradient(to left, #10b981, rgba(16, 185, 129, .05)) bottom / 100% 1.5px no-repeat !important;
+}
+html[dir="ltr"] :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header),
+[dir="ltr"] :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) {
+  background: linear-gradient(to right, #10b981, rgba(16, 185, 129, .05)) bottom / 100% 1.5px no-repeat !important;
+}
+html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header)::after {
+  content: ""; position: absolute; bottom: -3.25px; inset-inline-start: 0; width: 8px; height: 8px; border-radius: 99px;
+  background: #10b981; box-shadow: 0 0 12px #10b981; animation: horizon-flat-travel 5s ease-in-out infinite; pointer-events: none;
+}
+@keyframes horizon-flat-travel { from { inset-inline-start: 0; opacity: 1; } to { inset-inline-start: calc(100% - 8px); opacity: .15; } }
+@media (prefers-reduced-motion: reduce) { html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header)::after { animation: none; } }
+
+/* زخارف الرأس القديم (توهّج/نقش نقطي) */
+html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) .pointer-events-none.absolute { display: none !important; }
+
+/* النصوص: العنوان داكن، والباقي رمادي */
+html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is([class*="text-white"], [class*="text-emerald-50"], [class*="text-emerald-100"], [class*="text-teal-50"], p, small, span, .report-category) {
+  color: #64748b !important;
+}
+html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(h1, h2, h3, b, h1[class], h2[class], h3[class], b[class]) {
+  color: #052e25 !important; text-shadow: none !important; filter: none !important;
+}
+html :is(header.page-hero, .horizon-flat, header.cheque-page-header) :is(h1, h1[class]) { letter-spacing: -.01em; }
+
+/* مربعات الأيقونات والشارات الزجاجية البيضاء → نعناعية */
+html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(span, div)[class*="bg-white/"],
+html .report-header .report-heading-icon {
+  background: #ecfdf5 !important; color: #047857 !important; border-color: #a7f3d0 !important; --tw-ring-color: #a7f3d0 !important; backdrop-filter: none !important;
+}
+html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(span, div)[class*="bg-white/"] :is(span, small, svg, svg[class]),
+html .report-header .report-heading-icon :is(svg, svg[class]) { color: #047857 !important; }
+
+/* الأزرار: كبسولات بيضاء بحد ناعم؛ زر الإضافة (F5 أو الأبيض الصريح) متدرّج زمردي */
+html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(button, a[href]):not([role="tab"]):not([role="group"] *):not([data-hotkey-new]):not([class~="bg-white"]) {
+  border: 1px solid #d5e2dd !important; background: rgba(255, 255, 255, .85) !important; color: #1e3a34 !important;
+  border-radius: 999px !important; box-shadow: none !important; backdrop-filter: none !important;
+}
+html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(button, a[href]):not([role="tab"]):not([role="group"] *):not([data-hotkey-new]):not([class~="bg-white"]):hover:not(:disabled) {
+  border-color: #10b981 !important; color: #047857 !important;
+}
+html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(button, a[href]):is([data-hotkey-new], [class~="bg-white"]):not([role="tab"]) {
+  border: 0 !important; border-radius: 999px !important; color: #fff !important;
+  background: linear-gradient(135deg, #10b981, #0d9488) !important; box-shadow: 0 10px 24px -10px rgba(13, 148, 136, .9) !important;
+}
+html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(button, a[href]) :is(span, svg, svg[class], kbd) { color: inherit !important; }
+
+/* التبويبات داخل الرأس (الشيكات) */
+html :is(header.page-hero, .horizon-flat, header.cheque-page-header) [role="tablist"] { background: #f1f5f4 !important; border: 1px solid #e2e8f0 !important; box-shadow: none !important; }
+html :is(header.page-hero, .horizon-flat, header.cheque-page-header) [role="tab"] { background: transparent !important; color: #475569 !important; border-color: transparent !important; }
+html :is(header.page-hero, .horizon-flat, header.cheque-page-header) [role="tab"]:is([data-state="active"], [aria-selected="true"]) { background: #10b981 !important; color: #fff !important; box-shadow: 0 6px 16px -8px rgba(5, 150, 105, .7) !important; }
+html :is(header.page-hero, .horizon-flat, header.cheque-page-header) [role="tab"] :is(span, svg, svg[class]) { color: inherit !important; }
+
+/* الوضع الداكن */
+html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) { color: #ecfdf5 !important; }
+html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is([class*="text-white"], [class*="text-emerald-50"], [class*="text-emerald-100"], [class*="text-teal-50"], p, small, span, .report-category) { color: #94a3b8 !important; }
+html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(h1, h2, h3, b, h1[class], h2[class], h3[class], b[class]) { color: #ecfdf5 !important; }
+html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(span, div)[class*="bg-white/"],
+html.dark .report-header .report-heading-icon { background: #052e25 !important; color: #6ee7b7 !important; border-color: #065f46 !important; --tw-ring-color: #065f46 !important; }
+html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(span, div)[class*="bg-white/"] :is(span, small, svg, svg[class]),
+html.dark .report-header .report-heading-icon :is(svg, svg[class]) { color: #6ee7b7 !important; }
+html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(button, a[href]):not([role="tab"]):not([role="group"] *):not([data-hotkey-new]):not([class~="bg-white"]) { border-color: #1e3a34 !important; background: rgba(15, 23, 42, .7) !important; color: #d1fae5 !important; }
+html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header) [role="tablist"] { background: #0f172a !important; border-color: #1e293b !important; }
+html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header) [role="tab"]:not([data-state="active"]):not([aria-selected="true"]) { color: #94a3b8 !important; }

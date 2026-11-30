@@ -26,29 +26,25 @@ export function VoucherListHero({ title, subtitle, addLabel, onNew, icon: Icon =
   if (variant === "board") {
     const today = new Date().toLocaleDateString(typeof document !== "undefined" && document.documentElement.dir === "ltr" ? "en-GB" : "ar-u-nu-latn", { weekday: "long", day: "numeric", month: "long" })
     return (
-      <header className="board-hero relative shrink-0 overflow-hidden">
-        <div className="board-hero-grid" aria-hidden />
-        <div className="board-hero-orb" aria-hidden />
-        <div className="relative flex flex-wrap items-end justify-between gap-5">
-          <div className="flex min-w-0 items-center gap-4">
-            <span className="board-hero-icon"><Icon className="h-7 w-7" /></span>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="board-hero-chip">{category}</span>
-                <span className="board-hero-date"><CalendarDays className="h-3.5 w-3.5" />{today}</span>
-              </div>
-              <h1 className="board-hero-title">{title}</h1>
-              {subtitle && <p className="board-hero-sub">{subtitle}</p>}
-            </div>
-          </div>
-          <div className="hero-actions board-hero-actions flex flex-wrap items-center gap-2">
+      // ترويسة «خط الأفق» (2026-11-30): بلا صندوق — أيقونة بحلقة ألوان، العنوان، خط تجري عليه نقطة ضوء حتى الأزرار
+      <header className="horizon-hero relative shrink-0">
+        <div className="horizon-top">
+          <span className="horizon-icon"><Icon className="h-6 w-6" /></span>
+          <h1 className="horizon-title">{title}</h1>
+          <span className="horizon-line" aria-hidden />
+          <div className="hero-actions horizon-actions">
             {actions}
-            {onNew && <button type="button" data-hotkey-new onClick={onNew} disabled={addDisabled} className="board-hero-add">
-              <span className="board-hero-plus"><Plus className="h-4 w-4" /></span>
+            {onNew && <button type="button" data-hotkey-new onClick={onNew} disabled={addDisabled} className="horizon-add">
+              <Plus className="h-4 w-4" />
               {addLabel}
               <kbd dir="ltr">F5</kbd>
             </button>}
           </div>
+        </div>
+        <div className="horizon-sub">
+          <span className="horizon-chip">{category}</span>
+          <span className="horizon-date"><CalendarDays className="h-3.5 w-3.5" />{today}</span>
+          {subtitle && <span className="horizon-text">{subtitle}</span>}
         </div>
       </header>
     )

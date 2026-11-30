@@ -48,7 +48,7 @@ function ApprovalList({ onOpen }: { onOpen: (id: number) => void }) {
 
   return (
     <div className="space-y-5" dir={appDir()}>
-      <div className="rounded-2xl bg-gradient-to-l from-emerald-700 via-emerald-600 to-teal-600 px-5 py-5 text-white shadow-lg">
+      <div className="horizon-flat rounded-2xl bg-gradient-to-l from-emerald-700 via-emerald-600 to-teal-600 px-5 py-5 text-white shadow-lg">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25"><CheckCircle2 className="h-6 w-6" /></span>
@@ -206,7 +206,7 @@ function ApprovalDetail({ countId, onBack }: { countId: number; onBack: () => vo
   const RENDER_LIMIT = 500
   return (
     <div className="space-y-4" dir={appDir()}>
-      <div className="rounded-2xl bg-gradient-to-l from-emerald-700 via-emerald-600 to-teal-600 px-5 py-4 text-white shadow-lg">
+      <div className="horizon-flat rounded-2xl bg-gradient-to-l from-emerald-700 via-emerald-600 to-teal-600 px-5 py-4 text-white shadow-lg">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3">
             <button type="button" onClick={onBack} className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25 hover:bg-white/25" aria-label={tr("رجوع")}>

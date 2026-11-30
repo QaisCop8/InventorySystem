@@ -239,7 +239,7 @@ export default function PrintSettings() {
   const columns = FAMILY_COLUMNS[family]
 
   return <div dir={appDir()} className="flex min-h-full flex-col gap-4 bg-slate-50 p-3 sm:p-5 dark:bg-slate-950">
-    <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-l from-slate-900 via-slate-800 to-teal-900 px-5 py-4 text-white shadow-sm">
+    <header className="horizon-flat flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-l from-slate-900 via-slate-800 to-teal-900 px-5 py-4 text-white shadow-sm">
       <div className="flex items-center gap-3">
         <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/10"><Printer className="h-6 w-6" /></span>
         <div>

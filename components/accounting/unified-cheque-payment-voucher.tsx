@@ -291,7 +291,7 @@ export default function UnifiedChequePaymentVoucher() {
                                 <div><div className="flex items-center gap-2"><h3 className="font-bold text-slate-800">{tr("الشيكات")}</h3><span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">{form.cheques.length}</span></div><p className="mt-1 text-xs text-slate-500">{tr("اختر شيكًا أو عدة شيكات من نفس العملة.")}</p></div>
                                 {!form.id && <Button disabled={saving || loading} onClick={() => setSearchOpen(true)} className="gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800"><Search className="h-4 w-4" />{tr("بحث وإضافة شيكات")}<kbd className="rounded bg-white/20 px-1.5 text-[10px] font-semibold">F5</kbd></Button>}
                             </div>
-                            <div className="h-[320px] min-w-0 overflow-hidden sm:h-[360px]"><DataGridView dataSource={gridRows} scheme={chequeScheme} defaultRowHeight={44} containerStyle={{ height: "100%" }} style={{ height: "100%" }} /></div>
+                            <div className="voucher-lines-grid h-[320px] min-w-0 overflow-hidden sm:h-[360px]"><DataGridView dataSource={gridRows} scheme={chequeScheme} defaultRowHeight={44} containerStyle={{ height: "100%" }} style={{ height: "100%" }} /></div>
                         </section>
                     </div>
                     <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-emerald-100 bg-white px-4 py-3 sm:px-6">

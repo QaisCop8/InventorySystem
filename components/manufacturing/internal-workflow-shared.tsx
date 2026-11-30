@@ -152,8 +152,8 @@ export function InternalStepper({ settings, counts, permissions, current, compac
 
 export function InternalPageHeader({ title, description, icon: Icon, sideLabel, branchLabel, actions, children }: { title: string; description: string; icon: ComponentType<{ className?: string }>; sideLabel?: string; branchLabel?: string; actions?: ReactNode; children?: ReactNode }) {
   // نفس رأس صفحات النظام (page-hero الأخضر بنص أبيض — مثل العملاء)، والمحتوى الإضافي (children) بشريط أبيض تحته
-  return <div className="overflow-hidden rounded-2xl border border-emerald-700/20 bg-white shadow-sm dark:bg-slate-950">
-    <div className="page-hero relative overflow-hidden px-5 py-5 sm:px-7">
+  return <div className="overflow-hidden">
+    <div className="page-hero horizon-flat relative overflow-hidden px-5 py-5 sm:px-7">
       <div className="pointer-events-none absolute -end-16 -top-24 h-64 w-64 rounded-full bg-white/15 blur-3xl" />
       <div className="pointer-events-none absolute inset-0 opacity-[0.12] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:18px_18px]" />
       <div className="relative flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
