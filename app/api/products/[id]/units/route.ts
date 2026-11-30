@@ -40,10 +40,12 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
            ON pu.product_id = pp_selected.product_id
            AND pu.unit_id = pp_selected.unit_id
            AND pp_selected.price_category_id = $2
-         LEFT JOIN product_prices pp_fallback
-           ON pu.product_id = pp_fallback.product_id
-           AND pu.unit_id = pp_fallback.unit_id
-           AND pp_fallback.price_category_id = 1
+         -- الفئة 1، وإلا أول فئة لها سعر للوحدة (ترحيل الشامل قد يحذف الفئة 1 فيظهر السعر صفراً)
+         LEFT JOIN LATERAL (
+           SELECT fp.price FROM product_prices fp
+           WHERE fp.product_id = pu.product_id AND fp.unit_id = pu.unit_id AND COALESCE(fp.price, 0) <> 0
+           ORDER BY (fp.price_category_id = 1) DESC, fp.price_category_id, fp.id LIMIT 1
+         ) pp_fallback ON TRUE
          WHERE pu.product_id = $1
          ORDER BY pu.id ASC`,
         [productId, priceCategoryId],
@@ -54,8 +56,8 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
       // نفس قاعدة first_price في قائمة الأصناف: أي سعر للصنف بالفئة يصبح سعر الوحدة الأولى ثم تُشتق الباقية
       if (rows.length && rows.every((row: any) => !row.price)) {
         const anyPrice = Number((await client.query(
-          `SELECT price FROM product_prices WHERE product_id = $1 AND price_category_id IN ($2, 1) AND COALESCE(price, 0) <> 0
-           ORDER BY (price_category_id = $2) DESC, id LIMIT 1`,
+          `SELECT price FROM product_prices WHERE product_id = $1 AND COALESCE(price, 0) <> 0
+           ORDER BY (price_category_id = $2) DESC, (price_category_id = 1) DESC, price_category_id, id LIMIT 1`,
           [productId, priceCategoryId],
         ).catch(() => ({ rows: [] as any[] }))).rows[0]?.price || 0)
         if (anyPrice) rows = rows.map((row: any, index: number) => index === 0 ? { ...row, price: anyPrice } : row)

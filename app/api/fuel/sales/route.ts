@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server"
 import sql, { withTenantTransaction } from "@/lib/database"
 import { authorizeTransaction } from "@/lib/transaction-permissions"
 import { filterAccessibleAccounts } from "@/lib/account-access"
+import { activeRules, computePromotions, ensurePromotionTables } from "@/lib/promotions"
+import { SALES_INVOICE_VCH_TYPE } from "@/app/api/sales-vouchers/_lib"
 import { cancelFuelSaleInvoice, ensureFuelTables, FUEL_READING_STATUS, FUEL_SALE_TYPES, FuelError, fuelErrorStatus, invoiceFuelSale, loadReading } from "@/lib/fuel"
 
 // مبيعات المحروقات على قراءة مفتوحة (الشامل Cobons: «المبيعات النقديه / الذمم / فحص عداد»):
@@ -32,6 +34,10 @@ export async function GET(request: NextRequest) {
     if (params.get("customer-price") === "1") {
       const accountId = id(params.get("account_id")), productId = id(params.get("product_id"))
       if (!accountId || !productId) return NextResponse.json({ price: null })
+      // الأولوية: 1) عرض «سعر خاص/خصم» فعّال للزبون والصنف (العروض والأسعار الخاصة، كفاتورة المبيعات)
+      //           2) سعر فئة سعر الزبون  3) لا شيء ⇐ الشاشة تبقي سعر الصنف (المحطة أو فئته الأولى)
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(String(params.get("date") || "")) ? String(params.get("date")) : new Date().toISOString().slice(0, 10)
+      const product = ((await sql`SELECT measurment_unit FROM products WHERE id = ${productId}`) as any[])[0]
       const row = ((await sql`
         WITH cat AS (SELECT c.pricecategory::int AS id FROM customers c WHERE c.account_id = ${accountId} AND COALESCE(c.isdeleted, false) = false AND c.pricecategory IS NOT NULL ORDER BY c.id DESC LIMIT 1)
         SELECT pp.price::float AS price, pc.name AS category_name
@@ -39,7 +45,19 @@ export async function GET(request: NextRequest) {
         JOIN products p ON p.id = pp.product_id LEFT JOIN pricecategory pc ON pc.id = cat.id
         LEFT JOIN product_units pu ON pu.product_id = pp.product_id AND pu.unit_id = pp.unit_id
         ORDER BY (pp.unit_id = p.measurment_unit) DESC, (COALESCE(pu.to_main_qnty, 1) = 1) DESC, pp.id LIMIT 1`) as any[])[0]
-      return NextResponse.json(row && Number(row.price) > 0 ? { price: Number(row.price), category_name: row.category_name || null } : { price: null })
+      const categoryPrice = row && Number(row.price) > 0 ? Number(row.price) : null
+      await ensurePromotionTables()
+      const rules = await activeRules({ accountId, date, branchId: id(params.get("branch_id")), vchType: SALES_INVOICE_VCH_TYPE, productIds: [productId] })
+      if (rules.length) {
+        // الكمية 0: عروض «حد أدنى للكمية» لا تُطبَّق هنا (الكمية تُدخل بعد اختيار الزبون)
+        const promo = computePromotions([{ key: "x", product_id: productId, unit_id: Number(product?.measurment_unit) || null, quantity: Math.max(0, Number(params.get("quantity")) || 0) }], rules, { voucherCurrencyId: null, baseCurrencyId: null }).lines[0]
+        const name = promo?.promotions?.[0]?.name || ""
+        if (promo?.special_price != null && promo.special_price > 0) return NextResponse.json({ price: promo.special_price, source: "promotion", label: name })
+        // خصم لفترة: نسبة من سعر فئة الزبون، وإلا من سعر الصنف المعروض (base_price)
+        const base = categoryPrice || Number(params.get("base_price")) || 0
+        if (promo?.discount_percent && base > 0) return NextResponse.json({ price: Math.round(base * (1 - promo.discount_percent / 100) * 10000) / 10000, source: "promotion", label: `${name} (${promo.discount_percent}%)` })
+      }
+      return NextResponse.json(categoryPrice ? { price: categoryPrice, source: "category", label: row.category_name || null } : { price: null })
     }
     if (params.get("cars") === "1") {
       const accountId = id(params.get("account_id"))

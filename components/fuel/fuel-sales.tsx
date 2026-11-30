@@ -89,12 +89,15 @@ export default function FuelSales() {
     if (form.sale_type !== 1 || !accountId || !productId) return
     // الرد يُطبَّق ما دام نفس المفتاح (الزبون/الصنف/النوع) هو الحالي — لا إلغاء بتنظيف الأثر: اختيار الزبون قد يعيد
     // تشغيل الأثر بنفس المفتاح (القيمة تصل مرتين) فيُلغى الطلب الأول ويُتخطّى الثاني ⇐ يبقى السعر الافتراضي (12 بدل 10)
-    fetch(`/api/fuel/sales?customer-price=1&account_id=${accountId}&product_id=${productId}`, { cache: "no-store" })
+    // العرض الخاص أولاً ثم فئة سعر الزبون — وإلا يبقى سعر الصنف (list_price)
+    const query = new URLSearchParams({ "customer-price": "1", account_id: String(accountId), product_id: String(productId), date: todayIso(), branch_id: String(reading?.branch_id || ""), base_price: String(Number(form.list_price) || 0) })
+    fetch(`/api/fuel/sales?${query}`, { cache: "no-store" })
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
-        if (priceKeyRef.current !== key || !data || !(Number(data.price) > 0)) return
+        if (priceKeyRef.current !== key) return
+        if (!data || !(Number(data.price) > 0)) { if (Number(form.list_price) > 0) set({ price: form.list_price }); return }
         set({ price: String(Number(data.price)) })
-        setCustomerPriceNote(data.category_name ? tr("سعر فئة الزبون: {0}", String(data.category_name)) : tr("سعر فئة الزبون"))
+        setCustomerPriceNote(data.source === "promotion" ? tr("عرض: {0}", String(data.label || "")) : data.label ? tr("سعر فئة الزبون: {0}", String(data.label)) : tr("سعر فئة الزبون"))
       })
       .catch(() => undefined)
   }, [form.account_id, form.product_id, form.sale_type, form.counter_id]) // eslint-disable-line react-hooks/exhaustive-deps
