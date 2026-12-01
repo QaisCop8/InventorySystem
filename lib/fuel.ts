@@ -528,6 +528,17 @@ async function cancelInvoices(request: NextRequest, voucherIds: number[]) {
  * كوبون شفت (ذمم/نقدي): فاتورة مبيعات فورية للكوبون وحده — الذمم على الزبون، النقدي على صندوق المحطة.
  * فحص العداد لا يُفوتر (يعود للخزان). أي فاتورة سابقة للكوبون تُلغى أولاً (تعديل). داخل معاملة المستدعي.
  */
+/**
+ * إعدادات النظام (اعدادات النظام ← إعدادات النظام) لترحيل المحروقات — الافتراضي مفعّل (السلوك الأصلي):
+ * - fuel_auto_post_on_shift_close: إغلاق الشفت يرحّله فوراً؛ وإلا يُغلق «بانتظار الترحيل» ويُرحَّل من «ترحيل الفواتير».
+ * - fuel_auto_invoice_on_coupon: كوبون الشفت يُفوتر عند حفظه؛ وإلا يُفوتر عند ترحيل الشفت.
+ */
+export async function fuelAutoSettings() {
+  const stored = await loadStoredSettings()
+  const on = (value: unknown) => !(value === false || value === "false" || value === 0 || value === "0")
+  return { postOnShiftClose: on(stored.fuel_auto_post_on_shift_close), invoiceOnCoupon: on(stored.fuel_auto_invoice_on_coupon) }
+}
+
 export async function invoiceFuelSale(request: NextRequest, saleId: number, userId: string) {
   await ensureSalesTables()
   const sale = ((await sql`

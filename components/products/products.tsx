@@ -975,7 +975,7 @@ export function Products({ entityType = "products" }: ProductsProps) {
                   </TableHeader>
                   <TableBody>
                     {paginatedProducts.map((product) => (
-                      <TableRow key={product.id}>
+                      <TableRow key={product.id} className="cursor-pointer" title={tr("نقرتان للفتح")} onDoubleClick={(event) => { if ((event.target as HTMLElement).closest("button, a, input")) return; handleEditProduct(product) }}>
                         <TableCell>
                           <ImageThumbnail value={(product as any).product_image || product.image_url} size={32} alt={product.product_name} />
                         </TableCell>

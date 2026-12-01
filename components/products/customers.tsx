@@ -1877,7 +1877,7 @@ export default function Customers({ isSupplier, isSubscriber, isSalesman }: Cust
               </thead>
               <tbody>
                 {pagedCustomers.map((customer) => (
-                  <tr key={customer.id} className="hover:bg-gray-50">
+                  <tr key={customer.id} className="cursor-pointer hover:bg-gray-50" title={tr("نقرتان للفتح")} onDoubleClick={(event) => { if ((event.target as HTMLElement).closest("button, a, input")) return; handleEditCustomer(customer) }}>
                     <td className="border border-gray-300 px-2 py-2">
                       <ImageThumbnail value={(customer as any).image_url} size={32} alt={customer.name} />
                     </td>

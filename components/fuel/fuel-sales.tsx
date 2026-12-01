@@ -60,7 +60,8 @@ export default function FuelSales() {
     if (!stationId) { setReadings([]); return }
     const response = await fetch(`/api/fuel/readings?list=1&station_id=${stationId}&status=1&from=${fromDate}&to=${toDate}`, { cache: "no-store" })
     if (!response.ok) { setError(await errorText(response, tr("تعذر تحميل القراءات"))); return }
-    const rows = await response.json()
+    // شفت مغلق بانتظار الترحيل لا يقبل كوبونات
+    const rows = (await response.json()).filter((row: any) => !row.shift_closed)
     setReadings(rows)
     setReadingId((current) => (current && rows.some((row: any) => Number(row.id) === current) ? current : rows.length === 1 ? Number(rows[0].id) : null))
   }, [stationId, fromDate, toDate])

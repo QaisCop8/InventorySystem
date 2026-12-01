@@ -30,7 +30,7 @@ async function template(stationId: number, date: string) {
     LEFT JOIN fuel_item_prices_v i ON i.station_id = c.station_id AND i.product_id = c.product_id
     WHERE c.station_id = ${stationId} AND c.is_active
       -- عدادات الشفتات المفتوحة لا تدخل قراءة عادية (تُقرأ عند إغلاق الشفت)
-      AND NOT EXISTS (SELECT 1 FROM fuel_reading_lines_tbl l JOIN fuel_readings_tbl r ON r.id = l.reading_id WHERE l.counter_id = c.id AND r.is_shift AND r.status = ${FUEL_READING_STATUS.OPEN})
+      AND NOT EXISTS (SELECT 1 FROM fuel_reading_lines_tbl l JOIN fuel_readings_tbl r ON r.id = l.reading_id WHERE l.counter_id = c.id AND r.is_shift AND r.status = ${FUEL_READING_STATUS.OPEN} AND r.closed_at IS NULL)
     ORDER BY c.sort_order, c.code`) as any[]
   const lines = []
   for (const counter of counters) {
@@ -72,7 +72,7 @@ export async function GET(request: NextRequest) {
     const from = isoDate(params.get("from")) || "1900-01-01", to = isoDate(params.get("to")) || "2999-12-31"
     const rows = await sql`
       SELECT r.id, r.code, to_char(r.reading_date, 'YYYY-MM-DD') AS reading_date, r.period, to_char(r.from_time, 'HH24:MI') AS from_time, to_char(r.to_time, 'HH24:MI') AS to_time,
-        r.status, r.note, r.station_id, s.name AS station_name, b.branch_name, r.is_shift, sm.name AS salesman_name,
+        r.status, r.note, r.station_id, s.name AS station_name, b.branch_name, r.is_shift, (r.is_shift AND r.closed_at IS NOT NULL) AS shift_closed, sm.name AS salesman_name,
         COALESCE((SELECT SUM(quantity) FROM fuel_reading_lines_tbl WHERE reading_id = r.id), 0)::float AS counter_quantity,
         COALESCE((SELECT SUM(amount) FROM fuel_reading_lines_tbl WHERE reading_id = r.id), 0)::float AS counter_amount,
         COALESCE((SELECT SUM(amount) FROM fuel_sales_tbl WHERE reading_id = r.id AND sale_type = 1), 0)::float AS credit_amount,
@@ -133,7 +133,7 @@ async function saveReading(request: NextRequest, update: boolean) {
     // عداد في شفت مفتوح يُقرأ عند إغلاق الشفت — قراءة عادية عليه تكسر القراءة الافتتاحية/الختامية للشفت
     const inShift = (await sql`
       SELECT DISTINCT c.name, r.code FROM fuel_reading_lines_tbl l JOIN fuel_readings_tbl r ON r.id = l.reading_id JOIN fuel_counters_tbl c ON c.id = l.counter_id
-      WHERE l.counter_id = ANY(${counterIds}::int[]) AND r.is_shift AND r.status = ${FUEL_READING_STATUS.OPEN} AND r.id <> ${readingId}`) as any[]
+      WHERE l.counter_id = ANY(${counterIds}::int[]) AND r.is_shift AND r.status = ${FUEL_READING_STATUS.OPEN} AND r.closed_at IS NULL AND r.id <> ${readingId}`) as any[]
     if (inShift.length) throw new FuelError(`عدادات في شفت مفتوح — تُقرأ عند إغلاق الشفت من شاشة «الشفتات»: ${inShift.map((row) => `${row.name} (شفت ${row.code})`).join("، ")}`)
     const counters = new Map<number, any>(((await sql`
       SELECT c.*, COALESCE(c.warehouse_id, s.warehouse_id) AS effective_warehouse_id FROM fuel_counters_tbl c JOIN fuel_stations_tbl s ON s.id = c.station_id
@@ -198,7 +198,8 @@ async function postAction(request: NextRequest, action: "post" | "unpost") {
   if (!ids.length) throw new FuelError(action === "post" ? "لا توجد قراءات مفتوحة للترحيل ضمن الفلاتر المحددة" : "القراءة مطلوبة")
   // الشفت يُرحَّل بإغلاقه من شاشة الشفتات — لا يدخل الترحيل الدفعي
   if (action === "post") {
-    const shifts = (await sql`SELECT code FROM fuel_readings_tbl WHERE id = ANY(${ids}::int[]) AND is_shift`) as any[]
+    // شفت مغلق «بانتظار الترحيل» (إعداد الترحيل التلقائي عند الإغلاق موقوف) يُرحَّل من هنا؛ المفتوح لا
+    const shifts = (await sql`SELECT code FROM fuel_readings_tbl WHERE id = ANY(${ids}::int[]) AND is_shift AND closed_at IS NULL`) as any[]
     if (shifts.length) throw new FuelError(`شفتات مفتوحة لا تُرحَّل من هنا — أغلقها من شاشة «الشفتات»: ${shifts.map((row) => row.code).join("، ")}`)
   }
   const rows = (await sql`SELECT DISTINCT branch_id FROM fuel_readings_tbl WHERE id = ANY(${ids}::int[])`) as any[]

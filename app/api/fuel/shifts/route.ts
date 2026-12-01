@@ -3,7 +3,7 @@ import sql, { withTenantTransaction } from "@/lib/database"
 import { authorizeTransaction } from "@/lib/transaction-permissions"
 import {
   counterQuantity, ensureFuelTables, FUEL_READING_STATUS, FuelError, fuelErrorStatus, loadReading, loadStation, nextFuelCode,
-  postFuelReadings, previousCounterReading, unpostFuelReading,
+  fuelAutoSettings, postFuelReadings, previousCounterReading, unpostFuelReading,
 } from "@/lib/fuel"
 
 // شفتات المحروقات (2026-11-30): الشفت = قراءة (fuel_readings_tbl.is_shift) تُفتح لبائع على عدادات يختارها،
@@ -28,7 +28,7 @@ async function stationCounters(stationId: number, date: string) {
       p.product_name, COALESCE(i.price, 0)::float AS price,
       (SELECT r.code || CASE WHEN r.is_shift THEN ' (شفت ' || COALESCE(sm.name, '') || ')' ELSE '' END
          FROM fuel_reading_lines_tbl l JOIN fuel_readings_tbl r ON r.id = l.reading_id LEFT JOIN salesmen sm ON sm.id = r.salesman_id
-         WHERE l.counter_id = c.id AND r.status = ${FUEL_READING_STATUS.OPEN} ORDER BY r.id LIMIT 1) AS busy_in
+         WHERE l.counter_id = c.id AND r.status = ${FUEL_READING_STATUS.OPEN} AND NOT (r.is_shift AND r.closed_at IS NOT NULL) ORDER BY r.id LIMIT 1) AS busy_in
     FROM fuel_counters_tbl c JOIN fuel_stations_tbl s ON s.id = c.station_id
     LEFT JOIN products p ON p.id = c.product_id
     LEFT JOIN fuel_item_prices_v i ON i.station_id = c.station_id AND i.product_id = c.product_id
@@ -107,9 +107,9 @@ async function openShift(request: NextRequest, data: any) {
     // العداد لا يعمل عليه شفتان/قراءتان مفتوحتان معاً
     const busy = (await sql`
       SELECT DISTINCT c.name, r.code FROM fuel_reading_lines_tbl l JOIN fuel_readings_tbl r ON r.id = l.reading_id JOIN fuel_counters_tbl c ON c.id = l.counter_id
-      WHERE l.counter_id = ANY(${counterIds}::int[]) AND r.status = ${FUEL_READING_STATUS.OPEN}`) as any[]
+      WHERE l.counter_id = ANY(${counterIds}::int[]) AND r.status = ${FUEL_READING_STATUS.OPEN} AND NOT (r.is_shift AND r.closed_at IS NOT NULL)`) as any[]
     if (busy.length) throw new FuelError(`عدادات مشغولة بشفت/قراءة مفتوحة — أغلقها أولاً: ${busy.map((row) => `${row.name} (${row.code})`).join("، ")}`)
-    const salesmanShift = ((await sql`SELECT code FROM fuel_readings_tbl WHERE is_shift AND status = ${FUEL_READING_STATUS.OPEN} AND salesman_id = ${salesmanId} LIMIT 1`) as any[])[0]
+    const salesmanShift = ((await sql`SELECT code FROM fuel_readings_tbl WHERE is_shift AND status = ${FUEL_READING_STATUS.OPEN} AND closed_at IS NULL AND salesman_id = ${salesmanId} LIMIT 1`) as any[])[0]
     if (salesmanShift) throw new FuelError(`للبائع شفت مفتوح (${salesmanShift.code}) — أغلقه أولاً`)
 
     const code = await nextFuelCode("fuel_readings_tbl")
@@ -139,8 +139,8 @@ async function closeShift(request: NextRequest, data: any) {
   const input = new Map<number, any>((Array.isArray(data.lines) ? data.lines : []).map((line: any) => [Number(line.counter_id), line]))
 
   return withTenantTransaction(async () => {
-    const shift = ((await sql`SELECT status FROM fuel_readings_tbl WHERE id = ${shiftId} FOR UPDATE`) as any[])[0]
-    if (Number(shift.status) !== FUEL_READING_STATUS.OPEN) throw new FuelError("الشفت مغلق مسبقاً — حدّث الشاشة")
+    const shift = ((await sql`SELECT status, closed_at FROM fuel_readings_tbl WHERE id = ${shiftId} FOR UPDATE`) as any[])[0]
+    if (Number(shift.status) !== FUEL_READING_STATUS.OPEN || shift.closed_at) throw new FuelError("الشفت مغلق مسبقاً — حدّث الشاشة")
     const lines = (await sql`
       SELECT l.*, c.name AS counter_name, c.max_reading, i.price AS station_price
       FROM fuel_reading_lines_tbl l JOIN fuel_counters_tbl c ON c.id = l.counter_id JOIN fuel_readings_tbl r ON r.id = l.reading_id
@@ -162,6 +162,9 @@ async function closeShift(request: NextRequest, data: any) {
       await sql`UPDATE fuel_reading_lines_tbl SET current_reading = ${current}, rolled_over = ${result.rolledOver}, quantity = ${result.quantity}, price = ${price}, amount = ${amount} WHERE id = ${Number(line.id)}`
     }
     await sql`UPDATE fuel_readings_tbl SET to_time = ${time(data.time)}, closed_at = CURRENT_TIMESTAMP, closed_by = ${auth.userId}, updated_at = CURRENT_TIMESTAMP WHERE id = ${shiftId}`
+    // إعداد «ترحيل الفواتير تلقائياً عند إغلاق الشفت» موقوف: يبقى الشفت مفتوح الحالة بتاريخ إغلاق (بانتظار الترحيل)
+    // ويُرحَّل من «ترحيل الفواتير» — عداداته متاحة لشفت جديد (القراءة الافتتاحية من ختامه)
+    if (!(await fuelAutoSettings()).postOnShiftClose) return NextResponse.json({ ok: true, invoices: [], pending_post: true, shift: await loadReading(shiftId!) })
     // الترحيل يتحقق أن كوبونات كل عداد لا تتجاوز كميته ويصدر فاتورة نقدية بالباقي
     const invoices = await postFuelReadings(request, [shiftId!], auth.userId)
     return NextResponse.json({ ok: true, invoices, shift: await loadReading(shiftId!) })
@@ -182,7 +185,10 @@ async function reopenShift(request: NextRequest, data: any) {
       WHERE r.status <> 3 AND r.id <> ${shiftId} AND l.counter_id IN (SELECT counter_id FROM fuel_reading_lines_tbl WHERE reading_id = ${shiftId})
         AND (r.reading_date, r.id) > (SELECT reading_date, id FROM fuel_readings_tbl WHERE id = ${shiftId}) LIMIT 1`) as any[])[0]
     if (later) throw new FuelError(`يوجد شفت/قراءة لاحقة لنفس العدادات (${later.code}) — لا يمكن إعادة فتح هذا الشفت`)
-    await unpostFuelReading(request, shiftId!)
+    const current = ((await sql`SELECT status FROM fuel_readings_tbl WHERE id = ${shiftId} FOR UPDATE`) as any[])[0]
+    // مغلق بانتظار الترحيل: لا فواتير إغلاق — يكفي مسح تاريخ الإغلاق (الختامية تُعاد عند الإغلاق التالي)
+    if (Number(current?.status) === FUEL_READING_STATUS.OPEN) await sql`UPDATE fuel_readings_tbl SET closed_at = NULL, closed_by = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ${shiftId}`
+    else await unpostFuelReading(request, shiftId!)
     return NextResponse.json({ ok: true, shift: await loadReading(shiftId!) })
   })
 }

@@ -867,8 +867,8 @@ export function Sidebar({
             : inTrail
               ? "font-semibold text-slate-900 dark:text-white"
               : depth >= 2
-                // عناصر القوائم الفرعية الداخلية باللون الأخضر (طلب المستخدم 2026-11-30)
-                ? "font-medium text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900 dark:text-emerald-300 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-100"
+                // عناصر القوائم الفرعية الداخلية بنفسجي غامق عريض (طلب المستخدم 2026-12-01؛ كان أخضر)
+                ? "font-bold text-purple-700 hover:bg-purple-50 hover:text-purple-900 dark:text-purple-300 dark:hover:bg-purple-950/40 dark:hover:text-purple-100"
                 : "font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white",
         )
         const content = (
@@ -877,7 +877,7 @@ export function Sidebar({
             {depth === 1 ? (
               <Icon className={cn("h-4 w-4 shrink-0", active ? "" : "text-slate-400 group-hover:text-slate-600 dark:text-slate-500 dark:group-hover:text-slate-300")} />
             ) : (
-              <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", active ? accent.bar : "bg-emerald-400 dark:bg-emerald-600")} />
+              <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", active ? accent.bar : "bg-purple-400 dark:bg-purple-600")} />
             )}
             <span className="min-w-0 flex-1 truncate">{item.title}</span>
             {hasChildren && (

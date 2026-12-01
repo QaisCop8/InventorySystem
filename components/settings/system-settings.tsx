@@ -12,7 +12,8 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import AutoCompleteAccount from "@/components/customer/auto-complete-account"
 import Messages from "@/components/common/Messages"
-import { Save, Settings, Building2, Globe, FileText, Loader2, AlertCircle, Wallet, Package, RefreshCw, ChevronLeft, SlidersHorizontal } from "lucide-react"
+import { Save, Settings, Building2, Globe, FileText, Loader2, AlertCircle, Wallet, Package, RefreshCw, ChevronLeft, SlidersHorizontal, Fuel } from "lucide-react"
+import { Switch } from "@/components/ui/switch"
 import VouchersGeneralSettings from "@/components/settings/vouchers-general-settings"
 import { buildVoucherCode } from "@/lib/voucher-code"
 
@@ -144,6 +145,8 @@ export function SystemSettings({ initialSection }: { initialSection?: SettingsSe
     timezone: "Asia/Jerusalem",
     taxRate: 16,
     taxRateClearing: 18,
+    fuelAutoPostOnShiftClose: true,
+    fuelAutoInvoiceOnCoupon: true,
 
     // Business Settings
     fiscalYearStart: "01/01",
@@ -350,6 +353,8 @@ export function SystemSettings({ initialSection }: { initialSection?: SettingsSe
               settingsPayload.tax_rate_clearing != null && settingsPayload.tax_rate_clearing !== ""
                 ? Number(settingsPayload.tax_rate_clearing)
                 : prev.taxRateClearing,
+            fuelAutoPostOnShiftClose: settingsPayload.fuel_auto_post_on_shift_close == null ? prev.fuelAutoPostOnShiftClose : !(settingsPayload.fuel_auto_post_on_shift_close === false || settingsPayload.fuel_auto_post_on_shift_close === "false"),
+            fuelAutoInvoiceOnCoupon: settingsPayload.fuel_auto_invoice_on_coupon == null ? prev.fuelAutoInvoiceOnCoupon : !(settingsPayload.fuel_auto_invoice_on_coupon === false || settingsPayload.fuel_auto_invoice_on_coupon === "false"),
             workingDays: settingsPayload.working_days
               ? (() => {
                   try {
@@ -610,6 +615,8 @@ export function SystemSettings({ initialSection }: { initialSection?: SettingsSe
           time_format: settings.timeFormat,
           tax_rate: Number(settings.taxRate) || 0,
           tax_rate_clearing: Number(settings.taxRateClearing) || 0,
+          fuel_auto_post_on_shift_close: settings.fuelAutoPostOnShiftClose !== false,
+          fuel_auto_invoice_on_coupon: settings.fuelAutoInvoiceOnCoupon !== false,
           working_days: settings.workingDays,
           working_hours: settings.workingHours,
           sessionTimeout: settings.sessionTimeout,
@@ -686,6 +693,8 @@ export function SystemSettings({ initialSection }: { initialSection?: SettingsSe
         timezone: "Asia/Jerusalem",
         taxRate: 16,
         taxRateClearing: 18,
+        fuelAutoPostOnShiftClose: true,
+        fuelAutoInvoiceOnCoupon: true,
         fiscalYearStart: "01/01",
         workingDays: ["sunday", "monday", "tuesday", "wednesday", "thursday"],
         workingHours: "08:00-17:00",
@@ -1123,6 +1132,30 @@ export function SystemSettings({ initialSection }: { initialSection?: SettingsSe
                   />
                 </div>
               </div>
+            </CardContent>
+          </Card>
+          {/* نظام ادارة محطات الوقود — الترحيل التلقائي (lib/fuel.ts#fuelAutoSettings، الافتراضي مفعّل) */}
+          <Card className="erp-card overflow-hidden rounded-2xl border-slate-200 shadow-sm gap-0 py-0">
+            <div className="flex items-center gap-3 border-b bg-gradient-to-l from-emerald-50/70 to-white px-5 py-3 dark:from-emerald-950/30 dark:to-transparent">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"><Fuel className="h-4 w-4" /></span>
+              <div className="min-w-0">
+                <h3 className="text-sm font-extrabold">{tr("نظام ادارة محطات الوقود")}</h3>
+                <p className="text-xs text-slate-500">{tr("متى تُصدر فواتير الشفتات والكوبونات")}</p>
+              </div>
+            </div>
+            <CardContent className="grid gap-3 py-4 md:grid-cols-2">
+              {([
+                { key: "fuelAutoPostOnShiftClose", title: "ترحيل الفواتير تلقائيا عند اغلاق الشفت في المحروقات", hint: "عند الإيقاف: يُغلق الشفت «بانتظار الترحيل» ويُرحَّل لاحقاً من شاشة «ترحيل الفواتير»" },
+                { key: "fuelAutoInvoiceOnCoupon", title: "ترحيل الفواتير تلقائيا عند ادخال كوبون في المحروقات", hint: "عند الإيقاف: تُحفظ كوبونات الشفت بلا فاتورة وتُفوتر عند ترحيل الشفت" },
+              ] as const).map((item) => (
+                <label key={item.key} className={`flex cursor-pointer items-start justify-between gap-3 rounded-xl border px-3.5 py-3 transition ${settings[item.key] ? "border-emerald-300 bg-emerald-50/60 dark:border-emerald-800 dark:bg-emerald-950/30" : "bg-background"}`}>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold">{tr(item.title)}</span>
+                    <span className="mt-0.5 block text-[11px] text-slate-500">{tr(item.hint)}</span>
+                  </span>
+                  <Switch checked={settings[item.key] !== false} onCheckedChange={(value) => setSettings({ ...settings, [item.key]: value })} />
+                </label>
+              ))}
             </CardContent>
           </Card>
         </section>

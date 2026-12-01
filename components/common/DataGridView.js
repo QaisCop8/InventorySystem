@@ -1351,7 +1351,9 @@ createButtonTemplate = (col) => (ctx) => {
           try {
             if (flexgrid.selection && flexgrid.selection._row > -1) {
               let hti = flexgrid.hitTest(e);
-              if (hti.cellType === wjGrid.CellType.Cell && hti.row > -1 && (e.target.classList[0] === 'wj-cell' || e.target.classList.length <= 0)) {
+              // نص منسّق داخل الخلية (span/قالب) كان يُسقط النقر المزدوج — المهم أن الهدف داخل خلية بيانات وليس زراً/حقلاً
+              const target = e.target instanceof Element ? e.target : null;
+              if (hti.cellType === wjGrid.CellType.Cell && hti.row > -1 && target && target.closest('.wj-cell') && !target.closest('button, a, input, select, textarea')) {
                 flexgrid.select(hti.row, hti.col);
                 this.props.onRowDoubleClick(flexgrid.rows[hti.row].dataItem, flexgrid.selection);
               }

@@ -534,7 +534,7 @@ export function Services() {
               </thead>
               <tbody>
                 {paginatedProducts.map((product) => (
-                  <tr key={product.id} className="border-t border-slate-200">
+                  <tr key={product.id} className="cursor-pointer border-t border-slate-200 hover:bg-slate-50" title={tr("نقرتان للفتح")} onDoubleClick={(event) => { if ((event.target as HTMLElement).closest("button, a, input")) return; handleEditProduct(product) }}>
                     <td className="py-3 px-2">
                       <ImageThumbnail value={(product as any).product_image || product.image_url} size={32} alt={product.product_name} />
                     </td>

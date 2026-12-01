@@ -2166,6 +2166,8 @@ export function CompactProductForm({
     ]
   });
 
+  // الشبكة تُبنى مرة (useMemo بلا تبعيات) — أزرارها تستدعي أحدث الدوال عبر المرجع، وإلا رأت relatedProducts الأولى (فارغة) فلا يفتح زر التعديل
+  const relatedHandlersRef = useRef({ edit: (_index: number) => {}, remove: (_index: number) => {} })
   const relatedProductScheme = useMemo(() => ({
     name: "ProductRelatedItemsScheme",
     responsiveColumnIndex: 2,
@@ -2175,11 +2177,11 @@ export function CompactProductForm({
       { header: tr("اسم الصنف"), name: "related_name", width: "*", minWidth: 200, isReadOnly: true },
       { header: tr("الكمية"), name: "quantity", width: 100, dataType: 2, format: "n4" },
       { header: tr("الوحدة"), name: "unit_name", width: 120, isReadOnly: true },
-      { header: " ", name: "edit", width: 56, buttonBody: "button" as const, iconType: "edit", title: tr("الكمية والوحدة والخيارات"), isReadOnly: true, onClick: (_e: any, ctx: any) => editRelatedOptions(Number(ctx.row.dataItem?.ser || 0) - 1) },
+      { header: " ", name: "edit", width: 56, buttonBody: "button" as const, iconType: "edit", title: tr("الكمية والوحدة والخيارات"), isReadOnly: true, onClick: (_e: any, ctx: any) => relatedHandlersRef.current.edit(Number(ctx.row.dataItem?.ser || 0) - 1) },
       { header: tr("اضافة السعر عند الاختيار"), name: "add_price", width: 170, dataType: 3, align: "center" },
       { header: tr("عدم الاظهار في فواتير المطعم"), name: "no_kitchen_print", width: 220, dataType: 3, align: "center" },
       // ترويسة فارغة (مسافة) — النص الفارغ يجعل الشبكة تعرض اسم الحقل "delete"
-      { header: " ", name: "delete", width: 80, buttonBody: "button" as const, iconType: "delete", title: tr("حذف"), onClick: (_e: any, ctx: any) => deleteRelatedProduct(Number(ctx.row.dataItem?.ser || 0) - 1) },
+      { header: " ", name: "delete", width: 80, buttonBody: "button" as const, iconType: "delete", title: tr("حذف"), onClick: (_e: any, ctx: any) => relatedHandlersRef.current.remove(Number(ctx.row.dataItem?.ser || 0) - 1) },
     ],
   }), [])
 
@@ -2258,6 +2260,7 @@ export function CompactProductForm({
     setRelatedProducts((current) => current.filter((_row, rowIndex) => rowIndex !== index).map((row, rowIndex) => ({ ...row, ser: rowIndex + 1 })))
     setRelatedProductRow(null)
   }
+  relatedHandlersRef.current = { edit: editRelatedOptions, remove: deleteRelatedProduct }
 
   const saveRelatedProducts = async (productId: number) => {
     const response = await fetch(`/api/inventory/products/${productId}/related-items`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ related_items: relatedProducts.map((row) => ({ related_id: row.related_id, add_price: row.add_price !== false, no_kitchen_print: row.no_kitchen_print === true, quantity: Number(row.quantity) > 0 ? Number(row.quantity) : 1, unit_id: Number(row.unit_id) || null })) }) })

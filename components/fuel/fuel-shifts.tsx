@@ -20,7 +20,12 @@ import { ReadingSummary } from "./fuel-readings"
 const nowTime = () => { const date = new Date(); return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}` }
 const r3 = (value: number) => Math.round(value * 1000) / 1000
 
-function ShiftStatus({ status }: { status: number }) {
+// شفت مغلق ولم يُرحَّل (إعداد «ترحيل الفواتير تلقائياً عند إغلاق الشفت» موقوف): الحالة 1 مع closed_at
+const isOpenShift = (row: any) => Number(row?.status) === 1 && !row?.closed_at
+const isPendingShift = (row: any) => Number(row?.status) === 1 && !!row?.closed_at
+
+function ShiftStatus({ status, pending }: { status: number; pending?: boolean }) {
+  if (pending) return <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-sky-100 px-2 py-0.5 text-xs font-bold text-sky-800 dark:bg-sky-950/50 dark:text-sky-200"><Lock className="h-3 w-3" />{tr("مغلق — بانتظار الترحيل")}</span>
   return Number(status) === 1
     ? <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-950/50 dark:text-amber-200"><LockOpen className="h-3 w-3" />{tr("مفتوح")}</span>
     : <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"><Lock className="h-3 w-3" />{tr("مغلق ومرحّل")}</span>
@@ -99,7 +104,7 @@ export default function FuelShifts() {
     setClosing(Object.fromEntries((data.lines || []).map((line: any) => [Number(line.counter_id), { current: line.current_reading == null ? "" : String(line.current_reading), rolled: Boolean(line.rolled_over) }])))
     setCloseTime(nowTime()); setShift(data)
   }
-  const shiftOpen = Number(shift?.status) === 1
+  const shiftOpen = isOpenShift(shift)
   const closeRows = useMemo(() => (shift?.lines || []).map((line: any) => {
     const entry = closing[Number(line.counter_id)] || { current: "", rolled: false }
     const previous = Number(line.previous_reading || 0), max = Number(line.max_reading || 0)
@@ -130,7 +135,7 @@ export default function FuelShifts() {
       })
       if (!response.ok) throw new Error(await errorText(response, tr("تعذر إغلاق الشفت")))
       const data = await response.json()
-      setShift(data.shift); notice.success(); void load()
+      setShift(data.shift); notice.success(data.pending_post ? tr("أُغلق الشفت — بانتظار الترحيل من «ترحيل الفواتير»") : undefined); void load()
     } catch (reason) { setDialogError(reason instanceof Error ? reason.message : tr("تعذر إغلاق الشفت")); notice.failure(reason) } finally { setBusy(false) }
   }
   const reopen = async (row: any) => {
@@ -189,13 +194,13 @@ export default function FuelShifts() {
                 <td className={num}>{row.sales_count}</td>
                 <td className={num}><span dir="ltr">{money(row.credit_amount)}</span></td>
                 <td className={num}><span dir="ltr">{money(row.cash_amount)}</span></td>
-                <td className={num}><span dir="ltr">{Number(row.status) === 1 ? "—" : qty(row.counter_quantity)}</span></td>
-                <td className="px-3 py-2 text-center"><ShiftStatus status={row.status} /></td>
+                <td className={num}><span dir="ltr">{isOpenShift(row) ? "—" : qty(row.counter_quantity)}</span></td>
+                <td className="px-3 py-2 text-center"><ShiftStatus status={row.status} pending={isPendingShift(row)} /></td>
                 <td className="px-3 py-2"><div className="flex justify-end gap-1">
-                  {Number(row.status) === 1 && canClose && <Button size="sm" onClick={() => void showShift(row)} className="h-8 bg-gradient-to-l from-teal-600 to-emerald-600"><Lock className="me-1 h-3.5 w-3.5" />{tr("إغلاق")}</Button>}
-                  {(Number(row.status) !== 1 || !canClose) && <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => void showShift(row)} title={tr("عرض")}><Eye className="h-4 w-4" /></Button>}
-                  {Number(row.status) === 2 && canClose && <Button size="icon" variant="ghost" className="h-8 w-8 text-amber-700" onClick={() => void reopen(row)} title={tr("إعادة فتح")}><LockOpen className="h-4 w-4" /></Button>}
-                  {Number(row.status) === 1 && canDelete && !row.sales_count && <Button size="icon" variant="ghost" className="h-8 w-8 text-rose-600" onClick={() => void remove(row)} title={tr("حذف")}><Trash2 className="h-4 w-4" /></Button>}
+                  {isOpenShift(row) && canClose && <Button size="sm" onClick={() => void showShift(row)} className="h-8 bg-gradient-to-l from-teal-600 to-emerald-600"><Lock className="me-1 h-3.5 w-3.5" />{tr("إغلاق")}</Button>}
+                  {(!isOpenShift(row) || !canClose) && <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => void showShift(row)} title={tr("عرض")}><Eye className="h-4 w-4" /></Button>}
+                  {(Number(row.status) === 2 || isPendingShift(row)) && canClose && <Button size="icon" variant="ghost" className="h-8 w-8 text-amber-700" onClick={() => void reopen(row)} title={tr("إعادة فتح")}><LockOpen className="h-4 w-4" /></Button>}
+                  {isOpenShift(row) && canDelete && !row.sales_count && <Button size="icon" variant="ghost" className="h-8 w-8 text-rose-600" onClick={() => void remove(row)} title={tr("حذف")}><Trash2 className="h-4 w-4" /></Button>}
                 </div></td>
               </tr>
             ))}
@@ -258,7 +263,7 @@ export default function FuelShifts() {
         <DialogContent className="flex max-h-[calc(100vh-4rem)] w-[calc(100vw-2rem)] max-w-6xl flex-col overflow-hidden" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
           <DialogHeader><DialogTitle className="flex flex-wrap items-center gap-2">{shiftOpen ? <Lock className="h-5 w-5 text-emerald-600" /> : <Eye className="h-5 w-5 text-emerald-600" />}
             {shiftOpen ? tr("إغلاق الشفت") : tr("الشفت")} <span className="font-mono">{shift?.code}</span>
-            {shift && <ShiftStatus status={shift.status} />}
+            {shift && <ShiftStatus status={shift.status} pending={isPendingShift(shift)} />}
             <span className="text-sm font-normal text-muted-foreground">{shift?.station_name} — {shift?.salesman_name}</span></DialogTitle></DialogHeader>
           {shift && (
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 pb-1" onKeyDown={(event) => enterAsTab(event, closeButtonRef.current)}>

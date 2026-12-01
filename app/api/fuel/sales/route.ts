@@ -4,7 +4,7 @@ import { authorizeTransaction } from "@/lib/transaction-permissions"
 import { filterAccessibleAccounts } from "@/lib/account-access"
 import { activeRules, computePromotions, ensurePromotionTables } from "@/lib/promotions"
 import { SALES_INVOICE_VCH_TYPE } from "@/app/api/sales-vouchers/_lib"
-import { cancelFuelSaleInvoice, ensureFuelTables, FUEL_READING_STATUS, FUEL_SALE_TYPES, FuelError, fuelErrorStatus, invoiceFuelSale, loadReading } from "@/lib/fuel"
+import { cancelFuelSaleInvoice, ensureFuelTables, FUEL_READING_STATUS, FUEL_SALE_TYPES, FuelError, fuelAutoSettings, fuelErrorStatus, invoiceFuelSale, loadReading } from "@/lib/fuel"
 
 // مبيعات المحروقات على قراءة مفتوحة (الشامل Cobons: «المبيعات النقديه / الذمم / فحص عداد»):
 //  ذمم: زبون إجباري + رقم كوبون يدوي اختياري + سيارة الزبون/السائق، نقدي: اسم اختياري، فحص عداد: كمية تعود للخزان.
@@ -92,7 +92,7 @@ async function save(request: NextRequest, update: boolean) {
     const auth = await authorizeTransaction(request, "fuel_sale", update ? "update" : "create", Number(reading.branch_id))
     if (!auth.ok) return auth.response
     const isShift = reading.is_shift === true
-    if (Number(reading.status) !== FUEL_READING_STATUS.OPEN) throw new FuelError(isShift ? "الشفت مغلق — لا يمكن إضافة أو تعديل كوبوناته (افتح شفتاً جديداً)" : "القراءة مرحّلة — لا يمكن تعديل مبيعاتها (ألغِ الترحيل أولاً)")
+    if (Number(reading.status) !== FUEL_READING_STATUS.OPEN || (isShift && reading.closed_at)) throw new FuelError(isShift ? "الشفت مغلق — لا يمكن إضافة أو تعديل كوبوناته (افتح شفتاً جديداً)" : "القراءة مرحّلة — لا يمكن تعديل مبيعاتها (ألغِ الترحيل أولاً)")
     const saleType = Number(data.sale_type)
     if (![FUEL_SALE_TYPES.CREDIT, FUEL_SALE_TYPES.CASH, FUEL_SALE_TYPES.CHECK].includes(saleType as any)) throw new FuelError("نوع السند غير صالح")
 
@@ -187,7 +187,16 @@ async function save(request: NextRequest, update: boolean) {
     }
     // كوبون الشفت يُفوتر فوراً (ذمم/نقدي) — التعديل يلغي فاتورته السابقة ويصدر غيرها؛ أي خطأ يلغي حفظ الكوبون
     let invoice: { id: number; vch_code: string } | null = null
-    if (isShift) invoice = await invoiceFuelSale(request, Number((rows as any[])[0].id), auth.userId)
+    // إعداد «ترحيل الفواتير تلقائياً عند ادخال كوبون» موقوف: لا فاتورة الآن (تُلغى فاتورة سابقة إن عُدّل كوبون مفوتر)
+    // ويُفوتر الكوبون عند ترحيل الشفت (postFuelReadings يفوتر غير المفوتر فقط)
+    if (isShift) {
+      const savedId = Number((rows as any[])[0].id)
+      if ((await fuelAutoSettings()).invoiceOnCoupon) invoice = await invoiceFuelSale(request, savedId, auth.userId)
+      else if (update) {
+        const previous = ((await sql`SELECT voucher_id FROM fuel_sales_tbl WHERE id = ${savedId}`) as any[])[0]
+        if (Number(previous?.voucher_id) > 0) await cancelFuelSaleInvoice(request, savedId)
+      }
+    }
     return NextResponse.json({ ...(await loadReading(readingId)), saved_invoice: invoice })
   })
 }
@@ -202,11 +211,11 @@ export async function DELETE(request: NextRequest) {
   try {
     await ensureFuelTables()
     const saleId = id(request.nextUrl.searchParams.get("id"))
-    const row = ((await sql`SELECT f.reading_id, f.voucher_id, r.status, r.branch_id, r.is_shift FROM fuel_sales_tbl f JOIN fuel_readings_tbl r ON r.id = f.reading_id WHERE f.id = ${saleId || 0}`) as any[])[0]
+    const row = ((await sql`SELECT f.reading_id, f.voucher_id, r.status, r.branch_id, r.is_shift, r.closed_at FROM fuel_sales_tbl f JOIN fuel_readings_tbl r ON r.id = f.reading_id WHERE f.id = ${saleId || 0}`) as any[])[0]
     if (!row) throw new FuelError("السند غير موجود", 404)
     const auth = await authorizeTransaction(request, "fuel_sale", "delete", Number(row.branch_id))
     if (!auth.ok) return auth.response
-    if (Number(row.status) !== FUEL_READING_STATUS.OPEN) throw new FuelError(row.is_shift ? "الشفت مغلق — لا يمكن حذف كوبوناته" : "القراءة مرحّلة — لا يمكن حذف مبيعاتها")
+    if (Number(row.status) !== FUEL_READING_STATUS.OPEN || (row.is_shift && row.closed_at)) throw new FuelError(row.is_shift ? "الشفت مغلق — لا يمكن حذف كوبوناته" : "القراءة مرحّلة — لا يمكن حذف مبيعاتها")
     // كوبون الشفت المفوتر: تُلغى فاتورته مع الحذف (معاً أو لا شيء)
     return await withTenantTransaction(async () => {
       if (Number(row.voucher_id) > 0) await cancelFuelSaleInvoice(request, saleId!)
