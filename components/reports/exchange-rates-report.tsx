@@ -8,6 +8,7 @@ import { ArrowDownRight, ArrowUpRight, Coins, Download, Loader2, Minus, Search }
 import { Button } from "@/components/ui/button"
 import { canUseReportAction } from "@/components/auth/use-report-access"
 import { ReportGrid, type ReportGridColumn } from "@/components/reports/report-grid"
+import { ReportFilters } from "@/components/reports/report-filters"
 
 type RateRow = {
   id: number
@@ -110,7 +111,8 @@ export function ExchangeRatesReport() {
         </div>
       </header>
 
-      <form onSubmit={(event) => { event.preventDefault(); void load() }} className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4 dark:border-slate-800 dark:bg-slate-900">
+      <ReportFilters>
+      <form onSubmit={(event) => { event.preventDefault(); void load() }} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label className="space-y-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
           <span>{tr("من تاريخ")}</span>
           <input type="date" value={filters.from} onChange={(event) => setFilters((current) => ({ ...current, from: event.target.value }))} className={input} />
@@ -132,6 +134,7 @@ export function ExchangeRatesReport() {
           </Button>
         </div>
       </form>
+      </ReportFilters>
 
       {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">{error}</div>}
 

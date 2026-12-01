@@ -61,52 +61,58 @@ async function loadSalesLines(filters: ProfitFilters) {
     optional.has(`voucher_header_tbl.${column}`) ? `COALESCE(h.${column}::${cast}, ${fallback})` : fallback
   // مجموع السند (لتوزيع خصمه) وحقول رأسه الاختيارية تُقرأ باستعلام ثانٍ مرة لكل سند ثم تُدمج — كانت تُحسب لكل سطر بيع
   // (to_jsonb لكل أسطر السند مع كل سطر) فاستغرق التقرير قرابة دقيقة مع آلاف الفواتير
+  // أسطر البيع أرقام فقط (2026-12-01): كانت كل سطر يحمل ~10 نصوص (اسم الصنف/العميل/المندوب/الفرع/المستودع/المجموعة/
+  // الوحدة/رقم السند…) مكررة لكل سطر، فتضخمت الذاكرة والنقل مع فترات طويلة (3 سنوات ⇐ مهلة الخادم). حقول السند تُقرأ
+  // مرة لكل سند، والأسماء مرة لكل رقم، وتُشارك بين الأسطر بالمرجع.
   const lines = await queryRowsViaPool({ text: `
-    SELECT vi.id AS line_id, vh.id AS voucher_id, vh.vch_type, vh.vch_code, vh.vch_date::date::text AS vch_date,
-      vi.item_id AS product_id, p.product_code, COALESCE(p.product_name, vi.item_name) AS product_name,
-      u.unit_name, COALESCE(g.id, mg.id) AS group_id, COALESCE(NULLIF(g.group_name, ''), mg.group_name) AS group_name,
-      vh.account_id AS customer_id, acc.name AS customer_name, vh.salesman_id, sm.name AS salesman_name,
-      vh.branch_id, b.branch_name, vi.store_id AS warehouse_id, w.warehouse_name,
-      COALESCE(vi.qnty, 0) AS qnty, COALESCE(vi.bonus, 0) AS bonus, COALESCE(vi.price, 0) AS price,
-      ${itemCol("vi", "pos_discount_percent", "numeric", "COALESCE(vi.discount, 0)")} AS discount_percent,
-      ${itemCol("vi", "campaign_discount", "numeric", "0")} AS campaign_discount,
-      COALESCE(vi.vat_ratio, 0) AS vat_ratio, COALESCE(vi.delivery_item_id, 0) AS delivery_item_id,
-      COALESCE(NULLIF(pu.to_main_qnty, 0), 1) AS unit_factor,
-      COALESCE(NULLIF(vh.rate, 0), 1) AS voucher_rate,
-
-      COALESCE(vh.discount_type, 'percentage') AS discount_type, COALESCE(vh.discount_value, 0) AS discount_value,
-      p.currency_id AS product_currency_id
+    SELECT vi.id AS line_id, vi.voucher_id, vi.item_id AS product_id, vi.unit_id, vi.store_id AS warehouse_id,
+      COALESCE(vi.qnty, 0)::float8 AS qnty, COALESCE(vi.bonus, 0)::float8 AS bonus, COALESCE(vi.price, 0)::float8 AS price,
+      (${itemCol("vi", "pos_discount_percent", "numeric", "COALESCE(vi.discount, 0)")})::float8 AS discount_percent,
+      (${itemCol("vi", "campaign_discount", "numeric", "0")})::float8 AS campaign_discount,
+      COALESCE(vi.vat_ratio, 0)::float8 AS vat_ratio, COALESCE(vi.delivery_item_id, 0) AS delivery_item_id
     FROM voucher_items_tbl vi
     JOIN voucher_header_tbl vh ON vh.id = vi.voucher_id
     JOIN products p ON p.id = vi.item_id
-    LEFT JOIN units u ON u.id = vi.unit_id
-    LEFT JOIN item_groups g ON g.id = p.category_id
-    LEFT JOIN item_groups mg ON mg.id = p.main_stock_id
-    LEFT JOIN account_tbl acc ON acc.id = vh.account_id
-    LEFT JOIN salesmen sm ON sm.id = vh.salesman_id
-    LEFT JOIN branches b ON b.id = vh.branch_id
-    LEFT JOIN warehouses w ON w.id = vi.store_id
-    LEFT JOIN (SELECT DISTINCT ON (product_id, unit_id) product_id, unit_id, to_main_qnty FROM product_units ORDER BY product_id, unit_id, id) pu
-      ON pu.product_id = vi.item_id AND pu.unit_id = vi.unit_id
     -- خصم السند يوزَّع على الأسطر بنسبة صافي كل سطر من مجموع السند كاملاً (لا الأسطر المفلترة فقط).
     WHERE ${where.join(" AND ")}
     ORDER BY vh.vch_date, vh.id, vi.id`, params: values }, { workMem: "32MB" })
   if (!lines.length) return lines
-  const voucherIds = [...new Set(lines.map((line: any) => Number(line.voucher_id)))]
-  const info = (await pool.query(`
-    WITH totals AS (
-      SELECT line.voucher_id, SUM(GREATEST(0, COALESCE(line.qnty, 0) * COALESCE(line.price, 0)
-        * (1 - ${itemCol("line", "pos_discount_percent", "numeric", "COALESCE(line.discount, 0)")} / 100)
-        - ${itemCol("line", "campaign_discount", "numeric", "0")})) AS subtotal
-      FROM voucher_items_tbl line WHERE line.voucher_id = ANY($1::int[])
-      GROUP BY line.voucher_id
-    )
-    SELECT h.id, totals.subtotal,
-      ${headCol("vat_included", "boolean", "false")} AS vat_included,
-      ${headCol("vat_percent", "numeric", "0")} AS vat_percent
-    FROM voucher_header_tbl h LEFT JOIN totals ON totals.voucher_id = h.id
-    WHERE h.id = ANY($1::int[])`, [voucherIds])).rows
-  const byVoucher = new Map(info.map((row: any) => [Number(row.id), row]))
+  const ids = (key: string) => [...new Set(lines.map((line: any) => Number(line[key])).filter((id: number) => id > 0))]
+  const voucherIds = ids("voucher_id"), productIds = ids("product_id")
+  const [vouchers, products, unitFactors] = await Promise.all([
+    queryRowsViaPool({ text: `
+      WITH totals AS (
+        SELECT line.voucher_id, SUM(GREATEST(0, COALESCE(line.qnty, 0) * COALESCE(line.price, 0)
+          * (1 - ${itemCol("line", "pos_discount_percent", "numeric", "COALESCE(line.discount, 0)")} / 100)
+          - ${itemCol("line", "campaign_discount", "numeric", "0")}))::float8 AS subtotal
+        FROM voucher_items_tbl line WHERE line.voucher_id = ANY($1::int[])
+        GROUP BY line.voucher_id
+      )
+      SELECT h.id, h.vch_type, h.vch_code, h.vch_date::date::text AS vch_date, h.account_id, h.salesman_id, h.branch_id,
+        COALESCE(NULLIF(h.rate, 0), 1)::float8 AS voucher_rate, COALESCE(h.discount_type, 'percentage') AS discount_type,
+        COALESCE(h.discount_value, 0)::float8 AS discount_value, totals.subtotal,
+        ${headCol("vat_included", "boolean", "false")} AS vat_included,
+        (${headCol("vat_percent", "numeric", "0")})::float8 AS vat_percent
+      FROM voucher_header_tbl h LEFT JOIN totals ON totals.voucher_id = h.id
+      WHERE h.id = ANY($1::int[])`, params: [voucherIds] }),
+    pool.query(`SELECT id, product_code, product_name, currency_id, category_id, main_stock_id FROM products WHERE id = ANY($1::int[])`, [productIds]).then((r) => r.rows),
+    pool.query(`SELECT DISTINCT ON (product_id, unit_id) product_id, unit_id, to_main_qnty FROM product_units WHERE product_id = ANY($1::int[]) ORDER BY product_id, unit_id, id`, [productIds]).then((r) => r.rows),
+  ])
+  const voucherById = new Map(vouchers.map((row: any) => [Number(row.id), row]))
+  const accountIds = [...new Set(vouchers.map((row: any) => Number(row.account_id)).filter((id: number) => id > 0))]
+  const [accounts, salesmen, branches, warehouses, units, groups] = await Promise.all([
+    accountIds.length ? pool.query(`SELECT id, name FROM account_tbl WHERE id = ANY($1::int[])`, [accountIds]).then((r) => r.rows) : [],
+    pool.query(`SELECT id, name FROM salesmen`).then((r) => r.rows),
+    pool.query(`SELECT id, branch_name AS name FROM branches`).then((r) => r.rows),
+    pool.query(`SELECT id, warehouse_name AS name FROM warehouses`).then((r) => r.rows),
+    pool.query(`SELECT id, unit_name AS name FROM units`).then((r) => r.rows),
+    pool.query(`SELECT id, group_name AS name FROM item_groups`).then((r) => r.rows),
+  ])
+  const names = (rows: any[]) => new Map<number, string | null>(rows.map((row: any) => [Number(row.id), row.name ?? null]))
+  const accountName = names(accounts), salesmanName = names(salesmen), branchName = names(branches)
+  const warehouseName = names(warehouses), unitName = names(units), groupName = names(groups)
+  const productById = new Map(products.map((row: any) => [Number(row.id), row]))
+  const factorOf = new Map(unitFactors.map((row: any) => [`${row.product_id}|${row.unit_id}`, Number(row.to_main_qnty) || 1]))
   // سعر صرف عملة الصنف بتاريخ السند (آخر سعر نشط حتى تاريخه، نفس ORDER BY rate_date DESC, id DESC) — جدول صغير
   // يُقرأ مرة ويُبحث فيه ثنائياً بدل استعلام فرعي لكل سطر
   const rateRows = (await pool.query(`SELECT currency_id, rate_date::date::text AS day, exchange_rate FROM exchange_rates
@@ -117,18 +123,44 @@ async function loadSalesLines(filters: ProfitFilters) {
     list.push({ day: String(row.day), rate: Number(row.exchange_rate) })
     ratesByCurrency.set(Number(row.currency_id), list)
   }
+  const rateCache = new Map<string, number>()
   const rateOn = (currencyId: number, day: string) => {
+    const key = `${currencyId}|${day}`
+    const cached = rateCache.get(key)
+    if (cached !== undefined) return cached
     const list = ratesByCurrency.get(currencyId)
-    if (!list?.length) return 1
-    let low = 0, high = list.length - 1, found = -1
-    while (low <= high) { const mid = (low + high) >> 1; if (list[mid].day <= day) { found = mid; low = mid + 1 } else high = mid - 1 }
-    return found < 0 ? 1 : (list[found].rate || 1)
+    let rate = 1
+    if (list?.length) {
+      let low = 0, high = list.length - 1, found = -1
+      while (low <= high) { const mid = (low + high) >> 1; if (list[mid].day <= day) { found = mid; low = mid + 1 } else high = mid - 1 }
+      rate = found < 0 ? 1 : (list[found].rate || 1)
+    }
+    rateCache.set(key, rate)
+    return rate
   }
-  return lines.map((line: any) => {
-    const row: any = byVoucher.get(Number(line.voucher_id))
-    return { ...line, vat_included: row?.vat_included ?? false, vat_percent: row?.vat_percent ?? 0, subtotal: row?.subtotal ?? null,
-      product_rate: rateOn(Number(line.product_currency_id), String(line.vch_date).slice(0, 10)) }
-  })
+  // نفس حقول الاستعلام السابق، تُضاف للسطر نفسه (بلا نسخ) — النصوص مراجع مشتركة من الخرائط
+  for (const line of lines as any[]) {
+    const voucher: any = voucherById.get(Number(line.voucher_id)) || {}
+    const product: any = productById.get(Number(line.product_id)) || {}
+    const subGroup = groupName.has(Number(product.category_id)) ? Number(product.category_id) : null
+    const mainGroup = groupName.has(Number(product.main_stock_id)) ? Number(product.main_stock_id) : null
+    const subName = subGroup != null ? groupName.get(subGroup) : null
+    line.vch_type = voucher.vch_type; line.vch_code = voucher.vch_code; line.vch_date = voucher.vch_date
+    line.product_code = product.product_code; line.product_name = product.product_name
+    line.unit_name = unitName.get(Number(line.unit_id)) ?? null
+    line.group_id = subGroup ?? mainGroup
+    line.group_name = subName ? subName : (mainGroup != null ? groupName.get(mainGroup) : null)
+    line.customer_id = voucher.account_id ?? null; line.customer_name = accountName.get(Number(voucher.account_id)) ?? null
+    line.salesman_id = voucher.salesman_id ?? null; line.salesman_name = salesmanName.get(Number(voucher.salesman_id)) ?? null
+    line.branch_id = voucher.branch_id ?? null; line.branch_name = branchName.get(Number(voucher.branch_id)) ?? null
+    line.warehouse_name = warehouseName.get(Number(line.warehouse_id)) ?? null
+    line.unit_factor = factorOf.get(`${line.product_id}|${line.unit_id}`) || 1
+    line.voucher_rate = voucher.voucher_rate ?? 1
+    line.discount_type = voucher.discount_type ?? "percentage"; line.discount_value = voucher.discount_value ?? 0
+    line.vat_included = voucher.vat_included ?? false; line.vat_percent = voucher.vat_percent ?? 0; line.subtotal = voucher.subtotal ?? null
+    line.product_rate = rateOn(Number(product.currency_id), String(voucher.vch_date || "").slice(0, 10))
+  }
+  return lines
 }
 
 /** صافي قيمة السطر بعملة الأساس بعد خصم السطر والحملة وحصته من خصم السند ودون الضريبة. */

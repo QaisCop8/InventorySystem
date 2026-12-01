@@ -140,6 +140,46 @@
 .report-filters-body > .grid > * > label:has(button[role=switch][data-state=checked]) { background:var(--rf-set); color:var(--rf-set-ink); }
 .report-filters-body button[role=switch][data-state=checked] { background:var(--rf-accent); }
 
+/* ── حالات بنية مختلفة بين التقارير ── */
+/* شبكة تحمل تنسيق بطاقة خاص بها (CardContent p-4، أو حدود/خلفية) */
+.report-filters-body > .grid { padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
+/* خلية فيها حقلان (من قيمة/إلى قيمة): كل حقل بخطه */
+.report-filters-body > .grid > .grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0 14px; padding:0; border:0; cursor:default; }
+.report-filters-body > .grid > .grid > * { display:flex; flex-direction:column; justify-content:flex-end; min-width:0; min-height:58px; margin:0 !important; padding:6px 2px 4px; border-bottom:1.5px solid var(--rf-line); transition:border-color .16s ease; }
+.report-filters-body > .grid > .grid > *:focus-within { border-bottom-color:var(--rf-accent); }
+.report-filters-body > .grid > .grid > * > label { display:flex; align-items:center; gap:6px; font-size:11px; font-weight:700; line-height:16px; color:var(--rf-muted); margin:0 !important; }
+.report-filters-body > .grid > .grid > * > label::before { content:""; flex-shrink:0; width:3px; height:11px; border-radius:2px; background:#5eead4; }
+/* بطاقة الفترة عندما يكون الحقل نفسه label (نص مباشر قبل الحقل) */
+.report-filters-body > .grid > *:has(input[type=date], .date-time-control) { color:rgba(255,255,255,.8); font-size:10.5px; font-weight:700; }
+/* زر بحث/اختيار بجانب حقل (رقم الصنف، رقم الفاتورة…): زر صغير وليس قيمة بعرض الحقل */
+.report-filters-body > .grid > * :is(button[data-slot=button]):not([data-report-apply]):not([role=combobox]):not([data-filter-value]) {
+  width:auto; flex-shrink:0; height:30px; padding:0 10px; border-radius:10px; background:var(--rf-box); color:var(--rf-accent-2); font-size:12px; font-weight:650; justify-content:center;
+}
+.report-filters-body > .grid > * :is(button[data-slot=button]):not([data-report-apply]):not([role=combobox]):not([data-filter-value]):hover { background:var(--rf-set); }
+.report-filters-body > .grid > * :is(button[data-slot=button]):not([data-report-apply]):not([role=combobox]):not([data-filter-value]) svg { color:var(--rf-accent-2); }
+/* زر عرض التقرير داخل الشبكة (خلية أخيرة، أو الزر نفسه ابن للشبكة): خلية إجراءات بلا خط */
+.report-filters-body > .grid > *:has(button[data-report-apply]):not(:has(input, select, button[role=combobox], button[data-filter-value])) {
+  flex-direction:row; flex-wrap:wrap; align-items:flex-end; justify-content:flex-end; gap:8px; border-bottom:0; cursor:default;
+}
+.report-filters-body > .grid button[data-report-apply], .report-filters-body > .grid > button[data-report-apply] {
+  width:auto !important; height:44px !important; padding:0 26px !important; border:0 !important; border-radius:14px !important; color:#fff !important; font-size:13.5px !important; font-weight:800 !important; justify-content:center !important;
+  background:linear-gradient(135deg,#14b8a6,#0f766e) !important; box-shadow:0 12px 24px -12px #0f766e !important;
+}
+.report-filters-body > .grid > button { align-self:end; justify-self:end; min-height:0; }
+.report-filters-body > .grid button[data-report-apply] svg { color:#fff; }
+/* مفاتيح التبديل والخيارات خارج الشبكة أو بتصميم خاص بالتقرير (حدود/خلفية) — حبوب موحّدة */
+.report-filters-body label:has(> button[role=switch], > [role=switch]) {
+  display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:40px; padding:4px 8px 4px 14px; border:0; border-radius:14px; background:var(--rf-box);
+  font-size:12px; font-weight:650; color:#5b7069; cursor:pointer; box-shadow:none;
+}
+.report-filters-body label:has(> button[role=switch][data-state=checked]) { background:var(--rf-set); color:var(--rf-set-ink); }
+.report-filters-body label:has(> button[role=switch])::before { display:none; }
+.report-filters-body label:has(> [role=checkbox]):not(.grid > * > label) {
+  display:inline-flex; align-items:center; gap:7px; min-height:34px; padding:0 12px; border:0; border-radius:999px; background:var(--rf-box);
+  font-size:12px; font-weight:650; color:#5b7069; cursor:pointer;
+}
+.report-filters-body label:has(> [role=checkbox][data-state=checked]) { background:var(--rf-set); color:var(--rf-set-ink); }
+
 /* فترات سريعة: فوق الشبكة */
 .report-filter-presets { display:inline-flex; align-items:center; gap:4px; margin-bottom:12px; }
 .report-filter-presets::before { content:"فترة سريعة"; margin-inline-end:6px; font-size:10.5px; font-weight:700; color:var(--rf-muted); }
