@@ -130,7 +130,10 @@ function waitFor(child: Proc, label: string) {
 }
 
 const stamp = () => new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15)
-const tempFile = (dbName: string) => path.join(os.tmpdir(), `${dbName}-${stamp()}-${Math.random().toString(36).slice(2, 8)}.dump`)
+// المجلد يُحسب وقت التشغيل فقط: لو كان os.tmpdir() ثابتاً هنا لحاول متتبّع ملفات next build فحص مجلد Temp كله
+// (على Windows يفشل البناء بـ EPERM على Temp\WinSAT). BACKUP_TMP_DIR اختياري لتغيير المجلد.
+const tempDir = () => process.env.BACKUP_TMP_DIR || os.tmpdir()
+const tempFile = (dbName: string) => path.join(tempDir(), `${dbName}-${stamp()}-${Math.random().toString(36).slice(2, 8)}.dump`)
 
 // قاعدة واحدة لا تُنسخ/تُستعاد مرتين بنفس الوقت (نسخة خادم واحدة على Render)
 const busy = new Set<string>()

@@ -27,13 +27,17 @@ export const ensureBranchSymbolColumn = async (): Promise<void> => {
       await sql`ALTER TABLE branches ADD COLUMN IF NOT EXISTS is_bank_branch BOOLEAN`
       // جدول user_branches قد لا يوجد بعد (شركة جديدة): Postgres يرفض الاستعلام كله إن ذُكر جدول غير موجود
       // حتى خلف to_regclass — لذا يُضاف الشرط فقط إن وُجد الجدول
-      const hasUserBranches = Boolean(((await sql`SELECT to_regclass('user_branches') IS NOT NULL AS ok`) as any[])[0]?.ok)
+      // (نفس الشيء لـ voucher_header_tbl و user_settings في قاعدة جديدة أو مستعادة جزئياً)
+      const [tables] = (await sql`
+        SELECT to_regclass('user_branches') IS NOT NULL AS user_branches,
+               to_regclass('voucher_header_tbl') IS NOT NULL AS vouchers,
+               to_regclass('user_settings') IS NOT NULL AS user_settings`) as any[]
       await sql.unsafe(`
         UPDATE branches b SET is_bank_branch = (
           b.bank_id IS NOT NULL
-          AND NOT EXISTS (SELECT 1 FROM voucher_header_tbl vh WHERE vh.branch_id = b.id)
-          AND NOT EXISTS (SELECT 1 FROM user_settings us WHERE us.branch_id = b.id)
-          ${hasUserBranches ? "AND NOT EXISTS (SELECT 1 FROM user_branches ub WHERE ub.branch_id = b.id)" : ""}
+          ${tables?.vouchers ? "AND NOT EXISTS (SELECT 1 FROM voucher_header_tbl vh WHERE vh.branch_id = b.id)" : ""}
+          ${tables?.user_settings ? "AND NOT EXISTS (SELECT 1 FROM user_settings us WHERE us.branch_id = b.id)" : ""}
+          ${tables?.user_branches ? "AND NOT EXISTS (SELECT 1 FROM user_branches ub WHERE ub.branch_id = b.id)" : ""}
         )
         WHERE b.is_bank_branch IS NULL`)
       // رقم الفرع 4 خانات: الأرقام الأقصر تُكمَّل بأصفار (ما لم يتعارض مع رقم قائم)
