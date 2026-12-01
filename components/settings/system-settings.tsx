@@ -1134,6 +1134,15 @@ export function SystemSettings({ initialSection }: { initialSection?: SettingsSe
               </div>
             </CardContent>
           </Card>
+        </section>
+        <section hidden={activeSection !== "general"} className="space-y-4" aria-labelledby="settings-section-general">
+          <Card className="erp-card overflow-hidden rounded-2xl border-slate-200 shadow-sm gap-0 py-0">
+            <SettingsSectionHeader id="general" />
+            <CardContent className="py-5">
+              {/* صفحة "اعدادات عامة" (كانت بالقائمة الجانبية) — تحفظ مفاتيحها الخاصة عبر زر حفظ هذه الصفحة */}
+              <VouchersGeneralSettings embedded registerSave={registerGeneralSave} />
+            </CardContent>
+          </Card>
           {/* نظام ادارة محطات الوقود — الترحيل التلقائي (lib/fuel.ts#fuelAutoSettings، الافتراضي مفعّل) */}
           <Card className="erp-card overflow-hidden rounded-2xl border-slate-200 shadow-sm gap-0 py-0">
             <div className="flex items-center gap-3 border-b bg-gradient-to-l from-emerald-50/70 to-white px-5 py-3 dark:from-emerald-950/30 dark:to-transparent">
@@ -1156,15 +1165,6 @@ export function SystemSettings({ initialSection }: { initialSection?: SettingsSe
                   <Switch checked={settings[item.key] !== false} onCheckedChange={(value) => setSettings({ ...settings, [item.key]: value })} />
                 </label>
               ))}
-            </CardContent>
-          </Card>
-        </section>
-        <section hidden={activeSection !== "general"} className="space-y-4" aria-labelledby="settings-section-general">
-          <Card className="erp-card overflow-hidden rounded-2xl border-slate-200 shadow-sm gap-0 py-0">
-            <SettingsSectionHeader id="general" />
-            <CardContent className="py-5">
-              {/* صفحة "اعدادات عامة" (كانت بالقائمة الجانبية) — تحفظ مفاتيحها الخاصة عبر زر حفظ هذه الصفحة */}
-              <VouchersGeneralSettings embedded registerSave={registerGeneralSave} />
             </CardContent>
           </Card>
         </section>
