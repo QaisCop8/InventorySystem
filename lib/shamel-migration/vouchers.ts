@@ -542,6 +542,16 @@ async function prepareVoucher(code: string, lines: Row[], itemRows: Row[], ctx: 
     }
   }
 
+  // الضريبة بالشامل تُسجَّل غالباً على الأسطر (strans.Vat) ويبقى spage.Vat صفراً — بينما شاشة الفاتورة وكشف المبيعات
+  // الضريبية يقرآن ضريبة الرأس ونسبتها. فالضريبة = مجموع ضريبة الأسطر (وإلا ضريبة الرأس)، والنسبة = الضريبة ÷ (المبلغ − الضريبة)
+  const lineVat = Math.round(itemRows.reduce((sum, row) => sum + (lookups.items.get(text(row.item_code)) ? num(row.vat) : 0), 0) * 1000) / 1000
+  const vat = lineVat > 0 ? lineVat : num(header.vat)
+  let vatPercent: number | null = null
+  if (vat > 0 && amount > vat) {
+    const exact = (vat / (amount - vat)) * 100
+    vatPercent = Math.abs(exact - Math.round(exact)) < 0.05 ? Math.round(exact) : Math.round(exact * 100) / 100
+  }
+
   return {
     code, type, journal, costCenters, items, itemMeta, moving, toStore, cancelled,
     header: {
@@ -551,7 +561,7 @@ async function prepareVoucher(code: string, lines: Row[], itemRows: Row[], ctx: 
       salesman_id: salesmanId, manual_voucher: (text(header.manual_vch) || code).slice(0, 50),
       note: [text(header.note), text(header.note1)].filter(Boolean).join(" - ").slice(0, 1000) || null,
       status: cancelled ? 3 : 2, vch_status: cancelled ? 3 : 2, is_printed: (flags & 4) !== 0 ? 1 : 0,
-      vat: num(header.vat) || null, discount: num(header.discount) || null, to_store_id: toStore,
+      vat: vat || null, vat_percent: vatPercent, discount: num(header.discount) || null, to_store_id: toStore,
       internal_voucher_id: currencyDifference ? INTERNAL_VOUCHER.CURRENCY_DIFFERENCE : null,
     },
   }
