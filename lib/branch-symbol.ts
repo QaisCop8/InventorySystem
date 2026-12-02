@@ -28,10 +28,16 @@ export const ensureBranchSymbolColumn = async (): Promise<void> => {
       // جدول user_branches قد لا يوجد بعد (شركة جديدة): Postgres يرفض الاستعلام كله إن ذُكر جدول غير موجود
       // حتى خلف to_regclass — لذا يُضاف الشرط فقط إن وُجد الجدول
       // (نفس الشيء لـ voucher_header_tbl و user_settings في قاعدة جديدة أو مستعادة جزئياً)
-      const [tables] = (await sql`
-        SELECT to_regclass('user_branches') IS NOT NULL AS user_branches,
-               to_regclass('voucher_header_tbl') IS NOT NULL AS vouchers,
-               to_regclass('user_settings') IS NOT NULL AS user_settings`) as any[]
+      // شركة جديدة: voucher_header_tbl موجود لكن عمود branch_id يُضاف لاحقاً — لذا يُفحص العمود لا الجدول
+      const columns = new Set(((await sql`
+        SELECT table_name FROM information_schema.columns
+        WHERE table_schema = current_schema() AND column_name = 'branch_id'
+          AND table_name IN ('user_branches', 'voucher_header_tbl', 'user_settings')`) as any[]).map((row) => String(row.table_name)))
+      const tables = {
+        user_branches: columns.has("user_branches"),
+        vouchers: columns.has("voucher_header_tbl"),
+        user_settings: columns.has("user_settings"),
+      }
       await sql.unsafe(`
         UPDATE branches b SET is_bank_branch = (
           b.bank_id IS NOT NULL
