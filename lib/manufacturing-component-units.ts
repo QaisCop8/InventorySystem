@@ -43,8 +43,8 @@ export function resolveComponentUnit(units: ComponentUnit[] | undefined, unitId:
   return { unit_id: unit?.unit_id ?? null, unit_quantity: enteredQuantity, quantity: enteredQuantity * factor }
 }
 
-/** البحث برقم الصنف أو باركوده أو باركود إحدى وحداته (استيراد Excel) — بضاعة فقط، بلا الصنف نفسه. */
-export async function lookupComponentsByCode(codes: string[], excludeProductId: number) {
+/** البحث برقم الصنف أو باركوده أو باركود إحدى وحداته (استيراد Excel) — بضاعة فقط (goodsOnly)، بلا الصنف نفسه. */
+export async function lookupComponentsByCode(codes: string[], excludeProductId: number, goodsOnly = true) {
   const list = [...new Set(codes.map((code) => String(code || "").trim()).filter(Boolean))].slice(0, 10000)
   if (!list.length) return []
   const query = (withUnitBarcodes: boolean) => sql`
@@ -57,7 +57,7 @@ export async function lookupComponentsByCode(codes: string[], excludeProductId: 
       ${withUnitBarcodes ? sql.unsafe("UNION ALL SELECT b.product_id, b.unit_id, 2 FROM product_unit_barcodes b WHERE b.barcode = w.code") : sql.unsafe("")}
     ) hit ON true
     JOIN products p ON p.id = hit.id
-    WHERE COALESCE(p.deleted, false) = false AND COALESCE(p.status, 1) <> 3 AND COALESCE(p.type, 1) <> 2 AND p.id <> ${excludeProductId}
+    WHERE COALESCE(p.deleted, false) = false AND COALESCE(p.status, 1) <> 3 ${goodsOnly ? sql.unsafe("AND COALESCE(p.type, 1) <> 2") : sql.unsafe("")} AND p.id <> ${excludeProductId}
     ORDER BY w.code, hit.rank, p.id
   `
   // product_unit_barcodes يُنشأ مع أول حفظ صنف — قد لا يوجد في شركة جديدة

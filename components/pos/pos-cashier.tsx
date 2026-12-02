@@ -278,10 +278,17 @@ export default function PosCashier(){
   let saved:any=null
   try{saved=JSON.parse(localStorage.getItem(key)||"null")}catch{}
   pricingRequestRef.current++;setPendingCustomer(null);setPricingBusy(false)
-  setCart(saved?.cart||[]);setCustomerProducts(saved?.customerProducts||null);setCustomerId(saved?.customerId??null);setSalesmanId(saved?.salesmanId??null)
+  // أسعار العميل لا تُحفظ على الجهاز (كل الأصناف ⇐ تتجاوز سعة localStorage فيبقى حفظ قديم بأسعار صفر يُستعاد كل مرة):
+  // تُعاد من الخادم للعميل المحفوظ بعد تحميل الكتالوج. customerProducts في الحفظ القديم يُتجاهل.
+  setCart(saved?.cart||[]);setCustomerProducts(null);setCustomerId(saved?.customerId??null);setSalesmanId(saved?.salesmanId??null)
   setDiscountValue(saved?.discountValue||0);setNote(saved?.note||"");setMode(saved?.mode||"sale");setPayments(saved?.payments||[]);setCashCurrencyAmounts(saved?.cashCurrencyAmounts||{});setCashTendered(saved?.cashTendered||0)
   setEditingInvoiceId(saved?.editingInvoiceId??null);setEditingDraftId(saved?.editingDraftId??null)
-  setRestoredWorkspace(key);void loadCatalogData()
+  setRestoredWorkspace(key)
+  const savedCustomerId=Number(saved?.customerId)||0,requestId=pricingRequestRef.current
+  void loadCatalogData().then(async()=>{
+   if(!savedCustomerId||!navigator.onLine||requestId!==pricingRequestRef.current)return
+   try{const response=await fetch(`/api/pos/catalog?point_id=${pointId}&customer_id=${savedCustomerId}`,{cache:"no-store"}),data=await response.json();if(response.ok&&requestId===pricingRequestRef.current)setCustomerProducts(normalize(data).products)}catch{/* تبقى أسعار النقطة */}
+  })
  },[baseKey,pointId,loadCatalogData])
  // بيع محفوظ (على الخادم أو بطابور العمل دون اتصال): تُمسح السلة المحفوظة على الجهاز فوراً — قبل أي انتظار — حتى لو
  // غادر الكاشير الشاشة (قائمة أخرى) قبل اكتمال التصفير؛ وإلا تُستعاد أصناف فاتورة محفوظة كأنها لم تُحفظ (وقد تُحفظ مرتين).
@@ -290,9 +297,9 @@ export default function PosCashier(){
  useEffect(()=>{
   const key=baseKey+":workspace:"+pointId
   if(!pointId||restoredWorkspace!==key||saleCommittedRef.current)return
-  try{localStorage.setItem(key,JSON.stringify({cart,customerProducts,customerId,salesmanId,discountValue,note,mode,payments,cashCurrencyAmounts,cashTendered,editingInvoiceId,editingDraftId}))}
-  catch{setMessage({type:"error",text:tr("تعذر حفظ السلة على الجهاز")})}
- },[baseKey,pointId,restoredWorkspace,cart,customerProducts,customerId,salesmanId,discountValue,note,mode,payments,cashCurrencyAmounts,cashTendered,editingInvoiceId,editingDraftId])
+  try{localStorage.setItem(key,JSON.stringify({cart,customerId,salesmanId,discountValue,note,mode,payments,cashCurrencyAmounts,cashTendered,editingInvoiceId,editingDraftId}))}
+  catch{try{localStorage.removeItem(key)}catch{}/* لا يبقى حفظ قديم يُستعاد بدل السلة الحالية */setMessage({type:"error",text:tr("تعذر حفظ السلة على الجهاز")})}
+ },[baseKey,pointId,restoredWorkspace,cart,customerId,salesmanId,discountValue,note,mode,payments,cashCurrencyAmounts,cashTendered,editingInvoiceId,editingDraftId])
  useEffect(()=>{if(pointId&&catalog.point?.id===pointId)void savePosCatalog(`${baseKey}:point:${pointId}`,catalog)},[baseKey,catalog,pointId])
  useEffect(()=>{if(custodyOpen)void loadSession()},[custodyOpen,loadSession])
  useEffect(()=>{const refresh=()=>{void loadSession()};window.addEventListener("pos-session-changed",refresh);return()=>window.removeEventListener("pos-session-changed",refresh)},[loadSession])

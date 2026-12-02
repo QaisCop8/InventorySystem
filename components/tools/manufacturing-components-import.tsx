@@ -12,29 +12,78 @@ import { useNavigationGuard } from "@/lib/navigation-guard"
 
 // أدوات ⇐ استيراد مكونات التصنيع من Excel: رفع ملف (رقم الصنف، رقم المكون، الوحدة، الكمية)، مراجعة وتعديل
 // كل الأسطر مع التحقق من الخادم، ثم حفظ المحدد منها — "إضافة فقط" أو "تعديل" (lib/manufacturing-components-bulk.ts).
+// نفس الشاشة تخدم «استيراد الأصناف التابعة من اكسل» (related-items-import.tsx) بإعدادات LinkImportConfig.
 
 type Mode = "add" | "update"
 type Unit = { unit_id: number; unit_name: string; factor: number }
 type Line = { key: string; product_code: string; component_code: string; unit: string; quantity: string }
 type Check = {
-  key: string; product_name: string; component_name: string; units: Unit[]; unit_name: string
+  key: string; product_name: string; child_name: string; units: Unit[]; unit_name: string
   exists: boolean; existing_unit_name: string; existing_quantity: number | null; errors: string[]; warnings: string[]
 }
 
-const COLUMNS = { product_code: "رقم الصنف", component_code: "رقم المكون", unit: "الوحدة", quantity: "الكمية المطلوبة" } as const
-const ALIASES: Record<keyof typeof COLUMNS, string[]> = {
-  product_code: ["رقم الصنف", "كود الصنف", "الصنف", "product_code", "product", "parent"],
-  component_code: ["رقم المكون", "رقم المكوّن", "كود المكون", "المكون", "المكوّن", "component_code", "component"],
-  unit: ["الوحدة", "وحدة", "unit", "unit_name"],
-  quantity: ["الكمية المطلوبة", "الكمية", "كمية", "quantity", "qty", "qnty"],
+/** نصوص وعناوين شاشة الاستيراد — «المكوّن» في مكونات التصنيع، «الصنف التابع» في الأصناف التابعة. */
+export type LinkImportConfig = {
+  api: string
+  /** اسم حقل الصنف الفرعي في طلب الخادم وحقل اسمه في الرد */
+  childField: string
+  childNameField: string
+  title: string
+  subtitle: string
+  childCodeLabel: string
+  childNameLabel: string
+  childAliases: string[]
+  quantityLabel: string
+  templateFileName: string
+  addHint: string
+  updateHint: string
+  unitHint: string
+  confirmUpdate: string
+  confirmAdd: string
+  doneMessage: string
+  saveError: string
 }
-const API = "/api/tools/manufacturing-components-import"
+
+export const MANUFACTURING_IMPORT_CONFIG: LinkImportConfig = {
+  api: "/api/tools/manufacturing-components-import",
+  childField: "component_code",
+  childNameField: "component_name",
+  title: "استيراد مكونات التصنيع من Excel",
+  subtitle: "ارفع ملفاً فيه رقم الصنف ورقم المكون والوحدة والكمية، راجع الأسطر وعدّلها، ثم احفظ المحدد منها",
+  childCodeLabel: "رقم المكون",
+  childNameLabel: "اسم المكون",
+  childAliases: ["رقم المكون", "رقم المكوّن", "كود المكون", "المكون", "المكوّن", "component_code", "component"],
+  quantityLabel: "الكمية المطلوبة",
+  templateFileName: "نموذج-مكونات-التصنيع.xlsx",
+  addHint: "إضافة فقط: يُضاف المكوّن للصنف، والمكوّن الموجود مسبقاً على نفس الصنف يظهر كخطأ ولا يُغيَّر.",
+  updateHint: "تعديل: يُضاف المكوّن الجديد، وتُستبدل وحدة وكمية المكوّن الموجود مسبقاً على نفس الصنف.",
+  unitHint: "الوحدة اختيارية — إن تُركت فارغة تُستخدم الوحدة الرئيسية للمكوّن.",
+  confirmUpdate: "سيتم حفظ {0} سطر: إضافة {1} مكوّن جديد وتعديل {2} مكوّن موجود. هل تريد المتابعة؟",
+  confirmAdd: "سيتم إضافة {0} مكوّن تصنيع. هل تريد المتابعة؟",
+  doneMessage: "تمت إضافة {0} وتعديل {1} مكوّن",
+  saveError: "تعذر حفظ مكونات التصنيع",
+}
 let keySeed = 0
 const newKey = () => `l${++keySeed}`
 const cell = (value: unknown) => String(value ?? "").trim()
 const normalizeHeader = (value: string) => value.replace(/\s+/g, " ").trim().toLowerCase()
 
 export default function ManufacturingComponentsImport() {
+  return <LinkImportScreen config={MANUFACTURING_IMPORT_CONFIG} />
+}
+
+export function LinkImportScreen({ config }: { config: LinkImportConfig }) {
+  const API = config.api
+  const COLUMNS = { product_code: "رقم الصنف", component_code: config.childCodeLabel, unit: "الوحدة", quantity: config.quantityLabel }
+  const ALIASES: Record<keyof typeof COLUMNS, string[]> = {
+    product_code: ["رقم الصنف", "كود الصنف", "الصنف", "product_code", "product", "parent"],
+    component_code: config.childAliases,
+    unit: ["الوحدة", "وحدة", "unit", "unit_name"],
+    quantity: [config.quantityLabel, "الكمية المطلوبة", "الكمية", "كمية", "quantity", "qty", "qnty"],
+  }
+  // الخادم يستقبل الصنف الفرعي باسم حقله (component_code / related_code) ويعيد اسمه في childNameField
+  const toServer = (rows: Line[]) => rows.map(({ component_code, ...rest }) => ({ ...rest, [config.childField]: component_code }))
+  const fromServer = (rows: any[]): Check[] => rows.map((row) => ({ ...row, child_name: row[config.childNameField] || "" }))
   const [lines, setLines] = useState<Line[]>([])
   const [checks, setChecks] = useState<Map<string, Check>>(new Map())
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -64,11 +113,11 @@ export default function ManufacturingComponentsImport() {
     if (!current.length) { setChecks(new Map()); return }
     setValidating(true)
     try {
-      const response = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "validate", mode: currentMode, rows: current }) })
+      const response = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "validate", mode: currentMode, rows: toServer(current) }) })
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data.error || tr("تعذر التحقق من الأسطر"))
       if (seq !== validateSeq.current) return
-      setChecks(new Map((data.rows as Check[]).map((row) => [row.key, row])))
+      setChecks(new Map(fromServer(data.rows).map((row) => [row.key, row])))
     } catch (error) {
       if (seq === validateSeq.current) show("error", error instanceof Error ? error.message : tr("تعذر التحقق من الأسطر"))
     } finally {
@@ -111,7 +160,7 @@ export default function ManufacturingComponentsImport() {
     sheet["!cols"] = headers.map(() => ({ wch: 18 }))
     const book = XLSX.utils.book_new()
     XLSX.utils.book_append_sheet(book, sheet, "Data")
-    XLSX.writeFile(book, "نموذج-مكونات-التصنيع.xlsx")
+    XLSX.writeFile(book, config.templateFileName)
   }
 
   const onFile = async (file: File) => {
@@ -155,21 +204,21 @@ export default function ManufacturingComponentsImport() {
     if (!rows.length) return show("warn", tr("لا توجد أسطر صحيحة محددة للحفظ"))
     const updates = rows.filter((line) => checks.get(line.key)?.exists).length
     const message = mode === "update"
-      ? tr("سيتم حفظ {0} سطر: إضافة {1} مكوّن جديد وتعديل {2} مكوّن موجود. هل تريد المتابعة؟", rows.length, rows.length - updates, updates)
-      : tr("سيتم إضافة {0} مكوّن تصنيع. هل تريد المتابعة؟", rows.length)
+      ? tr(config.confirmUpdate, rows.length, rows.length - updates, updates)
+      : tr(config.confirmAdd, rows.length)
     if (!(await confirmYesNo(message))) return
     setSaving(true)
     try {
-      const response = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "save", mode, rows }) })
+      const response = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "save", mode, rows: toServer(rows) }) })
       const data = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(data.error || tr("تعذر حفظ مكونات التصنيع"))
-      const result = new Map((data.rows as Check[]).map((row) => [row.key, row]))
+      if (!response.ok) throw new Error(data.error || tr(config.saveError))
+      const result = new Map(fromServer(data.rows).map((row) => [row.key, row]))
       const done = rows.filter((line) => result.get(line.key) && !result.get(line.key)!.errors.length).map((line) => line.key)
       setSaved((current) => new Set([...current, ...done]))
       setSelected((current) => { const next = new Set(current); done.forEach((key) => next.delete(key)); return next })
-      show(data.failed ? "warn" : "success", tr("تمت إضافة {0} وتعديل {1} مكوّن", data.added, data.updated) + (rows.length > done.length ? " — " + tr("{0} سطر لم يُحفظ", rows.length - done.length) : ""))
+      show(data.failed ? "warn" : "success", tr(config.doneMessage, data.added, data.updated) + (rows.length > done.length ? " — " + tr("{0} سطر لم يُحفظ", rows.length - done.length) : ""))
     } catch (error) {
-      show("error", error instanceof Error ? error.message : tr("تعذر حفظ مكونات التصنيع"))
+      show("error", error instanceof Error ? error.message : tr(config.saveError))
     } finally {
       setSaving(false)
     }
@@ -184,8 +233,8 @@ export default function ManufacturingComponentsImport() {
           <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur"><FileSpreadsheet /></div>
           <div>
             <p className="text-xs font-semibold text-emerald-50/90">{tr("أدوات")}</p>
-            <h1 className="truncate text-2xl font-black text-white drop-shadow-sm sm:text-3xl">{tr("استيراد مكونات التصنيع من Excel")}</h1>
-            <p className="mt-1 text-sm text-emerald-50/85">{tr("ارفع ملفاً فيه رقم الصنف ورقم المكون والوحدة والكمية، راجع الأسطر وعدّلها، ثم احفظ المحدد منها")}</p>
+            <h1 className="truncate text-2xl font-black text-white drop-shadow-sm sm:text-3xl">{tr(config.title)}</h1>
+            <p className="mt-1 text-sm text-emerald-50/85">{tr(config.subtitle)}</p>
           </div>
         </div>
       </header>
@@ -206,9 +255,9 @@ export default function ManufacturingComponentsImport() {
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
           {mode === "add"
-            ? tr("إضافة فقط: يُضاف المكوّن للصنف، والمكوّن الموجود مسبقاً على نفس الصنف يظهر كخطأ ولا يُغيَّر.")
-            : tr("تعديل: يُضاف المكوّن الجديد، وتُستبدل وحدة وكمية المكوّن الموجود مسبقاً على نفس الصنف.")}
-          {" "}{tr("الوحدة اختيارية — إن تُركت فارغة تُستخدم الوحدة الرئيسية للمكوّن.")}
+            ? tr(config.addHint)
+            : tr(config.updateHint)}
+          {" "}{tr(config.unitHint)}
         </p>
       </section>
 
@@ -239,10 +288,10 @@ export default function ManufacturingComponentsImport() {
                 <th className="w-10 p-2 text-center">#</th>
                 <th className="w-36 p-2 text-start">{tr("رقم الصنف")}</th>
                 <th className="p-2 text-start">{tr("اسم الصنف")}</th>
-                <th className="w-36 p-2 text-start">{tr("رقم المكون")}</th>
-                <th className="p-2 text-start">{tr("اسم المكون")}</th>
+                <th className="w-36 p-2 text-start">{tr(config.childCodeLabel)}</th>
+                <th className="p-2 text-start">{tr(config.childNameLabel)}</th>
                 <th className="w-36 p-2 text-start">{tr("الوحدة")}</th>
-                <th className="w-28 p-2 text-start">{tr("الكمية المطلوبة")}</th>
+                <th className="w-28 p-2 text-start">{tr(config.quantityLabel)}</th>
                 <th className="w-56 p-2 text-start">{tr("الحالة")}</th>
                 <th className="w-10 p-2" />
               </tr>
@@ -262,7 +311,7 @@ export default function ManufacturingComponentsImport() {
                     <td className="p-1"><Input value={line.product_code} disabled={isSaved} onChange={(event) => updateLine(line.key, "product_code", event.target.value)} className="h-8 font-mono text-xs" dir="ltr" /></td>
                     <td className="p-2 text-xs">{check?.product_name || "—"}</td>
                     <td className="p-1"><Input value={line.component_code} disabled={isSaved} onChange={(event) => updateLine(line.key, "component_code", event.target.value)} className="h-8 font-mono text-xs" dir="ltr" /></td>
-                    <td className="p-2 text-xs">{check?.component_name || "—"}</td>
+                    <td className="p-2 text-xs">{check?.child_name || "—"}</td>
                     <td className="p-1">
                       {unitOptions.length ? (
                         <select value={unitOptions.some((unit) => unit.unit_name === line.unit) ? line.unit : line.unit ? "__other" : ""} disabled={isSaved} onChange={(event) => updateLine(line.key, "unit", event.target.value === "__other" ? line.unit : event.target.value)} className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs">

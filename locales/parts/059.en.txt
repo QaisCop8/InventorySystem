@@ -1,0 +1,21 @@
+Import related items from Excel
+Save imported related items
+Access import related items from Excel screen
+Import related items from Excel
+Upload a file with the item number, related item number, unit and quantity, review and edit the lines, then save the selected ones
+Related item no.
+Related item name
+Add only: the related item is added to the item; a related item already on the same item shows as an error and is not changed.
+Update: new related items are added, and the unit and quantity of existing ones on the same item are replaced.
+Unit is optional — if left empty, the related item's main unit is used. Quantity is per 1 of the item.
+{0} lines will be saved: {1} new related items added and {2} existing related items updated. Continue?
+{0} related items will be added. Continue?
+Added {0} and updated {1} related items
+Could not import related items
+Related item number is required
+Related item {0} not found
+The related item has no defined units
+Unit {0} is not one of the related item's units ({1})
+Duplicate — same item and related item in line {0}
+The related item already exists on the item — choose «Update» to change it
+The related item already exists on the item
