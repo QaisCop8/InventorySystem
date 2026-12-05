@@ -1,0 +1,11 @@
+Refresh list
+Options
+Links & accounts
+Contact & address
+Fuel item
+Pump & nozzle
+Station & item
+Readings
+Add an item
+No fuel items are defined for this station.
+Open the definition screen in a new tab — the list refreshes automatically after saving

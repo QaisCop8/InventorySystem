@@ -6,6 +6,8 @@ import { createPortal } from "react-dom"
 import { CheckCircle2, X, XCircle } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { amountFractionOptions } from "@/lib/decimals"
+import { notifyDefinitionsChanged, onDefinitionsChanged } from "@/lib/definitions-changed"
+import { onProductsChanged } from "@/lib/products-changed"
 
 // أدوات مشتركة لشاشات نظام ادارة محطات الوقود (components/fuel)
 
@@ -31,15 +33,43 @@ export const SALE_TYPES = [
 ] as const
 export const saleTypeOf = (value: unknown) => SALE_TYPES.find((type) => type.value === Number(value)) || SALE_TYPES[0]
 
+/**
+ * قوائم شاشات المحروقات (المحطات/الأصناف/العدادات/المستودعات...). تتحدّث تلقائياً — بلا إعادة تحميل الصفحة — عند:
+ * حفظ/حذف أي تعريف محروقات في أي تبويب (notifyFuelChanged)، حفظ صنف (products-changed)، أو عودة التركيز للنافذة.
+ */
 export function useFuelMeta() {
   const [meta, setMeta] = useState<FuelMeta>(EMPTY_META)
+  const [loading, setLoading] = useState(false)
   const reload = useCallback(async () => {
-    const response = await fetch("/api/fuel/definitions?meta=1", { cache: "no-store" })
-    if (response.ok) setMeta({ ...EMPTY_META, ...(await response.json()) })
+    setLoading(true)
+    try {
+      const response = await fetch("/api/fuel/definitions?meta=1", { cache: "no-store" })
+      if (response.ok) setMeta({ ...EMPTY_META, ...(await response.json()) })
+    } catch { /* شبكة — تبقى القوائم السابقة */ } finally { setLoading(false) }
   }, [])
-  useEffect(() => { void reload() }, [reload])
-  return { meta, reload }
+  useEffect(() => {
+    void reload()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const soon = () => { clearTimeout(timer); timer = setTimeout(() => void reload(), 150) }
+    const offFuel = onDefinitionsChanged(["fuel"], soon)
+    const offProducts = onProductsChanged(soon)
+    const onVisible = () => { if (document.visibilityState === "visible") soon() }
+    window.addEventListener("focus", soon)
+    document.addEventListener("visibilitychange", onVisible)
+    return () => {
+      clearTimeout(timer); offFuel(); offProducts()
+      window.removeEventListener("focus", soon)
+      document.removeEventListener("visibilitychange", onVisible)
+    }
+  }, [reload])
+  return { meta, reload, loading }
 }
+
+/** يُبلغ كل شاشات المحروقات المفتوحة (أي تبويب) أن التعريفات تغيّرت */
+export const notifyFuelChanged = () => notifyDefinitionsChanged("fuel")
+
+/** فتح شاشة أخرى في تبويب مساحة عمل جديد (جسر OPEN_SECTION في app/page.tsx) */
+export const openSection = (section: string) => window.dispatchEvent(new CustomEvent("OPEN_SECTION", { detail: { section } }))
 
 /**
  * رسالة نتيجة الحفظ/الحذف/الترحيل: «تمت العملية بنجاح» أو «فشلت العملية: السبب» — شريط عائم أعلى الشاشة فوق النوافذ

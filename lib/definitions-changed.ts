@@ -1,7 +1,7 @@
 // إشارة "تغيّر تعريف" بين التبويبات (مثل lib/products-changed.ts لكن لأي نوع تعريف): حفظ بنك أو فرع
 // بنك في تبويب يُبلغ الشاشات المفتوحة التي تعرضها كقوائم (مثل حسابات البنوك) لتعيد تحميلها.
 // BroadcastChannel مع بديل حدث storage، وحدث محلي لتبويبات مساحة العمل في نفس الصفحة.
-export type DefinitionTopic = "banks" | "bank-branches"
+export type DefinitionTopic = "banks" | "bank-branches" | "fuel"
 
 const CHANNEL = "noon-definitions-changed"
 const STORAGE_KEY = "noon_definitions_changed"
