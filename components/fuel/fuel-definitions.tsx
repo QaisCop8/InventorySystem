@@ -173,6 +173,23 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
   const initialRef = useRef("")
   const saveRef = useRef<HTMLButtonElement>(null)
   const notice = useFuelNotice()
+  // النافذة داخل مساحة العمل (absolute) قد تكون مساحة العمل أطول من الجزء الظاهر من المتصفح فيُقصّ شريط الحفظ:
+  // أقصى ارتفاع = المسافة من أعلى النافذة حتى أسفل المتصفح (الجسم يُمرَّر والرأس والأزرار ثابتة)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const [dialogMaxHeight, setDialogMaxHeight] = useState<number>()
+  const formOpen = form !== null
+  useEffect(() => {
+    if (!formOpen) return
+    const fit = () => {
+      const node = dialogRef.current
+      if (!node || getComputedStyle(node).position !== "absolute") return setDialogMaxHeight(undefined)
+      setDialogMaxHeight(Math.max(320, window.innerHeight - node.getBoundingClientRect().top - 12))
+    }
+    const frame = requestAnimationFrame(fit)
+    const late = setTimeout(fit, 250) // بعد حركة الفتح (zoom-in)
+    window.addEventListener("resize", fit)
+    return () => { cancelAnimationFrame(frame); clearTimeout(late); window.removeEventListener("resize", fit) }
+  }, [formOpen])
   // إغلاق بتغييرات غير محفوظة: يُسأل داخل النافذة (لا confirmYesNo — يظهر خلف نافذة Radix ولا يُضغط)
   const [pendingClose, setPendingClose] = useState<null | (() => void)>(null)
 
@@ -308,23 +325,15 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
     const options = field.kind === "select" ? fieldOptions(field) : []
     const emptyCounterItems = resource === "counters" && field.key === "product_id" && !!form.station_id && options.length === 0
     return (
-      <div key={field.key} className={`min-w-0 space-y-1.5 ${field.wide ? "sm:col-span-2" : ""}`}>
+      <div key={field.key} className={`min-w-0 ${field.wide ? "sm:col-span-2" : ""}`}>
         {field.kind !== "account" && (
-          <div className="flex min-h-[22px] items-center justify-between gap-2">
-            <Label className="text-[13px] font-semibold">{field.label}{field.required && <span className="text-rose-600"> *</span>}</Label>
+          <div className="mb-2 flex h-5 items-center justify-between gap-2">
+            <Label className="text-sm font-medium">{field.label}{field.required && <span className="text-rose-600"> *</span>}</Label>
             {field.kind === "select" && !readOnly && (
-              <span className="flex items-center gap-0.5">
-                <button type="button" tabIndex={-1} onClick={() => void reloadMeta()} title={tr("تحديث القائمة")}
-                  className="grid h-6 w-6 place-items-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground">
-                  <RefreshCw className={`h-3.5 w-3.5 ${metaLoading ? "animate-spin" : ""}`} />
-                </button>
-                {field.link && (
-                  <button type="button" tabIndex={-1} onClick={() => openSection(field.link!)} title={tr("فتح شاشة التعريف في تبويب جديد — تتحدث القائمة تلقائياً بعد الحفظ")}
-                    className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] font-bold text-emerald-700 transition hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/40">
-                    <Plus className="h-3.5 w-3.5" />{tr("جديد")}
-                  </button>
-                )}
-              </span>
+              <button type="button" tabIndex={-1} onClick={() => void reloadMeta()} title={tr("تحديث القائمة")}
+                className="grid h-6 w-6 place-items-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground">
+                <RefreshCw className={`h-3.5 w-3.5 ${metaLoading ? "animate-spin" : ""}`} />
+              </button>
             )}
           </div>
         )}
@@ -452,7 +461,7 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
       </div>
 
       <Dialog open={form !== null} onOpenChange={(open) => { if (!open) close() }}>
-        <DialogContent className="flex max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-3xl flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+        <DialogContent ref={dialogRef} style={dialogMaxHeight ? { maxHeight: `min(calc(100% - 1.5rem), ${dialogMaxHeight}px)` } : undefined} className="flex max-h-[calc(100%-1.5rem)] w-full max-w-4xl flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
           <DialogHeader className="border-b bg-gradient-to-l from-emerald-50 to-teal-50/40 px-4 py-3 pe-14 text-start dark:from-emerald-950/40 dark:to-teal-950/20 sm:px-6">
             <DialogTitle className="flex items-center gap-2.5 text-base">
               <span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-600 text-white shadow-sm"><Icon className="h-5 w-5" /></span>
