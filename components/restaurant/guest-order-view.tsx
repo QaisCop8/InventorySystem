@@ -75,7 +75,7 @@ export default function GuestOrderView({ token }: { token: string }) {
 
   useEffect(() => { try { localStorage.setItem(cartKey, JSON.stringify(cart)) } catch { /* التخزين غير متاح */ } }, [cart, cartKey])
 
-  // تحديث حالة الطلبات كل 15 ثانية ما دام هناك طلب لم ينتهِ
+  // تحديث حالة الطلبات كل 10 ثوانٍ ما دام هناك طلب لم ينتهِ
   const active = (data?.requests || []).some((row) => row.status === "pending" || row.status === "preparing")
   useEffect(() => {
     if (!active) return
@@ -83,9 +83,23 @@ export default function GuestOrderView({ token }: { token: string }) {
       const response = await fetch(`${api}?status=1&device=${device.current}`, { cache: "no-store" }).catch(() => null)
       const body = response?.ok ? await response.json().catch(() => null) : null
       if (body?.requests) setData((current) => current ? { ...current, requests: body.requests } : current)
-    }, 15_000)
+    }, 10_000)
     return () => window.clearInterval(timer)
   }, [active, api])
+
+  // تنبيه الزبون عند تغيّر حالة طلبه (تأكيد/جاهز/رفض/وصول النادل): رسالة + اهتزاز + صوت + إشعار النظام (عبر sw.js
+  // لأن new Notification لا يعمل على كروم أندرويد) + وميض عنوان الصفحة. يعمل والصفحة مفتوحة أو في الخلفية فقط.
+  const lastStatus = useRef<Map<number, GuestRequest["status"]> | null>(null)
+  useEffect(() => {
+    const rows = data?.requests
+    if (!rows) return
+    const previous = lastStatus.current
+    lastStatus.current = new Map(rows.map((row) => [row.id, row.status]))
+    if (!previous) return
+    const changed = rows.filter((row) => previous.has(row.id) && previous.get(row.id) !== row.status && row.status !== "pending")
+    const message = changed.map(statusMessage).filter(Boolean).pop()
+    if (message) alertGuest(message, data?.company?.name || "", setToast)
+  }, [data])
 
   useEffect(() => { if (!toast) return; const timer = window.setTimeout(() => setToast(null), 3500); return () => window.clearTimeout(timer) }, [toast])
 
@@ -125,6 +139,7 @@ export default function GuestOrderView({ token }: { token: string }) {
   const send = async (kind: "order" | "waiter" | "bill") => {
     if (sending) return
     if (kind === "order" && !validCart.length) return
+    askNotifyPermission()
     setSending(true)
     try {
       const response = await fetch(api, {
@@ -333,4 +348,56 @@ export default function GuestOrderView({ token }: { token: string }) {
       )}
     </main>
   )
+}
+
+function statusMessage(row: GuestRequest): string {
+  if (row.kind === "order") {
+    if (row.status === "preparing") return "تم تأكيد طلبك وهو قيد التحضير"
+    if (row.status === "ready") return "طلبك جاهز! 🍽️"
+    if (row.status === "rejected") return row.reject_reason ? `تعذر تنفيذ طلبك: ${row.reject_reason}` : "تعذر تنفيذ طلبك — يرجى مراجعة النادل"
+    return ""
+  }
+  if (row.status === "done") return row.kind === "bill" ? "تم استلام طلب الحساب — النادل في الطريق إليك" : "النادل في الطريق إليك"
+  if (row.status === "rejected") return row.reject_reason || ""
+  return ""
+}
+
+// إذن الإشعارات يُطلب داخل نقرة الإرسال (المتصفحات ترفض الطلب دون تفاعل)
+function askNotifyPermission() {
+  try { if ("Notification" in window && Notification.permission === "default") void Notification.requestPermission() } catch { /* غير مدعوم */ }
+}
+
+let titleTimer = 0
+function alertGuest(message: string, title: string, setToast: (toast: { type: "ok" | "error"; text: string }) => void) {
+  setToast({ type: "ok", text: message })
+  try { navigator.vibrate?.([200, 100, 200]) } catch { /* */ }
+  try {
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (Ctx) {
+      const ctx = new Ctx()
+      ;[0, 0.22].forEach((offset, index) => {
+        const osc = ctx.createOscillator(); const gain = ctx.createGain()
+        osc.frequency.value = index ? 1046 : 784
+        gain.gain.setValueAtTime(0.25, ctx.currentTime + offset)
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.35)
+        osc.connect(gain); gain.connect(ctx.destination)
+        osc.start(ctx.currentTime + offset); osc.stop(ctx.currentTime + offset + 0.4)
+      })
+      window.setTimeout(() => void ctx.close().catch(() => {}), 1200)
+    }
+  } catch { /* الصوت محجوب حتى أول تفاعل */ }
+  if (document.visibilityState !== "visible") {
+    try {
+      if ("Notification" in window && Notification.permission === "granted" && "serviceWorker" in navigator) {
+        void navigator.serviceWorker.ready.then((reg) => reg.showNotification(title || "طلبك", { body: message, tag: "guest-order", icon: "/icon-192.jpg", data: { url: location.href } } as NotificationOptions)).catch(() => {})
+      }
+    } catch { /* */ }
+    const original = document.title
+    window.clearInterval(titleTimer)
+    let flip = false
+    titleTimer = window.setInterval(() => {
+      if (document.visibilityState === "visible") { window.clearInterval(titleTimer); document.title = original; return }
+      flip = !flip; document.title = flip ? `🔔 ${message}` : original
+    }, 1000)
+  }
 }

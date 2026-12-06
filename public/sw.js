@@ -146,3 +146,15 @@ self.addEventListener("message", (event) => {
     }))
   })())
 })
+
+// إشعار حالة طلب الزبون (صفحة QR الطاولة /t/...): النقر يعيد فتح/تركيز الصفحة
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close()
+  const url = (event.notification.data && event.notification.data.url) || "/"
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true })
+    const same = windows.find((client) => client.url === url) || windows.find((client) => new URL(client.url).pathname.startsWith("/t/"))
+    if (same) return same.focus()
+    return self.clients.openWindow(url)
+  })())
+})
