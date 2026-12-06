@@ -46,7 +46,7 @@ const downloads = join(root, "public", "downloads")
 mkdirSync(downloads, { recursive: true })
 // 1.6 (2026-11-18): مجلد لكل تطبيق — الملف التنفيذي + مكتبات WebView2 بجانبه + WebView2Loader في x64/x86 — مضغوط في
 // public/downloads/<الاسم>.zip. الملف الواحد بالمكتبات المضمّنة (تحميلها من الموارد واستخراجها للقرص) عدّه Windows Defender فيروساً.
-for (const [app, defines] of [["NoonERP-Cashier", []], ["NoonERP-Restaurant", ["/define:RESTAURANT"]]]) {
+for (const [app, defines] of [["NoonERP-System", ["/define:SYSTEM"]], ["NoonERP-Cashier", []], ["NoonERP-Restaurant", ["/define:RESTAURANT"]]]) {
   const folder = join(dist, app)
   rmSync(folder, { recursive: true, force: true })
   mkdirSync(join(folder, "x64"), { recursive: true }); mkdirSync(join(folder, "x86"), { recursive: true })

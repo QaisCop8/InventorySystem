@@ -6,6 +6,15 @@
 /* اتجاه الواجهة من <html dir> (lib/i18n.ts): القواعد التي كانت direction: rtl ثابتة تستخدم هذا المتغير */
 :root { --app-dir: rtl; }
 :root[dir="ltr"] { --app-dir: ltr; }
+
+/* مقياس الواجهة التلقائي (2026-12-06): على شاشات اللابتوب (عرض/ارتفاع أقل، وغالباً تكبير ويندوز 125–150%) كانت الحقول
+   والعناوين ضخمة. --ui-scale يضرب حجم خط المستخدم (--font-size-custom، lib/user-font.ts) وحجم rem الجذري فتصغر
+   مسافات Tailwind (h-9، p-4…) بنفس النسبة. الجوال (<768px) لا يتأثر. */
+:root { --ui-scale: 1; }
+@media (min-width: 768px) and (max-width: 1679px), (min-width: 768px) and (max-height: 860px) { :root { --ui-scale: 0.92; } }
+@media (min-width: 768px) and (max-width: 1439px), (min-width: 768px) and (max-height: 760px) { :root { --ui-scale: 0.86; } }
+@media (min-width: 768px) and (max-width: 1279px), (min-width: 768px) and (max-height: 680px) { :root { --ui-scale: 0.8; } }
+html { font-size: calc(16px * var(--ui-scale)); }
 /* أيقونات الاتجاه صُممت للواجهة العربية (← = التالي/الدخول): تنعكس في LTR. scale لا يتعارض مع transform/rotate */
 :root[dir="ltr"] :is(.lucide-arrow-left, .lucide-arrow-right, .lucide-chevron-left, .lucide-chevron-right, .lucide-chevrons-left, .lucide-chevrons-right, .lucide-arrow-left-right, .lucide-move-left, .lucide-move-right) { scale: -1 1; }
 
@@ -332,7 +341,7 @@
 
   /* New dynamic theme variables for advanced customization */
   --font-family-custom: var(--font-geist-sans);
-  --font-size-custom: 14px;
+  --font-size-custom: calc(14px * var(--ui-scale, 1));
   --font-weight-custom: 400;
   --line-height-custom: 1.5;
   --letter-spacing-custom: 0px;

@@ -33,6 +33,8 @@ export function allowExternalProtocolNavigation() {
 function installBeforeUnload() {
   if (beforeUnloadInstalled || typeof window === "undefined") return
   beforeUnloadInstalled = true
+  // مشغّل ويندوز «النظام» (launchers/windows) يسأل عنها عند زر X — إغلاق النافذة لا يطلق beforeunload
+  ;(window as any).__noonUnsavedScreens = () => guards.some((guard) => safeDirty(guard))
   window.addEventListener("beforeunload", (event) => {
     if (Date.now() < suppressUnloadUntil) return
     if (!guards.some((guard) => safeDirty(guard))) return

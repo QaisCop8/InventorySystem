@@ -1,0 +1,25 @@
+Receipt print settings
+Cashier & restaurant receipt print settings
+Applies to all POS points and restaurant locations — takes effect in the cashier after reopening or refreshing data
+Invoice details
+Items & totals
+Invoice time
+POS point / location name
+Customer and phone
+Discount columns
+Invoice notes
+“Prices include VAT” note
+Invoice number barcode
+Extra texts
+Header text 1
+Header text 2
+Footer text 1
+Footer text 2
+e.g. Ramallah branch — ground floor
+e.g. Open daily 8 AM – 11 PM
+Thank you for shopping with us
+e.g. Items can be exchanged within 7 days
+Social & contact
+Facebook
+Instagram
+Print settings saved

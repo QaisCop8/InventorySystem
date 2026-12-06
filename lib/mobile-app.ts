@@ -42,6 +42,7 @@ export function listDownloads(): DownloadItem[] {
   const apk = (name: string): FileInfo => localFile(`/downloads/${name}.apk`) || (base ? { url: `${base}/${name}.apk`, size: null, updatedAt: null } : null)
   const system = resolveAndroidApk()
   const items: [DownloadItem["key"], DownloadItem["group"], string, string, FileInfo][] = [
+    ["windows-system", "windows", "النظام — ويندوز", "NoonERP-System.zip — فك الضغط وشغّل NoonERP-System.exe (النظام كاملاً في نافذة مستقلة)", localFile("/downloads/NoonERP-System.zip")],
     ["windows-cashier", "windows", "كاشير ويندوز", "NoonERP-Cashier.zip — فك الضغط وشغّل NoonERP-Cashier.exe (الكاشير وحده، يعمل دون اتصال)", localFile("/downloads/NoonERP-Cashier.zip")],
     ["windows-restaurant", "windows", "مطعم ويندوز", "NoonERP-Restaurant.zip — فك الضغط وشغّل NoonERP-Restaurant.exe (شاشة المطعم وحدها)", localFile("/downloads/NoonERP-Restaurant.zip")],
     ["cash-service", "service", "خدمة الكاشير CashService", "الطباعة المباشرة، أجهزة الدفع PinPad، قارئ الشيكات — فك الضغط وشغّل CashierWinService.exe", localFile("/downloads/NoonERP-CashService.zip")],

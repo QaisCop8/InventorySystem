@@ -272,7 +272,7 @@ export function ThemeSettingsProvider({ children }: ThemeSettingsProviderProps) 
 
     // Apply typography
     root.style.setProperty("--font-family-custom", settings.font_family)
-    root.style.setProperty("--font-size-custom", `${settings.font_size}px`)
+    root.style.setProperty("--font-size-custom", `calc(${settings.font_size}px * var(--ui-scale, 1))`)
     root.style.setProperty("--font-weight-custom", settings.font_weight.toString())
     root.style.setProperty("--line-height-custom", settings.line_height.toString())
     root.style.setProperty("--letter-spacing-custom", `${settings.letter_spacing}em`)

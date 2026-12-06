@@ -31,7 +31,7 @@ interface PendingCompany {
 interface AllCompany {
   id: number
   name: string
-  status: "pending" | "approved" | "rejected" | "stopped"
+  status: "pending" | "approved" | "rejected" | "stopped" | "awaiting_payment" | "provisioning" | "provisioning_failed"
   created_at: string
   expiry_date?: string | null
   db_name?: string | null
@@ -567,22 +567,19 @@ export default function ManagementAdminPage() {
             <div className="space-y-3">
               {allCompanies.map((company) => {
                 const expired = isCompanyExpired(company)
-                const statusLabel =
-                  company.status === "approved"
-                    ? tr("معتمدة")
-                    : company.status === "pending"
-                      ? tr("بانتظار الموافقة")
-                      : company.status === "rejected"
-                        ? tr("مرفوضة")
-                        : tr("موقوفة")
-                const statusClasses =
-                  company.status === "approved"
-                    ? "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200"
-                    : company.status === "pending"
-                      ? "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200"
-                      : company.status === "rejected"
-                        ? "bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200"
-                        : "bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200"
+                // كل حالات الشركة صراحة — سابقاً كانت أي حالة غير معروفة (مثل awaiting_payment لشركة
+                // أُنشئت بخيار «الدفع الآن») تظهر «موقوفة» رغم أنها لم توقف
+                const statusMeta: Record<string, [string, string]> = {
+                  approved: [tr("معتمدة"), "bg-emerald-50 text-emerald-700 ring-emerald-200"],
+                  pending: [tr("بانتظار الموافقة"), "bg-amber-50 text-amber-700 ring-amber-200"],
+                  rejected: [tr("مرفوضة"), "bg-rose-50 text-rose-700 ring-rose-200"],
+                  stopped: [tr("موقوفة"), "bg-slate-100 text-slate-700 ring-slate-200"],
+                  awaiting_payment: [tr("بانتظار الدفع"), "bg-sky-50 text-sky-700 ring-sky-200"],
+                  provisioning: [tr("قيد التجهيز"), "bg-violet-50 text-violet-700 ring-violet-200"],
+                  provisioning_failed: [tr("تعذّر التجهيز"), "bg-rose-50 text-rose-700 ring-rose-200"],
+                }
+                const [statusLabel, statusTone] = statusMeta[company.status] || [String(company.status), "bg-slate-100 text-slate-700 ring-slate-200"]
+                const statusClasses = `${statusTone} ring-1 ring-inset`
 
                 return (
                   <div key={company.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">

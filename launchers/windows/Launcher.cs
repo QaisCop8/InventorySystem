@@ -1,4 +1,4 @@
-// مشغّل ويندوز لكاشير نقطة البيع / شاشة المطعم في NoonERP.
+// مشغّل ويندوز لـ NoonERP: النظام كاملاً (SYSTEM) أو كاشير نقطة البيع أو شاشة المطعم (RESTAURANT).
 // نافذة ويندوز حقيقية (مكبّرة، شريط مهام ويندوز ظاهر) تستضيف محرك Edge (WebView2) وتفتح النظام بـ ?app=... فيظهر بعد
 // الدخول واختيار الشركة شاشة الكاشير/المطعم وحدها (lib/app-mode.ts + components/app-mode-shell.tsx).
 // زر X: يسأل الصفحة أولاً عن تغييرات غير محفوظة (window.__noonAppCloseState في الكاشير) ثم "هل تريد الخروج من البرنامج؟".
@@ -25,7 +25,11 @@ using Microsoft.Web.WebView2.WinForms;
 
 static class NoonLauncher
 {
-#if RESTAURANT
+#if SYSTEM
+    // النظام كاملاً (كل القوائم والشاشات) — بلا ?app=، مثل تطبيق أندرويد NoonERP-System
+    public const string Title = "NoonERP";
+    public const string Mode = "system";
+#elif RESTAURANT
     public const string Title = "NoonERP Restaurant";
     public const string Mode = "restaurant";
 #else
@@ -56,7 +60,7 @@ static class NoonLauncher
     [MethodImpl(MethodImplOptions.NoInlining)]
     static void Run()
     {
-        Application.Run(new LauncherForm(ReadServerUrl().TrimEnd('/') + "/?app=" + Mode));
+        Application.Run(new LauncherForm(ReadServerUrl().TrimEnd('/') + (Mode == "system" ? "/" : "/?app=" + Mode)));
     }
 
     // WebView2Loader.dll (مكتبة أصلية) في المجلد الفرعي x64 أو x86 بجانب الملف التنفيذي
@@ -196,9 +200,17 @@ class LauncherForm : Form
             {
                 try
                 {
-                    state = await web.CoreWebView2.ExecuteScriptAsync("(function(){try{return window.__noonAppCloseState?String(window.__noonAppCloseState()||''):''}catch(e){return ''}})()");
+                    state = await web.CoreWebView2.ExecuteScriptAsync("(function(){try{var s=window.__noonAppCloseState?String(window.__noonAppCloseState()||''):'';if(!s&&window.__noonUnsavedScreens&&window.__noonUnsavedScreens())s='screens';return s}catch(e){return ''}})()");
                 }
                 catch { state = ""; }
+            }
+            // شاشات النظام (lib/navigation-guard.ts) بتغييرات غير محفوظة
+            if (state.Contains("screens"))
+            {
+                if (NoonLauncher.Ask(this, "توجد شاشات بتغييرات غير محفوظة وستضيع عند الخروج.\nهل تريد الخروج دون حفظ؟", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+                allowClose = true;
+                Close();
+                return;
             }
             if (state.Contains("unsaved"))
             {

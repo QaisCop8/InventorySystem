@@ -30,7 +30,7 @@ export function ThemeLoader({ userId }: ThemeLoaderProps) {
             const root = document.documentElement
             const gridSettings = userData.datagrid_settings || {}
             root.style.setProperty("--font-family-custom", userData.font_family || "Cairo")
-            root.style.setProperty("--font-size-custom", `${userData.font_size || 14}px`)
+            root.style.setProperty("--font-size-custom", `calc(${userData.font_size || 14}px * var(--ui-scale, 1))`)
             root.style.setProperty("--datagrid-header-height", `${gridSettings.headerHeight || 40}px`)
             root.style.setProperty("--datagrid-header-color", gridSettings.headerColor || "#2c3e50")
             root.style.setProperty("--datagrid-header-font-family", gridSettings.headerFontFamily || "Cairo")

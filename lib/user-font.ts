@@ -33,7 +33,7 @@ export function applyUserFont(font: UserFont) {
   const root = document.documentElement
   const set = (name: string, value: unknown) => { if (value !== undefined && value !== null && value !== "") root.style.setProperty(name, String(value)) }
   set("--font-family-custom", font.fontFamily)
-  if (Number(font.fontSize) > 0) set("--font-size-custom", `${Number(font.fontSize)}px`)
+  if (Number(font.fontSize) > 0) set("--font-size-custom", `calc(${Number(font.fontSize)}px * var(--ui-scale, 1))`)
   set("--font-weight-custom", font.fontWeight)
   set("--line-height-custom", font.lineHeight)
   if (font.letterSpacing !== undefined) set("--letter-spacing-custom", `${font.letterSpacing}px`)
@@ -62,7 +62,7 @@ try {
   if (f) {
     var r = document.documentElement.style;
     if (f.fontFamily) r.setProperty("--font-family-custom", f.fontFamily);
-    if (Number(f.fontSize) > 0) r.setProperty("--font-size-custom", Number(f.fontSize) + "px");
+    if (Number(f.fontSize) > 0) r.setProperty("--font-size-custom", "calc(" + Number(f.fontSize) + "px * var(--ui-scale, 1))");
     if (Number(f.gridHeaderHeight) > 0) r.setProperty("--datagrid-header-height", Number(f.gridHeaderHeight) + "px");
     if (f.gridHeaderColor) r.setProperty("--datagrid-header-color", f.gridHeaderColor);
     if (f.gridHeaderFontFamily) r.setProperty("--datagrid-header-font-family", f.gridHeaderFontFamily);

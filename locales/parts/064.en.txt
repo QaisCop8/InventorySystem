@@ -1,0 +1,2 @@
+System — Windows
+NoonERP-System.zip — extract and run NoonERP-System.exe (the full system in its own window)
