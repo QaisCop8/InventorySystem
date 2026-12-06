@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import sql from "@/lib/database"
 import { authorizeRestaurant, errorStatus } from "@/lib/restaurant"
 import { stuckTicketCount, waiterName } from "@/lib/restaurant-waiters"
+import { pendingGuestRequests } from "@/lib/restaurant-guest-orders"
 
 // لوحة الطاولات للفرع النشط: المواقع النشطة وطاولاتها وحالة كل طاولة (الطلب المفتوح، المتبقي، الطاولات المدموجة)
 // + صلاحيات المطعم الفعّالة للمستخدم على هذا الفرع (لإظهار/إخفاء الأزرار؛ الخادم يفرضها في api/restaurant/orders)
@@ -71,6 +72,8 @@ export async function GET(request: NextRequest) {
       // المستخدم الفعلي (النادل المبدَّل إليه برمز PIN أو مستخدم الجهاز) — لتمييز طاولاته على اللوحة
       me: { id: auth.userId, name: await waiterName(auth.userId), switched: auth.userId !== auth.deviceUserId },
       kitchen_stuck: await stuckTicketCount(auth.branchId).catch(() => 0),
+      // طلبات الزبائن من QR الطاولة بانتظار التأكيد (lib/restaurant-guest-orders.ts)
+      guest_requests: await pendingGuestRequests(auth.branchId).catch(() => []),
       locations,
       tables: tables.map((row: any) => ({
         ...row,

@@ -2,7 +2,8 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Circle, Edit, LayoutGrid, Loader2, RectangleHorizontal, RefreshCw, Search, Square, Trash2, Users } from "lucide-react"
+import { Circle, Copy, Edit, ExternalLink, LayoutGrid, Loader2, Printer, QrCode, RectangleHorizontal, RefreshCw, Search, Square, Trash2, Users } from "lucide-react"
+import { loadTableQrs, printTableQrCards, qrDataUrl, tableQrUrl, type TableQr } from "@/lib/restaurant-qr-cards"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -49,6 +50,30 @@ export default function RestaurantTables() {
   const [formError, setFormError] = useState("")
   const [saving, setSaving] = useState(false)
   const initialRef = useRef("")
+  // رموز QR للطلب الذاتي (lib/restaurant-qr-cards.ts)
+  const [qrTable, setQrTable] = useState<{ row: TableRow; qr: TableQr | null; image: string } | null>(null)
+  const [qrBusy, setQrBusy] = useState(false)
+  const [qrError, setQrError] = useState("")
+  const printAllQr = async () => {
+    setQrBusy(true); setError("")
+    try {
+      const tables = await loadTableQrs({ locationId: locationFilter !== "all" ? Number(locationFilter) : undefined })
+      await printTableQrCards(tables)
+    } catch (err) { setError(err instanceof Error ? tr(err.message) : String(err)) } finally { setQrBusy(false) }
+  }
+  const openQr = async (row: TableRow, regenerate = false) => {
+    setQrBusy(true); setQrError("")
+    setQrTable({ row, qr: null, image: "" })
+    try {
+      if (regenerate) {
+        const response = await fetch("/api/restaurant/tables/qr", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ table_id: row.id, regenerate: true }) })
+        if (!response.ok) throw new Error(String((await response.json().catch(() => ({})))?.error || tr("تعذر إنشاء رمز جديد")))
+      }
+      const [qr] = await loadTableQrs({ tableId: row.id })
+      if (!qr) throw new Error(tr("الطاولة غير متاحة"))
+      setQrTable({ row, qr, image: await qrDataUrl(tableQrUrl(qr.path)) })
+    } catch (err) { setQrError(err instanceof Error ? err.message : String(err)) } finally { setQrBusy(false) }
+  }
 
   const load = useCallback(async () => {
     setLoading(true); setError("")
@@ -167,6 +192,7 @@ export default function RestaurantTables() {
         actions={<>
           <button type="button" onClick={() => void load()} disabled={loading} className={HERO_GHOST}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</button>
           {canCreate && <button type="button" onClick={openBulk} disabled={!locations.length} className={HERO_GHOST}><LayoutGrid className="h-4 w-4" />{tr("إضافة مجموعة")}</button>}
+          {canView && <button type="button" onClick={() => void printAllQr()} disabled={qrBusy || !rows.length} className={HERO_GHOST}>{qrBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}{tr("طباعة QR الطاولات")}</button>}
         </>}
       />
 
@@ -208,6 +234,7 @@ export default function RestaurantTables() {
                       <div className="flex items-center gap-1 text-sm text-muted-foreground"><Users className="h-4 w-4" />{row.seats}{tr(" مقاعد")}</div>
                       <div className="mt-auto flex gap-1">
                         <Button size="sm" variant="outline" className="flex-1 px-2" onClick={() => openForm({ id: row.id, location_id: String(row.location_id), name: row.name, seats: String(row.seats), shape: row.shape, sort_order: String(row.sort_order), notes: row.notes || "", active: Number(row.status) !== 2 })}><Edit className="h-4 w-4" /></Button>
+                        <Button size="sm" variant="outline" className="flex-1 px-2 text-emerald-700" title={tr("QR الطلب الذاتي")} onClick={() => void openQr(row)}><QrCode className="h-4 w-4" /></Button>
                         {canDelete && <Button size="sm" variant="outline" className="flex-1 px-2 text-red-600" onClick={() => void remove(row)}><Trash2 className="h-4 w-4" /></Button>}
                       </div>
                     </div>
@@ -260,6 +287,27 @@ export default function RestaurantTables() {
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => void close()}>{tr("إغلاق")}</Button>
             <Button onClick={saveBulk} disabled={saving}>{saving && <Loader2 className="me-1 h-4 w-4 animate-spin" />}{tr("إضافة")}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={qrTable !== null} onOpenChange={(value) => { if (!value) setQrTable(null) }}>
+        <DialogContent dir={appDir()} className="w-[calc(100vw-1rem)] max-w-sm">
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><QrCode className="h-5 w-5 text-emerald-700" />{tr("QR الطلب الذاتي — طاولة {0}", qrTable?.row.name || "")}</DialogTitle></DialogHeader>
+          {qrError && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{qrError}</p>}
+          {qrTable?.qr && !qrTable.qr.guest_ordering && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{tr("الطلب الذاتي غير مفعّل لهذا الموقع — فعّله من شاشة المواقع ليعمل الرمز")}</p>}
+          <div className="grid place-items-center rounded-xl border bg-white p-3">
+            {qrTable?.image ? <img src={qrTable.image} alt="" className="h-56 w-56" /> : <Loader2 className="my-20 h-6 w-6 animate-spin text-emerald-600" />}
+          </div>
+          {qrTable?.qr && (
+            <div className="flex items-center gap-2">
+              <Input readOnly value={tableQrUrl(qrTable.qr.path)} dir="ltr" className="text-xs" onFocus={(event) => event.currentTarget.select()} />
+              <Button size="sm" variant="outline" onClick={() => void navigator.clipboard?.writeText(tableQrUrl(qrTable.qr!.path))} title={tr("نسخ الرابط")}><Copy className="h-4 w-4" /></Button>
+              <Button size="sm" variant="outline" onClick={() => window.open(tableQrUrl(qrTable.qr!.path), "_blank", "noopener")} title={tr("فتح للتجربة")}><ExternalLink className="h-4 w-4" /></Button>
+            </div>
+          )}
+          <DialogFooter className="flex-wrap gap-2 sm:justify-between">
+            {canUpdate && <Button variant="outline" disabled={qrBusy || !qrTable} className="text-rose-700" onClick={() => { if (!qrTable) return; void confirmYesNo(tr("سيتوقف الرمز المطبوع حالياً على هذه الطاولة عن العمل. هل تريد إنشاء رمز جديد؟")).then((ok) => { if (ok) void openQr(qrTable.row, true) }) }}>{tr("رمز جديد")}</Button>}
+            <Button disabled={qrBusy || !qrTable?.qr} className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700" onClick={() => { if (qrTable?.qr) void printTableQrCards([qrTable.qr]).catch((err) => setQrError(err instanceof Error ? tr(err.message) : String(err))) }}><Printer className="h-4 w-4" />{tr("طباعة البطاقة")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

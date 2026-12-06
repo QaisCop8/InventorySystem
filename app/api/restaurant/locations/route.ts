@@ -4,6 +4,7 @@ import { authorizeFile, authorizeFileRead, projectFileLookup } from "@/lib/file-
 import { ensureRestaurantTables, errorStatus } from "@/lib/restaurant"
 import { assertLicenseAllows, licenseErrorResponseBody } from "@/lib/company-license"
 import { managerPinChanges, stripPinHashes } from "@/lib/permission-approvals"
+import { ensureGuestOrderTables } from "@/lib/restaurant-guest-orders"
 
 const text = (value: unknown, max: number) => String(value ?? "").trim().slice(0, max)
 const optionalId = (value: unknown) => {
@@ -209,6 +210,12 @@ async function save(request: NextRequest, mode: "create" | "update") {
         )
         RETURNING *
       `
+  // «الطلب الذاتي عبر QR» (lib/restaurant-guest-orders.ts) — العمود يُنشئه ensureGuestOrderTables
+  if (rows[0] && data.guest_ordering !== undefined) {
+    await ensureGuestOrderTables()
+    rows[0].guest_ordering = data.guest_ordering === true
+    await sql`UPDATE restaurant_locations_tbl SET guest_ordering = ${data.guest_ordering === true} WHERE id = ${Number(rows[0].id)}`
+  }
   return NextResponse.json(stripPinHashes(rows[0]), { status: current ? 200 : 201 })
 }
 

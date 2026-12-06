@@ -1,0 +1,334 @@
+"use client"
+
+// صفحة الزبون للطلب الذاتي عبر QR الطاولة (app/t/[token]) — جوال أولاً، عربي، بلا دخول.
+// القائمة والأسعار من الخادم؛ السلة محفوظة على الجهاز؛ الطلب يُرسل «بانتظار التأكيد» حتى يقبله الموظف.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { Bell, Check, ChefHat, Clock, Minus, Plus, Receipt, Search, ShoppingBag, Trash2, X } from "lucide-react"
+
+type AddonGroup = { name: string; values: string[]; prices: Record<string, number> }
+type MenuItem = { id: number; name: string; category: string; unit_name: string; price: number; has_image: boolean; addon_groups: AddonGroup[] }
+type Addon = { group: string; value: string }
+type CartLine = { key: string; product_id: number; quantity: number; note: string; addons: Addon[] }
+type GuestRequest = { id: number; kind: "order" | "waiter" | "bill"; lines: { name: string; quantity: number; price: number; addons?: Addon[] }[]; total: number; status: "pending" | "preparing" | "ready" | "rejected" | "done"; reject_reason: string | null; created_at: string }
+type Data = { company: { name: string; logo: string }; table: { name: string; location: string }; currency: string; items: MenuItem[]; requests: GuestRequest[] }
+
+const money = (value: number) => (Math.round(value * 100) / 100).toFixed(2)
+const normalize = (value: string) => value.toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[ً-ْ]/g, "").trim()
+
+function deviceKey() {
+  try {
+    let key = localStorage.getItem("guest_device")
+    if (!key || !/^[A-Za-z0-9_-]{8,64}$/.test(key)) {
+      key = Array.from(crypto.getRandomValues(new Uint8Array(16))).map((byte) => byte.toString(16).padStart(2, "0")).join("")
+      localStorage.setItem("guest_device", key)
+    }
+    return key
+  } catch {
+    return "anon" + Math.random().toString(36).slice(2, 14)
+  }
+}
+
+const STATUS: Record<GuestRequest["status"], { label: string; tone: string; icon: typeof Clock }> = {
+  pending: { label: "بانتظار تأكيد المطعم", tone: "bg-amber-50 text-amber-800 ring-amber-200", icon: Clock },
+  preparing: { label: "قيد التحضير", tone: "bg-sky-50 text-sky-800 ring-sky-200", icon: ChefHat },
+  ready: { label: "جاهز", tone: "bg-emerald-50 text-emerald-800 ring-emerald-200", icon: Check },
+  rejected: { label: "مرفوض", tone: "bg-rose-50 text-rose-700 ring-rose-200", icon: X },
+  done: { label: "تم", tone: "bg-emerald-50 text-emerald-800 ring-emerald-200", icon: Check },
+}
+
+export default function GuestOrderView({ token }: { token: string }) {
+  const [data, setData] = useState<Data | null>(null)
+  const [error, setError] = useState("")
+  const [category, setCategory] = useState("all")
+  const [query, setQuery] = useState("")
+  const [cart, setCart] = useState<CartLine[]>([])
+  const [picker, setPicker] = useState<{ item: MenuItem; addons: Addon[] } | null>(null)
+  const [cartOpen, setCartOpen] = useState(false)
+  const [orderNote, setOrderNote] = useState("")
+  const [sending, setSending] = useState(false)
+  const [toast, setToast] = useState<{ type: "ok" | "error"; text: string } | null>(null)
+  // قوائم كبيرة: 60 صنفاً ثم «عرض المزيد» (أداء الجوال)
+  const [limit, setLimit] = useState(60)
+  useEffect(() => { setLimit(60) }, [category, query])
+  const device = useRef("")
+  const cartKey = `guest_cart_${token.slice(-16)}`
+
+  const api = `/api/table-order/${encodeURIComponent(token)}`
+
+  const load = useCallback(async () => {
+    try {
+      const response = await fetch(`${api}?device=${device.current}`, { cache: "no-store" })
+      const body = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(body?.error || "تعذر تحميل القائمة")
+      setData(body)
+      setError("")
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "تعذر تحميل القائمة")
+    }
+  }, [api])
+
+  useEffect(() => {
+    device.current = deviceKey()
+    try { const saved = JSON.parse(localStorage.getItem(cartKey) || "[]"); if (Array.isArray(saved)) setCart(saved) } catch { /* سلة تالفة */ }
+    void load()
+  }, [load, cartKey])
+
+  useEffect(() => { try { localStorage.setItem(cartKey, JSON.stringify(cart)) } catch { /* التخزين غير متاح */ } }, [cart, cartKey])
+
+  // تحديث حالة الطلبات كل 15 ثانية ما دام هناك طلب لم ينتهِ
+  const active = (data?.requests || []).some((row) => row.status === "pending" || row.status === "preparing")
+  useEffect(() => {
+    if (!active) return
+    const timer = window.setInterval(async () => {
+      const response = await fetch(`${api}?status=1&device=${device.current}`, { cache: "no-store" }).catch(() => null)
+      const body = response?.ok ? await response.json().catch(() => null) : null
+      if (body?.requests) setData((current) => current ? { ...current, requests: body.requests } : current)
+    }, 15_000)
+    return () => window.clearInterval(timer)
+  }, [active, api])
+
+  useEffect(() => { if (!toast) return; const timer = window.setTimeout(() => setToast(null), 3500); return () => window.clearTimeout(timer) }, [toast])
+
+  const items = data?.items || []
+  const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items])
+  const categories = useMemo(() => [...new Set(items.map((item) => item.category))], [items])
+  const visible = useMemo(() => {
+    const q = normalize(query)
+    return items.filter((item) => (category === "all" || item.category === category) && (!q || normalize(item.name).includes(q)))
+  }, [items, category, query])
+
+  const linePrice = (line: CartLine) => {
+    const item = byId.get(line.product_id)
+    if (!item) return 0
+    return item.price + line.addons.reduce((sum, addon) => sum + Number(item.addon_groups.find((group) => group.name === addon.group)?.prices?.[addon.value] || 0), 0)
+  }
+  const validCart = cart.filter((line) => byId.has(line.product_id))
+  const count = validCart.reduce((sum, line) => sum + line.quantity, 0)
+  const total = validCart.reduce((sum, line) => sum + linePrice(line) * line.quantity, 0)
+  const qtyOf = (id: number) => validCart.filter((line) => line.product_id === id).reduce((sum, line) => sum + line.quantity, 0)
+
+  const addItem = (item: MenuItem, addons: Addon[] = []) => {
+    if (item.addon_groups.length && !addons.length) { setPicker({ item, addons: item.addon_groups.map((group) => ({ group: group.name, value: group.values[0] })) }); return }
+    setCart((rows) => {
+      const signature = JSON.stringify(addons)
+      const index = rows.findIndex((row) => row.product_id === item.id && JSON.stringify(row.addons) === signature && !row.note)
+      if (index >= 0) return rows.map((row, i) => i === index ? { ...row, quantity: Math.min(50, row.quantity + 1) } : row)
+      return [...rows, { key: `${item.id}-${Date.now()}`, product_id: item.id, quantity: 1, note: "", addons }]
+    })
+  }
+  const changeQty = (key: string, delta: number) => setCart((rows) => rows.flatMap((row) => row.key !== key ? [row] : row.quantity + delta <= 0 ? [] : [{ ...row, quantity: Math.min(50, row.quantity + delta) }]))
+  const removeOne = (id: number) => {
+    const last = [...validCart].reverse().find((line) => line.product_id === id)
+    if (last) changeQty(last.key, -1)
+  }
+
+  const send = async (kind: "order" | "waiter" | "bill") => {
+    if (sending) return
+    if (kind === "order" && !validCart.length) return
+    setSending(true)
+    try {
+      const response = await fetch(api, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind, device: device.current, note: kind === "order" ? orderNote : undefined, lines: kind === "order" ? validCart.map(({ product_id, quantity, note, addons }) => ({ product_id, quantity, note, addons })) : undefined }),
+      })
+      const body = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(body?.error || "تعذر الإرسال")
+      if (kind === "order") { setCart([]); setOrderNote(""); setCartOpen(false) }
+      setToast({ type: "ok", text: kind === "order" ? "تم إرسال طلبك — بانتظار تأكيد المطعم" : kind === "waiter" ? "تم إبلاغ النادل" : "تم طلب الحساب — سيصلك النادل" })
+      void load()
+    } catch (err) {
+      setToast({ type: "error", text: err instanceof Error ? err.message : "تعذر الإرسال" })
+    } finally {
+      setSending(false)
+    }
+  }
+
+  if (error && !data) {
+    return (
+      <main dir="rtl" className="grid min-h-dvh place-items-center bg-stone-50 p-6 font-[Cairo,system-ui,sans-serif]">
+        <div className="max-w-sm rounded-3xl bg-white p-8 text-center shadow-xl ring-1 ring-stone-200">
+          <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-rose-50 text-rose-600"><X className="h-7 w-7" /></div>
+          <p className="text-base font-bold text-stone-800">{error}</p>
+          <button type="button" onClick={() => void load()} className="mt-5 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-bold text-white">إعادة المحاولة</button>
+        </div>
+      </main>
+    )
+  }
+  if (!data) {
+    return <main dir="rtl" className="grid min-h-dvh place-items-center bg-stone-50"><div className="h-10 w-10 animate-spin rounded-full border-4 border-emerald-200 border-t-emerald-700" /></main>
+  }
+
+  const currency = data.currency
+  return (
+    <main dir="rtl" className="min-h-dvh bg-stone-50 pb-28 font-[Cairo,system-ui,sans-serif] text-stone-900">
+      {/* الرأس */}
+      <header className="relative overflow-hidden bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-600 px-5 pb-6 pt-6 text-white">
+        <div className="pointer-events-none absolute -left-10 -top-16 h-48 w-48 rounded-full bg-white/10" />
+        <div className="relative flex items-center gap-3">
+          {data.company.logo ? <img src={data.company.logo} alt="" className="h-14 w-14 rounded-2xl bg-white object-contain p-1 shadow-lg" /> : <div className="grid h-14 w-14 place-items-center rounded-2xl bg-white/15 text-2xl font-black">{(data.company.name || "م").slice(0, 1)}</div>}
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-extrabold">{data.company.name || "قائمة الطعام"}</h1>
+            <p className="text-sm text-emerald-50/90">{data.table.location} · طاولة <b className="font-extrabold text-white">{data.table.name}</b></p>
+          </div>
+        </div>
+        <div className="relative mt-4 grid grid-cols-2 gap-2">
+          <button type="button" disabled={sending} onClick={() => void send("waiter")} className="flex items-center justify-center gap-2 rounded-xl bg-white/15 py-2.5 text-sm font-bold ring-1 ring-white/25 active:scale-95"><Bell className="h-4 w-4" />استدعاء النادل</button>
+          <button type="button" disabled={sending} onClick={() => void send("bill")} className="flex items-center justify-center gap-2 rounded-xl bg-white/15 py-2.5 text-sm font-bold ring-1 ring-white/25 active:scale-95"><Receipt className="h-4 w-4" />طلب الحساب</button>
+        </div>
+      </header>
+
+      {/* طلباتي */}
+      {data.requests.filter((row) => row.kind === "order").length > 0 && (
+        <section className="mx-4 -mt-3 space-y-2 rounded-2xl bg-white p-3 shadow-md ring-1 ring-stone-200">
+          <h2 className="px-1 text-sm font-extrabold text-stone-700">طلباتي</h2>
+          {data.requests.filter((row) => row.kind === "order").slice(0, 4).map((row) => {
+            const status = STATUS[row.status]
+            return (
+              <div key={row.id} className="rounded-xl bg-stone-50 p-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ${status.tone}`}><status.icon className="h-3.5 w-3.5" />{status.label}</span>
+                  <b className="text-sm tabular-nums">{money(row.total)} {currency}</b>
+                </div>
+                <p className="mt-1 line-clamp-2 text-xs text-stone-500">{row.lines.map((line) => `${line.quantity}× ${line.name}`).join(" · ")}</p>
+                {row.status === "rejected" && row.reject_reason && <p className="mt-1 text-xs font-semibold text-rose-600">{row.reject_reason}</p>}
+              </div>
+            )
+          })}
+        </section>
+      )}
+
+      {/* البحث والتصنيفات */}
+      <div className="sticky top-0 z-20 space-y-2 bg-stone-50/95 px-4 pb-2 pt-3 backdrop-blur">
+        <label className="flex h-11 items-center gap-2 rounded-2xl bg-white px-3 shadow-sm ring-1 ring-stone-200">
+          <Search className="h-4 w-4 text-stone-400" />
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث في القائمة" className="h-full w-full bg-transparent text-sm outline-none" />
+        </label>
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+          {["all", ...categories].map((name) => (
+            <button key={name} type="button" onClick={() => setCategory(name)} className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-bold transition ${category === name ? "bg-emerald-700 text-white shadow" : "bg-white text-stone-600 ring-1 ring-stone-200"}`}>{name === "all" ? "الكل" : name}</button>
+          ))}
+        </div>
+      </div>
+
+      {/* الأصناف */}
+      <section className="grid gap-3 px-4 pt-1 sm:grid-cols-2">
+        {visible.slice(0, limit).map((item) => {
+          const quantity = qtyOf(item.id)
+          return (
+            <article key={item.id} className="flex gap-3 rounded-2xl bg-white p-2.5 shadow-sm ring-1 ring-stone-200">
+              {item.has_image
+                ? <img src={`${api}/image?id=${item.id}`} alt="" loading="lazy" className="h-24 w-24 shrink-0 rounded-xl bg-stone-100 object-cover" />
+                : <div className="grid h-24 w-24 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-amber-50 to-orange-100 text-3xl font-black text-orange-300">{item.name.slice(0, 1)}</div>}
+              <div className="flex min-w-0 flex-1 flex-col">
+                <h3 className="line-clamp-2 text-[15px] font-bold leading-snug">{item.name}</h3>
+                {item.addon_groups.length > 0 && <p className="mt-0.5 truncate text-xs text-stone-400">{item.addon_groups.map((group) => group.name).join(" · ")}</p>}
+                <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+                  <b className="text-base font-extrabold text-emerald-800 tabular-nums">{money(item.price)} <span className="text-xs font-bold text-stone-400">{currency}</span></b>
+                  {quantity > 0 && !item.addon_groups.length ? (
+                    <div className="flex items-center gap-1 rounded-full bg-emerald-50 p-1 ring-1 ring-emerald-200">
+                      <button type="button" aria-label="إنقاص" onClick={() => removeOne(item.id)} className="grid h-8 w-8 place-items-center rounded-full bg-white text-emerald-800 shadow-sm"><Minus className="h-4 w-4" /></button>
+                      <span className="min-w-6 text-center text-sm font-extrabold tabular-nums">{quantity}</span>
+                      <button type="button" aria-label="زيادة" onClick={() => addItem(item)} className="grid h-8 w-8 place-items-center rounded-full bg-emerald-700 text-white shadow-sm"><Plus className="h-4 w-4" /></button>
+                    </div>
+                  ) : (
+                    <button type="button" onClick={() => addItem(item)} className="flex items-center gap-1 rounded-full bg-emerald-700 px-4 py-2 text-sm font-bold text-white shadow active:scale-95"><Plus className="h-4 w-4" />{quantity > 0 ? `أضف (${quantity})` : "أضف"}</button>
+                  )}
+                </div>
+              </div>
+            </article>
+          )
+        })}
+        {!visible.length && <p className="py-12 text-center text-sm text-stone-400 sm:col-span-2">لا توجد أصناف مطابقة</p>}
+        {visible.length > limit && <button type="button" onClick={() => setLimit((value) => value + 60)} className="rounded-2xl bg-white py-3 text-sm font-bold text-emerald-800 ring-1 ring-stone-200 sm:col-span-2">عرض المزيد ({visible.length - limit})</button>}
+      </section>
+
+      {/* شريط السلة */}
+      {count > 0 && !cartOpen && (
+        <div className="fixed inset-x-0 bottom-0 z-30 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <button type="button" onClick={() => setCartOpen(true)} className="mx-auto flex w-full max-w-xl items-center gap-3 rounded-2xl bg-emerald-800 px-4 py-3.5 text-white shadow-2xl active:scale-[0.99]">
+            <span className="grid h-8 min-w-8 place-items-center rounded-full bg-white px-2 text-sm font-extrabold text-emerald-800">{count}</span>
+            <span className="text-base font-bold">عرض السلة</span>
+            <span className="ms-auto text-base font-extrabold tabular-nums">{money(total)} {currency}</span>
+          </button>
+        </div>
+      )}
+
+      {/* السلة */}
+      {cartOpen && (
+        <div className="fixed inset-0 z-40 flex items-end bg-black/40" onClick={() => setCartOpen(false)}>
+          <div className="mx-auto flex max-h-[88dvh] w-full max-w-xl flex-col rounded-t-3xl bg-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
+            <div className="flex items-center gap-2 border-b px-5 py-4">
+              <ShoppingBag className="h-5 w-5 text-emerald-700" />
+              <h2 className="text-lg font-extrabold">سلتك — طاولة {data.table.name}</h2>
+              <button type="button" aria-label="إغلاق" onClick={() => setCartOpen(false)} className="ms-auto grid h-9 w-9 place-items-center rounded-full bg-stone-100"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
+              {validCart.map((line) => {
+                const item = byId.get(line.product_id)!
+                return (
+                  <div key={line.key} className="rounded-2xl bg-stone-50 p-3 ring-1 ring-stone-200">
+                    <div className="flex items-start gap-2">
+                      <div className="min-w-0 flex-1">
+                        <b className="block text-sm font-bold">{item.name}</b>
+                        {line.addons.length > 0 && <span className="block text-xs text-stone-500">{line.addons.map((addon) => addon.value).join(" · ")}</span>}
+                        <span className="text-sm font-extrabold text-emerald-800 tabular-nums">{money(linePrice(line) * line.quantity)} {currency}</span>
+                      </div>
+                      <div className="flex items-center gap-1 rounded-full bg-white p-1 ring-1 ring-stone-200">
+                        <button type="button" aria-label="إنقاص" onClick={() => changeQty(line.key, -1)} className="grid h-8 w-8 place-items-center rounded-full bg-stone-100">{line.quantity === 1 ? <Trash2 className="h-4 w-4 text-rose-600" /> : <Minus className="h-4 w-4" />}</button>
+                        <span className="min-w-6 text-center text-sm font-extrabold tabular-nums">{line.quantity}</span>
+                        <button type="button" aria-label="زيادة" onClick={() => changeQty(line.key, 1)} className="grid h-8 w-8 place-items-center rounded-full bg-emerald-700 text-white"><Plus className="h-4 w-4" /></button>
+                      </div>
+                    </div>
+                    <input value={line.note} maxLength={200} onChange={(event) => setCart((rows) => rows.map((row) => row.key === line.key ? { ...row, note: event.target.value } : row))} placeholder="ملاحظة (مثال: بدون بصل)" className="mt-2 h-9 w-full rounded-xl bg-white px-3 text-sm outline-none ring-1 ring-stone-200 focus:ring-emerald-500" />
+                  </div>
+                )
+              })}
+              <textarea value={orderNote} maxLength={300} onChange={(event) => setOrderNote(event.target.value)} placeholder="ملاحظة على الطلب كاملاً (اختياري)" rows={2} className="w-full rounded-2xl bg-stone-50 p-3 text-sm outline-none ring-1 ring-stone-200 focus:ring-emerald-500" />
+              <p className="text-center text-xs text-stone-400">يصل طلبك للمطعم ليؤكده، والدفع عند الكاشير</p>
+            </div>
+            <div className="border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <button type="button" disabled={sending || !validCart.length} onClick={() => void send("order")} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 py-3.5 text-base font-extrabold text-white shadow-lg disabled:opacity-60">
+                {sending ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <Check className="h-5 w-5" />}
+                إرسال الطلب · {money(total)} {currency}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* اختيار الإضافات */}
+      {picker && (
+        <div className="fixed inset-0 z-50 flex items-end bg-black/40" onClick={() => setPicker(null)}>
+          <div className="mx-auto max-h-[85dvh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl" onClick={(event) => event.stopPropagation()}>
+            <div className="mb-3 flex items-center gap-2">
+              <h2 className="text-lg font-extrabold">{picker.item.name}</h2>
+              <button type="button" aria-label="إغلاق" onClick={() => setPicker(null)} className="ms-auto grid h-9 w-9 place-items-center rounded-full bg-stone-100"><X className="h-4 w-4" /></button>
+            </div>
+            {picker.item.addon_groups.map((group) => (
+              <div key={group.name} className="mb-4">
+                <h3 className="mb-2 text-sm font-bold text-stone-600">{group.name}</h3>
+                <div className="flex flex-wrap gap-2">
+                  {group.values.map((value) => {
+                    const selected = picker.addons.some((addon) => addon.group === group.name && addon.value === value)
+                    const extra = Number(group.prices?.[value] || 0)
+                    return (
+                      <button key={value} type="button" onClick={() => setPicker({ ...picker, addons: [...picker.addons.filter((addon) => addon.group !== group.name), { group: group.name, value }] })}
+                        className={`rounded-xl px-4 py-2 text-sm font-bold ring-1 transition ${selected ? "bg-emerald-700 text-white ring-emerald-700" : "bg-white text-stone-700 ring-stone-200"}`}>
+                        {value}{extra ? ` (+${money(extra)})` : ""}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+            <button type="button" onClick={() => { addItem(picker.item, picker.addons); setPicker(null) }} className="mt-2 w-full rounded-2xl bg-emerald-700 py-3.5 text-base font-extrabold text-white shadow-lg">أضف إلى السلة</button>
+          </div>
+        </div>
+      )}
+
+      {toast && (
+        <div className={`fixed inset-x-4 top-4 z-[60] mx-auto max-w-md rounded-2xl px-4 py-3 text-center text-sm font-bold text-white shadow-2xl ${toast.type === "ok" ? "bg-emerald-700" : "bg-rose-600"}`}>{toast.text}</div>
+      )}
+    </main>
+  )
+}

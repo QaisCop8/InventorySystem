@@ -1,0 +1,35 @@
+Customer orders
+Customer orders from table QR
+{0} food orders · {1} calls
+No pending requests
+Food order
+Waiter call
+Table {0}
+{0} min ago
+Customer note: 
+Accept & send to kitchen
+Open to edit
+Dismiss
+Reject order from table {0}
+The reason is shown to the customer on their phone (optional)
+e.g. Item currently unavailable
+The current order has unsent items. Discard them and open the customer order?
+Could not accept the order
+Could not open the table
+Customer note: {0}
+Customer order is in the cart — review it, then press Send
+Self-ordering via table QR
+Customers scan the table QR and order from their phone; the order appears on the restaurant screen for staff to accept before it goes to the kitchen. Print the codes from the Tables screen
+Print table QR codes
+Self-order QR
+Self-order QR — table {0}
+Self-ordering is off for this location — enable it on the Locations screen for the code to work
+Copy link
+Open to test
+New code
+Print card
+The code currently printed on this table will stop working. Create a new code?
+Could not create a new code
+Table unavailable
+No tables to print
+Could not load table codes

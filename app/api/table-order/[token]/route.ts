@@ -1,0 +1,41 @@
+import { NextResponse, type NextRequest } from "next/server"
+import { clientIp } from "@/lib/rate-limit"
+import { GuestOrderError, guestCompany, guestMenu, guestRequestsForDevice, submitGuestRequest, withGuestTable } from "@/lib/restaurant-guest-orders"
+
+// الطلب الذاتي عبر QR (عام — بلا جلسة؛ الرمز السري للطاولة هو الصلاحية). lib/restaurant-guest-orders.ts
+const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }
+
+function failure(error: unknown, fallback: string) {
+  if (error instanceof GuestOrderError) return NextResponse.json({ error: error.message }, { status: error.status, headers })
+  console.error("table-order", error)
+  return NextResponse.json({ error: fallback }, { status: 500, headers })
+}
+
+export async function GET(request: NextRequest, { params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params
+  try {
+    const device = request.nextUrl.searchParams.get("device") || ""
+    // ?status=1 ⇐ حالة طلبات هذا الجهاز فقط (تحديث دوري خفيف)
+    if (request.nextUrl.searchParams.get("status")) {
+      return await withGuestTable(token, async (table) => NextResponse.json({ requests: await guestRequestsForDevice(table, device) }, { headers }))
+    }
+    return await withGuestTable(token, async (table) => {
+      const [company, menu, requests] = await Promise.all([guestCompany(), guestMenu(table), guestRequestsForDevice(table, device)])
+      return NextResponse.json({
+        company, table: { name: table.name, location: table.location_name }, currency: menu.currency, items: menu.items, requests,
+      }, { headers })
+    })
+  } catch (error) {
+    return failure(error, "تعذر تحميل القائمة")
+  }
+}
+
+export async function POST(request: NextRequest, { params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params
+  try {
+    const body = await request.json().catch(() => ({}))
+    return await withGuestTable(token, async (table) => NextResponse.json(await submitGuestRequest(table, body, clientIp(request) || ""), { headers }))
+  } catch (error) {
+    return failure(error, "تعذر إرسال الطلب")
+  }
+}

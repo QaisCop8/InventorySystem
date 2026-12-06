@@ -42,6 +42,7 @@ import { localPrintAvailable } from "@/lib/local-print"
 import { getWaiterSession, installWaiterFetch, setWaiterSession, WAITER_ENDED_EVENT, type WaiterSession } from "@/lib/restaurant-waiter-client"
 import ProductSearchPopup from "@/components/products/ProductSearchPopup"
 import { RestaurantOrder, type Order, type OrderAction, type Pending, type Product } from "./restaurant-order"
+import { GuestRequestsButton, type GuestRequest, type GuestRequestLine } from "./restaurant-guest-requests"
 
 type Perms = Record<RestaurantPermission, boolean>
 type Floor = {
@@ -519,6 +520,7 @@ export default function RestaurantPos() {
 
   const backToFloor = async () => {
     if (pending.length && !(await confirmYesNo(tr("توجد أصناف لم تُرسل بعد. هل تريد تجاهلها والعودة للطاولات؟")))) return
+    releaseGuest()
     setOrder(null); setPending([]); setPayLines(null); void loadFloor(true)
   }
 
@@ -944,21 +946,21 @@ export default function RestaurantPos() {
   const missingGroups = (productId: number, addons?: Addon[]) =>
     (productById.get(productId)?.addonGroups || []).filter((group) => !(addons || []).some((addon) => addon.group === group.name && group.values.includes(addon.value))).map((group) => group.name)
 
-  const sendPending = async () => {
-    if (!order || !pending.length) return
+  const sendPending = async (): Promise<boolean> => {
+    if (!order || !pending.length) return false
     // لا إرسال للمطبخ قبل اختيار الإضافات المطلوبة — تُفتح نافذة الإضافات لأول سطر ناقص
     const incomplete = pending.find((line) => missingGroups(line.productId, line.addons).length)
     if (incomplete) {
       setMobileTab("ticket")
       setMessage({ type: "error", text: tr("اختر إضافات \"{0}\": {1}", incomplete.name, missingGroups(incomplete.productId, incomplete.addons).join("، ")) })
       setAddonsTarget({ kind: "pending", key: incomplete.key })
-      return
+      return false
     }
     // السفري: ملاحظة الطلب (اسم/رقم الزبون) مطلوبة قبل الإرسال للمطبخ
     if (order.order_type === "takeaway" && !locationById(order.location_id)?.takeaway_skip_customer_info && !String(order.takeaway_name || "").trim()) {
       setMessage({ type: "error", text: tr("أدخل اسم زبون الطلب السفري قبل الإرسال إلى المطبخ") })
       setValueDialog("takeaway_name")
-      return
+      return false
     }
     const lines = pending
     // جهاز بلا طباعة محلية (جوال/تابلت النادل): القسائم تُرسل مع الأصناف لطابور يطبعه جهاز الكاشير
@@ -973,13 +975,72 @@ export default function RestaurantPos() {
       items: lines.map((line) => ({ product_id: line.productId, product_name: line.name, unit_id: line.unitId, unit_name: line.unitName, price: line.price, quantity: line.quantity, discount: line.discount, note: line.note, addons: line.addons })),
       ...(queue.length ? { queue_tickets: queue } : {}),
     }, queue.length ? tr("أُرسل الطلب للمطبخ — يُطبع على جهاز الكاشير") : tr("تم إرسال الأصناف للطاولة"))
-    if (!data) return
+    if (!data) return false
     setPending([])
-    if (!local) return
+    // طلب زبون (QR) أُرسل للمطبخ ⇐ يُربط بطلب الطاولة (حالته عند الزبون «قيد التحضير»)
+    const link = guestLink.current
+    if (link && link.orderId === order.id) { guestLink.current = null; void guestPost({ action: "link", id: link.requestId, order_id: order.id }) }
+    if (!local) return true
     // خيار الموقع "اظهار رسالة طباعة عند ارسال الطلب الى المطبخ": يسأل قبل طباعة القسائم (لا = إرسال بلا طباعة)
-    if (catalog?.point?.kitchen_print_confirm && !(await confirmYesNo(tr("تم إرسال الطلب إلى المطبخ. هل تريد طباعة قسائم المطبخ؟")))) return
+    if (catalog?.point?.kitchen_print_confirm && !(await confirmYesNo(tr("تم إرسال الطلب إلى المطبخ. هل تريد طباعة قسائم المطبخ؟")))) return true
     void printKitchen(lines)
+    return true
   }
+
+  // ---------------- طلبات الزبائن من QR الطاولة (components/restaurant/restaurant-guest-requests.tsx) ----------------
+  // قبول: حجز الطلب (claim) ⇐ فتح الطاولة (أو طلبها المفتوح) ⇐ الأسطر في السلة بعد تحميل كتالوج الموقع ⇐
+  // mode=send يُرسل للمطبخ تلقائياً بنفس مسار «إرسال»؛ edit يترك السلة للمراجعة. بعد الإرسال يُربط الطلب (link)؛
+  // العودة للطاولات قبل الإرسال تعيده «بانتظار التأكيد» (release).
+  const guestFill = useRef<{ requestId: number; orderId: number; lines: GuestRequestLine[]; note: string; mode: "send" | "edit" } | null>(null)
+  const guestLink = useRef<{ requestId: number; orderId: number } | null>(null)
+  const [guestAutoSend, setGuestAutoSend] = useState(0)
+  const guestPost = (body: Record<string, unknown>) => fetch("/api/restaurant/guest-requests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+  const releaseGuest = () => {
+    const link = guestLink.current
+    guestLink.current = null; guestFill.current = null
+    if (link) void guestPost({ action: "release", id: link.requestId })
+  }
+  const acceptGuest = async (request: GuestRequest, mode: "send" | "edit") => {
+    if (pending.length && !(await confirmYesNo(tr("توجد أصناف لم تُرسل بعد في الطلب الحالي. هل تريد تجاهلها وفتح طلب الزبون؟")))) return
+    const claim = await guestPost({ action: "claim", id: request.id })
+    const claimed = await claim.json().catch(() => ({}))
+    if (!claim.ok) throw new Error(String(claimed?.error || tr("تعذر قبول الطلب")))
+    const table = (floor?.tables || []).find((row) => row.id === request.table_id)
+    let orderId = Number(table?.order_id) || 0
+    if (!orderId) {
+      const opened = await act("open", { table_id: request.table_id, guests: 1 })
+      orderId = Number(opened?.order_id) || 0
+    }
+    if (!orderId) { void guestPost({ action: "release", id: request.id }); throw new Error(lastActError.current || tr("تعذر فتح الطاولة")) }
+    guestLink.current = { requestId: request.id, orderId }
+    guestFill.current = { requestId: request.id, orderId, lines: Array.isArray(claimed.lines) ? claimed.lines : request.lines, note: String(claimed.note || request.note || ""), mode }
+    await showOrder(orderId)
+  }
+  // تعبئة السلة بعد فتح الطلب وتحميل أصناف موقعه (طابعة المجموعة والتصنيف من الكتالوج)
+  useEffect(() => {
+    const fill = guestFill.current
+    if (!fill || order?.id !== fill.orderId || !productById.size) return
+    guestFill.current = null
+    const stamp = Date.now()
+    setPending(fill.lines.map((line, index) => {
+      const product = productById.get(Number(line.product_id))
+      const note = [line.note, index === 0 && fill.note ? tr("ملاحظة الزبون: {0}", fill.note) : ""].filter(Boolean).join(" — ")
+      return {
+        key: `guest-${fill.requestId}-${index}-${stamp}`, productId: Number(line.product_id), name: line.name, unitId: line.unit_id, unitName: line.unit_name || "",
+        price: Number(line.price) || 0, quantity: Number(line.quantity) || 1, discount: 0, note, addons: line.addons || [],
+        groupPrinter: product?.groupPrinter || "", category: product?.category || "",
+      }
+    }))
+    setMobileTab("ticket")
+    if (fill.mode === "send") setGuestAutoSend(fill.requestId)
+    else setMessage({ type: "success", text: tr("طلب الزبون في السلة — راجعه ثم اضغط إرسال") })
+  }, [order?.id, productById])
+  useEffect(() => {
+    if (!guestAutoSend || !pending.length) return
+    setGuestAutoSend(0)
+    void sendPending()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guestAutoSend, pending])
 
   // ---------------- الحساب (نفس حساب الكاشير: خصم الصنف → الحملات → خصم الطلب) ----------------
   const amountFor = useCallback((lines: Line[]) => {
@@ -1364,6 +1425,7 @@ export default function RestaurantPos() {
       setWaiters(Array.isArray(data?.waiters) ? data.waiters : [])
     } catch { setWaiters([]) } finally { setWaitersLoading(false) }
   }
+  const guestButton = <GuestRequestsButton busy={busy} onAccept={acceptGuest} />
   const headerExtra = (
     <WaiterHeaderControls name={waiter?.user.name || floor?.me?.name || ""} switched={Boolean(waiter)} shared={sharedDevice}
       onSwitch={() => { setPinError(""); setPinDialog("switch") }} onSetPin={() => void openSetPin()} onLock={() => void lockWaiter()} onToggleShared={toggleShared} />
@@ -1432,6 +1494,7 @@ export default function RestaurantPos() {
           </DialogContent>
         </Dialog>
         {waiterDialogs}
+        {guestButton}
         {shared}
       </>
     )
@@ -1485,6 +1548,7 @@ export default function RestaurantPos() {
       <AssignWaiterDialog open={assignOpen} onOpenChange={setAssignOpen} waiters={waiters} currentId={order.waiter_id} loading={waitersLoading} busy={busy}
         onPick={(id) => void act("assign_waiter", { order_id: order.id, waiter_id: id }, tr("تم تحويل الطاولة")).then((data) => { if (data) setAssignOpen(false) })} />
       {waiterDialogs}
+      {guestButton}
 
       <ValueDialog open={valueDialog === "discount"} onOpenChange={(value) => { if (!value) setValueDialog(null) }} busy={busy} onConfirm={(value) => void saveValueDialog(value)}
         title={tr("خصم الطلب")} label={tr("نسبة الخصم على الطلب")} value={String(order.discount_percent || 0)} kind="number" min={0} max={100} suffix="%" presets={[0, 5, 10, 15, 20, 25, 30, 50]} />
