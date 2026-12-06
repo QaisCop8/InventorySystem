@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
     if (!auth.ok) return auth.response
     const [locations, tables, takeaways] = await Promise.all([
       sql`
-        SELECT l.id, l.code, l.name, l.color, l.updated_at AS settings_at,
+        SELECT l.id, l.code, l.name, l.color, l.updated_at AS settings_at, l.takeaway_only, l.takeaway_skip_customer_info,
                (l.warehouse_id IS NOT NULL AND l.currency_id IS NOT NULL AND l.price_category_id IS NOT NULL AND l.sales_book_id IS NOT NULL) AS configured
         FROM restaurant_locations_tbl l
         WHERE l.status = 1 AND l.branch_id = ${auth.branchId}
@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
           FROM restaurant_order_tables_tbl ot2 JOIN restaurant_tables_tbl t2 ON t2.id = ot2.table_id
           WHERE ot2.order_id = o.id AND ot2.active AND ot2.table_id <> t.id
         ) mates ON o.id IS NOT NULL
-        WHERE t.status = 1
+        WHERE t.status = 1 AND (l.takeaway_only IS NOT TRUE OR o.id IS NOT NULL) -- «سفري فقط»: طاولاته مخفية (إلا طلب مفتوح قديم)
         ORDER BY l.sort_order, l.id, t.sort_order, t.id
       `,
       // الطلبات السفرية المفتوحة (بلا طاولات)

@@ -161,6 +161,24 @@ async function withPartyTaxNumber(document: PrintDocument, settings: VoucherPrin
   }
 }
 
+/**
+ * «طباعة صورة الصنف»: أسطر السندات لا تحمل صور الأصناف، فتُجلب هنا عند الطباعة فقط إن كان الخيار مفعّلاً
+ * لنوع السند — لكل سطر يحمل product_id بلا item_image.
+ */
+async function withItemImages(document: PrintDocument, settings: VoucherPrintSettings): Promise<PrintDocument> {
+  if (!settings.show_item_images) return document
+  const ids = [...new Set(document.rows.filter(row => !row.item_image && Number(row.product_id) > 0).map(row => Number(row.product_id)))]
+  if (!ids.length) return document
+  try {
+    const response = await fetch("/api/products/print-images", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids }) })
+    if (!response.ok) return document
+    const images = ((await response.json())?.images || {}) as Record<string, string>
+    return { ...document, rows: document.rows.map(row => (row.item_image || !images[String(row.product_id)] ? row : { ...row, item_image: images[String(row.product_id)] })) }
+  } catch {
+    return document
+  }
+}
+
 async function printVoucherWith(original: PrintDocument, resolve: () => Promise<SettingsBundle>): Promise<PrintResult> {
   let document = original
   // زر واتساب: نفس المستند يُرسل لنافذة واتساب (PDF) بدل الطابعة
@@ -176,7 +194,7 @@ async function printVoucherWith(original: PrintDocument, resolve: () => Promise<
   const mobileWindow = mobile && !isNativeApp() ? window.open("", "_blank") : null
   try {
     const { settings, company } = await withOriginalSnapshot(document, await resolve())
-    document = await withPartyTaxNumber(document, settings)
+    document = await withItemImages(await withPartyTaxNumber(document, settings), settings)
     // تقرير ارشفة السندات: كل طباعة (نسخة أصلية/نسخة/للتدقيق) تُسجَّل باسم المستخدم ووقتها
     if (!document.noAudit) logVoucherAudit({ action: printActionForCopyLabel(document.copyLabel), source: document.auditSource, voucher_id: document.auditVoucherId ?? null, vch_type: document.voucherTypeId, vch_code: document.code, copy_label: document.copyLabel ?? null })
     const context = buildPrintContext(document, company, settings)
@@ -217,7 +235,7 @@ async function printVoucherWith(original: PrintDocument, resolve: () => Promise<
 /** ملف PDF للسند بإعدادات طباعة نوعه (نفس شكل الطباعة) — لإرساله عبر واتساب. */
 export async function voucherPdfBlob(original: PrintDocument): Promise<Blob> {
   const { settings, company } = await withOriginalSnapshot(original, await loadVoucherPrintSettings(original.voucherTypeId))
-  const document = await withPartyTaxNumber(original, settings)
+  const document = await withItemImages(await withPartyTaxNumber(original, settings), settings)
   const html = renderPrintHtml(document, settings, buildPrintContext(document, company, settings), { pdfExport: true })
   const paper = paperDimensions(settings)
   const { reportPdfBlob } = await import("@/lib/report-pdf")

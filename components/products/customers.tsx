@@ -1899,10 +1899,10 @@ export default function Customers({ isSupplier, isSubscriber, isSalesman }: Cust
                           className="gap-1.5 text-teal-700"
                           disabled={!(customer as any).account_id}
                           onClick={() => openReceivablesStatement(Number((customer as any).account_id))}
-                          title={tr("بيان حساب الذمة")}
+                          title={tr("كشف حساب ذمم")}
                         >
                           <FileText className="h-4 w-4" />
-                          <span className="hidden text-xs xl:inline">{tr("بيان حساب الذمة")}</span>
+                          <span className="hidden text-xs xl:inline">{tr("كشف حساب ذمم")}</span>
                         </Button>
                       </div>
                     </td>

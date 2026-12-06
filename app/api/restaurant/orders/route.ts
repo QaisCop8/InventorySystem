@@ -156,6 +156,9 @@ async function targetTable(tableId: number, branchId: number) {
   const table = tableId ? await tableWithState(tableId) : null
   if (!table || Number(table.status) !== 1 || Number(table.location_status) !== 1) throw fail("الطاولة غير صالحة أو موقوفة")
   if (Number(table.branch_id) !== branchId) throw fail("الطاولة تتبع فرعاً آخر")
+  // «سفري فقط»: الموقع يعمل بطلبات سفري فقط — لا فتح/نقل/دمج على طاولاته
+  const [location] = await sql`SELECT takeaway_only FROM restaurant_locations_tbl WHERE id = ${Number(table.location_id)}` as any[]
+  if (location?.takeaway_only === true) throw fail("هذا الموقع يعمل بطلبات السفري فقط")
   return table
 }
 

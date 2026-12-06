@@ -615,25 +615,51 @@ export default function RestaurantPos() {
   useEffect(() => setApprovalScopeProvider("restaurant", () => approvalLocationRef.current), [])
   // عند فتح الشاشة بلا عهدة مفتوحة للمستخدم على أي موقع: افتح نافذة العهدة مباشرة (مرة واحدة)
   const custodyAutoChecked = useRef(false)
+  // انتهى فحص العهدة عند الفتح (أو لا ينطبق) — بعده فقط يُفتح طلب السفري التلقائي لموقع «سفري فقط»
+  const [custodyReady, setCustodyReady] = useState(false)
   useEffect(() => {
-    if (custodyAutoChecked.current || !floor || !can("receiveCustody")) return
+    if (custodyAutoChecked.current || !floor) return
+    if (!can("receiveCustody")) { setCustodyReady(true); return }
     const locations = floor.locations || []
-    if (!locations.length) return
+    if (!locations.length) { setCustodyReady(true); return }
     custodyAutoChecked.current = true
     void (async () => {
-      const results = await Promise.all(locations.map(async (location) => {
-        const response = await fetch(`/api/restaurant/custody?location_id=${location.id}`, { cache: "no-store" }).catch(() => null)
-        const data = response?.ok ? await response.json().catch(() => null) : null
-        return data ? { id: location.id, session: data.session, pending: (data.pending || []).length } : null
-      }))
-      const valid = results.filter(Boolean) as { id: number; session: any; pending: number }[]
-      if (!valid.length || valid.some((row) => row.session)) return
-      const target = locations.length === 1 ? valid[0] : valid.find((row) => row.pending > 0)
-      if (target) void openCustody(target.id)
-      else setCustodyPicker(true)
+      try {
+        const results = await Promise.all(locations.map(async (location) => {
+          const response = await fetch(`/api/restaurant/custody?location_id=${location.id}`, { cache: "no-store" }).catch(() => null)
+          const data = response?.ok ? await response.json().catch(() => null) : null
+          return data ? { id: location.id, session: data.session, pending: (data.pending || []).length } : null
+        }))
+        const valid = results.filter(Boolean) as { id: number; session: any; pending: number }[]
+        if (!valid.length || valid.some((row) => row.session)) return
+        const target = locations.length === 1 ? valid[0] : valid.find((row) => row.pending > 0)
+        if (target) await openCustody(target.id)
+        else setCustodyPicker(true)
+      } finally { setCustodyReady(true) }
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [floor])
+
+  // «سفري فقط»: الموقع الحالي (فلتر الموقع أو الموقع الوحيد في الفرع) يعمل بطلبات سفري فقط ⇐ فتح المطعم يبدأ طلب سفري
+  const locationById = (id: number | null | undefined) => (id ? floor?.locations.find((location) => location.id === Number(id)) : undefined)
+  const takeawayOnlyId = (() => {
+    const id = locationFilter !== "all" ? locationFilter : floor?.locations.length === 1 ? floor.locations[0].id : null
+    return locationById(id)?.takeaway_only ? Number(id) : null
+  })()
+  /** طلب سفري للموقع: يُعاد استخدام طلب سفري فارغ مفتوح (لا تتكدس طلبات فارغة)، وإلا يُفتح جديد */
+  const openTakeawayAt = async (locationId: number) => {
+    const empty = (floor?.takeaways || []).find((row) => row.location_id === locationId && Number(row.items_count) === 0 && Number(row.paid_amount) === 0)
+    if (empty) { void showOrder(empty.order_id); return }
+    if (!(await ensurePermission("takeaway", locationId))) return
+    await confirmTakeaway(locationId)
+  }
+  const takeawayAutoStarted = useRef(false)
+  useEffect(() => {
+    if (takeawayAutoStarted.current || !takeawayOnlyId || order || !custodyReady || custodyOpen || custodyPicker || busy) return
+    takeawayAutoStarted.current = true
+    void openTakeawayAt(takeawayOnlyId)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [takeawayOnlyId, order, custodyReady, custodyOpen, custodyPicker, busy])
   const custodyDialogs = (
     <>
       <Dialog open={custodyPicker} onOpenChange={setCustodyPicker}>
@@ -929,7 +955,7 @@ export default function RestaurantPos() {
       return
     }
     // السفري: ملاحظة الطلب (اسم/رقم الزبون) مطلوبة قبل الإرسال للمطبخ
-    if (order.order_type === "takeaway" && !String(order.takeaway_name || "").trim()) {
+    if (order.order_type === "takeaway" && !locationById(order.location_id)?.takeaway_skip_customer_info && !String(order.takeaway_name || "").trim()) {
       setMessage({ type: "error", text: tr("أدخل اسم زبون الطلب السفري قبل الإرسال إلى المطبخ") })
       setValueDialog("takeaway_name")
       return
@@ -1081,6 +1107,8 @@ export default function RestaurantPos() {
     // الدفع تمّ لكن سند الانتاج التلقائي تعذّر (لا يوقف الدفع) — تنبيه ليُنشأ يدوياً
     if (result.production_error) setMessage({ type: "error", text: tr("تم حفظ الفاتورة {0} لكن تعذر إنشاء سند الانتاج التلقائي: {1}", result.vch_code || "", String(result.production_error)) })
     if (order.location_id && !result.offline) void loadCatalog(catalogIdOf(order), true)
+    // «سفري فقط»: بعد إغلاق الفاتورة يبدأ طلب سفري جديد مباشرة للزبون التالي
+    if (result.closed && locationById(order.location_id)?.takeaway_only) void openTakeawayAt(order.location_id)
   }
 
   const printBill = async () => {
@@ -1414,7 +1442,7 @@ export default function RestaurantPos() {
   // أسطر غير مدفوعة بقيمة (أسطر بقيمة صفر كخدمة طاولة بسعر 0 لا تمنع «إغلاق» — الخادم يسوّيها)
   const hasRemainingValue = remainingLines.some(({ item, quantity }) => Math.abs(item.price * quantity * (1 - Number(item.discount || 0) / 100)) >= 0.005)
   const actions: OrderAction[] = [
-    { key: "transfer", label: isTakeaway ? tr("إلى طاولة") : tr("نقل"), icon: ArrowRightLeft, show: true, onClick: gated("transfer", () => { setTransferFrom(order.tables[0]?.table_id ?? null); setPicker("transfer") }, order.location_id) },
+    { key: "transfer", label: isTakeaway ? tr("إلى طاولة") : tr("نقل"), icon: ArrowRightLeft, show: !locationById(order.location_id)?.takeaway_only, onClick: gated("transfer", () => { setTransferFrom(order.tables[0]?.table_id ?? null); setPicker("transfer") }, order.location_id) },
     { key: "merge", label: tr("دمج"), icon: Combine, show: !isTakeaway, onClick: gated("merge", () => setPicker("merge"), order.location_id) },
     { key: "split", label: tr("فصل"), icon: Split, show: true, disabled: !hasRemaining, onClick: gated("split", () => { setSplitQty({}); setSplitOpen(true) }, order.location_id) },
     { key: "print", label: tr("طباعة الحساب"), icon: Printer, show: true, disabled: !hasRemaining, onClick: gated("printBill", () => void printBill(), order.location_id) },

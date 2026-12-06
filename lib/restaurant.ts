@@ -48,6 +48,8 @@ export async function ensureRestaurantTables() {
       "related_on_demand BOOLEAN NOT NULL DEFAULT FALSE",
       // 2026-11-29 «عمل سند انتاج تلقائياً عند حفظ الفاتورة»: الأصناف ذات مكونات التصنيع تُنتج من مكوناتها عند الدفع (lib/restaurant-auto-production.ts)
       "auto_production BOOLEAN NOT NULL DEFAULT FALSE",
+      // 2026-12-06 «سفري فقط» (لا طاولات؛ فتح المطعم على طلب سفري جديد) و«عدم اظهار معلومات الزبون عند حفظ فاتورة سفري»
+      "takeaway_only BOOLEAN NOT NULL DEFAULT FALSE", "takeaway_skip_customer_info BOOLEAN NOT NULL DEFAULT FALSE",
       // ايميل مدير النظام + ايميل المسؤول: رمز التفعيل عند طلب صلاحية غير ممنوحة (lib/permission-approvals.ts)
       "admin_email VARCHAR(150)", "manager_email VARCHAR(150)", "admin_pin_hash VARCHAR(200)", "manager_pin_hash VARCHAR(200)",
       // خدمة الطاولات: خدمة (products.type=2) تُضاف تلقائياً عند فتح طاولة، وتُرحَّل على "حساب المبيعات" المعرّف في الخدمة

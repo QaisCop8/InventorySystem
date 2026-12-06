@@ -83,20 +83,23 @@ const emptyMeta: Meta = { accounts: [], currencies: [], branches: [], salesmen: 
 const emptySummary: Summary = { opening_balance: 0, total_debit: 0, total_credit: 0, final_balance: 0 }
 const money = amountNumberFormat("ar")
 
-export function ReportMultiChoice({ label, options, selected, onChange, placeholder, portalContainer }: {
+export function ReportMultiChoice({ label, options, selected, onChange, placeholder, portalContainer, printValue }: {
   label: string; options: ReportOption[]; selected: number[]; onChange: (ids: number[]) => void; placeholder: string
   // اختياري: عنصر تُفتَح فيه القائمة (كنافذة حاضنة) بدل document.body.
   portalContainer?: HTMLElement | null
+  /** قيمة الفلتر في رأس الطباعة بدل أسماء المختار (كشف الحساب: الحساب المعروض فقط) */
+  printValue?: string
 }) {
   const [query, setQuery] = useState("")
   const [open, setOpen] = useState(false)
   // قيمة الفلتر المقروءة (للطباعة/أرشفة التقارير): أسماء المختار أو «جميع …» عند اختيار الكل/لا شيء
   const filterSummary = useMemo(() => {
+    if (printValue) return printValue
     if (!selected.length || selected.length >= options.length) return placeholder
     const chosen = new Set(selected.map(Number))
     const names = options.filter((option) => chosen.has(Number(option.id))).map((option) => option.name || option.account_name || option.branch_name || option.currency_name || option.code || option.account_code || String(option.id))
     return names.length > 3 ? `${names.slice(0, 3).join("، ")} +${names.length - 3}` : names.join("، ")
-  }, [selected, options, placeholder])
+  }, [selected, options, placeholder, printValue])
   // القائمة تُفتح فوراً والخيارات تُرسم بالإطار التالي — الفتح لا ينتظر رسم مئات الأزرار
   const [listReady, setListReady] = useState(false)
   useEffect(() => {
@@ -127,13 +130,13 @@ export function ReportMultiChoice({ label, options, selected, onChange, placehol
     </button>
     </PopoverTrigger>
     <PopoverContent container={portalContainer} dir={appDir()} align="start" collisionPadding={8} className="flex max-h-[var(--radix-popover-content-available-height)] w-[var(--radix-popover-trigger-width)] min-w-[min(260px,calc(100vw-16px))] max-w-[calc(100vw-16px)] flex-col overflow-hidden rounded-2xl p-2 shadow-2xl" aria-label={label}>
-        <div className="relative mb-2 shrink-0"><Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tr("بحث بالرقم أو الاسم")} className="ps-9"/></div>
-        <div className="mb-2 flex shrink-0 gap-2 border-b pb-2 text-xs"><button type="button" className="text-teal-700" onClick={() => onChange(options.map(o => Number(o.id)))}>{tr("اختيار الكل")}</button><button type="button" className="text-muted-foreground" onClick={() => onChange([])}>{tr("إلغاء الاختيار")}</button></div>
-        {listReady && filtered.length > visibleOptions.length && <p className="shrink-0 px-2 text-xs text-muted-foreground">{tr("اعرض أول ")}{visibleOptions.length}{tr(" من ")}{filtered.length}{tr(". ابحث بالرقم أو الاسم للمزيد.")}</p>}
-        <div className="min-h-0 max-h-56 space-y-1 overflow-y-auto overscroll-contain">{visibleOptions.map(option => {
+        <div className="relative mb-2 shrink-0"><Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tr("بحث بالرقم أو الاسم")} className="h-8 ps-9 text-xs"/></div>
+        <div className="mb-1.5 flex shrink-0 gap-2 border-b pb-1.5 text-[11px]"><button type="button" className="text-teal-700" onClick={() => onChange(options.map(o => Number(o.id)))}>{tr("اختيار الكل")}</button><button type="button" className="text-muted-foreground" onClick={() => onChange([])}>{tr("إلغاء الاختيار")}</button></div>
+        {listReady && filtered.length > visibleOptions.length && <p className="shrink-0 px-2 pb-1 text-[10px] leading-snug text-muted-foreground">{tr("اعرض أول ")}{visibleOptions.length}{tr(" من ")}{filtered.length}{tr(". ابحث بالرقم أو الاسم للمزيد.")}</p>}
+        <div className="min-h-0 max-h-56 space-y-0.5 overflow-y-auto overscroll-contain">{visibleOptions.map(option => {
           const checked = selectedSet.has(Number(option.id))
-          return <button type="button" key={option.id} aria-pressed={checked} onClick={() => onChange(checked ? selected.filter(id => id !== Number(option.id)) : [...selected, Number(option.id)])} className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-start text-sm ${checked ? "bg-teal-50 text-teal-900 dark:bg-teal-950/40 dark:text-teal-200" : "hover:bg-muted"}`}>
-            <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${checked ? "border-teal-600 bg-teal-600 text-white" : "border-slate-300"}`}>{checked && <Check className="h-3.5 w-3.5"/>}</span><span className="truncate">{optionLabel(option)}</span>
+          return <button type="button" key={option.id} aria-pressed={checked} onClick={() => onChange(checked ? selected.filter(id => id !== Number(option.id)) : [...selected, Number(option.id)])} className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-start text-xs ${checked ? "bg-teal-50 text-teal-900 dark:bg-teal-950/40 dark:text-teal-200" : "hover:bg-muted"}`}>
+            <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${checked ? "border-teal-600 bg-teal-600 text-white" : "border-slate-300"}`}>{checked && <Check className="h-3 w-3"/>}</span><span className="truncate">{optionLabel(option)}</span>
           </button>
         })}</div>
     </PopoverContent>
@@ -288,10 +291,10 @@ export function AccountStatementReport({ kind }: { kind: ReportKind }) {
     const header = [tr("التاريخ"),tr("رقم السند"),tr("نوع الحركة"),tr("رقم الحساب"),tr("اسم الحساب"),tr("مدين"),tr("دائن"),tr("الرصيد"),tr("العملة"),tr("الملاحظة")]
     const csvRows = visibleRows.map(row => [row.vch_date?.slice(0,10),row.vch_code,row.voucher_type_name,row.account_code,row.account_name,row.debit,row.credit,Number(row.balance || 0) * sign,row.currency_code || row.currency_name || "",row.note || row.voucher_note || ""].map(value => `"${String(value ?? "").replace(/"/g,'""')}"`).join(","))
     const blob = new Blob(["\ufeff" + [header.join(","), ...csvRows].join("\n")], { type: "text/csv;charset=utf-8" })
-    const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = `${isReceivables ? "بيان-حساب-ذمة" : "بيان-حساب-محاسبي"}-${today()}.csv`; link.click(); URL.revokeObjectURL(link.href)
+    const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = `${isReceivables ? "كشف-حساب-ذمم" : "كشف-حساب-محاسبي"}-${today()}.csv`; link.click(); URL.revokeObjectURL(link.href)
   }
 
-  const title = isReceivables ? tr("بيان حساب الذمة") : tr("بيان حساب محاسبي")
+  const title = isReceivables ? tr("كشف حساب ذمم") : tr("كشف حساب محاسبي")
   const subtitle = ''//isReceivables ? tr("متابعة حركة العملاء والموردين والأرصدة والشيكات من شاشة واحدة") : tr("عرض القيود والحركات والأرصدة المتسلسلة للحسابات المحاسبية")
   const statCards = [
     { label: tr("الرصيد السابق"), value: summary.opening_balance * sign },
@@ -314,7 +317,7 @@ export function AccountStatementReport({ kind }: { kind: ReportKind }) {
             reportRequestRef.current += 1; setLoading(false); setActiveAccountId(null); setRows([]); setSummary(emptySummary)
             setFilters(current => ({ ...current, accountIds: current.accountIds.filter(id => allowed.has(id)) }))
           }} placeholder={tr("جميع الأنواع")}/>}
-          <ReportMultiChoice label={isReceivables ? tr("الذمم") : tr("الحسابات")} options={accountTypes.length ? meta.accounts.filter((account: any) => accountTypes.includes(Number(account.type))) : meta.accounts} selected={filters.accountIds} onChange={accountIds => { reportRequestRef.current += 1; setLoading(false); setFilters({...filters,accountIds}); setActiveAccountId(null); setRows([]); setSummary(emptySummary) }} placeholder={loadingMeta ? tr("جاري التحميل...") : tr("اختر الحسابات")}/>
+          <ReportMultiChoice label={isReceivables ? tr("الذمم") : tr("الحسابات")} printValue={activeAccount ? [activeAccount.code || activeAccount.account_code, activeAccount.name || activeAccount.account_name].filter(Boolean).join(" — ") : undefined} options={accountTypes.length ? meta.accounts.filter((account: any) => accountTypes.includes(Number(account.type))) : meta.accounts} selected={filters.accountIds} onChange={accountIds => { reportRequestRef.current += 1; setLoading(false); setFilters({...filters,accountIds}); setActiveAccountId(null); setRows([]); setSummary(emptySummary) }} placeholder={loadingMeta ? tr("جاري التحميل...") : tr("اختر الحسابات")}/>
           <div className="space-y-2"><Label>{tr("سلوك الرصيد")}</Label><Select value={filters.behavior} onValueChange={behavior => setFilters({...filters,behavior})}><SelectTrigger className="rounded-xl"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">{tr("جميع الحسابات")}</SelectItem><SelectItem value="debit">{tr("أرصدة مدينة")}</SelectItem><SelectItem value="credit">{tr("أرصدة دائنة")}</SelectItem><SelectItem value="zero">{tr("أرصدة صفرية")}</SelectItem></SelectContent></Select></div>
           <div className="space-y-2"><Label>{tr("من تاريخ")}</Label><div className="relative"><CalendarRange className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-teal-600"/><Input type="date" value={filters.fromDate} onChange={e => setFilters({...filters,fromDate:e.target.value})} className="rounded-xl ps-9"/></div></div>
           <div className="space-y-2"><Label>{tr("إلى تاريخ")}</Label><Input type="date" value={filters.toDate} onChange={e => setFilters({...filters,toDate:e.target.value})} className="rounded-xl"/></div>
@@ -344,7 +347,7 @@ export function AccountStatementReport({ kind }: { kind: ReportKind }) {
             rows={gridRows}
             columns={gridColumns}
             rowClassName={(row: any) => row.__kind === "opening" ? "report-row-opening" : row.__kind === "detail" ? "report-row-muted" : undefined}
-            exportFileName={isReceivables ? tr("بيان حساب الذمة") : tr("بيان حساب محاسبي")}
+            exportFileName={isReceivables ? tr("كشف حساب ذمم") : tr("كشف حساب محاسبي")}
             emptyText={loading ? undefined : tr("لا توجد حركات لعرضها")}
           />
         </div>

@@ -1,0 +1,5 @@
+Takeaway only
+This location works with takeaway orders only: no tables, and opening the restaurant starts a new takeaway order directly
+Don't show customer info when saving a takeaway invoice
+Takeaway customer details (name/mobile/address) are not requested before sending to the kitchen or paying
+This location works with takeaway orders only

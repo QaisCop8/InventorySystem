@@ -5,6 +5,8 @@ import { useVoucherPrinter } from "./use-voucher-printer"
 import type { PrintDocument } from "@/lib/voucher-print/document"
 
 export interface StockVoucherPrintRow {
+  product_id?: number | null
+  item_image?: string
   product_code?: string
   product_name?: string
   warehouse_name?: string
@@ -44,6 +46,8 @@ export function stockVoucherDocument(data: StockVoucherPrintData, voucherTypeId:
       { key: "total", label: tr("المبلغ"), numeric: true },
     ],
     rows: data.rows.map(row => ({
+      product_id: row.product_id ?? null,
+      item_image: row.item_image || "",
       item_code: row.product_code,
       item_name: row.product_name,
       warehouse: row.warehouse_name,

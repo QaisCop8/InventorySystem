@@ -56,6 +56,7 @@ export function salesVoucherDocument(record: SalesRecord, options: {
     const total = Number(item.line_amount ?? item.total_price ?? gross - discountAmount)
     return {
       item_code: item.product_code,
+      product_id: item.product_id,
       item_image: item.image_url || item.product_image || "",
       item_name: item.attribute_summary ? `${item.product_name} (${item.attribute_summary})` : item.product_name,
       unit: item.unit_name || item.unit,

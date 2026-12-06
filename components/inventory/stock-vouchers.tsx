@@ -490,6 +490,7 @@ export default function StockVouchers({ voucherType }: StockVouchersProps) {
       note: form.note,
       rows: rows.map((row) => ({
         product_code: row.product_code,
+        product_id: row.product_id,
         item_image: (row as any).image_url || (row as any).product_image || "",
         product_name: row.product_name,
         warehouse_name: row.warehouse_name,
@@ -613,6 +614,7 @@ export default function StockVouchers({ voucherType }: StockVouchersProps) {
           manual_voucher: saved.manual_voucher,
           note: saved.note,
           rows: rows.map((row) => ({
+            product_id: row.product_id,
             product_code: row.product_code,
             product_name: row.product_name,
             warehouse_name: row.warehouse_name,
