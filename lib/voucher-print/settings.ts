@@ -36,6 +36,7 @@ export type VoucherPrintSettings = {
   show_amount_in_words: boolean
   show_notes: boolean
   show_barcode: boolean
+  show_item_images: boolean
   show_signatures: boolean
   signatures: string
   show_footer: boolean
@@ -91,6 +92,7 @@ export const DEFAULT_PRINT_SETTINGS: VoucherPrintSettings = {
   show_amount_in_words: true,
   show_notes: true,
   show_barcode: true,
+  show_item_images: false,
   show_signatures: true,
   signatures: "المحاسب,المدير,المستلم",
   show_footer: true,
@@ -182,6 +184,7 @@ export function normalizePrintSettings(raw: Partial<VoucherPrintSettings> | null
     show_amount_in_words: bool("show_amount_in_words"),
     show_notes: bool("show_notes"),
     show_barcode: bool("show_barcode"),
+    show_item_images: bool("show_item_images"),
     show_signatures: bool("show_signatures"),
     show_footer: bool("show_footer"),
     show_print_date: bool("show_print_date"),

@@ -2252,6 +2252,7 @@ function UnifiedSalesOrder({
         rows: lines.map((line: any, index: number) => ({
           ser: index + 1,
           code: line.code || line.product_code || "",
+          item_image: line.image_url || line.product_image || "",
           name: [line.name || line.product_name || "", line.attribute_summary ? `(${line.attribute_summary})` : ""].filter(Boolean).join(" "),
           unit: line.unit_name || line.unit || "",
           qnty: Number(line.qnty ?? line.quantity ?? 0),
@@ -3348,6 +3349,7 @@ function UnifiedSalesOrder({
           rows: groupLines.map((line, index) => ({
             ser: index + 1,
             code: line.code || line.product_code || "",
+            item_image: line.image_url || line.product_image || "",
             name: [line.name || line.product_name || "", line.attribute_summary ? `(${line.attribute_summary})` : ""].filter(Boolean).join(" "),
             unit: line.unit_name || "",
             qnty: Number(line.qnty || 0),

@@ -8,7 +8,10 @@ const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, c
 const safeImage = (value: string) => /^(data:image\/[a-z+]+;base64,[a-z0-9+/=\s]+|https?:\/\/[^"'\s]+|\/[^"'\s]*)$/i.test(value) ? value : ""
 
 export function visibleColumns(document: PrintDocument, settings: VoucherPrintSettings) {
-  return document.columns.filter(column => !settings.hidden_columns.includes(column.key))
+  const columns = document.columns.filter(column => !settings.hidden_columns.includes(column.key))
+  return settings.show_item_images && document.rows.some(row => row.item_image)
+    ? [{ key: "item_image", label: "\u0635\u0648\u0631\u0629", weight: 0.7, align: "center" as const }, ...columns]
+    : columns
 }
 
 export function copyLabelsFor(settings: VoucherPrintSettings, documentLabel?: string) {
@@ -30,7 +33,7 @@ function tableHtml(columns: PrintColumn[], rows: Record<string, PrintCell>[], sh
   const weights = columns.reduce((sum, column) => sum + (column.weight || 1), 0) + (showRowNumbers ? 0.45 : 0)
   return `${title ? `<h3 class="section-title">${escapeHtml(title)}</h3>` : ""}<table class="lines"><colgroup>${showRowNumbers ? `<col style="width:${(0.45 / weights) * 100}%">` : ""}${columns.map(column => `<col style="width:${((column.weight || 1) / weights) * 100}%">`).join("")}</colgroup>
     <thead><tr>${showRowNumbers ? "<th>#</th>" : ""}${columns.map(column => `<th>${escapeHtml(column.label)}</th>`).join("")}</tr></thead>
-    <tbody>${rows.map((row, index) => `<tr>${showRowNumbers ? `<td class="num">${index + 1}</td>` : ""}${columns.map(column => `<td class="${column.numeric ? "num" : column.align === "center" ? "center" : ""}"${column.numeric ? ' dir="ltr"' : ""}>${escapeHtml(cellText(column, row[column.key]))}</td>`).join("")}</tr>`).join("")}</tbody>
+    <tbody>${rows.map((row, index) => `<tr>${showRowNumbers ? `<td class="num">${index + 1}</td>` : ""}${columns.map(column => `<td class="${column.numeric ? "num" : column.align === "center" ? "center" : ""}"${column.numeric ? ' dir="ltr"' : ""}>${column.key === "item_image" ? (safeImage(String(row.item_image || "")) ? `<img src="${safeImage(String(row.item_image || ""))}" style="width:42px;height:42px;object-fit:contain" />` : "") : escapeHtml(cellText(column, row[column.key]))}</td>`).join("")}</tr>`).join("")}</tbody>
   </table>`
 }
 

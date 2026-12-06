@@ -292,7 +292,7 @@ export function AccountStatementReport({ kind }: { kind: ReportKind }) {
   }
 
   const title = isReceivables ? tr("بيان حساب الذمة") : tr("بيان حساب محاسبي")
-  const subtitle = isReceivables ? tr("متابعة حركة العملاء والموردين والأرصدة والشيكات من شاشة واحدة") : tr("عرض القيود والحركات والأرصدة المتسلسلة للحسابات المحاسبية")
+  const subtitle = ''//isReceivables ? tr("متابعة حركة العملاء والموردين والأرصدة والشيكات من شاشة واحدة") : tr("عرض القيود والحركات والأرصدة المتسلسلة للحسابات المحاسبية")
   const statCards = [
     { label: tr("الرصيد السابق"), value: summary.opening_balance * sign },
     { label: tr("إجمالي المدين"), value: summary.total_debit, tone: "debit" },

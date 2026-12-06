@@ -346,6 +346,7 @@ export default function PrintSettings() {
               <Toggle label={tr("المبلغ كتابةً")} checked={form.show_amount_in_words} onChange={value => update({ show_amount_in_words: value })} />
               <Toggle label={tr("الملاحظات")} checked={form.show_notes} onChange={value => update({ show_notes: value })} />
               <Toggle label={tr("باركود رقم السند")} checked={form.show_barcode} onChange={value => update({ show_barcode: value })} />
+              <Toggle label={tr("\u0637\u0628\u0627\u0639\u0629 \u0635\u0648\u0631\u0629 \u0627\u0644\u0635\u0646\u0641")} checked={form.show_item_images} onChange={value => update({ show_item_images: value })} />
             </div>
             <div>
               <p className="mb-2 text-xs font-bold text-slate-600 dark:text-slate-300">{tr("أعمدة الجدول")}{selectedId === GENERAL_ID ? tr(" (حسب نوع السند)") : ""}</p>

@@ -4,6 +4,8 @@ type SalesItem = {
   product_id: number | null
   product_code?: string
   product_name?: string
+  image_url?: string
+  product_image?: string
   attribute_summary?: string
   unit?: string
   unit_name?: string
@@ -54,6 +56,7 @@ export function salesVoucherDocument(record: SalesRecord, options: {
     const total = Number(item.line_amount ?? item.total_price ?? gross - discountAmount)
     return {
       item_code: item.product_code,
+      item_image: item.image_url || item.product_image || "",
       item_name: item.attribute_summary ? `${item.product_name} (${item.attribute_summary})` : item.product_name,
       unit: item.unit_name || item.unit,
       quantity,
