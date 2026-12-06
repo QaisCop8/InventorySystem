@@ -22,7 +22,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return await withGuestTable(token, async (table) => {
       const [company, menu, requests] = await Promise.all([guestCompany(), guestMenu(table), guestRequestsForDevice(table, device)])
       return NextResponse.json({
-        company, table: { name: table.name, location: table.location_name }, currency: menu.currency, items: menu.items, requests,
+        company, table: { name: table.name, location: table.location_name }, currency: menu.currency, items: menu.items, catalog_count: menu.catalogCount, requests,
       }, { headers })
     })
   } catch (error) {

@@ -110,7 +110,7 @@ export type GuestMenuItem = {
   addon_groups: { name: string; values: string[]; prices: Record<string, number> }[]
 }
 
-const menuCache = new Map<string, { at: number; items: GuestMenuItem[]; currency: string }>()
+const menuCache = new Map<string, { at: number; items: GuestMenuItem[]; currency: string; catalogCount: number }>()
 const MENU_TTL_MS = 2 * 60_000
 
 /** أصناف الموقع بأسعار «فئة السعر للطاولات» (نفس كتالوج شاشة المطعم)، الأصناف ذات السعر فقط — مخزّنة دقيقتين */
@@ -123,7 +123,8 @@ export async function guestMenu(table: GuestTable) {
   const owner = String(table.location?.created_by || "").trim() || "0"
   const point = await locationSalePoint(table.location, owner, "dine_in")
   const catalog = await buildPosCatalog(point, 0, owner, Number(point.price_category_id))
-  const items: GuestMenuItem[] = (catalog.products as any[])
+  const all = catalog.products as any[]
+  const items: GuestMenuItem[] = all
     .map((product) => ({
       id: Number(product.id),
       name: String(product.product_name || ""),
@@ -137,7 +138,9 @@ export async function guestMenu(table: GuestTable) {
       })),
     }))
     .filter((item) => item.price > 0 && item.name)
-  const entry = { at: Date.now(), items, currency: String(point.currency_code || "") }
+  // catalogCount: أصناف مستودع الموقع قبل استبعاد الأصناف بلا سعر — لتوضيح سبب القائمة الفارغة
+  const entry = { at: Date.now(), items, currency: String(point.currency_code || ""), catalogCount: all.length }
+  if (!items.length) console.warn(`[guest-menu] empty menu for location ${table.location_id}: ${all.length} catalog products, none priced in price category ${point.price_category_id}`)
   menuCache.set(key, entry)
   if (menuCache.size > 200) menuCache.delete(menuCache.keys().next().value as string)
   return entry

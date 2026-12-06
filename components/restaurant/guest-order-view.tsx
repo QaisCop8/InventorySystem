@@ -10,7 +10,7 @@ type MenuItem = { id: number; name: string; category: string; unit_name: string;
 type Addon = { group: string; value: string }
 type CartLine = { key: string; product_id: number; quantity: number; note: string; addons: Addon[] }
 type GuestRequest = { id: number; kind: "order" | "waiter" | "bill"; lines: { name: string; quantity: number; price: number; addons?: Addon[] }[]; total: number; status: "pending" | "preparing" | "ready" | "rejected" | "done"; reject_reason: string | null; created_at: string }
-type Data = { company: { name: string; logo: string }; table: { name: string; location: string }; currency: string; items: MenuItem[]; requests: GuestRequest[] }
+type Data = { company: { name: string; logo: string }; table: { name: string; location: string }; currency: string; items: MenuItem[]; catalog_count?: number; requests: GuestRequest[] }
 
 const money = (value: number) => (Math.round(value * 100) / 100).toFixed(2)
 const normalize = (value: string) => value.toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[ً-ْ]/g, "").trim()
@@ -238,7 +238,9 @@ export default function GuestOrderView({ token }: { token: string }) {
             </article>
           )
         })}
-        {!visible.length && <p className="py-12 text-center text-sm text-stone-400 sm:col-span-2">لا توجد أصناف مطابقة</p>}
+        {!visible.length && (items.length
+          ? <p className="py-12 text-center text-sm text-stone-400 sm:col-span-2">لا توجد أصناف مطابقة</p>
+          : <div className="rounded-2xl bg-white p-6 text-center text-sm text-stone-500 ring-1 ring-stone-200 sm:col-span-2"><b className="mb-1 block text-base text-stone-700">القائمة غير متاحة حالياً</b>{data.catalog_count ? "أصناف هذا الموقع بلا أسعار في «فئة السعر للطاولات» — يرجى إبلاغ النادل" : "لا توجد أصناف في مستودع هذا الموقع — يرجى إبلاغ النادل"}</div>)}
         {visible.length > limit && <button type="button" onClick={() => setLimit((value) => value + 60)} className="rounded-2xl bg-white py-3 text-sm font-bold text-emerald-800 ring-1 ring-stone-200 sm:col-span-2">عرض المزيد ({visible.length - limit})</button>}
       </section>
 

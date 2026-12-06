@@ -71,12 +71,14 @@ export function GuestRequestsButton({ onAccept, busy }: {
     void run(request, () => post({ action: "reject", id: request.id, reason }))
   }
 
-  if (!requests.length && !open) return null
   const orders = requests.filter((row) => row.kind === "order").length
   return (
     <>
       <button type="button" onClick={() => setOpen(true)}
-        className="fixed bottom-5 start-5 z-40 flex items-center gap-2 rounded-2xl bg-orange-600 px-4 py-3 text-sm font-extrabold text-white shadow-2xl ring-4 ring-orange-200 animate-[pulse_1.6s_ease-in-out_infinite] hover:bg-orange-700">
+        title={tr("طلبات الزبائن ونداءات النادل وطلبات الحساب من QR الطاولات")}
+        className={requests.length
+          ? "fixed bottom-5 start-5 z-40 flex items-center gap-2 rounded-2xl bg-orange-600 px-4 py-3 text-sm font-extrabold text-white shadow-2xl ring-4 ring-orange-200 animate-[pulse_1.6s_ease-in-out_infinite] hover:bg-orange-700"
+          : "fixed bottom-5 start-5 z-40 flex items-center gap-2 rounded-2xl bg-white/90 px-3 py-2 text-xs font-bold text-slate-500 shadow-lg ring-1 ring-slate-200 hover:bg-white"}>
         <QrCode className="h-5 w-5" />
         {tr("طلبات الزبائن")}
         <span className="grid h-6 min-w-6 place-items-center rounded-full bg-white px-1.5 text-orange-700 tabular-nums">{requests.length}</span>

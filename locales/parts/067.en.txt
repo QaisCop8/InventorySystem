@@ -1,0 +1,1 @@
+Customer orders, waiter calls and bill requests from table QR codes
