@@ -20,7 +20,9 @@ const POLL_MS = 15_000
 const money = (value: number) => (Math.round(value * 100) / 100).toFixed(2)
 const minutesAgo = (value: string) => Math.max(0, Math.round((Date.now() - new Date(value).getTime()) / 60_000))
 
-export function GuestRequestsButton({ onAccept, busy }: {
+export function GuestRequestsButton({ onAccept, busy, variant = "floating" }: {
+  /** header: زر في رأس شاشة الطاولات (بجانب «سفري جديد»)؛ floating: عائم داخل شاشة الطلب */
+  variant?: "header" | "floating"
   /** mode=send: فتح الطاولة وإرسال الأسطر للمطبخ مباشرة؛ edit: فتح الطاولة والأسطر في السلة للمراجعة */
   onAccept: (request: GuestRequest, mode: "send" | "edit") => Promise<void>
   busy: boolean
@@ -76,12 +78,16 @@ export function GuestRequestsButton({ onAccept, busy }: {
     <>
       <button type="button" onClick={() => setOpen(true)}
         title={tr("طلبات الزبائن ونداءات النادل وطلبات الحساب من QR الطاولات")}
-        className={requests.length
-          ? "fixed bottom-5 start-5 z-40 flex items-center gap-2 rounded-2xl bg-orange-600 px-4 py-3 text-sm font-extrabold text-white shadow-2xl ring-4 ring-orange-200 animate-[pulse_1.6s_ease-in-out_infinite] hover:bg-orange-700"
-          : "fixed bottom-5 start-5 z-40 flex items-center gap-2 rounded-2xl bg-white/90 px-3 py-2 text-xs font-bold text-slate-500 shadow-lg ring-1 ring-slate-200 hover:bg-white"}>
-        <QrCode className="h-5 w-5" />
+        className={variant === "header"
+          ? (requests.length
+            ? "inline-flex h-10 items-center gap-1.5 rounded-xl bg-orange-600 px-3 text-sm font-bold text-white shadow ring-2 ring-orange-200 animate-[pulse_1.6s_ease-in-out_infinite] hover:bg-orange-700"
+            : "inline-flex h-10 items-center gap-1.5 rounded-xl border bg-white px-3 text-sm font-medium text-slate-600 hover:bg-slate-50")
+          : (requests.length
+            ? "fixed bottom-24 end-5 z-40 flex items-center gap-2 rounded-2xl bg-orange-600 px-4 py-3 text-sm font-extrabold text-white shadow-2xl ring-4 ring-orange-200 animate-[pulse_1.6s_ease-in-out_infinite] hover:bg-orange-700"
+            : "hidden")}>
+        <QrCode className={variant === "header" ? "h-4 w-4" : "h-5 w-5"} />
         {tr("طلبات الزبائن")}
-        <span className="grid h-6 min-w-6 place-items-center rounded-full bg-white px-1.5 text-orange-700 tabular-nums">{requests.length}</span>
+        <span className={`grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-xs tabular-nums ${requests.length ? "bg-white text-orange-700" : "bg-slate-100 text-slate-500"}`}>{requests.length}</span>
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>

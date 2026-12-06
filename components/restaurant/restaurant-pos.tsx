@@ -1427,8 +1427,11 @@ export default function RestaurantPos() {
   }
   const guestButton = <GuestRequestsButton busy={busy} onAccept={acceptGuest} />
   const headerExtra = (
+    <>
+    <GuestRequestsButton busy={busy} onAccept={acceptGuest} variant="header" />
     <WaiterHeaderControls name={waiter?.user.name || floor?.me?.name || ""} switched={Boolean(waiter)} shared={sharedDevice}
       onSwitch={() => { setPinError(""); setPinDialog("switch") }} onSetPin={() => void openSetPin()} onLock={() => void lockWaiter()} onToggleShared={toggleShared} />
+    </>
   )
   const waiterDialogs = (
     <>
@@ -1494,7 +1497,6 @@ export default function RestaurantPos() {
           </DialogContent>
         </Dialog>
         {waiterDialogs}
-        {guestButton}
         {shared}
       </>
     )
