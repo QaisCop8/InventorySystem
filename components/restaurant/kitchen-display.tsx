@@ -148,7 +148,7 @@ export default function KitchenDisplay() {
         <div className="inline-flex rounded-xl border bg-slate-50 p-1 dark:bg-slate-900">
           {([["active", tr("قيد التحضير"), ChefHat], ["done", tr("المنجزة"), CheckCircle2]] as const).map(([value, label, Icon]) => (
             <button key={value} type="button" onClick={() => setView(value)}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition ${view === value ? "bg-emerald-600 text-white shadow-sm" : "text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-800"}`}>
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition ${view === value ? "bg-primary text-white shadow-sm" : "text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-800"}`}>
               <Icon className="h-4 w-4" />{label}
             </button>
           ))}
@@ -180,7 +180,7 @@ export default function KitchenDisplay() {
 
       <div className="relative min-h-40">
         {loading && !cards.length && (
-          <div className="flex h-40 items-center justify-center gap-2 text-sm font-semibold text-slate-500"><Loader2 className="h-5 w-5 animate-spin text-emerald-600" />{tr("جاري تحميل البيانات...")}</div>
+          <div className="flex h-40 items-center justify-center gap-2 text-sm font-semibold text-slate-500"><Loader2 className="h-5 w-5 animate-spin text-primary" />{tr("جاري تحميل البيانات...")}</div>
         )}
         {!loading && !cards.length && (
           <div className="flex h-48 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed text-slate-400">

@@ -129,11 +129,11 @@ export function GuestRequestsButton({ onAccept, busy, variant = "floating" }: {
                 <div className="flex flex-wrap gap-2">
                   {request.kind === "order" ? (
                     <>
-                      <Button size="sm" disabled={busy || working === request.id} onClick={() => void accept(request, "send")} className="gap-1 bg-emerald-600 text-white hover:bg-emerald-700"><Check className="h-4 w-4" />{tr("قبول وإرسال للمطبخ")}</Button>
+                      <Button size="sm" disabled={busy || working === request.id} onClick={() => void accept(request, "send")} className="gap-1 bg-primary text-primary-foreground hover:bg-primary/90"><Check className="h-4 w-4" />{tr("قبول وإرسال للمطبخ")}</Button>
                       <Button size="sm" variant="outline" disabled={busy || working === request.id} onClick={() => void accept(request, "edit")} className="gap-1"><Pencil className="h-4 w-4" />{tr("فتح للتعديل")}</Button>
                     </>
                   ) : (
-                    <Button size="sm" disabled={working === request.id} onClick={() => void done(request)} className="gap-1 bg-emerald-600 text-white hover:bg-emerald-700"><Check className="h-4 w-4" />{tr("تم")}</Button>
+                    <Button size="sm" disabled={working === request.id} onClick={() => void done(request)} className="gap-1 bg-primary text-primary-foreground hover:bg-primary/90"><Check className="h-4 w-4" />{tr("تم")}</Button>
                   )}
                   <Button size="sm" variant="outline" disabled={working === request.id} onClick={() => { setReason(""); setRejecting(request) }} className="ms-auto gap-1 border-rose-200 text-rose-700 hover:bg-rose-50"><X className="h-4 w-4" />{request.kind === "order" ? tr("رفض") : tr("تجاهل")}</Button>
                 </div>

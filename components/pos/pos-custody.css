@@ -4,34 +4,34 @@
    تُستخدم في الكاشير والمطعم (pos-start-session-dialog.tsx و pos-handover-dialog.tsx).
    ───────────────────────────────────────────────────────────────────────────── */
 .pos-custody {
-  --pc-ink: #12302a;
-  --pc-muted: #5e7c74;
-  --pc-accent: #10a37f;
-  --pc-accent-strong: #0b7f63;
-  --pc-accent-soft: #d8f5ea;
+  --pc-ink: #17212b;
+  --pc-muted: #5b6b7b;
+  --pc-accent: #1f5f8b;
+  --pc-accent-strong: #164a6e;
+  --pc-accent-soft: #e3eef7;
   --pc-surface: #ffffff;
-  --pc-soft: #f1faf6;
-  --pc-edge: #d9eee6;
-  --pc-shadow: 0 24px 48px -30px rgb(16 92 72 / 45%);
+  --pc-soft: #f4f6f8;
+  --pc-edge: #e1e6eb;
+  --pc-shadow: 0 24px 48px -30px rgb(23 43 64 / 45%);
   color: var(--pc-ink);
   border: 1px solid rgb(255 255 255 / 85%) !important;
   border-radius: 28px !important;
   background:
-    radial-gradient(900px 420px at 100% -10%, #c9f2e3 0%, transparent 60%),
-    radial-gradient(700px 380px at -10% 110%, #dff5ff 0%, transparent 55%),
-    linear-gradient(180deg, #f3fbf8 0%, #eef8f4 100%) !important;
-  box-shadow: 0 40px 90px -40px rgb(16 92 72 / 60%) !important;
+    radial-gradient(900px 420px at 100% -10%, #dfe9f3 0%, transparent 60%),
+    radial-gradient(700px 380px at -10% 110%, #eef2f7 0%, transparent 55%),
+    linear-gradient(180deg, #f7f9fb 0%, #f1f4f7 100%) !important;
+  box-shadow: 0 40px 90px -40px rgb(23 43 64 / 60%) !important;
 }
 .dark .pos-custody {
-  --pc-ink: #e6f6f0;
-  --pc-muted: #93b3aa;
-  --pc-accent-soft: #123a30;
-  --pc-surface: #0f1d1a;
-  --pc-soft: #12241f;
-  --pc-edge: #1f3a33;
+  --pc-ink: #e3f0fa;
+  --pc-muted: #93a6b8;
+  --pc-accent-soft: #17344d;
+  --pc-surface: #111c27;
+  --pc-soft: #142130;
+  --pc-edge: #22364a;
   --pc-shadow: 0 24px 48px -30px rgb(0 0 0 / 70%);
-  border-color: #1f3a33 !important;
-  background: linear-gradient(180deg, #0b1714 0%, #0d1b18 100%) !important;
+  border-color: #22364a !important;
+  background: linear-gradient(180deg, #0c151f 0%, #0e1823 100%) !important;
 }
 .pos-custody > button[class*="absolute"] { top: 22px; inset-inline-end: 22px; border-radius: 999px; }
 
@@ -43,9 +43,9 @@
     linear-gradient(135deg, color-mix(in srgb, var(--pc-accent) 13%, #ffffff), color-mix(in srgb, var(--pc-accent) 6%, #f4fbff));
   box-shadow: var(--pc-shadow); text-align: start;
 }
-.dark .pos-custody .pc-head { border-color: #1f3a33; background: linear-gradient(135deg, color-mix(in srgb, var(--pc-accent) 22%, #0f1d1a), color-mix(in srgb, var(--pc-accent) 8%, #0f1d1a)); }
+.dark .pos-custody .pc-head { border-color: #22364a; background: linear-gradient(135deg, color-mix(in srgb, var(--pc-accent) 22%, #111c27), color-mix(in srgb, var(--pc-accent) 8%, #111c27)); }
 .pos-custody .pc-head-row { display: flex; align-items: center; gap: 12px; padding-inline-end: 34px; }
-.pos-custody .pc-brand { display: grid; flex-shrink: 0; place-items: center; width: 44px; height: 44px; border-radius: 15px; color: #fff; background: linear-gradient(140deg, #34d3a6, var(--pc-accent-strong)); box-shadow: 0 8px 18px -8px var(--pc-accent); }
+.pos-custody .pc-brand { display: grid; flex-shrink: 0; place-items: center; width: 44px; height: 44px; border-radius: 15px; color: #fff; background: linear-gradient(140deg, #4a93c8, var(--pc-accent-strong)); box-shadow: 0 8px 18px -8px var(--pc-accent); }
 .pos-custody .pc-brand svg { width: 21px; height: 21px; }
 .pos-custody .pc-eyebrow { display: block; color: var(--pc-muted); font-size: 10.5px; font-weight: 700; }
 .pos-custody .pc-title { color: var(--pc-ink); font-size: 18px; font-weight: 900; line-height: 1.2; }
@@ -55,7 +55,7 @@
 
 /* ── جسم النافذة ── */
 .pos-custody .pc-body { display: flex; flex-direction: column; gap: 14px; padding: 14px; }
-.pos-custody .pc-card { overflow: hidden; border: 1px solid rgb(255 255 255 / 85%); border-radius: 22px; background: #fbfefd; box-shadow: 0 24px 50px -36px rgb(16 92 72 / 55%), inset 0 1px 0 #fff; }
+.pos-custody .pc-card { overflow: hidden; border: 1px solid rgb(255 255 255 / 85%); border-radius: 22px; background: #fbfcfd; box-shadow: 0 24px 50px -36px rgb(23 43 64 / 55%), inset 0 1px 0 #fff; }
 .dark .pos-custody .pc-card { border-color: var(--pc-edge); background: var(--pc-surface); box-shadow: none; }
 .pos-custody .pc-card-title { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--pc-edge); color: var(--pc-ink); font-size: 13px; font-weight: 800; }
 .pos-custody .pc-card-title::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--pc-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--pc-accent) 18%, transparent); }
@@ -89,7 +89,7 @@
 .pos-custody .pc-option { display: grid; width: 100%; gap: 8px; padding: 14px 16px; border: 1px solid var(--pc-edge); border-radius: 18px; color: var(--pc-ink); background: var(--pc-surface); text-align: start; transition: border-color .15s, box-shadow .15s, transform .15s; }
 .pos-custody .pc-option:hover:not(:disabled) { border-color: color-mix(in srgb, var(--pc-accent) 35%, white); transform: translateY(-1px); box-shadow: 0 10px 20px -16px var(--pc-accent); }
 .pos-custody .pc-option[aria-checked=true] { border-color: var(--pc-accent); background: var(--pc-accent-soft); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc-accent) 18%, transparent); }
-.pos-custody .pc-dot { width: 18px; height: 18px; flex-shrink: 0; border: 2px solid #9fbfb6; border-radius: 50%; }
+.pos-custody .pc-dot { width: 18px; height: 18px; flex-shrink: 0; border: 2px solid #9fb1c2; border-radius: 50%; }
 .pos-custody .pc-option[aria-checked=true] .pc-dot { border-color: var(--pc-accent); background: radial-gradient(circle, var(--pc-accent) 45%, transparent 50%); }
 
 /* الإجمالي: كبسولة "الصافي للدفع" */
@@ -109,7 +109,7 @@
 .pos-custody .pc-tab { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 18px; border-radius: 999px; color: var(--pc-ink); font-size: 13px; font-weight: 800; transition: background-color .15s, color .15s; }
 .pos-custody .pc-tab svg { width: 16px; height: 16px; color: var(--pc-accent); }
 .pos-custody .pc-tab:hover { background: var(--pc-soft); }
-.pos-custody .pc-tab[aria-selected=true] { color: #fff; background: linear-gradient(135deg, #2cc79a, var(--pc-accent-strong)); box-shadow: 0 10px 20px -12px var(--pc-accent); }
+.pos-custody .pc-tab[aria-selected=true] { color: #fff; background: linear-gradient(135deg, #2a7ab0, var(--pc-accent-strong)); box-shadow: 0 10px 20px -12px var(--pc-accent); }
 .pos-custody .pc-tab[aria-selected=true] svg { color: #fff; }
 
 /* الجداول */
@@ -120,14 +120,14 @@
 .pos-custody .pc-table td { font-variant-numeric: tabular-nums; }
 .pos-custody .pc-table input { height: 38px; min-width: 96px; text-align: center; }
 .pos-custody .pc-table .pc-sum th, .pos-custody .pc-table .pc-sum td { color: var(--pc-accent-strong); background: var(--pc-accent-soft); font-weight: 900; }
-.dark .pos-custody .pc-table .pc-sum th, .dark .pos-custody .pc-table .pc-sum td { color: #7ee2c3; }
+.dark .pos-custody .pc-table .pc-sum th, .dark .pos-custody .pc-table .pc-sum td { color: #9cc6e6; }
 
 .pos-custody .pc-alert { padding: 10px 16px; border: 1px solid #f6dfae; border-radius: 16px; color: #8a5a12; background: #fdf6e6; font-size: 13px; font-weight: 700; }
 
 /* ── تذييل: زر التأكيد بتدرّج مثل زر الدفع، والإلغاء كبسولة بيضاء ── */
 .pos-custody .pc-foot { display: flex; flex-shrink: 0; justify-content: center; gap: 10px; padding: 12px 14px 14px; }
 .pos-custody .pc-confirm, .pos-custody .pc-cancel { display: inline-flex; flex: 1 1 0; align-items: center; justify-content: center; gap: 8px; max-width: 240px; height: 50px; border-radius: 999px; font-size: 15px; font-weight: 900; transition: transform .15s, box-shadow .15s, opacity .15s; }
-.pos-custody .pc-confirm { border: 0; color: #fff; background: linear-gradient(135deg, #2cc79a, var(--pc-accent-strong)); box-shadow: 0 16px 28px -16px var(--pc-accent); }
+.pos-custody .pc-confirm { border: 0; color: #fff; background: linear-gradient(135deg, #2a7ab0, var(--pc-accent-strong)); box-shadow: 0 16px 28px -16px var(--pc-accent); }
 .pos-custody .pc-confirm:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 20px 32px -16px var(--pc-accent); }
 .pos-custody .pc-cancel { border: 1px solid var(--pc-edge); color: var(--pc-ink); background: var(--pc-surface); }
 .pos-custody .pc-cancel:hover:not(:disabled) { border-color: color-mix(in srgb, var(--pc-accent) 35%, white); }

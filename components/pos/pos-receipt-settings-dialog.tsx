@@ -109,11 +109,11 @@ function PosReceiptSettingsDialog({ onClose }: { onClose: () => void }) {
     <Dialog open onOpenChange={(value) => { if (!value) onClose() }}>
       <DialogContent className="flex max-h-[calc(100%-1.5rem)] w-[min(1180px,calc(100%-1.5rem))] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none">
         <div className="shrink-0 border-b px-5 py-3">
-          <DialogTitle className="flex items-center gap-2 text-base"><Printer className="h-5 w-5 text-emerald-600" />{tr("إعدادات طباعة فاتورة الكاشير والمطعم")}</DialogTitle>
+          <DialogTitle className="flex items-center gap-2 text-base"><Printer className="h-5 w-5 text-primary" />{tr("إعدادات طباعة فاتورة الكاشير والمطعم")}</DialogTitle>
           <DialogDescription className="text-xs">{tr("تُطبّق على كل نقاط البيع ومواقع المطعم — تظهر في الكاشير بعد إعادة فتحه أو تحديث البيانات")}</DialogDescription>
         </div>
         {loading ? (
-          <div className="grid h-64 place-items-center"><Loader2 className="h-6 w-6 animate-spin text-emerald-600" /></div>
+          <div className="grid h-64 place-items-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
         ) : (
           <div className="grid min-h-0 flex-1 gap-0 overflow-hidden lg:grid-cols-[minmax(0,1fr)_400px]">
             <div className="min-h-0 space-y-4 overflow-y-auto p-4">
@@ -159,7 +159,7 @@ function PosReceiptSettingsDialog({ onClose }: { onClose: () => void }) {
           {saved && !error && <span className="text-sm text-emerald-700">{tr("تم حفظ إعدادات الطباعة")}</span>}
           <Button variant="outline" className="ms-auto" onClick={() => setOptions(DEFAULT_POS_RECEIPT_OPTIONS)} disabled={saving || loading}>{tr("الافتراضي")}</Button>
           <Button variant="outline" onClick={onClose}>{tr("إغلاق")}</Button>
-          <Button onClick={() => void save()} disabled={saving || loading} className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700">
+          <Button onClick={() => void save()} disabled={saving || loading} className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90">
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{tr("حفظ")}
           </Button>
         </div>

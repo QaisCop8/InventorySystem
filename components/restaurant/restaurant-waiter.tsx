@@ -28,7 +28,7 @@ export function PinPad({ busy, error, onSubmit, submitLabel }: { busy: boolean; 
     <div className="mx-auto w-full max-w-xs space-y-3" dir="ltr">
       <div className="flex justify-center gap-2.5 py-2">
         {Array.from({ length: 6 }).map((_, index) => (
-          <span key={index} className={`h-3.5 w-3.5 rounded-full border-2 ${index < pin.length ? "border-rose-600 bg-rose-600" : index < 4 ? "border-slate-400" : "border-slate-200 dark:border-slate-700"}`} />
+          <span key={index} className={`h-3.5 w-3.5 rounded-full border-2 ${index < pin.length ? "border-[#1f5f8b] bg-[#1f5f8b]" : index < 4 ? "border-slate-400" : "border-slate-200 dark:border-slate-700"}`} />
         ))}
       </div>
       {error && <p className="text-center text-sm font-semibold text-red-600" dir={appDir()}>{error}</p>}
@@ -38,7 +38,7 @@ export function PinPad({ busy, error, onSubmit, submitLabel }: { busy: boolean; 
         ))}
         <Button type="button" variant="ghost" className="h-14" disabled={busy || !pin} onClick={() => setPin((value) => value.slice(0, -1))}><Delete className="h-6 w-6" /></Button>
         <Button type="button" variant="outline" className="h-14 text-2xl font-black" disabled={busy} onClick={() => press("0")}>0</Button>
-        <Button type="button" className="h-14 bg-rose-600 text-base font-extrabold hover:bg-rose-700" disabled={busy || pin.length < 4} onClick={() => onSubmit(pin)}>
+        <Button type="button" className="h-14 bg-primary text-base font-extrabold hover:bg-primary/90" disabled={busy || pin.length < 4} onClick={() => onSubmit(pin)}>
           {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : submitLabel}
         </Button>
       </div>
@@ -49,9 +49,9 @@ export function PinPad({ busy, error, onSubmit, submitLabel }: { busy: boolean; 
 /** شاشة قفل الجهاز المشترك: لا يعمل أحد على المطعم قبل إدخال رمزه */
 export function WaiterLockScreen({ busy, error, onPin, onLeaveShared }: { busy: boolean; error: string; onPin: (pin: string) => void; onLeaveShared: () => void }) {
   return (
-    <div dir={appDir()} className="flex h-full min-h-0 flex-col items-center justify-center gap-5 bg-gradient-to-b from-rose-50 to-background p-4 dark:from-rose-950/20">
+    <div dir={appDir()} className="flex h-full min-h-0 flex-col items-center justify-center gap-5 bg-gradient-to-b from-[#eef2f6] to-background p-4 dark:from-[#0e1823]">
       <div className="flex flex-col items-center gap-2 text-center">
-        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-600 to-orange-500 text-white shadow-lg"><UtensilsCrossed className="h-7 w-7" /></span>
+        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#164a6e] to-[#2a7ab0] text-white shadow-lg"><UtensilsCrossed className="h-7 w-7" /></span>
         <h1 className="text-xl font-black">{tr("شاشة المطعم مقفلة")}</h1>
         <p className="text-sm text-muted-foreground">{tr("أدخل رمز PIN الخاص بك للمتابعة")}</p>
       </div>
@@ -133,7 +133,7 @@ export function AssignWaiterDialog({ open, onOpenChange, waiters, currentId, loa
       <DialogContent dir={appDir()} className="w-[calc(100vw-1rem)] max-w-sm">
         <DialogHeader><DialogTitle>{tr("تحويل الطاولة لنادل آخر")}</DialogTitle></DialogHeader>
         <div className="max-h-[60vh] space-y-1.5 overflow-y-auto">
-          {loading ? <div className="flex justify-center p-6"><Loader2 className="h-6 w-6 animate-spin text-rose-600" /></div>
+          {loading ? <div className="flex justify-center p-6"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
             : !waiters.length ? <p className="p-4 text-center text-sm text-muted-foreground">{tr("لا يوجد مستخدمون لديهم الدخول لشاشة المطعم على هذا الفرع")}</p>
             : waiters.map((waiter) => (
               <button key={waiter.id} type="button" disabled={busy || waiter.id === String(currentId || "")} onClick={() => onPick(waiter.id)}

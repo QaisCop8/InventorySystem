@@ -154,12 +154,12 @@ export function PosItemSearchDialog<T extends SearchableProduct>({
           requestAnimationFrame(() => inputRef.current?.focus())
         }}
       >
-        <DialogHeader className="border-b bg-gradient-to-l from-emerald-600 to-teal-600 px-5 py-3 text-start text-white">
+        <DialogHeader className="border-b bg-gradient-to-l from-[#164a6e] to-[#2a7ab0] px-5 py-3 text-start text-white">
           <DialogTitle className="flex items-center gap-2 text-base font-extrabold">
             <Search className="h-4 w-4" />
             {unitProduct ? tr("اختر وحدة: {0}", unitProduct.name) : tr("بحث الأصناف")}
           </DialogTitle>
-          <DialogDescription className="text-xs text-emerald-50/90">
+          <DialogDescription className="text-xs text-white/85">
             {unitProduct ? tr("↑↓ للتنقل · Enter أو نقر مزدوج لإضافة الصنف بهذه الوحدة · Esc للرجوع") : tr("اكتب الاسم أو الرقم أو الباركود · ↑↓ للتنقل · Enter أو نقر مزدوج للاختيار")}
           </DialogDescription>
         </DialogHeader>
@@ -197,14 +197,14 @@ export function PosItemSearchDialog<T extends SearchableProduct>({
                   onDoubleClick={() => onSelect(unitProduct, unit)}
                   className={cn(
                     "flex w-full touch-manipulation items-center justify-between gap-3 rounded-xl border px-4 py-3 text-start transition-colors",
-                    index === activeUnit ? "border-emerald-300 bg-emerald-50" : "border-transparent hover:bg-slate-50",
+                    index === activeUnit ? "border-sky-300 bg-sky-50" : "border-transparent hover:bg-slate-50",
                   )}
                 >
                   <span>
                     <b className="block text-sm">{unit.unitName || tr("وحدة")}</b>
                     {unit.barcode && <small className="font-mono text-xs text-slate-500" dir="ltr">{unit.barcode}</small>}
                   </span>
-                  <strong className={cn("text-sm tabular-nums", unit.price > 0 ? "text-emerald-700" : "text-rose-600")} dir="ltr">
+                  <strong className={cn("text-sm tabular-nums", unit.price > 0 ? "text-[#164a6e]" : "text-rose-600")} dir="ltr">
                     {unit.price > 0 ? price(unit.price) : tr("بلا سعر")}
                   </strong>
                 </button>
@@ -226,7 +226,7 @@ export function PosItemSearchDialog<T extends SearchableProduct>({
                   onDoubleClick={() => chooseProduct(product)}
                   className={cn(
                     "grid w-full touch-manipulation grid-cols-[1fr_auto] items-center gap-3 rounded-xl border px-3 py-2.5 text-start transition-colors",
-                    index === active ? "border-emerald-300 bg-emerald-50" : "border-transparent hover:bg-slate-50",
+                    index === active ? "border-sky-300 bg-sky-50" : "border-transparent hover:bg-slate-50",
                   )}
                 >
                   <span className="min-w-0">
@@ -234,11 +234,11 @@ export function PosItemSearchDialog<T extends SearchableProduct>({
                     <small className="flex flex-wrap gap-x-2 text-xs text-slate-500">
                       <span dir="ltr">{product.code}</span>
                       <span>· {product.unitName || tr("وحدة")}</span>
-                      {unitCount > 1 && <span className="font-bold text-teal-700">· {unitCount}{tr(" وحدات")}</span>}
+                      {unitCount > 1 && <span className="font-bold text-[#1f5f8b]">· {unitCount}{tr(" وحدات")}</span>}
                       <span className={product.available <= 0 ? "text-rose-600" : ""}>{tr("· المتوفر ")}{product.available}</span>
                     </small>
                   </span>
-                  <strong className="text-sm tabular-nums text-emerald-700" dir="ltr">{price(product.price)}</strong>
+                  <strong className="text-sm tabular-nums text-[#164a6e]" dir="ltr">{price(product.price)}</strong>
                 </button>
               )
             })

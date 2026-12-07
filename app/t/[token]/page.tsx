@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 1, themeColor: "#065f46" }
+export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 1, themeColor: "#1f5f8b" }
 
 export default async function TableOrderPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params

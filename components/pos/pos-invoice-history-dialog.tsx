@@ -26,9 +26,9 @@ export function PosInvoiceHistoryDialog(p: Props) {
   const { open, onOpenChange, rows, query, onQueryChange, scope, onScopeChange, onSearch, onSelect, loading, error, currencyCode, hasShift } = p
   return <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent dir={appDir()} className="flex max-h-[88dvh] w-[min(94vw,640px)] max-w-none flex-col gap-0 overflow-hidden rounded-3xl border p-0 shadow-2xl">
-      <DialogHeader className="shrink-0 bg-gradient-to-l from-emerald-700 to-sky-700 p-5 text-start text-white">
+      <DialogHeader className="shrink-0 bg-gradient-to-l from-[#164a6e] to-[#2a7ab0] p-5 text-start text-white">
         <DialogTitle className="text-lg text-white">{tr("بحث الفواتير")}</DialogTitle>
-        <DialogDescription className="text-emerald-50">{tr("ابحث ثم اختر فاتورة لعرضها في شاشة الكاشير.")}</DialogDescription>
+        <DialogDescription className="text-white/85">{tr("ابحث ثم اختر فاتورة لعرضها في شاشة الكاشير.")}</DialogDescription>
       </DialogHeader>
       <div className="flex flex-wrap items-center gap-2 border-b p-3">
         <Button size="sm" variant={scope === "shift" ? "default" : "outline"} disabled={!hasShift} onClick={() => onScopeChange("shift")}>{tr("فواتير الوردية")}</Button>

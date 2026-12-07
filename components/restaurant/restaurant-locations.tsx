@@ -48,7 +48,7 @@ const str = (value: unknown) => (value == null || value === "" ? "" : String(val
 const emptyForm = (branchId: number | null, code = ""): Form => ({
   id: 0, code, name: "", branch_id: str(branchId), warehouse_id: "", currency_id: "", price_category_id: "", takeaway_price_category_id: "", sales_book_id: "",
   cash_account_id: "", walk_in_account_id: "", card_account_id: "", cheque_account_id: "", tax_account_id: "",
-  max_discount_percent: "100", invoice_print_mode: "1", print_by_item_group: true, kitchen_print_confirm: false, related_on_demand: false, auto_production: false, takeaway_only: false, takeaway_skip_customer_info: false, guest_ordering: false, sort_order: "0", color: "#0f766e", notes: "", active: true,
+  max_discount_percent: "100", invoice_print_mode: "1", print_by_item_group: true, kitchen_print_confirm: false, related_on_demand: false, auto_production: false, takeaway_only: false, takeaway_skip_customer_info: false, guest_ordering: false, sort_order: "0", color: "#1f5f8b", notes: "", active: true,
   table_service_id: "",
   extras_service_id: "",
   admin_email: "", manager_email: "", admin_pin: "", manager_pin: "", has_admin_pin: false, has_manager_pin: false, clear_admin_pin: false, clear_manager_pin: false,
@@ -309,7 +309,7 @@ export default function RestaurantLocations() {
       {!canView && <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{tr("لا توجد لديك صلاحية استعلام مواقع المطاعم.")}</div>}
 
       {loading ? (
-        <div className="flex flex-1 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-teal-600" /></div>
+        <div className="flex flex-1 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {filtered.map((row) => (
@@ -345,11 +345,11 @@ export default function RestaurantLocations() {
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/15 ring-1 ring-white/25"><MapPin className="h-5 w-5" /></span>
               <div className="min-w-0 flex-1 text-start">
                 <DialogTitle className="truncate text-lg font-bold text-white">{form.id ? tr("تعديل موقع — {0}", form.name || "") : tr("إضافة موقع جديد")}</DialogTitle>
-                <DialogDescription className="text-xs text-emerald-50/90">{tr("الصالة أو الطابق وإعدادات البيع الخاصة به · Enter للانتقال للحقل التالي")}</DialogDescription>
+                <DialogDescription className="text-xs text-white/85">{tr("الصالة أو الطابق وإعدادات البيع الخاصة به · Enter للانتقال للحقل التالي")}</DialogDescription>
               </div>
               <div className="me-8 flex shrink-0 items-center gap-2">
                 <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold ring-1 ring-white/25">{tr("الرقم: ")}{form.code || tr("تلقائي")}</span>
-                <span className={`rounded-full px-3 py-1 text-xs font-semibold ${form.active ? "bg-white text-emerald-700" : "bg-amber-100 text-amber-800"}`}>{form.active ? tr("نشط") : tr("موقوف")}</span>
+                <span className={`rounded-full px-3 py-1 text-xs font-semibold ${form.active ? "bg-white text-[#1f5f8b]" : "bg-amber-100 text-amber-800"}`}>{form.active ? tr("نشط") : tr("موقوف")}</span>
               </div>
             </div>
           </div>
@@ -454,7 +454,7 @@ export default function RestaurantLocations() {
             <span className="hidden text-xs text-muted-foreground sm:inline"><kbd className="rounded border px-1">F3</kbd>{tr(" حفظ · ")}<kbd className="rounded border px-1">Enter</kbd>{tr(" التالي ·")}<kbd className="rounded border px-1">Esc</kbd>{tr(" إغلاق")}</span>
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => void closeForm()}>{tr("إغلاق")}</Button>
-              {!readOnly && <Button ref={saveButtonRef} onClick={() => void save()} disabled={saving} className="min-w-24 bg-emerald-600 hover:bg-emerald-700">{saving ? <Loader2 className="me-1 h-4 w-4 animate-spin" /> : <Save className="me-1 h-4 w-4" />}{tr("حفظ (F3)")}</Button>}
+              {!readOnly && <Button ref={saveButtonRef} onClick={() => void save()} disabled={saving} className="min-w-24 bg-primary hover:bg-primary/90">{saving ? <Loader2 className="me-1 h-4 w-4 animate-spin" /> : <Save className="me-1 h-4 w-4" />}{tr("حفظ (F3)")}</Button>}
             </div>
           </div>
         </DialogContent>

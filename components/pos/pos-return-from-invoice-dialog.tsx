@@ -95,7 +95,7 @@ export function PosReturnFromInvoiceDialog(props: Props) {
 
   return <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent dir={appDir()} className="flex max-h-[88dvh] w-[min(94vw,720px)] max-w-none flex-col gap-0 overflow-hidden p-0">
-      <DialogHeader className="shrink-0 border-b bg-emerald-50 px-5 py-4 text-start dark:bg-emerald-950">
+      <DialogHeader className="shrink-0 border-b bg-sky-50 px-5 py-4 text-start dark:bg-[#12304a]">
         <DialogTitle className="text-base">{selectedInvoice ? tr("مرتجع من الفاتورة {0}", selectedInvoice.vch_code) : tr("اختيار فاتورة مصدر")}</DialogTitle>
         <DialogDescription>{selectedInvoice ? tr("حدد الأصناف والكميات المراد إرجاعها.") : tr("اختر فاتورة مبيعات ثم حدد الأصناف المراد إرجاعها.")}</DialogDescription>
       </DialogHeader>
