@@ -1,0 +1,150 @@
+Loyalty program
+Points for customers on every invoice, redeemable as a payment method at the cashier and restaurant — with tiers, expiry and SMS.
+New member
+Member saved
+Points balance
+Linked account
+Active members
+Total outstanding points
+Search by name, mobile or card
+Loyalty members
+No members — add one here or register from the cashier
+Double-click a member to view and adjust their points statement
+Edit loyalty member
+New loyalty member
+The mobile number identifies the member at the cashier and restaurant. The card number is generated automatically if left blank.
+Mobile *
+Link to a customer account (optional)
+Sales invoices for this customer earn points automatically
+Points adjusted
+Points
+Balance after
+Expires on
+Loyalty member
+Worth
+{0} left to tier {1}
+Purchases (12 months)
+Expiring within 30 days
+Manual adjustment (+ add / − deduct)
+Reason *
+e.g. compensation for an invoice error
+Edit details
+Points statement
+Loyalty settings saved
+Program activation
+Loyalty program enabled
+Program name (shown to customers)
+Earning
+Example with current settings: an invoice of 100 ⇒ {0} points (before tier multiplier)
+Every amount of
+Of the invoice value after discounts
+Equals points
+Welcome points on sign-up
+Points validity (months)
+0 = never expire
+Regular sales invoices earn points for customers linked to a member
+Redemption
+Redemption is the «Loyalty points» payment method at the cashier and restaurant; entry: debit the expense account, credit sales.
+Point value
+In the point-of-sale currency
+Minimum points to redeem
+Maximum share of invoice %
+Loyalty points expense account *
+Tiers
+Based on the member's purchases in the last 12 months; the multiplier multiplies earned points.
+From purchases of
+Points multiplier
+Add tier
+Excluded from earning
+Item groups
+No groups
+SMS after earning
+Uses the system SMS settings. Variables: [CustomerName] [Points] [Balance] [Value] [CompanyName] [CardNumber]
+Send the member a message when points are earned
+Member
+Expiring
+First expiry date
+Within (days)
+Joined in period: {0}
+Outstanding points (liability)
+Points earned in period
+On sales of {0}
+Points redeemed in period
+Worth {0} ({1}% of sales)
+Expired points
+Manual adjustments
+Last 12 months
+Loyalty by month
+Earned
+Redeemed
+Top 10 members by purchases in period
+Top members
+Enter the mobile number or card number
+Search failed
+Search failed — an internet connection is required
+Registration failed
+Search by mobile number or scan the loyalty card. The member earns points on this invoice and can pay with their points.
+Mobile or card number
+No member with this number
+Register new member
+Register and select
+{0} points expire on {1}
+{0} more in purchases for tier {1}
+Redemption available from {0} points
+Select member
+Remove from invoice
+Loyalty points
+Available for this invoice
+Amount from points
+Use maximum
+Minimum points to redeem: {0}
+{0} points will be deducted from the member's balance
+Invoice {0}
+Select the loyalty member to pay with points
+Loyalty: +{0} points · member balance {1} points
+Paying with loyalty points requires an internet connection — pay another way
+Printing invoice {0}
+Could not print the invoice
+Loyalty is not available for gifts
+As selected
+Scan barcode with camera
+point
+Items and prices updated
+Could not update items
+{0} — {1}{2}
+Enter the takeaway customer's name before sending to the kitchen
+Paying with loyalty points requires an internet connection
+Invoice {0} saved — Loyalty: +{1} points · member balance {2} points
+Invoice {0} saved but the automatic production voucher could not be created: {1}
+Worth {0} {1} — redeemable when paying in store
+Production orders
+Stations
+Fuel items
+Meters
+Customer cars
+Shifts (open / close)
+Meter readings
+Cash sales / receivables / meter check
+Posting and invoicing
+Meters total
+Salesman custody handover - fuel
+Fuel stock balances
+Fuel customer balances and sales
+Items by station report
+Sales commission report - fuel
+Off-meter sales report
+Customer cars report - fuel
+Total discount report - fuel
+Total fuel sales by period
+Detailed fuel report
+Production dashboard
+Raw material consumption variance
+Manufactured product profitability
+Worker productivity
+Work center productivity
+Import variants and attributes from Excel
+Members
+Program summary
+Member balances
+Points movements
+Points about to expire

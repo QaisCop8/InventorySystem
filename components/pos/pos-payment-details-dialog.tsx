@@ -4,7 +4,8 @@ import { tr, appDir } from "@/lib/i18n"
 import {useEffect,useRef,useState,type ReactNode} from "react"
 import {useNoAutoKeyboard} from "./camera-barcode-scanner"
 import {WorkspaceDialogProvider,useWorkspaceDialog} from "@/contexts/workspace-dialog-context"
-import {Banknote,Check,CreditCard,HeartHandshake,Loader2,WalletCards,X} from "lucide-react"
+import {Banknote,Check,Crown,CreditCard,HeartHandshake,Loader2,WalletCards,X} from "lucide-react"
+import type {LoyaltyConfig,LoyaltyMemberInfo} from "@/components/loyalty/loyalty-member-dialog"
 import {Dialog,DialogContent,DialogDescription,DialogHeader,DialogTitle} from "@/components/ui/dialog"
 import {Button} from "@/components/ui/button"
 import {Input} from "@/components/ui/input"
@@ -15,7 +16,7 @@ import {PosDialogMessages} from "./pos-dialog-messages"
 import {PinpadPayButton} from "@/components/pinpad/pinpad-pay-button"
 import type {PinpadResult} from "@/lib/pinpad"
 
-export type PaymentMethod="cash"|"cheque"|"card"|"account"|"gift_card"|"aid_voucher"
+export type PaymentMethod="cash"|"cheque"|"card"|"account"|"gift_card"|"aid_voucher"|"loyalty_points"
 export type CurrencyOption={currency_id:number;currency_code:string;currency_name:string;rate_to_point:number}
 export type LookupOption={id:number;name:string;code?:string;bank_id?:number;accountId?:number|null;pinpadMachineId?:number|null}
 export type PaymentDetail={method:PaymentMethod;amount:number;currency_id?:number;currency_amount?:number;reference:string;due_date?:string;bank_id?:number;branch_id?:number;cheque_account?:string;card_type_id?:number;card_expiry?:string;pinpad?:PinpadResult;aid_pin?:string}
@@ -32,6 +33,10 @@ type Props={
  pinpadBatch?:string|number;
  // قسيمة مساعدة (lib/aid-program.ts): تظهر فقط إن وُجد نشاط فعّال للنقطة اليوم. aidLines = أصناف السلة بمبالغها بعد الخصومات
  aidPointId?:number|null;aidLines?:{product_id:number;amount:number}[];
+ // نقاط الولاء (lib/loyalty.ts): تظهر لعضو مختار في فاتورة بيع؛ cap = أقصى ما يُدفع بالنقاط (رصيده وقيمته ونسبة الفاتورة)
+ loyalty?:{member:LoyaltyMemberInfo;config:LoyaltyConfig;cap:number}|null;
+ /** زر اختيار عضو الولاء داخل النافذة (البرنامج مفعل) — loyaltyLabel اسم العضو المختار */
+ onLoyaltyPick?:()=>void;loyaltyLabel?:string;
  onConfirm:()=>void;onSavedClose?:()=>boolean;busy:boolean;error:string;
  /** طرق دفع لا تظهر (المطعم: بلا شيك ولا ذمم) — اختصاراتها تتعطل معها */
  hiddenMethods?:PaymentMethod[];
@@ -45,7 +50,7 @@ const selectAllOnFocus=(event: React.FocusEvent<HTMLInputElement>)=>{
 }
 
 export function PosPaymentDetailsDialog(props:Props){
- const {open,onOpenChange,mode,total,currencyCode,pointCurrencyId,currencies,customers,customerId,onCustomerChange,onCustomerAccount,banks,branches,cardTypes,payments,cashAmounts,onCashChange,onPaymentAmount,onPaymentField,onConfirm,onSavedClose,busy,error,pinpadBatch,aidPointId,aidLines,hiddenMethods}=props
+ const {open,onOpenChange,mode,total,currencyCode,pointCurrencyId,currencies,customers,customerId,onCustomerChange,onCustomerAccount,banks,branches,cardTypes,payments,cashAmounts,onCashChange,onPaymentAmount,onPaymentField,onConfirm,onSavedClose,busy,error,pinpadBatch,aidPointId,aidLines,hiddenMethods,loyalty,onLoyaltyPick,loyaltyLabel}=props
  const [pinpadError,setPinpadError]=useState("")
  const [tab,setTab]=useState<PaymentMethod>("cash")
  const [aidCode,setAidCode]=useState(""),[aidPin,setAidPin]=useState(""),[aidBusy,setAidBusy]=useState(false),[aidError,setAidError]=useState("")
@@ -62,8 +67,9 @@ export function PosPaymentDetailsDialog(props:Props){
   {key:"cash",label:tr("نقدي"),shortcut:"F4",icon:Banknote},{key:"cheque",label:tr("شيك"),shortcut:"F5",icon:WalletCards},
   {key:"card",label:tr("فيزا"),shortcut:"F6",icon:CreditCard},{key:"account",label:tr("ذمم"),shortcut:"F7",icon:Check},
   ...(aidPointId?[{key:"aid_voucher" as const,label:tr("قسيمة مساعدة"),shortcut:"F8",icon:HeartHandshake}]:[]),
+  ...(loyalty?[{key:"loyalty_points" as const,label:tr("نقاط الولاء"),shortcut:"F9",icon:Crown}]:[]),
  ]
- const tabs=entries.filter(entry=>!hiddenMethods?.includes(entry.key)).filter(entry=>mode==="return"?["cash","account"].includes(entry.key):mode==="gift"?false:entry.key!=="aid_voucher"||mode==="sale")
+ const tabs=entries.filter(entry=>!hiddenMethods?.includes(entry.key)).filter(entry=>mode==="return"?["cash","account"].includes(entry.key):mode==="gift"?false:(entry.key!=="aid_voucher"&&entry.key!=="loyalty_points")||mode==="sale")
  const payment=payments.find(row=>row.method===tab)
  const paid=round(payments.reduce((sum,row)=>sum+Number(row.amount||0),0))
  const remaining=round(total-paid)
@@ -142,6 +148,9 @@ export function PosPaymentDetailsDialog(props:Props){
       {methodTone(entry.key)&&<span className="absolute -top-1 end-1 h-2.5 w-2.5 rounded-full bg-[#ef6f4c] ring-2 ring-[#24453a]"/>}
      </button>)}
     </div>}
+    {mode==="sale"&&onLoyaltyPick&&<button type="button" onClick={onLoyaltyPick} className="mt-2 flex w-full items-center gap-2 rounded-2xl bg-amber-400/90 px-3 py-2.5 text-sm font-black text-[#24453a] hover:bg-amber-300">
+     <Crown className="h-4 w-4 shrink-0"/><span className="truncate">{loyaltyLabel||tr("عضو الولاء")}</span>
+    </button>}
    </aside>
 
    {/* ── لوحة العمل ── */}
@@ -178,6 +187,25 @@ export function PosPaymentDetailsDialog(props:Props){
        {tab==="cheque"&&<div className="space-y-4"><h3 className="text-sm font-bold">{tr("تفاصيل الشيك")}</h3><div className="grid gap-3 sm:grid-cols-2">{customerField}{field(tr("اسم العميل"),<Input readOnly value={selectedCustomer?.name||""}/>)}{field(tr("رقم الحساب"),<Input value={payment?.cheque_account||""} onFocus={selectAllOnFocus} onChange={event=>onPaymentField("cheque","cheque_account",event.target.value)}/>,true)}{field(tr("رقم الشيك"),<Input value={payment?.reference||""} onFocus={selectAllOnFocus} onChange={event=>onPaymentField("cheque","reference",event.target.value)}/>,true)}{amountField("cheque")}{field(tr("تاريخ الاستحقاق"),<Input type="date" min={today()} value={payment?.due_date||today()} onFocus={selectAllOnFocus} onChange={event=>onPaymentField("cheque","due_date",event.target.value)}/>,true)}{currencyField("cheque")}{field(tr("البنك"),<Select value={payment?.bank_id?String(payment.bank_id):"none"} onValueChange={value=>{onPaymentField("cheque","bank_id",Number(value));onPaymentField("cheque","branch_id",0)}}><SelectTrigger><SelectValue placeholder={tr("اختر البنك")}/></SelectTrigger><SelectContent><SelectItem value="none">{tr("اختر البنك")}</SelectItem>{banks.map(row=><SelectItem key={row.id} value={String(row.id)}>{row.code} — {row.name}</SelectItem>)}</SelectContent></Select>,true)}{field(tr("الفرع"),<Select value={payment?.branch_id?String(payment.branch_id):"none"} onValueChange={value=>onPaymentField("cheque","branch_id",Number(value))}><SelectTrigger><SelectValue placeholder={tr("اختر الفرع")}/></SelectTrigger><SelectContent><SelectItem value="none">{tr("اختر الفرع")}</SelectItem>{branches.filter(row=>!row.bank_id||row.bank_id===selectedBank).map(row=><SelectItem key={row.id} value={String(row.id)}>{row.code} — {row.name}</SelectItem>)}</SelectContent></Select>,true)}</div></div>}
        {tab==="card"&&<div className="space-y-4"><h3 className="text-sm font-bold">{tr("تفاصيل البطاقة")}</h3><div className="grid gap-3 sm:grid-cols-2">{currencyField("card")}{field(tr("اسم البطاقة"),<Select value={payment?.card_type_id?String(payment.card_type_id):"none"} disabled={!!payment?.pinpad} onValueChange={value=>{onPaymentField("card","card_type_id",Number(value));setPinpadError("")}}><SelectTrigger><SelectValue placeholder={tr("اختر البطاقة")}/></SelectTrigger><SelectContent><SelectItem value="none">{tr("اختر البطاقة")}</SelectItem>{cardTypes.map(row=><SelectItem key={row.id} value={String(row.id)}>{row.name}</SelectItem>)}</SelectContent></Select>,true)}{amountField("card")}{field(tr("رقم البطاقة"),<Input inputMode="numeric" maxLength={23} autoComplete="off" placeholder={tr("رقم البطاقة")} readOnly={!!payment?.pinpad} value={payment?.reference||""} onFocus={selectAllOnFocus} onChange={event=>onPaymentField("card","reference",event.target.value)}/>,true)}{field(tr("تاريخ الانتهاء"),<Input type="month" value={payment?.card_expiry||""} onFocus={selectAllOnFocus} onChange={event=>onPaymentField("card","card_expiry",event.target.value)}/>,true)}{customerField}{field(tr("اسم العميل"),<Input readOnly value={selectedCustomer?.name||""}/>)}</div>{pinpadMachine>0&&<div className="space-y-2 rounded-lg border border-sky-200 bg-white p-3">{payment?.pinpad?<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs"><span className="font-bold text-emerald-700">{tr("✓ تمت العملية على الجهاز")}</span><span>{tr("رقم الموافقة: ")}<b dir="ltr">{payment.pinpad.auth_code||"-"}</b></span>{payment.pinpad.trans_id&&<span>{tr("رقم الحركة: ")}<b dir="ltr">{payment.pinpad.trans_id}</b></span>}{payment.pinpad.terminal_id&&<span>{tr("الجهاز: ")}<b dir="ltr">{payment.pinpad.terminal_id}</b></span>}<button type="button" className="ms-auto text-rose-600 underline" onClick={()=>{onPaymentField("card","pinpad",undefined);onPaymentField("card","reference","")}}>{tr("إلغاء الربط والإدخال يدوياً")}</button></div>:<><p className="text-xs text-slate-600">{tr("هذه البطاقة مربوطة بجهاز الدفع — اضغط «إرسال للجهاز» ليُرسل المبلغ ويمرّر العميل بطاقته، أو أدخل البيانات يدوياً.")}</p><PinpadPayButton machineId={pinpadMachine} amount={Number(payment?.currency_amount??payment?.amount??0)} currency={currencyCode} batch={pinpadBatch??""} onError={setPinpadError} onSuccess={result=>{setPinpadError("");onPaymentField("card","pinpad",result);onPaymentField("card","reference",result.card_number||result.auth_code)}}/></>}{pinpadError&&<p role="alert" className="rounded bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-700">{pinpadError}</p>}</div>}</div>}
        {tab==="account"&&<div className="space-y-4"><h3 className="text-sm font-bold">{tr("تفاصيل الذمم")}</h3><div className="grid gap-3 sm:grid-cols-2">{customerField}{field(tr("اسم العميل"),<Input readOnly value={selectedCustomer?.name||""}/>)}{currencyField("account")}{amountField("account")}</div></div>}
+       {tab==="loyalty_points"&&loyalty&&(()=>{
+        const others=round(payments.filter(row=>row.method!=="loyalty_points").reduce((sum,row)=>sum+Number(row.amount||0),0))
+        const max=round(Math.max(0,Math.min(loyalty.cap,total-others)))
+        const amount=Number(payment?.amount||0),points=loyalty.config.point_value>0?Math.ceil(amount/loyalty.config.point_value*100)/100:0
+        const tooFew=amount>0&&points<loyalty.config.min_redeem_points
+        return <div className="space-y-4"><h3 className="flex items-center gap-2 text-sm font-bold"><Crown className="h-4 w-4 text-amber-500"/>{loyalty.config.program_name||tr("نقاط الولاء")}</h3>
+         <div className="grid gap-2 rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-sm sm:grid-cols-3">
+          <div><span className="text-xs text-slate-500">{tr("العضو")}</span><p className="truncate font-bold">{loyalty.member.name||loyalty.member.phone}</p></div>
+          <div><span className="text-xs text-slate-500">{tr("الرصيد")}</span><p className="font-black tabular-nums" dir="ltr">{loyalty.member.points_balance} = {money(loyalty.member.value)} {currencyCode}</p></div>
+          <div><span className="text-xs text-slate-500">{tr("المتاح لهذه الفاتورة")}</span><p className="font-black tabular-nums text-emerald-700" dir="ltr">{money(max)} {currencyCode}</p></div>
+         </div>
+         {loyalty.cap<=0?<p className="rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-600">{tr("الصرف متاح من {0} نقطة", loyalty.config.min_redeem_points)}</p>:
+         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+          {field(tr("المبلغ من النقاط"),<Input type="number" min="0" step="0.01" max={max} value={payment?.amount??0} onFocus={selectAllOnFocus} onChange={event=>onPaymentAmount("loyalty_points",Math.min(Math.max(0,Number(event.target.value)||0),max),pointCurrencyId)}/>,true)}
+          <Button type="button" variant="outline" className="h-10" onClick={()=>onPaymentAmount("loyalty_points",max,pointCurrencyId)}>{tr("استخدام الحد الأقصى")}</Button>
+         </div>}
+         {amount>0&&<p className={`text-xs ${tooFew?"font-semibold text-rose-600":"text-slate-500"}`}>{tooFew?tr("أقل عدد نقاط للصرف {0}", loyalty.config.min_redeem_points):tr("يُخصم {0} نقطة من رصيد العضو", points)}</p>}
+        </div>
+       })()}
        {tab==="aid_voucher"&&<div className="space-y-4"><h3 className="text-sm font-bold">{tr("قسيمة مساعدة")}</h3>
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,10rem)_auto] sm:items-end">
          {field(tr("رمز الصرف"),<Input dir="ltr" inputMode="numeric" autoComplete="off" maxLength={10} placeholder={tr("10 أرقام")} value={aidCode} onFocus={selectAllOnFocus} onChange={event=>{setAidCode(event.target.value.replace(/\D/g,"").slice(0,10));resetAid()}}/>,true)}

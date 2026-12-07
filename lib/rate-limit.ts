@@ -15,6 +15,8 @@ const RULES: Rule[] = [
   { path: "/api/permission-approvals", limit: 60, windowMs: 5 * MINUTE },
   // تخمين رموز قسائم المساعدة (القفل بعد 5 أرقام سرية خاطئة يحمي الرمز الواحد، وهذا يحمي من تجربة رموز كثيرة)
   { path: "/api/aid/verify", limit: 60, windowMs: 5 * MINUTE },
+  // تسجيل أعضاء الولاء السريع من الكاشير
+  { path: "/api/loyalty/lookup", limit: 60, windowMs: 5 * MINUTE },
 ]
 
 const hits = new Map<string, { count: number; resetAt: number }>()

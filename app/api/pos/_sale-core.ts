@@ -18,6 +18,7 @@ import { getPosCampaigns, getPosCampaignUsage } from "@/lib/pos-campaign-storage
 import { permissionRequiredBody, type ApprovalScope } from "@/lib/permission-approvals"
 import { discountCardAmount, discountCardProblem, ensureDiscountCardTables, findDiscountCard, localDate as discountCardDate } from "@/lib/pos-discount-cards"
 import { AidInputError, checkAidCode, ensureAidTables, redeemAidVoucher } from "@/lib/aid-program"
+import { checkLoyaltyPayment, ensureLoyaltyTables, LOYALTY_PAYMENT_METHOD, LoyaltyError, queueLoyaltySms, redeemLoyaltyPoints, syncVoucherEarn } from "@/lib/loyalty"
 
 
 const localDate = () => {
@@ -131,7 +132,7 @@ export async function savePosSaleCore(request: NextRequest, data: any, ctx: { us
       let payments=(Array.isArray(data.pos_payments)?data.pos_payments:[]).map((payment:any)=>{
         const method=String(payment.payment_method||payment.method||"cash")
         // قسيمة المساعدة: حسابها حساب الجهة المانحة للنشاط، يُحدَّد بعد التحقق من الرمز أدناه
-        const configured:Record<string,number|null>={cash:Number(point.cash_account_id)||null,card:Number(point.card_account_id)||null,cheque:Number(point.cheque_account_id)||null,account:null,gift_card:Number(point.gift_account_id)||null,aid_voucher:null}
+        const configured:Record<string,number|null>={cash:Number(point.cash_account_id)||null,card:Number(point.card_account_id)||null,cheque:Number(point.cheque_account_id)||null,account:null,gift_card:Number(point.gift_account_id)||null,aid_voucher:null,[LOYALTY_PAYMENT_METHOD]:null}
         return {...payment,payment_method:method,account_id:configured[method]||null}
       })
       const hasChequePayment=payments.some((payment:any)=>Number(payment.currency_amount??payment.amount)>0&&payment.payment_method==="cheque")
@@ -274,6 +275,29 @@ export async function savePosSaleCore(request: NextRequest, data: any, ctx: { us
         aid.reference=`AID ******${String(aidCheck.participant.code).slice(-4)}`
         delete aid.aid_pin
       }
+      // نقاط الولاء (lib/loyalty.ts): عضو الفاتورة (loyalty_member_id) يكسب نقاطاً بعد الحفظ، ودفعة «نقاط الولاء» تُفحص هنا
+      // (رصيد بعد الانتهاء، أقل نقاط، أعلى نسبة من الفاتورة) مع قفل صف العضو، وحسابها حساب مصروف الولاء في الإعدادات.
+      const loyaltyMemberId=Number(data.loyalty_member_id)>0?Number(data.loyalty_member_id):0
+      const loyaltyPayments=payments.filter((payment:any)=>payment.payment_method===LOYALTY_PAYMENT_METHOD)
+      let loyaltyCheck:Awaited<ReturnType<typeof checkLoyaltyPayment>>|null=null
+      if(loyaltyMemberId||loyaltyPayments.length)await ensureLoyaltyTables()
+      if(loyaltyPayments.length){
+        if(isReturn||isGift)return NextResponse.json({error:"الدفع بنقاط الولاء متاح لفواتير البيع فقط"},{status:400})
+        if(loyaltyPayments.length>1)return NextResponse.json({error:"دفعة نقاط ولاء واحدة فقط لكل فاتورة"},{status:400})
+        if(!loyaltyMemberId)return NextResponse.json({error:"اختر عضو الولاء قبل الدفع بالنقاط"},{status:400})
+        const loyalty=loyaltyPayments[0]
+        if(Number(loyalty.currency_id)!==Number(point.currency_id))return NextResponse.json({error:"الدفع بالنقاط يجب أن يكون بعملة نقطة البيع"},{status:400})
+        try{
+          loyaltyCheck=await checkLoyaltyPayment({memberId:loyaltyMemberId,amount:Number(loyalty.amount),invoiceTotal:payments.reduce((sum:number,payment:any)=>sum+Number(payment.amount),0)})
+        }catch(error){
+          if(error instanceof LoyaltyError)return NextResponse.json({error:error.message},{status:error.status})
+          throw error
+        }
+        loyalty.account_id=Number(loyaltyCheck.settings.expense_account_id)
+        loyalty.reference=`LOYALTY ${loyaltyCheck.member.card_number}`
+      }else if(loyaltyMemberId){
+        if(!(await sql`SELECT id FROM loyalty_members_tbl WHERE id=${loyaltyMemberId} AND status=1`)[0])return NextResponse.json({error:"عضو الولاء غير موجود أو موقوف"},{status:400})
+      }
       if(isReturn&&payments.some((payment:any)=>Number(payment.amount)>0&&!['cash','account'].includes(payment.payment_method)))return NextResponse.json({error:"المردودات متاحة نقداً أو على الذمة فقط"},{status:400})
       for(const payment of payments){if(!payment.account_id)return NextResponse.json({error:`لم يتم تعيين حساب لطريقة الدفع ${payment.payment_method}`},{status:400});if(payment.payment_method==="gift_card"){
         const gift=(await sql`SELECT * FROM pos_gift_cards_tbl WHERE code=${String(payment.reference||"").trim()} AND status=1 FOR UPDATE`)[0];if(!gift||Number(gift.currency_id)!==Number(point.currency_id)||Number(gift.balance)+.009<Number(payment.amount))return NextResponse.json({error:"بطاقة الهدية غير صالحة أو رصيدها غير كافٍ"},{status:400})
@@ -382,8 +406,17 @@ export async function savePosSaleCore(request: NextRequest, data: any, ctx: { us
         const aidAmount=payments.find((p:any)=>p.payment_method==="aid_voucher")?.amount
         await redeemAidVoucher({checked:aidCheck,amount:Number(aidAmount),voucherId:Number(saved.id),pointId:Number(pointId),clientSaleId,userId:Number(userId)||null})
       }
+      let loyaltyResult:{member_id:number;earned:number;redeemed:number;balance:number}|null=null
+      if(loyaltyMemberId){
+        await sql`UPDATE voucher_header_tbl SET loyalty_member_id=${loyaltyMemberId} WHERE id=${Number(saved.id)}`
+        if(loyaltyCheck)await redeemLoyaltyPoints({memberId:loyaltyMemberId,points:loyaltyCheck.points,amount:loyaltyCheck.amount,voucherId:Number(saved.id),clientSaleId,branchId:Number(point.branch_id)||null,userId:Number(userId)||null})
+        const earned=await syncVoucherEarn(Number(saved.id),{userId:Number(userId)||null})
+        const balance=Number((await sql`SELECT points_balance::float8 b FROM loyalty_members_tbl WHERE id=${loyaltyMemberId}`)[0]?.b||0)
+        loyaltyResult={member_id:loyaltyMemberId,earned,redeemed:loyaltyCheck?.points||0,balance}
+        await queueLoyaltySms(loyaltyMemberId,earned,Number(saved.id),String(userId))
+      }
       timing.mark("finalize")
-      const result=NextResponse.json({...saved,pos_receipt_voucher_id:receipt?Number(receipt.id):null,receipt_vch_code:receipt?.vch_code||null,pos_receipts:receipt?.receipts?.map((row:any)=>({id:Number(row.id),vch_code:row.vch_code,currency_id:Number(row.currency_id),rate:Number(row.rate),amount:Number(row.amount)}))||[],pos_payment_voucher_id:returnPayment?Number(returnPayment.id):null,payment_vch_code:returnPayment?.vch_code||null,pos_payment_vouchers:returnPayment?.payments?.map((row:any)=>({id:Number(row.id),vch_code:row.vch_code,currency_id:Number(row.currency_id),rate:Number(row.rate),amount:Number(row.amount)}))||[]},{status:201})
+      const result=NextResponse.json({...saved,loyalty:loyaltyResult,pos_receipt_voucher_id:receipt?Number(receipt.id):null,receipt_vch_code:receipt?.vch_code||null,pos_receipts:receipt?.receipts?.map((row:any)=>({id:Number(row.id),vch_code:row.vch_code,currency_id:Number(row.currency_id),rate:Number(row.rate),amount:Number(row.amount)}))||[],pos_payment_voucher_id:returnPayment?Number(returnPayment.id):null,payment_vch_code:returnPayment?.vch_code||null,pos_payment_vouchers:returnPayment?.payments?.map((row:any)=>({id:Number(row.id),vch_code:row.vch_code,currency_id:Number(row.currency_id),rate:Number(row.rate),amount:Number(row.amount)}))||[]},{status:201})
       timing.report(result,String(saved.vch_code||""),pointId)
       return result
 }

@@ -4,6 +4,7 @@ import { addonsPriceDelta } from "@/lib/attribute-prices"
 import { normalizeArabicSearch } from "@/lib/arabic-search"
 import { playPosBeep } from "@/lib/pos-beeps"
 import { tr, appDir } from "@/lib/i18n"
+import { LoyaltyMemberDialog, loyaltyRedeemCap, useLoyaltyConfig, type LoyaltyMemberInfo } from "@/components/loyalty/loyalty-member-dialog"
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
 import { currentPosTenantKey, custodyOfflineMessage, loadPosCatalog, savePosCatalog } from "@/lib/pos-offline"
 import {
@@ -204,6 +205,10 @@ export default function RestaurantPos() {
   const [payments, setPayments] = useState<PaymentDetail[]>([])
   const [cashAmounts, setCashAmounts] = useState<Record<number, number>>({})
   const [payCustomerId, setPayCustomerId] = useState<number | null>(null)
+  // نظام الولاء (lib/loyalty.ts): عضو لفاتورة الدفع — يكسب نقاطاً ويمكنه الدفع بنقاطه (يتطلب اتصالاً)
+  const loyaltyConfig = useLoyaltyConfig()
+  const [loyaltyMember, setLoyaltyMember] = useState<LoyaltyMemberInfo | null>(null)
+  const [loyaltyOpen, setLoyaltyOpen] = useState(false)
   const [payError, setPayError] = useState("")
 
   // عهدة المطعم (لكل موقع) — نفس نوافذ عهدة الكاشير
@@ -1104,6 +1109,7 @@ export default function RestaurantPos() {
     const amount = amountFor(lines)
     setPayLines({ lines, partial })
     setPayCustomerId(order?.customer_id || null)
+    setLoyaltyMember(null)
     setPayError("")
     const cash = { [pointCurrencyId]: amount }
     setCashAmounts(cash)
@@ -1119,6 +1125,7 @@ export default function RestaurantPos() {
     const changeAllowed = change > 0 && cash >= change - 0.009 && allocated - cash <= total + 0.009
     if (allocated < total - 0.009) { setPayError(tr("مجموع تفاصيل الدفع أقل من المبلغ المطلوب")); return }
     if (change > 0 && !changeAllowed) { setPayError(tr("الزيادة على المبلغ مسموحة للدفع النقدي فقط")); return }
+    if (payments.some((row) => row.method === "loyalty_points" && row.amount > 0) && (!loyaltyMember || !navigator.onLine)) { setPayError(loyaltyMember ? tr("الدفع بنقاط الولاء يتطلب اتصالاً بالإنترنت") : tr("اختر عضو الولاء للدفع بالنقاط")); return }
     if (payments.some((row) => row.amount > 0 && (row.method === "cheque" || row.method === "account")) && !payCustomerId) { setPayError(tr("اختر العميل عند الدفع بشيك أو على الحساب")); return }
     setPayError("")
     // لقطة الفاتورة قبل الحفظ (الطلب يتحدّث بعده) — تُطبع بنفس طريقة كاشير نقطة البيع
@@ -1148,6 +1155,7 @@ export default function RestaurantPos() {
       order_id: order.id,
       revision: order.revision,
       customer_id: payCustomerId,
+      loyalty_member_id: loyaltyMember?.id || null,
       lines: payLines.partial ? payLines.lines.map((line) => ({ item_id: line.item.id, quantity: line.quantity })) : undefined,
       pos_payments: payments.filter((row) => row.amount > 0)
         .map((row) => row.method === "cash" && changeAllowed ? { ...row, amount: round2(row.amount - change), currency_amount: round2(Number(row.currency_amount ?? row.amount) - change) } : row)
@@ -1166,6 +1174,7 @@ export default function RestaurantPos() {
       ? tr("حُفظ الدفع دون اتصال{0} — تُصدر الفاتورة عند عودة الاتصال{1}", result.closed ? " وأُغلقت الطاولة" : "", change > 0 ? ` — الباقي للعميل ${money(change)}` : "")
       : tr("تم حفظ الفاتورة {0}{1}{2}", result.vch_code || "", result.closed ? " وإغلاق الطاولة" : " — دفعة جزئية، الطاولة ما زالت مفتوحة", change > 0 ? ` — الباقي للعميل ${money(change)}` : "") })
     // الدفع تمّ لكن سند الانتاج التلقائي تعذّر (لا يوقف الدفع) — تنبيه ليُنشأ يدوياً
+    if (result.loyalty && (Number(result.loyalty.earned) > 0 || Number(result.loyalty.redeemed) > 0)) setMessage({ type: "success", text: tr("تم حفظ الفاتورة {0} — الولاء: +{1} نقطة · رصيد العضو {2} نقطة", result.vch_code || "", Number(result.loyalty.earned) || 0, Number(result.loyalty.balance) || 0) })
     if (result.production_error) setMessage({ type: "error", text: tr("تم حفظ الفاتورة {0} لكن تعذر إنشاء سند الانتاج التلقائي: {1}", result.vch_code || "", String(result.production_error)) })
     if (order.location_id && !result.offline) void loadCatalog(catalogIdOf(order), true)
     // «سفري فقط»: بعد إغلاق الفاتورة يبدأ طلب سفري جديد مباشرة للزبون التالي
@@ -1624,8 +1633,13 @@ export default function RestaurantPos() {
           payments={payments} cashAmounts={cashAmounts} onCashChange={updateCash}
           onPaymentAmount={(method, value, currencyId) => { updatePayment(method, value, currencyId); setPayError("") }}
           onPaymentField={(method, field, value) => updatePaymentField(method, field, value)}
-          pinpadBatch={custodyInfo?.session?.id ?? ""} onConfirm={() => void confirmPayment()} busy={busy} error={payError} />
+          pinpadBatch={custodyInfo?.session?.id ?? ""} onConfirm={() => void confirmPayment()} busy={busy} error={payError}
+          onLoyaltyPick={loyaltyConfig ? () => setLoyaltyOpen(true) : undefined}
+          loyaltyLabel={loyaltyMember ? `${loyaltyMember.name || loyaltyMember.phone} · ${loyaltyMember.points_balance} ${tr("نقطة")}` : undefined}
+          loyalty={loyaltyMember && loyaltyConfig ? { member: loyaltyMember, config: loyaltyConfig, cap: loyaltyRedeemCap(loyaltyMember, loyaltyConfig, payTotal) } : null} />
       )}
+      <LoyaltyMemberDialog open={loyaltyOpen} onOpenChange={setLoyaltyOpen} member={loyaltyMember} config={loyaltyConfig}
+        onSelect={(member) => { if (!member || member.id !== loyaltyMember?.id) updatePayment("loyalty_points", 0); setLoyaltyMember(member) }} />
       {shared}
     </>
   )

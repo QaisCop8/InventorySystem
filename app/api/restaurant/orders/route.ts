@@ -593,6 +593,8 @@ async function handlePay(ctx: Ctx, order: any) {
     note: `${location.name} - ${order.order_type === "takeaway" ? `سفري${order.takeaway_name ? ` ${order.takeaway_name}` : ""}` : `طاولة ${tableNames}`} - طلب ${order.order_no}${requested ? " (دفعة جزئية)" : ""}`,
     insert_user: Number(ctx.userId) || null,
     pos_payments: Array.isArray(ctx.data.pos_payments) ? ctx.data.pos_payments : [],
+    // عضو الولاء (lib/loyalty.ts) — الكسب والصرف في _sale-core
+    loyalty_member_id: Number(ctx.data.loyalty_member_id) > 0 ? Number(ctx.data.loyalty_member_id) : null,
     cash_change_amount: num(ctx.data.cash_change_amount),
     cash_currency_amounts: Array.isArray(ctx.data.cash_currency_amounts) ? ctx.data.cash_currency_amounts : undefined,
     items: selected.map(({ item, quantity }) => ({
@@ -658,6 +660,7 @@ async function handlePay(ctx: Ctx, order: any) {
     amount: num(voucher?.amount),
     closed,
     receipt_vch_code: saved.receipt_vch_code || null,
+    loyalty: saved.loyalty || null,
     production_code: production?.code || null,
     production_error: productionError,
   }

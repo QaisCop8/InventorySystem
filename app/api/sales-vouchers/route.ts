@@ -457,7 +457,7 @@ async function postHandler(request: NextRequest) {
     const posPayments = Array.isArray(data.pos_payments)
       ? data.pos_payments
           .map((payment: any) => ({
-            payment_method: ["cash", "card", "cheque", "account", "gift_card", "aid_voucher"].includes(String(payment?.payment_method))
+            payment_method: ["cash", "card", "cheque", "account", "gift_card", "aid_voucher", "loyalty_points"].includes(String(payment?.payment_method))
               ? String(payment.payment_method)
               : "cash",
             amount: Math.round(Number(payment?.amount || 0) * 100) / 100,
@@ -517,7 +517,7 @@ async function postHandler(request: NextRequest) {
               account_id: receiptSettlementAccount && ["cash", "cheque", "card"].includes(payment.payment_method) ? receiptSettlementAccount : payment.account_id,
               amount: payment.amount,
               base_curr_amount: Math.round(payment.amount * Number(data.rate || 1) * 100) / 100,
-              note: ({ cash: "دفعة نقدية", card: "دفعة بطاقة", cheque: "دفعة شيك", account: "دفعة على الحساب", gift_card: "بطاقة هدية", aid_voucher: "قسيمة مساعدة" } as Record<string,string>)[payment.payment_method] + " - نقطة البيع",
+              note: ({ cash: "دفعة نقدية", card: "دفعة بطاقة", cheque: "دفعة شيك", account: "دفعة على الحساب", gift_card: "بطاقة هدية", aid_voucher: "قسيمة مساعدة", loyalty_points: "نقاط الولاء" } as Record<string,string>)[payment.payment_method] + " - نقطة البيع",
             })),
             ...journalRows
               .filter((row: any) => row !== counterRow)
@@ -634,6 +634,7 @@ async function postHandler(request: NextRequest) {
 
     // رسالة SMS تلقائية للعميل إن فُعّلت لهذا النوع (lib/sms.ts) — في الخلفية، لا تؤخر الحفظ ولا تشمل نقاط البيع
     await queueAutoSms(voucherDocKey(vchType), Number(voucher.id), String(authorization.userId))
+    await syncSalesInvoiceLoyalty(vchType, Number(voucher.id), Number(authorization.userId) || null)
 
     const savedItemsWithNames = await attachItemSerials(await fetchSalesVoucherItems(voucher.id, journalTypes?.itemJournalType))
     const journalAccounts = (ITEM_ACCOUNT_VCH_TYPES as readonly number[]).includes(vchType)
@@ -899,6 +900,7 @@ async function putHandler(request: NextRequest) {
       if (linkedOrderIds.length > 0) await refreshSalesOrderFulfillment(linkedOrderIds)
     }
 
+    await syncSalesInvoiceLoyalty(vchType, Number(voucher.id), Number(authorization.userId) || null)
     const savedItemsWithNames = await attachItemSerials(await fetchSalesVoucherItems(voucher.id, journalTypes?.itemJournalType))
     const journalAccounts = (ITEM_ACCOUNT_VCH_TYPES as readonly number[]).includes(vchType)
       ? await fetchSalesVoucherJournalAccounts(voucher.id, vchType, Boolean(voucher.account_id))
@@ -925,3 +927,18 @@ async function putHandler(request: NextRequest) {
 // أرشفة السندات (تقرير ارشفة السندات): نسخة قبل/بعد + نوع العملية والمستخدم
 export const POST = withVoucherAudit(postHandler, { source: "voucher", kind: "save" })
 export const PUT = withVoucherAudit(putHandler, { source: "voucher", kind: "save" })
+
+// نقاط الولاء لفواتير المبيعات العادية (العميل مرتبط بعضو ولاء — lib/loyalty.ts): مزامنة بعد الإضافة/التعديل.
+// فاتورة الكاشير تُزامَن في _sale-core. لا يُفشل الحفظ أبداً بسبب الولاء.
+async function syncSalesInvoiceLoyalty(vchType: number, voucherId: number, userId: number | null) {
+  if (![12, 16].includes(Number(vchType))) return
+  try {
+    const { syncVoucherEarn, getLoyaltySettings, ensureLoyaltyTables } = await import("@/lib/loyalty")
+    const settings = await getLoyaltySettings()
+    if (!settings.enabled && !(await sql`SELECT to_regclass('loyalty_ledger_tbl') t`)[0]?.t) return
+    await ensureLoyaltyTables()
+    await syncVoucherEarn(voucherId, { userId })
+  } catch (error) {
+    console.error("[loyalty] sales invoice sync failed", error)
+  }
+}

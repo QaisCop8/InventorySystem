@@ -19,6 +19,8 @@ type PortalData = {
   totals: { debit: number; credit: number }
   balance: number
   payments: Payment[]
+  /** نقاط الولاء (lib/loyalty.ts) إن كان الحساب مرتبطاً بعضو */
+  loyalty?: { program_name: string; card_number: string; points: number; value: number; tier: string; next_tier: { name: string; remaining: number } | null; expiring_soon: { points: number; first_date: string } | null; min_redeem_points: number } | null
 }
 
 const money = (value: number | string) => Number(value || 0).toLocaleString("en-US", amountFractionOptions())
@@ -136,6 +138,21 @@ export default function CustomerPortalView({ token }: { token: string }) {
             <p className="mt-1 text-xs text-white/80">{tr("حسب الحركات المعتمدة حتى اليوم")}</p>
           </div>
         </section>
+        {data.loyalty && (
+          <section className="flex flex-wrap items-center gap-4 rounded-3xl border border-amber-200 bg-gradient-to-l from-amber-50 to-white p-5 shadow-sm">
+            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-amber-500 text-2xl text-white">★</div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-amber-700">{data.loyalty.program_name}{data.loyalty.tier ? ` · ${data.loyalty.tier}` : ""}</p>
+              <p className="text-2xl font-black tabular-nums">{money(data.loyalty.points)} <span className="text-sm font-bold text-slate-500">{tr("نقطة")}</span></p>
+              <p className="text-xs text-slate-500">{tr("قيمتها {0} {1} — تُصرف عند الدفع في المحل", money(data.loyalty.value), data.currency.code)}</p>
+            </div>
+            <div className="space-y-1 text-xs text-slate-600">
+              <p>{tr("رقم البطاقة")} <span dir="ltr" className="font-mono font-bold">{data.loyalty.card_number}</span></p>
+              {data.loyalty.next_tier && <p>{tr("باقي {0} للمستوى {1}", money(data.loyalty.next_tier.remaining), data.loyalty.next_tier.name)}</p>}
+              {data.loyalty.expiring_soon && <p className="font-semibold text-rose-600">{tr("{0} نقطة تنتهي بتاريخ {1}", money(data.loyalty.expiring_soon.points), data.loyalty.expiring_soon.first_date)}</p>}
+            </div>
+          </section>
+        )}
 
         <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">

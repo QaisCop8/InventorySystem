@@ -1165,6 +1165,38 @@ async function runPermissionDefinitionSync(dbName: string): Promise<void> {
     await client.query(`INSERT INTO permission_migrations (name) VALUES ($1::varchar) ON CONFLICT DO NOTHING`, [aidProgramMigration])
   }
 
+  // نظام الولاء (2026-12-07): نفس منح برامج المساعدات — لمن يملك تعريف نقاط البيع/الحملات ولأدوار المدير، مرة واحدة لكل شركة.
+  const loyaltyMigration = "loyalty-access-v1"
+  if (!(await client.query(`SELECT 1 FROM permission_migrations WHERE name = $1::varchar`, [loyaltyMigration])).length) {
+    const targetNames = transactionActionsFor("loyalty").map((action) => transactionPermissionName("loyalty", action))
+    const sourceNames = [POS_CASHIER_PERMISSIONS.createPoint, POS_CASHIER_PERMISSIONS.editPoint, POS_CASHIER_PERMISSIONS.createCampaign, POS_CASHIER_PERMISSIONS.editCampaign]
+    for (const [table, keys] of [
+      ["user_access", ["user_id"]], ["role_permissions", ["role_id"]],
+      ["user_branch_permissions", ["user_id", "branch_id"]], ["role_branch_permissions", ["role_id", "branch_id"]],
+    ] as const) {
+      const columns = keys.join(",")
+      const selected = keys.map((key) => `granted.${key}`).join(",")
+      await client.query(
+        `INSERT INTO ${table} (${columns}, access_id, is_granted)
+         SELECT DISTINCT ${selected}, target.id, TRUE
+         FROM access_list target
+         JOIN access_list source ON LOWER(BTRIM(source.name)) = ANY(SELECT LOWER(BTRIM(n)) FROM unnest($2::text[]) n)
+         JOIN ${table} granted ON granted.access_id = source.id AND granted.is_granted = TRUE
+         WHERE target.name = ANY($1::text[])
+         ON CONFLICT (${columns}, access_id) DO NOTHING`,
+        [targetNames, sourceNames],
+      )
+    }
+    await client.query(
+      `INSERT INTO role_permissions (role_id, access_id, is_granted)
+       SELECT r.id, a.id, TRUE FROM job_roles r CROSS JOIN access_list a
+       WHERE LOWER(BTRIM(r.name)) IN ('مدير', 'admin', 'administrator', 'مدير النظام', 'مسؤول النظام') AND a.name = ANY($1::text[])
+       ON CONFLICT (role_id, access_id) DO NOTHING`,
+      [targetNames],
+    )
+    await client.query(`INSERT INTO permission_migrations (name) VALUES ($1::varchar) ON CONFLICT DO NOTHING`, [loyaltyMigration])
+  }
+
   // Name-based fallback for tenant databases whose locally-created access ids
   // collide with newer management ids. This guarantees these definitions are
   // visible in صلاحيات المستخدمين even when an id-based copy is skipped.

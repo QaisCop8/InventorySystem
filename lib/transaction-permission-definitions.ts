@@ -44,6 +44,8 @@ export const TRANSACTION_FAMILIES = {
   promotion: "العروض والأسعار الخاصة",
   // برامج المساعدات (قسائم بلا بطاقة، lib/aid-program.ts) — الصرف نفسه من الكاشير بصلاحية "ادخال فاتورة كاشير"
   aid_program: "برامج المساعدات",
+  // نظام الولاء (نقاط، lib/loyalty.ts) — الكسب والصرف من الكاشير/المطعم بصلاحياتهما؛ update = تعديل نقاط يدوي
+  loyalty: "نظام الولاء",
   period_lock: "إقفال الفترات",
   landed_cost: "تحميل تكاليف الشحن والجمارك",
   year_end_closing: "إقفال السنة المالية",
@@ -308,6 +310,7 @@ export const TRANSACTION_FAMILY_ACTIONS: Partial<Record<TransactionFamily, Trans
   attributes_import: ["access", "update"],
   related_items_import: ["access", "update"],
   aid_program: ["access", "view", "create", "update", "delete"],
+  loyalty: ["access", "view", "create", "update"],
   cheque_book: ["access", "view", "create", "update"],
   cheque_register: ["access", "view"],
   cheque_operation: ["access"],
@@ -358,6 +361,7 @@ export const TRANSACTION_PERMISSION_NAME_OVERRIDES: Partial<Record<TransactionFa
   attributes_import: { update: "حفظ المتغيرات والخصائص المستوردة" },
   related_items_import: { update: "حفظ الأصناف التابعة المستوردة" },
   aid_program: { view: "استعلام برامج المساعدات والمستفيدين", create: "إضافة نشاط مساعدة واستيراد مستفيدين", update: "تعديل نشاط مساعدة وتعبئة وإلغاء رموز المستفيدين", delete: "حذف نشاط مساعدة" },
+  loyalty: { view: "استعلام أعضاء الولاء والتقارير", create: "تسجيل عضو ولاء", update: "تعديل إعدادات الولاء والأعضاء وتعديل النقاط يدوياً" },
   cheque_book: { view: "استعلام دفاتر الشيكات", create: "إضافة دفتر شيكات", update: "تعديل دفتر شيكات" },
   cheque_register: { view: "استعلام الشيكات وسجل عملياتها" },
   task_orders_admin: { view: "استعلام الأقسام وسير العمل", create: "إضافة قسم أو سير عمل", update: "تعديل الأقسام وسير العمل", delete: "حذف قسم أو سير عمل" },
@@ -461,6 +465,7 @@ const TRANSACTION_SECTIONS: Record<string, TransactionFamily> = {
   "bank-reconciliation": "bank_reconciliation",
   promotions: "promotion",
   "aid-program": "aid_program",
+  "loyalty-program": "loyalty",
   "period-locks": "period_lock",
   "landed-costs": "landed_cost",
   "year-end-closing": "year_end_closing",

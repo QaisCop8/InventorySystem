@@ -91,6 +91,12 @@ export default function GuestOrderView({ token }: { token: string }) {
   // لأن new Notification لا يعمل على كروم أندرويد) + وميض عنوان الصفحة. يعمل والصفحة مفتوحة أو في الخلفية فقط.
   const lastStatus = useRef<Map<number, GuestRequest["status"]> | null>(null)
   useEffect(() => {
+    const unlock = () => unlockGuestAudio()
+    window.addEventListener("pointerdown", unlock, { passive: true })
+    window.addEventListener("keydown", unlock)
+    return () => { window.removeEventListener("pointerdown", unlock); window.removeEventListener("keydown", unlock) }
+  }, [])
+  useEffect(() => {
     const rows = data?.requests
     if (!rows) return
     const previous = lastStatus.current
@@ -367,29 +373,54 @@ function askNotifyPermission() {
   try { if ("Notification" in window && Notification.permission === "default") void Notification.requestPermission() } catch { /* غير مدعوم */ }
 }
 
+// الصوت: المتصفحات على الجوال تمنع الصوت حتى يلمس المستخدم الصفحة، فنُنشئ AudioContext واحداً ونفتحه عند أول لمسة
+// (unlockGuestAudio) ثم نعيد استخدامه للتنبيهات. في الخلفية يأتي الصوت من إشعار النظام (صوت إشعارات الهاتف).
+let audioCtx: AudioContext | null = null
+function unlockGuestAudio() {
+  try {
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+      if (!Ctx) return
+      audioCtx = new Ctx()
+    }
+    if (audioCtx.state === "suspended") void audioCtx.resume().catch(() => {})
+    // نغمة صامتة قصيرة — iOS يحتاج تشغيل شيء داخل اللمسة ليفتح الصوت
+    const buffer = audioCtx.createBuffer(1, 1, 22050); const source = audioCtx.createBufferSource()
+    source.buffer = buffer; source.connect(audioCtx.destination); source.start(0)
+  } catch { /* غير مدعوم */ }
+}
+
+function playChime(times: number) {
+  try {
+    if (!audioCtx) unlockGuestAudio()
+    const ctx = audioCtx
+    if (!ctx) return
+    if (ctx.state === "suspended") void ctx.resume().catch(() => {})
+    const notes = [659, 784, 1046] // نغمة صاعدة ثلاثية
+    for (let round = 0; round < times; round++) {
+      notes.forEach((freq, index) => {
+        const at = ctx.currentTime + 0.05 + round * 0.9 + index * 0.18
+        const osc = ctx.createOscillator(); const gain = ctx.createGain()
+        osc.type = "triangle"; osc.frequency.value = freq
+        gain.gain.setValueAtTime(0.0001, at)
+        gain.gain.exponentialRampToValueAtTime(0.6, at + 0.02)
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.45)
+        osc.connect(gain); gain.connect(ctx.destination)
+        osc.start(at); osc.stop(at + 0.5)
+      })
+    }
+  } catch { /* */ }
+}
+
 let titleTimer = 0
 function alertGuest(message: string, title: string, setToast: (toast: { type: "ok" | "error"; text: string }) => void) {
   setToast({ type: "ok", text: message })
   try { navigator.vibrate?.([200, 100, 200]) } catch { /* */ }
-  try {
-    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-    if (Ctx) {
-      const ctx = new Ctx()
-      ;[0, 0.22].forEach((offset, index) => {
-        const osc = ctx.createOscillator(); const gain = ctx.createGain()
-        osc.frequency.value = index ? 1046 : 784
-        gain.gain.setValueAtTime(0.25, ctx.currentTime + offset)
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.35)
-        osc.connect(gain); gain.connect(ctx.destination)
-        osc.start(ctx.currentTime + offset); osc.stop(ctx.currentTime + offset + 0.4)
-      })
-      window.setTimeout(() => void ctx.close().catch(() => {}), 1200)
-    }
-  } catch { /* الصوت محجوب حتى أول تفاعل */ }
+  playChime(message.startsWith("طلبك جاهز") ? 2 : 1)
   if (document.visibilityState !== "visible") {
     try {
       if ("Notification" in window && Notification.permission === "granted" && "serviceWorker" in navigator) {
-        void navigator.serviceWorker.ready.then((reg) => reg.showNotification(title || "طلبك", { body: message, tag: "guest-order", icon: "/icon-192.jpg", data: { url: location.href } } as NotificationOptions)).catch(() => {})
+        void navigator.serviceWorker.ready.then((reg) => reg.showNotification(title || "طلبك", { body: message, tag: "guest-order", renotify: true, silent: false, requireInteraction: true, vibrate: [300, 120, 300, 120, 300], icon: "/icon-192.jpg", data: { url: location.href } } as NotificationOptions)).catch(() => {})
       }
     } catch { /* */ }
     const original = document.title

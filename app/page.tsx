@@ -191,6 +191,7 @@ const CustomerProductTemplates = lazyDefault(() => import("@/components/products
 const BankReconciliation = lazyDefault(() => import("@/components/accounting/bank-reconciliation"))
 const Promotions = lazyDefault(() => import("@/components/sales/promotions"))
 const AidProgram = lazyDefault(() => import("@/components/aid/aid-program"))
+const LoyaltyProgram = lazyDefault(() => import("@/components/loyalty/loyalty-program"))
 const PeriodLocks = lazyDefault(() => import("@/components/accounting/period-locks"))
 const LandedCosts = lazyDefault(() => import("@/components/accounting/landed-costs"))
 const YearEndClosing = lazyDefault(() => import("@/components/accounting/year-end-closing"))
@@ -467,6 +468,7 @@ const componentMap: Record<string, React.ComponentType<any>> = {
   "bank-reconciliation": BankReconciliation,
   promotions: Promotions,
   "aid-program": AidProgram,
+  "loyalty-program": LoyaltyProgram,
   "period-locks": PeriodLocks,
   "landed-costs": LandedCosts,
   "year-end-closing": YearEndClosing,

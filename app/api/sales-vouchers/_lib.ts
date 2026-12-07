@@ -847,6 +847,9 @@ export const archiveAndDeleteSalesVoucher = async (voucherId: number): Promise<{
   // حذف فاتورة مشتريات/مرتجع مبيعات استُهلكت كميتها لاحقاً يجعل الرصيد سالباً
   const negativeStockError = await validateNegativeStock({ vchType: Number(voucher.vch_type), voucherId, items: [], action: "delete" })
   if (negativeStockError) return { error: negativeStockError }
+  // نقاط الولاء المكتسبة/المصروفة من هذه الفاتورة تُعكس قبل حذفها (lib/loyalty.ts)
+  const { reverseLoyaltyForVoucher } = await import("@/lib/loyalty")
+  await reverseLoyaltyForVoucher(voucherId)
 
   // Preserve originating sales orders before their voucher-item links are
   // removed, then reopen any quantity released by this invoice deletion.
