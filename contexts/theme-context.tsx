@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react"
 import { isEnglish } from "@/lib/i18n"
 import { reapplyUserFont } from "@/lib/user-font"
+import { DESIGN, designAccent, designBackground, designFont, designFontSize, designPrimary, designText } from "@/lib/design-defaults"
 import { useTheme } from "next-themes"
 import { useAuth } from "@/components/auth/auth-context"
 
@@ -48,17 +49,18 @@ export interface ThemeContextType {
   setPreviewMode: (enabled: boolean) => void
 }
 
+// الافتراضي = مظهر التصميم «خيار A» (lib/design-defaults.ts)
 const defaultSettings: ThemeSettings = {
   theme_name: "default",
-  primary_color: "#059669",
-  secondary_color: "#64748b",
-  accent_color: "#10b981",
-  background_color: "#ffffff",
-  text_color: "#1f2937",
-  font_family: "var(--font-geist-sans)",
-  font_size: 14,
+  primary_color: DESIGN.primary,
+  secondary_color: DESIGN.secondary,
+  accent_color: DESIGN.accent,
+  background_color: DESIGN.background,
+  text_color: DESIGN.text,
+  font_family: DESIGN.fontFamily,
+  font_size: DESIGN.fontSize,
   font_weight: 400,
-  line_height: 1.5,
+  line_height: 1.55,
   letter_spacing: 0.0,
   border_radius: 8,
   sidebar_width: 256,
@@ -71,6 +73,21 @@ const defaultSettings: ThemeSettings = {
   animation_speed: "normal",
   compact_mode: false,
   high_contrast: false,
+}
+
+/** القيم الافتراضية القديمة المحفوظة (أخضر/أزرق قديم، Geist/Cairo، 14px، خلفية بيضاء) ⇐ قيم التصميم الحالي؛ الاختيار المخصص يبقى */
+function modernizeTheme(settings: ThemeSettings): ThemeSettings {
+  return {
+    ...settings,
+    primary_color: designPrimary(settings.primary_color),
+    accent_color: designAccent(settings.accent_color),
+    background_color: designBackground(settings.background_color),
+    text_color: designText(settings.text_color),
+    font_family: designFont(settings.font_family),
+    font_size: designFontSize(settings.font_size),
+    secondary_color: String(settings.secondary_color || "").toLowerCase() === "#64748b" ? DESIGN.secondary : settings.secondary_color,
+    line_height: Number(settings.line_height) === 1.5 ? 1.55 : settings.line_height,
+  }
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined)
@@ -121,7 +138,7 @@ export function ThemeSettingsProvider({ children }: ThemeSettingsProviderProps) 
       if (response.ok) {
         const data = await response.json()
 
-        const loadedSettings: ThemeSettings = {
+        const loadedSettings: ThemeSettings = modernizeTheme({
           ...defaultSettings,
           ...data,
           theme_name: data.theme_name || defaultSettings.theme_name,
@@ -131,7 +148,7 @@ export function ThemeSettingsProvider({ children }: ThemeSettingsProviderProps) 
             ? data.toolbar_style
             : defaultSettings.toolbar_style,
           rtl_support: data.rtl_support !== undefined ? data.rtl_support : defaultSettings.rtl_support,
-        }
+        })
         setSettings(loadedSettings)
         loadedRef.current = true
         try { localStorage.setItem(cacheKey(user?.id), JSON.stringify(loadedSettings)) } catch { /* التخزين المحلي غير متاح */ }
@@ -236,17 +253,13 @@ export function ThemeSettingsProvider({ children }: ThemeSettingsProviderProps) 
     if (!settings.dark_mode) root.style.setProperty("--background", settings.background_color)
     if (!settings.dark_mode) root.style.setProperty("--foreground", settings.text_color)
 
-    // Apply muted colors based on primary
-    const primaryRgb = hexToRgb(settings.primary_color)
-    if (primaryRgb && !settings.dark_mode) {
-      root.style.setProperty("--muted", `rgb(${primaryRgb.r} ${primaryRgb.g} ${primaryRgb.b} / 0.1)`)
-      root.style.setProperty("--muted-foreground", settings.text_color)
-    }
-
-    // Apply border and card colors
+    // ألوان محايدة هادئة (خيار A): muted رمادي مزرق فاتح ونص ثانوي أخف من النص الأساسي — كانت صبغة من اللون
+    // الأساسي ونصاً بنفس لون النص فلا يتميز الثانوي عن الأساسي
     if (!settings.dark_mode) {
-      root.style.setProperty("--border", "#e5e7eb")
-      root.style.setProperty("--input", "#e5e7eb")
+      root.style.setProperty("--muted", DESIGN.muted)
+      root.style.setProperty("--muted-foreground", DESIGN.mutedText)
+      root.style.setProperty("--border", DESIGN.border)
+      root.style.setProperty("--input", DESIGN.border)
     }
     root.style.setProperty("--ring", settings.primary_color)
 
@@ -261,7 +274,7 @@ export function ThemeSettingsProvider({ children }: ThemeSettingsProviderProps) 
       case "elevated":
         root.style.setProperty("--card", settings.dark_mode ? "#1f2937" : "#ffffff")
         root.style.setProperty("--card-foreground", settings.text_color)
-        root.style.setProperty("--card-shadow", "0 4px 6px -1px rgb(0 0 0 / 0.1)")
+        root.style.setProperty("--card-shadow", "0 1px 2px rgb(16 33 49 / 0.06), 0 1px 3px rgb(16 33 49 / 0.04)")
         break
       case "outlined":
         root.style.setProperty("--card", settings.background_color)
@@ -343,7 +356,7 @@ export function ThemeSettingsProvider({ children }: ThemeSettingsProviderProps) 
     if (user?.id) {
       try {
         const cached = localStorage.getItem(cacheKey(user.id))
-        if (cached) setSettings({ ...defaultSettings, ...JSON.parse(cached) })
+        if (cached) setSettings(modernizeTheme({ ...defaultSettings, ...JSON.parse(cached) }))
       } catch { /* تخزين محلي غير متاح أو تالف */ }
       void fetchSettings()
     }

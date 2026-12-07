@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import sql from "@/lib/database"
+import { DESIGN } from "@/lib/design-defaults"
 
 // الجدول الفعلي في القاعدة كان بحقول أقدم بكثير (id, user_id, color_scheme, primary_color,
 // accent_color, font_size, font_family, border_radius, shadows, animations, compact_mode,
@@ -37,15 +38,15 @@ const getDefaultSettings = (organizationId = 1, userId: string | null = null) =>
   organization_id: organizationId,
   user_id: userId,
   theme_name: "default",
-  primary_color: "#059669",
-  secondary_color: "#64748b",
-  accent_color: "#10b981",
-  background_color: "#ffffff",
-  text_color: "#1f2937",
-  font_family: "var(--font-geist-sans)",
-  font_size: 14,
+  primary_color: DESIGN.primary,
+  secondary_color: DESIGN.secondary,
+  accent_color: DESIGN.accent,
+  background_color: DESIGN.background,
+  text_color: DESIGN.text,
+  font_family: DESIGN.fontFamily,
+  font_size: DESIGN.fontSize,
   font_weight: 400,
-  line_height: 1.5,
+  line_height: 1.55,
   letter_spacing: 0.0,
   border_radius: 8,
   sidebar_width: 256,

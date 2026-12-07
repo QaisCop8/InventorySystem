@@ -87,7 +87,8 @@ export function QuickThemeToggle() {
   const toggle = () => {
     const dark_mode = !dark
     updateSettings({ dark_mode })
-    if (menuDarkMode !== dark_mode) toggleMenuDarkMode()
+    // القائمة الكحلية تبقى في الوضع الفاتح (خيار A)؛ تتحول للداكنة فقط مع الوضع الداكن
+    if (dark_mode && !menuDarkMode) toggleMenuDarkMode()
     void saveSettings({ dark_mode })
   }
 

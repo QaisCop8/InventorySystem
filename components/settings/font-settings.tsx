@@ -4,6 +4,7 @@ import { tr, appDir } from "@/lib/i18n"
 import type React from "react"
 import { createContext, useContext, useState, useEffect, useRef } from "react"
 import { applyUserFont, readUserFont, USER_FONT_STORAGE_KEY } from "@/lib/user-font"
+import { DESIGN, designFont, designFontSize, designGridHeaderColor, designRowHeight, designSelectedRowColor } from "@/lib/design-defaults"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -38,17 +39,18 @@ interface FontContextType {
   applySettings: () => void
 }
 
+// الافتراضي = مظهر التصميم (lib/design-defaults.ts)
 const defaultSettings: FontSettings = {
-  fontFamily: "Cairo",
-  fontSize: 14,
+  fontFamily: DESIGN.fontFamily,
+  fontSize: DESIGN.fontSize,
   fontWeight: "400",
-  lineHeight: 1.5,
+  lineHeight: 1.55,
   letterSpacing: 0,
-  gridHeaderHeight: 40,
-  gridHeaderColor: "#2c3e50",
-  gridHeaderFontFamily: "Cairo",
-  gridRowHeight: 50,
-  gridSelectedRowColor: "#6fe27b",
+  gridHeaderHeight: DESIGN.gridHeaderHeight,
+  gridHeaderColor: DESIGN.gridHeaderColor,
+  gridHeaderFontFamily: DESIGN.gridHeaderFontFamily,
+  gridRowHeight: DESIGN.gridRowHeight,
+  gridSelectedRowColor: DESIGN.gridSelectedRowColor,
 }
 
 const toolbarTemplates = [
@@ -132,13 +134,13 @@ export const FontSettings: React.FC = () => {
       .then((data) => {
         if (!data) return
         updateSettings({
-          fontFamily: data.font_family || defaultSettings.fontFamily,
-          fontSize: Number(data.font_size || defaultSettings.fontSize),
+          fontFamily: designFont(data.font_family),
+          fontSize: designFontSize(data.font_size),
           gridHeaderHeight: Number(data.datagrid_settings?.headerHeight || defaultSettings.gridHeaderHeight),
-          gridHeaderColor: data.datagrid_settings?.headerColor || defaultSettings.gridHeaderColor,
-          gridHeaderFontFamily: data.datagrid_settings?.headerFontFamily || defaultSettings.gridHeaderFontFamily,
-          gridRowHeight: Number(data.datagrid_settings?.rowHeight || defaultSettings.gridRowHeight),
-          gridSelectedRowColor: data.datagrid_settings?.selectedRowColor || defaultSettings.gridSelectedRowColor,
+          gridHeaderColor: designGridHeaderColor(data.datagrid_settings?.headerColor),
+          gridHeaderFontFamily: designFont(data.datagrid_settings?.headerFontFamily),
+          gridRowHeight: designRowHeight(data.datagrid_settings?.rowHeight),
+          gridSelectedRowColor: designSelectedRowColor(data.datagrid_settings?.selectedRowColor),
         })
       })
       .catch((error) => console.error("Failed to load user font settings", error))
@@ -184,6 +186,7 @@ export const FontSettings: React.FC = () => {
     { value: "Arabic Transparent", label: tr("Arabic Transparent (عربي شفاف)") },
     { value: "Simplified Arabic", label: tr("Simplified Arabic (العربية المبسطة)") },
     { value: "Traditional Arabic", label: tr("Traditional Arabic (العربية التقليدية)") },
+    { value: "IBM Plex Sans Arabic", label: tr("IBM Plex Sans Arabic (الافتراضي)") },
     { value: "Cairo", label: tr("Cairo (عربي)") },
     { value: "Inter", label: tr("Inter (إنجليزي)") },
     { value: "Tajawal", label: tr("Tajawal (عربي)") },

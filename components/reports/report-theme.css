@@ -237,7 +237,7 @@ html[lang=en] .report-filter-presets::before { content:"Quick period"; }
 .report-page table tfoot { background:#eaf4f2; color:var(--report-ink); }
 .report-page [role=tablist] { background:#e7eef1; border-radius:9px; }
 .report-page [role=tab][data-state=active] { background:var(--report-surface); color:var(--report-accent); box-shadow:0 1px 4px #223e4c10; }
-.report-page .wj-flexgrid { --datagrid-header-color:#253f50; --datagrid-selected-row-color:#d9efe9; border-color:var(--report-border); }
+.report-page .wj-flexgrid { --datagrid-header-color:#eef2f6; --datagrid-header-text:#2f3f4f; --datagrid-selected-row-color:#e3eef7; border-color:var(--report-border); }
 /* Chart cards share the same surface as tabular reports. */
 .report-page [data-slot=card] { border-color:var(--report-border); background:var(--report-surface); background-image:none; color:var(--report-ink); box-shadow:0 2px 8px #183c4805; }
 .report-page [data-slot=card-header] { background:transparent; color:var(--report-ink); }

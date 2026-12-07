@@ -3,6 +3,8 @@
 // الشركة (contexts/theme-context.tsx)، وThemeLoader — فيفوز آخرها تحميلاً، ولذلك كان الخط "أحياناً" غير صحيح.
 // الآن: كل من يغيّر النمط يعيد تطبيق خط المستخدم بعده (reapplyUserFont)، ويُطبَّق المحفوظ قبل أول رسم (USER_FONT_BOOT_SCRIPT).
 
+import { DESIGN, designFont, designFontSize, designGridHeaderColor, designRowHeight, designSelectedRowColor, gridHeaderTextFor } from "@/lib/design-defaults"
+
 export const USER_FONT_STORAGE_KEY = "erp-font-settings"
 
 export type UserFont = {
@@ -22,9 +24,22 @@ export function readUserFont(): UserFont | null {
   if (typeof window === "undefined") return null
   try {
     const value = JSON.parse(localStorage.getItem(USER_FONT_STORAGE_KEY) || "null")
-    return value && typeof value === "object" ? value : null
+    return value && typeof value === "object" ? modernizeUserFont(value) : null
   } catch {
     return null
+  }
+}
+
+/** القيم الافتراضية القديمة المحفوظة (Cairo 14، رأس جدول كحلي، صف محدد أخضر) ⇐ مظهر التصميم الحالي (lib/design-defaults.ts) */
+export function modernizeUserFont(font: UserFont): UserFont {
+  return {
+    ...font,
+    fontFamily: designFont(font.fontFamily),
+    fontSize: designFontSize(font.fontSize),
+    gridHeaderColor: designGridHeaderColor(font.gridHeaderColor),
+    gridHeaderFontFamily: designFont(font.gridHeaderFontFamily),
+    gridRowHeight: designRowHeight(font.gridRowHeight),
+    gridSelectedRowColor: designSelectedRowColor(font.gridSelectedRowColor),
   }
 }
 
@@ -39,12 +54,13 @@ export function applyUserFont(font: UserFont) {
   if (font.letterSpacing !== undefined) set("--letter-spacing-custom", `${font.letterSpacing}px`)
   if (Number(font.gridHeaderHeight) > 0) set("--datagrid-header-height", `${Number(font.gridHeaderHeight)}px`)
   set("--datagrid-header-color", font.gridHeaderColor)
+  if (font.gridHeaderColor) set("--datagrid-header-text", gridHeaderTextFor(String(font.gridHeaderColor)))
   set("--datagrid-header-font-family", font.gridHeaderFontFamily)
   if (Number(font.gridRowHeight) > 0) set("--datagrid-row-height", `${Number(font.gridRowHeight)}px`)
   set("--datagrid-selected-row-color", font.gridSelectedRowColor)
   // خط body يتبع المتغيرات (لا قيمة ثابتة من الثيم تتجاوزها)
   if (document.body) {
-    document.body.style.fontFamily = "var(--font-family-custom), Cairo, sans-serif"
+    document.body.style.fontFamily = `var(--font-family-custom), "${DESIGN.fontFamily}", sans-serif`
     document.body.style.fontSize = "var(--font-size-custom, 14px)"
   }
 }
@@ -60,11 +76,24 @@ export const USER_FONT_BOOT_SCRIPT = `
 try {
   var f = JSON.parse(localStorage.getItem(${JSON.stringify(USER_FONT_STORAGE_KEY)}) || "null");
   if (f) {
+    var legacyFont = function (v) { v = String(v || "").trim().toLowerCase().replace(/^["']|["']$/g, ""); return v === "" || v === "cairo" || v === "var(--font-geist-sans)" || v === "geist" || v === "inter" || v === "arial" || v === "tahoma"; };
+    if (legacyFont(f.fontFamily)) f.fontFamily = ${JSON.stringify(DESIGN.fontFamily)};
+    if (legacyFont(f.gridHeaderFontFamily)) f.gridHeaderFontFamily = ${JSON.stringify(DESIGN.fontFamily)};
+    if (!(Number(f.fontSize) > 0) || Number(f.fontSize) === 14) f.fontSize = ${DESIGN.fontSize};
+    if (!(Number(f.gridRowHeight) > 0) || Number(f.gridRowHeight) === 50) f.gridRowHeight = ${DESIGN.gridRowHeight};
+    var hc = String(f.gridHeaderColor || "").toLowerCase();
+    if (!hc || hc === "#2c3e50" || hc === "#253f50" || hc === "#263b4e") f.gridHeaderColor = ${JSON.stringify(DESIGN.gridHeaderColor)};
+    var sc = String(f.gridSelectedRowColor || "").toLowerCase();
+    if (!sc || sc === "#6fe27b" || sc === "#90f199") f.gridSelectedRowColor = ${JSON.stringify(DESIGN.gridSelectedRowColor)};
     var r = document.documentElement.style;
     if (f.fontFamily) r.setProperty("--font-family-custom", f.fontFamily);
     if (Number(f.fontSize) > 0) r.setProperty("--font-size-custom", "calc(" + Number(f.fontSize) + "px * var(--ui-scale, 1))");
     if (Number(f.gridHeaderHeight) > 0) r.setProperty("--datagrid-header-height", Number(f.gridHeaderHeight) + "px");
-    if (f.gridHeaderColor) r.setProperty("--datagrid-header-color", f.gridHeaderColor);
+    if (f.gridHeaderColor) {
+      r.setProperty("--datagrid-header-color", f.gridHeaderColor);
+      var hx = String(f.gridHeaderColor).replace("#", "");
+      if (/^[0-9a-f]{6}$/i.test(hx)) r.setProperty("--datagrid-header-text", (parseInt(hx.slice(0, 2), 16) * 299 + parseInt(hx.slice(2, 4), 16) * 587 + parseInt(hx.slice(4, 6), 16) * 114) / 1000 > 160 ? ${JSON.stringify(DESIGN.gridHeaderText)} : "#ffffff");
+    }
     if (f.gridHeaderFontFamily) r.setProperty("--datagrid-header-font-family", f.gridHeaderFontFamily);
     if (Number(f.gridRowHeight) > 0) r.setProperty("--datagrid-row-height", Number(f.gridRowHeight) + "px");
     if (f.gridSelectedRowColor) r.setProperty("--datagrid-selected-row-color", f.gridSelectedRowColor);

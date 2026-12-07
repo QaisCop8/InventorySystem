@@ -5,9 +5,10 @@
 .wj-flexgrid {
   width: 100%;
   height: 500px;
-  font-family: 'Arial', sans-serif;
-  font-size: 16px;
-  border: 1px solid #d1d1d1;
+  font-family: var(--font-family-custom, 'IBM Plex Sans Arabic'), sans-serif;
+  font-size: var(--font-size-custom, 15px);
+  font-variant-numeric: tabular-nums;
+  border: 1px solid #e1e6eb;
   border-radius: 6px;
   background: #ffffff;
   box-sizing: border-box;
@@ -19,11 +20,11 @@
 .wj-flexgrid .wj-header {
   height: var(--datagrid-header-height, 40px) !important;
   min-height: var(--datagrid-header-height, 40px) !important;
-  background: var(--datagrid-header-color, #2c3e50) !important;
+  background: var(--datagrid-header-color, #f1f4f7) !important;
   /* الخلفية !important فيجب أن يكون لون الخط كذلك، وإلا يغلبه لون wijmo الافتراضي (أسود) حسب ترتيب تحميل
      ملفات CSS — كما يحدث عند فتح سند من تقرير/أداة بتبويب جديد. */
-  color: #ffffff !important;
-  font-family: var(--datagrid-header-font-family, "Cairo"), sans-serif !important;
+  color: var(--datagrid-header-text, #3a4a5a) !important;
+  font-family: var(--datagrid-header-font-family, "IBM Plex Sans Arabic"), sans-serif !important;
 }
 
 .wj-flexgrid .wj-header *,
@@ -32,52 +33,53 @@
 }
 
 .wj-flexgrid .wj-cell:not(.wj-header) {
-  min-height: var(--datagrid-row-height, 50px) !important;
+  min-height: var(--datagrid-row-height, 40px) !important;
 }
 
 .wj-flexgrid .wj-state-selected:not(.wj-header),
 .wj-flexgrid .wj-row .wj-cell.wj-state-selected:not(.wj-header),
 .wj-flexgrid .wj-cell.wj-state-selected:not(.wj-header) {
-  background: var(--datagrid-selected-row-color, #6fe27b) !important;
+  background: var(--datagrid-selected-row-color, #e3eef7) !important;
 }
 
 .wj-flexgrid .wj-header {
-  background: #2c3e50;       /* Dark, modern header */
-  color: #ffffff;
-  font-weight: 800;
+  /* خيار A: رأس فاتح هادئ بنص داكن (اللون من --datagrid-header-color / --datagrid-header-text) */
+  background: var(--datagrid-header-color, #f1f4f7);
+  color: var(--datagrid-header-text, #3a4a5a);
+  font-weight: 600;
   padding: 8px 12px;
-  border-bottom: 2px solid #1a252f;
+  border-bottom: 1px solid #d5dce3;
   text-align: center;        /* horizontal fallback */
   display: flex;             /* use flex for perfect centering */
   justify-content: center;   /* horizontal centering */
   align-items: center;       /* vertical centering */
-  letter-spacing: 0.5px;
+  letter-spacing: 0;         /* التباعد يفصل الحروف العربية المتصلة */
 }
 
 /* Cells */
 .wj-flexgrid .wj-cell {
   padding: 8px 12px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid #edf0f3;
   white-space: nowrap;
   text-align: left;
   transition: background 0.2s, color 0.2s;
 }
 
 .wj-flexgrid .wj-colfooters {
-  background: #eaf4f2 !important;
-  color: #203747 !important;
+  background: #f1f4f7 !important;
+  color: #17212b !important;
   font-weight: 700;
 }
 
 .wj-flexgrid .wj-colfooters .wj-cell {
-  background: #eaf4f2 !important;
-  color: #203747 !important;
-  border-top: 2px solid #9fe3d1 !important;
+  background: #f1f4f7 !important;
+  color: #17212b !important;
+  border-top: 2px solid #c9d6e2 !important;
 }
 
 /* Alternating rows */
 .wj-flexgrid .wj-row:nth-child(even) .wj-cell {
-  background: #f9f9f9;
+  background: #fafbfc;
 }
 
 /* Cell editor: يظهر Wijmo افتراضياً مربع إدخال بحدود/ظل داخل الخلية أثناء التحرير — إزالته
@@ -99,7 +101,7 @@
 
 /* Hover effect on body rows */
 .wj-flexgrid .wj-row:hover .wj-cell:not(.wj-header) {
-  background: #f1f9f5;
+  background: #f2f6fa;
 }
 
 /* Account Excel preview/export: preserve readable contrast on alternating rows. */
@@ -120,8 +122,8 @@
 .wj-flexgrid .wj-state-selected:hover:not(.wj-header),
 .wj-flexgrid .wj-row .wj-cell.wj-state-selected:hover:not(.wj-header),
 .wj-flexgrid .wj-cell.wj-state-selected:hover:not(.wj-header) {
-  background: #6fe27b !important;
-  color: #155724 !important;
+  background: var(--datagrid-selected-row-color, #e3eef7) !important;
+  color: #17212b !important;
 }
 
 .wj-flexgrid .wj-report-row-selected:hover .wj-cell,
@@ -134,32 +136,33 @@
 .wj-flexgrid .wj-state-selected:not(.wj-header),
 .wj-flexgrid .wj-row .wj-cell.wj-state-selected:not(.wj-header),
 .wj-flexgrid .wj-cell.wj-state-selected:not(.wj-header) {
-  background: #6fe27b !important; /* light green */
-  color: #155724 !important;      /* dark green text */
+  background: var(--datagrid-selected-row-color, #e3eef7) !important; /* أزرق هادئ (خيار A) */
+  color: #17212b !important;
   border-color: transparent !important;
 }
 
 /* Focused body cells ONLY (exclude header) */
 .wj-flexgrid .wj-cell:focus:not(.wj-header) {
   outline: none;
-  background: #90f199 !important; /* light green */
-  color: #198332 !important;      /* dark green text */
+  background: #d3e4f2 !important; /* الخلية الحالية: أغمق قليلاً من الصف المحدد */
+  color: #0f2f47 !important;
+  box-shadow: inset 0 0 0 1px #1f5f8b;
 }
 
 /* Ensure icons inherit selected/focus text color */
 .wj-flexgrid .wj-cell.wj-state-selected i,
 .wj-flexgrid .wj-state-selected i {
   color: inherit !important;
-  background: #90f199 !important;
+  background: transparent !important;
 }
 
 /* Group header rows */
 .wj-flexgrid .wj-group-row {
-  background: #7adef7;
+  background: #e8f0f7;
   font-weight: 700;
   padding: 6px 12px;
-  border-left: 4px solid #2ecc71;
-  color: #2c3e50;
+  border-left: 0;
+  color: #17435f;
 }
 
 /* Report row selection: color the full row, not only the active cell */
@@ -543,8 +546,9 @@ html[dir="rtl"] .wj-flexgrid .wj-header {
 .modernVoucherGrid .wj-flexgrid .wj-header {
   height: var(--datagrid-header-height, 40px) !important;
   min-height: var(--datagrid-header-height, 40px) !important;
-  background: var(--datagrid-header-color, #2c3e50) !important;
-  font-family: var(--datagrid-header-font-family, "Cairo"), sans-serif !important;
+  background: var(--datagrid-header-color, #f1f4f7) !important;
+  color: var(--datagrid-header-text, #3a4a5a) !important;
+  font-family: var(--datagrid-header-font-family, "IBM Plex Sans Arabic"), sans-serif !important;
 }
 
 .wj-flexgrid .wj-state-selected:not(.wj-header),
@@ -556,8 +560,8 @@ html[dir="rtl"] .wj-flexgrid .wj-header {
 .modernVoucherGrid .wj-flexgrid .wj-row .wj-cell.wj-state-selected:not(.wj-header),
 .modernVoucherGrid .wj-flexgrid .wj-row .wj-cell.wj-state-multi-selected:not(.wj-header),
 .modernVoucherGrid .wj-flexgrid .wj-report-row-selected .wj-cell {
-  background: var(--datagrid-selected-row-color, #6fe27b) !important;
-  color: #14532d !important;
+  background: var(--datagrid-selected-row-color, #e3eef7) !important;
+  color: #0f2f47 !important;
 }
 
 /* Row selection marks the active cell as selected and the other cells as
@@ -566,7 +570,7 @@ html[dir="rtl"] .wj-flexgrid .wj-header {
 .wj-flexgrid .wj-cell.wj-state-multi-selected:not(.wj-header) *,
 .wj-flexgrid .wj-row .wj-cell.wj-state-selected:not(.wj-header) *,
 .wj-flexgrid .wj-row.wj-report-row-selected .wj-cell * {
-  color: #14532d !important;
+  color: #0f2f47 !important;
 }
 
 .wj-flexgrid .wj-row:hover .wj-cell.wj-state-selected:not(.wj-header),
@@ -574,8 +578,8 @@ html[dir="rtl"] .wj-flexgrid .wj-header {
 .wj-flexgrid .wj-cell.wj-state-selected:focus:not(.wj-header),
 .wj-flexgrid .wj-cell.wj-state-multi-selected:focus:not(.wj-header),
 .wj-flexgrid .wj-row.wj-report-row-selected:hover .wj-cell:not(.wj-header) {
-  background: var(--datagrid-selected-row-color, #6fe27b) !important;
-  color: #14532d !important;
+  background: var(--datagrid-selected-row-color, #e3eef7) !important;
+  color: #0f2f47 !important;
 }
 
 /* Search dialogs use row selection: the focused cell must not have a different color. */
@@ -600,7 +604,7 @@ html[dir="rtl"] .wj-flexgrid .wj-header {
 .excel-account-grid .wj-flexgrid .wj-row:hover .wj-cell.wj-state-selected:not(.wj-header),
 .excel-account-grid .wj-flexgrid .wj-row:hover .wj-cell.wj-state-multi-selected:not(.wj-header) {
   background: #bbf7d0 !important;
-  color: #14532d !important;
+  color: #0f2f47 !important;
   border-color: #86efac !important;
 }
 

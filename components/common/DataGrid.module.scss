@@ -1,7 +1,7 @@
 .customFlexgrid {
   width: 100%;
   min-width: 0;
-  font-family: "Segoe UI", system-ui, sans-serif;
+  font-family: var(--font-family-custom, "IBM Plex Sans Arabic"), system-ui, sans-serif;
   font-size: 15px;
   border-radius: 10px;
   overflow-x: auto;
