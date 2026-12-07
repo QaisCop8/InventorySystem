@@ -4,7 +4,7 @@ import { authorizeTransaction } from "@/lib/transaction-permissions"
 import { ensureLoyaltyTables, normalizePhone, saveMember } from "@/lib/loyalty"
 import { loyaltyFailure } from "../_shared"
 
-// أعضاء الولاء: GET بحث (اسم/جوال/بطاقة) مع الرصيد، POST إضافة/تعديل عضو
+// أعضاء النقاط الذهبية: GET بحث (اسم/جوال/بطاقة) مع الرصيد، POST إضافة/تعديل عضو
 export async function GET(request: NextRequest) {
   try {
     const authorization = await authorizeTransaction(request, "loyalty", "view")

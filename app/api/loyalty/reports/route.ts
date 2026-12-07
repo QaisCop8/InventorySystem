@@ -4,7 +4,7 @@ import { authorizeTransaction } from "@/lib/transaction-permissions"
 import { ensureLoyaltyTables, getLoyaltySettings, LOYALTY_KIND_LABELS, round2 } from "@/lib/loyalty"
 import { loyaltyFailure } from "../_shared"
 
-// تقارير الولاء: ?view=summary|balances|movements|expiring &from&to&days
+// تقارير النقاط الذهبية: ?view=summary|balances|movements|expiring &from&to&days
 const isDate = (value: string | null) => Boolean(value && /^\d{4}-\d{2}-\d{2}$/.test(value))
 
 export async function GET(request: NextRequest) {
@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
               COUNT(*) FILTER (WHERE created_at::date BETWEEN ${from} AND ${to})::int joined FROM loyalty_members_tbl`,
         sql`SELECT kind, COALESCE(SUM(points), 0)::float8 points, COALESCE(SUM(amount), 0)::float8 amount, COUNT(*)::int count
             FROM loyalty_ledger_tbl WHERE created_at::date BETWEEN ${from} AND ${to} GROUP BY kind`,
-        sql`SELECT to_char(date_trunc('month', created_at), 'YYYY-MM') month,
+        sql`SELECT to_char(date_trunc('month', created_at), 'YYYY-MM') AS month,
               COALESCE(SUM(points) FILTER (WHERE kind IN ('earn', 'signup', 'reverse_earn')), 0)::float8 earned,
               COALESCE(-SUM(points) FILTER (WHERE kind IN ('redeem', 'reverse_redeem')), 0)::float8 redeemed,
               COALESCE(-SUM(points) FILTER (WHERE kind = 'expire'), 0)::float8 expired

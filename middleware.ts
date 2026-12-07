@@ -11,6 +11,7 @@ const PUBLIC_API_PREFIXES = [
   "/api/auth/password-reset",
   "/api/management/",
   "/api/portal/", // بوابة العملاء: رابط برمز مُشفَّر
+  "/api/store-order/", // الطلب أونلاين من المتجر: رمز سري لكل نقطة بيع (lib/pos-online-orders.ts)
   "/api/table-order/", // الطلب الذاتي عبر QR الطاولة: رمز سري لكل طاولة (lib/restaurant-guest-orders.ts)
   "/api/shamel-migration/agent", // معالج الترحيل من الشامل: رمز تشغيل في ترويسة Authorization
   "/api/whatsapp/webhook",

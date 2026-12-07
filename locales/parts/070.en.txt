@@ -1,0 +1,45 @@
+Online ordering from the store
+Store link & QR
+No orders right now — share the store link with your customers
+Online ordering is not enabled for this point
+Awaiting confirmation
+Delivery
+Accept & load into invoice
+Load into invoice
+Out for delivery
+Ready for pickup
+A loaded order is closed as delivered automatically when the invoice is saved
+Reject order #{0}
+The reason is shown to the customer on their order page
+Reject order
+Online order #{0}
+Pickup from store
+Order online now from our store
+Order online
+Scan the code with your phone camera and order from home
+Pickup or delivery
+Enable online ordering for this point
+Allow delivery (customer enters an address)
+Note shown to customers (e.g. delivery within the city only)
+Items and prices come from the point's price category and warehouse; out-of-stock items are hidden unless negative balances are allowed.
+Store link — for Facebook and WhatsApp
+Enable online ordering first, otherwise customers see ordering as unavailable
+Copy for posting
+Share on Facebook
+Open page
+Create a new link? The previously shared link and QR will stop working.
+New link (revoke old)
+Download QR
+Print QR poster
+Save or cancel the current invoice before loading the customer order
+The order's items are not in this point's catalog
+Unavailable items not loaded: {0}
+Loaded {0}'s order — review, then save the invoice
+Cashier & restaurants
+Account not found or not a customer — choose a customer
+Gold points
+Gold Points program
+Register Gold Points member
+Only one gold points payment per invoice
+Edit Gold Points member
+New Gold Points member

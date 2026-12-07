@@ -1,7 +1,7 @@
 "use client"
 
-// نظام الولاء (lib/loyalty.ts): الأعضاء وكشف نقاطهم وتعديلها، إعدادات الكسب/الصرف/الانتهاء/المستويات/SMS، والتقارير.
-// الكسب والصرف أنفسهم من الكاشير والمطعم (زر «عضو الولاء» وطريقة الدفع «نقاط الولاء») وفواتير المبيعات للعملاء المرتبطين.
+// نظام النقاط الذهبية (lib/loyalty.ts): الأعضاء وكشف نقاطهم وتعديلها، إعدادات الكسب/الصرف/الانتهاء/المستويات/SMS، والتقارير.
+// الكسب والصرف أنفسهم من الكاشير والمطعم (زر «عضو النقاط الذهبية» وطريقة الدفع «النقاط الذهبية») وفواتير المبيعات للعملاء المرتبطين.
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { Award, Coins, Crown, Gift, Loader2, Pencil, Plus, RefreshCw, Save, Search, Settings2, Trash2, UserPlus, Users } from "lucide-react"
 import { tr, appDir } from "@/lib/i18n"
@@ -50,7 +50,7 @@ export default function LoyaltyProgram() {
   const [newMember, setNewMember] = useState(0)
   return (
     <div dir={appDir()} className="space-y-4 p-4">
-      <VoucherListHero title={tr("نظام الولاء")} icon={Crown} category={tr("نظام البيع بالتجزئة")}
+      <VoucherListHero title={tr("نظام النقاط الذهبية")} icon={Crown} category={tr("الكاشير والمطاعم")}
         subtitle={tr("نقاط للعملاء على كل فاتورة تُصرف كطريقة دفع في الكاشير والمطعم — بمستويات وانتهاء صلاحية ورسائل SMS.")}
         onNew={canCreate ? () => { setTab("members"); setNewMember((n) => n + 1) } : undefined} addLabel={tr("عضو جديد")} />
       <div className="flex flex-wrap gap-2 border-b pb-2">
@@ -102,13 +102,13 @@ function MembersTab({ canCreate, canUpdate, newSignal }: { canCreate: boolean; c
   }
 
   const columns: ReportGridColumn<Member>[] = [
-    { key: "name", label: tr("الاسم"), width: 200 },
-    { key: "phone", label: tr("الجوال"), width: 130 },
-    { key: "card_number", label: tr("رقم البطاقة"), width: 130 },
-    { key: "points_balance", label: tr("رصيد النقاط"), type: "number", width: 120, total: true },
-    { key: "account_name", label: tr("الحساب المرتبط"), width: 180 },
-    { key: "last_activity", label: tr("آخر حركة"), width: 110 },
-    { key: "status", label: tr("الحالة"), width: 90, value: (row) => row.status === 1 ? tr("فعال") : tr("موقوف") },
+    { key: "name", label: tr("الاسم"), minWidth: 200 },
+    { key: "phone", label: tr("الجوال"), minWidth: 130 },
+    { key: "card_number", label: tr("رقم البطاقة"), minWidth: 130 },
+    { key: "points_balance", label: tr("رصيد النقاط"), type: "number", minWidth: 120, total: true },
+    { key: "account_name", label: tr("الحساب المرتبط"), minWidth: 180 },
+    { key: "last_activity", label: tr("آخر حركة"), minWidth: 110 },
+    { key: "status", label: tr("الحالة"), minWidth: 90, value: (row) => row.status === 1 ? tr("فعال") : tr("موقوف") },
   ]
 
   return (
@@ -123,14 +123,14 @@ function MembersTab({ canCreate, canUpdate, newSignal }: { canCreate: boolean; c
         </div>
       </div>
       <section className="report-results">
-        <ReportGrid rows={rows} columns={columns} exportFileName={tr("أعضاء الولاء")} height={520} onRowDoubleClick={(row) => setDetailId(row.id)}
+        <ReportGrid rows={rows} columns={columns} exportFileName={tr("أعضاء النقاط الذهبية")} height={520} onRowDoubleClick={(row) => setDetailId(row.id)}
           emptyText={loading ? undefined : tr("لا يوجد أعضاء — أضف عضواً أو سجّله من الكاشير")} />
         <p className="px-3 py-2 text-xs text-muted-foreground">{tr("نقر مزدوج على العضو لعرض كشف نقاطه وتعديله")}</p>
       </section>
 
       <Dialog open={Boolean(draft)} onOpenChange={(open) => { if (!open) setDraft(null) }}>
         <DialogContent dir={appDir()} className="max-w-lg">
-          <DialogHeader><DialogTitle>{draft?.id ? tr("تعديل عضو ولاء") : tr("عضو ولاء جديد")}</DialogTitle>
+          <DialogHeader><DialogTitle>{draft?.id ? tr("تعديل عضو نقاط ذهبية") : tr("عضو نقاط ذهبية جديد")}</DialogTitle>
             <DialogDescription>{tr("رقم الجوال يعرّف العضو في الكاشير والمطعم. رقم البطاقة يُولَّد تلقائياً إن تُرك فارغاً.")}</DialogDescription></DialogHeader>
           {draft && (
             <div className="grid gap-3 sm:grid-cols-2">
@@ -141,7 +141,9 @@ function MembersTab({ canCreate, canUpdate, newSignal }: { canCreate: boolean; c
               <div className="space-y-1.5 sm:col-span-2"><Label>{tr("ربط بحساب عميل (اختياري)")}</Label>
                 <AutoCompleteAccount label="" value={draft.account_id ? String(draft.account_id) : ""} valueMode="id" onValueChange={() => undefined}
                   onAccountSelect={(account: any) => setDraft((current) => current && ({ ...current, account_id: account ? Number(account.id) : null, account_label: account ? `${account.code} — ${account.name}` : "" }))}
-                  showCostCenterButton={false} className="w-full" placeholder={tr("ابحث عن العميل")} />
+                  showCostCenterButton={false} showCostCenterDialog={false} className="w-full" placeholder={tr("ابحث عن العميل")}
+                  requiredTypeValues={[2, 5]} searchAllowedTypeValues={[2, 5]} showTypeFilter={false} showFinancialListFilter={false}
+                  notFoundMessage={tr("الحساب غير موجود أو ليس عميلاً — اختر عميلاً")} />
                 <p className="text-xs text-slate-500">{draft.account_label || draft.account_name || tr("فواتير المبيعات لهذا العميل تكسب نقاطاً تلقائياً")}</p>
               </div>
               <Field label={tr("الحالة")}>
@@ -182,20 +184,20 @@ function MemberDetailDialog({ id, canUpdate, onClose, onEdit, onChanged }: { id:
   }
   const member = data?.member
   const columns: ReportGridColumn<LedgerRow>[] = [
-    { key: "created_at", label: tr("التاريخ"), width: 130 },
-    { key: "kind_label", label: tr("الحركة"), width: 110 },
-    { key: "points", label: tr("النقاط"), type: "number", width: 90 },
-    { key: "balance_after", label: tr("الرصيد بعدها"), type: "number", width: 100 },
-    { key: "amount", label: tr("المبلغ"), type: "number", width: 100 },
-    { key: "vch_code", label: tr("الفاتورة"), width: 120 },
-    { key: "expires_at", label: tr("تنتهي في"), width: 100 },
-    { key: "note", label: tr("ملاحظة"), width: 160 },
-    { key: "created_by_name", label: tr("المستخدم"), width: 110 },
+    { key: "created_at", label: tr("التاريخ"), minWidth: 130 },
+    { key: "kind_label", label: tr("الحركة"), minWidth: 110 },
+    { key: "points", label: tr("النقاط"), type: "number", minWidth: 90 },
+    { key: "balance_after", label: tr("الرصيد بعدها"), type: "number", minWidth: 100 },
+    { key: "amount", label: tr("المبلغ"), type: "number", minWidth: 100 },
+    { key: "vch_code", label: tr("الفاتورة"), minWidth: 120 },
+    { key: "expires_at", label: tr("تنتهي في"), minWidth: 100 },
+    { key: "note", label: tr("ملاحظة"), minWidth: 160 },
+    { key: "created_by_name", label: tr("المستخدم"), minWidth: 110 },
   ]
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent dir={appDir()} className="flex max-h-[92dvh] w-[min(1000px,calc(100%-1.5rem))] max-w-none flex-col gap-3 overflow-y-auto sm:max-w-none">
-        <DialogHeader><DialogTitle className="flex items-center gap-2"><Crown className="h-5 w-5 text-amber-500" />{member ? (member.name || member.phone) : tr("عضو الولاء")}</DialogTitle>
+        <DialogHeader><DialogTitle className="flex items-center gap-2"><Crown className="h-5 w-5 text-amber-500" />{member ? (member.name || member.phone) : tr("عضو النقاط الذهبية")}</DialogTitle>
           <DialogDescription>{member ? `${member.phone} · ${tr("بطاقة")} ${member.card_number}` : ""}</DialogDescription></DialogHeader>
         {!member ? <div className="grid h-40 place-items-center"><Loader2 className="h-6 w-6 animate-spin text-emerald-700" /></div> : (
           <>
@@ -246,7 +248,7 @@ function SettingsTab({ canUpdate }: { canUpdate: boolean }) {
     setSaving(true)
     try {
       const data = await api("/api/loyalty/settings", { method: "POST", body: JSON.stringify({ settings }) })
-      setSettings(data.settings); toast({ title: tr("تم حفظ إعدادات الولاء") })
+      setSettings(data.settings); toast({ title: tr("تم حفظ إعدادات النقاط الذهبية") })
     } catch (error) { toast({ title: error instanceof Error ? error.message : String(error), variant: "destructive" }) } finally { setSaving(false) }
   }
   const example = settings.earn_amount > 0 ? (100 / settings.earn_amount) * settings.earn_points : 0
@@ -254,7 +256,7 @@ function SettingsTab({ canUpdate }: { canUpdate: boolean }) {
     <div className="space-y-4">
       <Card title={tr("تفعيل البرنامج")}>
         <div className="flex flex-wrap items-center gap-4">
-          <label className="flex items-center gap-2 text-sm font-bold"><Switch checked={settings.enabled} onCheckedChange={(value) => set("enabled", value)} disabled={!canUpdate} />{tr("برنامج الولاء مفعل")}</label>
+          <label className="flex items-center gap-2 text-sm font-bold"><Switch checked={settings.enabled} onCheckedChange={(value) => set("enabled", value)} disabled={!canUpdate} />{tr("برنامج النقاط الذهبية مفعل")}</label>
           <Field label={tr("اسم البرنامج (يظهر للعميل)")} className="min-w-60"><Input value={settings.program_name} onChange={(e) => set("program_name", e.target.value)} disabled={!canUpdate} /></Field>
         </div>
       </Card>
@@ -267,12 +269,12 @@ function SettingsTab({ canUpdate }: { canUpdate: boolean }) {
         </div>
         <label className="mt-3 flex items-center gap-2 text-sm"><Switch checked={settings.earn_on_sales_invoices} onCheckedChange={(value) => set("earn_on_sales_invoices", value)} disabled={!canUpdate} />{tr("فواتير المبيعات العادية تكسب نقاطاً للعملاء المرتبطين بعضو")}</label>
       </Card>
-      <Card title={tr("الصرف")} hint={tr("الصرف طريقة دفع «نقاط الولاء» في الكاشير والمطعم؛ القيد: مدين حساب المصروف ودائن المبيعات.")}>
+      <Card title={tr("الصرف")} hint={tr("الصرف طريقة دفع «النقاط الذهبية» في الكاشير والمطعم؛ القيد: مدين حساب المصروف ودائن المبيعات.")}>
         <div className="grid gap-3 sm:grid-cols-4">
           {numberField("point_value", tr("قيمة النقطة"), tr("بعملة نقطة البيع"))}
           {numberField("min_redeem_points", tr("أقل نقاط للصرف"))}
           {numberField("max_redeem_percent", tr("أعلى نسبة من الفاتورة %"))}
-          <div className="space-y-1.5"><Label>{tr("حساب مصروف نقاط الولاء *")}</Label>
+          <div className="space-y-1.5"><Label>{tr("حساب مصروف النقاط الذهبية *")}</Label>
             <AutoCompleteAccount label="" value={settings.expense_account_id ? String(settings.expense_account_id) : ""} valueMode="id" onValueChange={() => undefined}
               onAccountSelect={(account: any) => { set("expense_account_id", account ? Number(account.id) : null); setAccountLabel(account ? `${account.code} — ${account.name}` : "") }}
               showCostCenterButton={false} className="w-full" placeholder={tr("ابحث عن الحساب")} />
@@ -360,21 +362,21 @@ function ReportsTab() {
 
   const columns = useMemo<ReportGridColumn[]>(() => {
     if (view === "balances") return [
-      { key: "name", label: tr("الاسم"), width: 180 }, { key: "phone", label: tr("الجوال"), width: 120 }, { key: "card_number", label: tr("البطاقة"), width: 120 },
-      { key: "tier", label: tr("المستوى"), width: 90 }, { key: "points_balance", label: tr("النقاط"), type: "number", width: 100, total: true },
-      { key: "value", label: tr("القيمة"), type: "number", width: 100, total: true }, { key: "spend_12m", label: tr("مشتريات 12 شهراً"), type: "number", width: 130, total: true },
-      { key: "last_activity", label: tr("آخر حركة"), width: 110 }, { key: "account_name", label: tr("الحساب"), width: 160 },
+      { key: "name", label: tr("الاسم"), minWidth: 180 }, { key: "phone", label: tr("الجوال"), minWidth: 120 }, { key: "card_number", label: tr("البطاقة"), minWidth: 120 },
+      { key: "tier", label: tr("المستوى"), minWidth: 90 }, { key: "points_balance", label: tr("النقاط"), type: "number", minWidth: 100, total: true },
+      { key: "value", label: tr("القيمة"), type: "number", minWidth: 100, total: true }, { key: "spend_12m", label: tr("مشتريات 12 شهراً"), type: "number", minWidth: 130, total: true },
+      { key: "last_activity", label: tr("آخر حركة"), minWidth: 110 }, { key: "account_name", label: tr("الحساب"), minWidth: 160 },
     ]
     if (view === "movements") return [
-      { key: "created_at", label: tr("التاريخ"), width: 130 }, { key: "name", label: tr("العضو"), width: 160 }, { key: "phone", label: tr("الجوال"), width: 120 },
-      { key: "kind_label", label: tr("الحركة"), width: 110 }, { key: "points", label: tr("النقاط"), type: "number", width: 90, total: true },
-      { key: "amount", label: tr("المبلغ"), type: "number", width: 100 }, { key: "balance_after", label: tr("الرصيد بعدها"), type: "number", width: 100 },
-      { key: "vch_code", label: tr("الفاتورة"), width: 120 }, { key: "branch_name", label: tr("الفرع"), width: 120 }, { key: "note", label: tr("ملاحظة"), width: 160 },
+      { key: "created_at", label: tr("التاريخ"), minWidth: 130 }, { key: "name", label: tr("العضو"), minWidth: 160 }, { key: "phone", label: tr("الجوال"), minWidth: 120 },
+      { key: "kind_label", label: tr("الحركة"), minWidth: 110 }, { key: "points", label: tr("النقاط"), type: "number", minWidth: 90, total: true },
+      { key: "amount", label: tr("المبلغ"), type: "number", minWidth: 100 }, { key: "balance_after", label: tr("الرصيد بعدها"), type: "number", minWidth: 100 },
+      { key: "vch_code", label: tr("الفاتورة"), minWidth: 120 }, { key: "branch_name", label: tr("الفرع"), minWidth: 120 }, { key: "note", label: tr("ملاحظة"), minWidth: 160 },
     ]
     if (view === "expiring") return [
-      { key: "name", label: tr("الاسم"), width: 180 }, { key: "phone", label: tr("الجوال"), width: 120 }, { key: "points_balance", label: tr("الرصيد"), type: "number", width: 100 },
-      { key: "expiring", label: tr("تنتهي"), type: "number", width: 100, total: true }, { key: "value", label: tr("قيمتها"), type: "number", width: 100, total: true },
-      { key: "first_date", label: tr("أول تاريخ انتهاء"), width: 120 },
+      { key: "name", label: tr("الاسم"), minWidth: 180 }, { key: "phone", label: tr("الجوال"), minWidth: 120 }, { key: "points_balance", label: tr("الرصيد"), type: "number", minWidth: 100 },
+      { key: "expiring", label: tr("تنتهي"), type: "number", minWidth: 100, total: true }, { key: "value", label: tr("قيمتها"), type: "number", minWidth: 100, total: true },
+      { key: "first_date", label: tr("أول تاريخ انتهاء"), minWidth: 120 },
     ]
     return []
   }, [view])
@@ -406,16 +408,16 @@ function ReportsTab() {
           </div>
           <section className="report-results">
             <h3 className="px-3 pt-3 text-sm font-bold">{tr("آخر 12 شهراً")}</h3>
-            <ReportGrid rows={data.by_month || []} height={300} exportFileName={tr("الولاء شهرياً")} columns={[
-              { key: "month", label: tr("الشهر"), width: 100 }, { key: "earned", label: tr("مكتسبة"), type: "number", width: 110, total: true },
-              { key: "redeemed", label: tr("مصروفة"), type: "number", width: 110, total: true }, { key: "expired", label: tr("منتهية"), type: "number", width: 110, total: true },
+            <ReportGrid rows={data.by_month || []} height={300} exportFileName={tr("النقاط الذهبية شهرياً")} columns={[
+              { key: "month", label: tr("الشهر"), minWidth: 100 }, { key: "earned", label: tr("مكتسبة"), type: "number", minWidth: 110, total: true },
+              { key: "redeemed", label: tr("مصروفة"), type: "number", minWidth: 110, total: true }, { key: "expired", label: tr("منتهية"), type: "number", minWidth: 110, total: true },
             ]} />
           </section>
           <section className="report-results">
             <h3 className="px-3 pt-3 text-sm font-bold">{tr("أعلى 10 أعضاء مشتريات في الفترة")}</h3>
             <ReportGrid rows={data.top || []} height={300} exportFileName={tr("أعلى الأعضاء")} columns={[
-              { key: "name", label: tr("الاسم"), width: 180 }, { key: "phone", label: tr("الجوال"), width: 120 },
-              { key: "spend", label: tr("المشتريات"), type: "number", width: 120, total: true }, { key: "visits", label: tr("عدد الفواتير"), type: "number", width: 100, total: true, decimals: 0 },
+              { key: "name", label: tr("الاسم"), minWidth: 180 }, { key: "phone", label: tr("الجوال"), minWidth: 120 },
+              { key: "spend", label: tr("المشتريات"), type: "number", minWidth: 120, total: true }, { key: "visits", label: tr("عدد الفواتير"), type: "number", minWidth: 100, total: true, decimals: 0 },
             ]} />
           </section>
         </div>

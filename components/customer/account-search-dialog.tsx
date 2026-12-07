@@ -586,7 +586,8 @@ export default function AccountSearchDialog({
             actions={
               // تبويب جديد بالنظام كاملاً (القائمة والتنقل) على سجل جديد — بدل صفحة /admin/accounts المنفصلة بملء الشاشة
               <>
-                <Button
+                {/* نافذة محصورة بالعملاء/الموردين (allowedTypeValues بلا النوع 1): لا زر «تعريف حساب» محاسبي */}
+                {(!allowedTypeValues?.length || allowedTypeValues.includes(1)) && <Button
                   type="button"
                   tabIndex={-1}
                   onClick={() => window.open(newRecordHref("accounts"), "_blank", "noopener,noreferrer")}
@@ -595,7 +596,7 @@ export default function AccountSearchDialog({
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">{tr("تعريف حساب")}</span>
-                </Button>
+                </Button>}
                 <Button
                   type="button"
                   tabIndex={-1}

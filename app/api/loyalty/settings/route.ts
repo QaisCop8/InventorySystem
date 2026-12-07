@@ -4,7 +4,7 @@ import { authorizeTransaction } from "@/lib/transaction-permissions"
 import { ensureLoyaltyTables, getLoyaltySettings, saveLoyaltySettings } from "@/lib/loyalty"
 import { loyaltyFailure } from "../_shared"
 
-// إعدادات نظام الولاء (lib/loyalty.ts) + أسماء الحساب والأصناف والمجموعات المستثناة للعرض
+// إعدادات نظام النقاط الذهبية (lib/loyalty.ts) + أسماء الحساب والأصناف والمجموعات المستثناة للعرض
 export async function GET(request: NextRequest) {
   try {
     const authorization = await authorizeTransaction(request, "loyalty", "view")
@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     ])
     return NextResponse.json({ settings, expense_account: account[0] || null, excluded_products: products, groups })
   } catch (error) {
-    return loyaltyFailure(error, "تعذر تحميل إعدادات الولاء", "settings GET")
+    return loyaltyFailure(error, "تعذر تحميل إعدادات النقاط الذهبية", "settings GET")
   }
 }
 
@@ -30,6 +30,6 @@ export async function POST(request: NextRequest) {
     const settings = await saveLoyaltySettings(body?.settings)
     return NextResponse.json({ settings })
   } catch (error) {
-    return loyaltyFailure(error, "تعذر حفظ إعدادات الولاء", "settings POST")
+    return loyaltyFailure(error, "تعذر حفظ إعدادات النقاط الذهبية", "settings POST")
   }
 }

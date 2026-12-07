@@ -17,7 +17,7 @@ const RULES: Rule[] = [
   { path: "/api/aid/verify", limit: 60, windowMs: 5 * MINUTE },
   // تخمين مفاتيح ربط الخوادم المحلية
   { path: "/api/remote-sync/heartbeat", limit: 30, windowMs: 5 * MINUTE },
-  // تسجيل أعضاء الولاء السريع من الكاشير
+  // تسجيل أعضاء النقاط الذهبية السريع من الكاشير
   { path: "/api/loyalty/lookup", limit: 60, windowMs: 5 * MINUTE },
 ]
 

@@ -11,7 +11,7 @@ import {
   applyOffline, cacheCustody, cachedCustody, cacheFloor, cacheOrder, discardFailedOps, hasOfflineChanges, hasQueuedOps, isNetworkError, OFFLINE_ACTIONS,
   offlineFloor, offlineOps, offlineOrder, setRestaurantOfflineScope, syncRestaurantOffline, type OfflineOp,
 } from "@/lib/restaurant-offline"
-import { ArrowRightLeft, Ban, Combine, ListPlus, Loader2, Lock, Minus, Plus, Printer, RefreshCw, Split, UserCog, Wallet } from "lucide-react"
+import { ArrowRightLeft, Ban, Crown, Combine, ListPlus, Loader2, Lock, Minus, Plus, Printer, RefreshCw, Split, UserCog, Wallet } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -205,10 +205,12 @@ export default function RestaurantPos() {
   const [payments, setPayments] = useState<PaymentDetail[]>([])
   const [cashAmounts, setCashAmounts] = useState<Record<number, number>>({})
   const [payCustomerId, setPayCustomerId] = useState<number | null>(null)
-  // نظام الولاء (lib/loyalty.ts): عضو لفاتورة الدفع — يكسب نقاطاً ويمكنه الدفع بنقاطه (يتطلب اتصالاً)
+  // نظام النقاط الذهبية (lib/loyalty.ts): عضو لفاتورة الدفع — يكسب نقاطاً ويمكنه الدفع بنقاطه (يتطلب اتصالاً)
   const loyaltyConfig = useLoyaltyConfig()
   const [loyaltyMember, setLoyaltyMember] = useState<LoyaltyMemberInfo | null>(null)
   const [loyaltyOpen, setLoyaltyOpen] = useState(false)
+  // عضو مختار من شاشة الطلب (زر «النقاط الذهبية») — يُحمَّل تلقائياً في نافذة الدفع لنفس الطلب
+  const [presetLoyalty, setPresetLoyalty] = useState<{ orderId: number; member: LoyaltyMemberInfo } | null>(null)
   const [payError, setPayError] = useState("")
 
   // عهدة المطعم (لكل موقع) — نفس نوافذ عهدة الكاشير
@@ -1109,7 +1111,7 @@ export default function RestaurantPos() {
     const amount = amountFor(lines)
     setPayLines({ lines, partial })
     setPayCustomerId(order?.customer_id || null)
-    setLoyaltyMember(null)
+    setLoyaltyMember(presetLoyalty && presetLoyalty.orderId === order?.id ? presetLoyalty.member : null)
     setPayError("")
     const cash = { [pointCurrencyId]: amount }
     setCashAmounts(cash)
@@ -1125,7 +1127,7 @@ export default function RestaurantPos() {
     const changeAllowed = change > 0 && cash >= change - 0.009 && allocated - cash <= total + 0.009
     if (allocated < total - 0.009) { setPayError(tr("مجموع تفاصيل الدفع أقل من المبلغ المطلوب")); return }
     if (change > 0 && !changeAllowed) { setPayError(tr("الزيادة على المبلغ مسموحة للدفع النقدي فقط")); return }
-    if (payments.some((row) => row.method === "loyalty_points" && row.amount > 0) && (!loyaltyMember || !navigator.onLine)) { setPayError(loyaltyMember ? tr("الدفع بنقاط الولاء يتطلب اتصالاً بالإنترنت") : tr("اختر عضو الولاء للدفع بالنقاط")); return }
+    if (payments.some((row) => row.method === "loyalty_points" && row.amount > 0) && (!loyaltyMember || !navigator.onLine)) { setPayError(loyaltyMember ? tr("الدفع بالنقاط الذهبية يتطلب اتصالاً بالإنترنت") : tr("اختر عضو النقاط الذهبية للدفع بالنقاط")); return }
     if (payments.some((row) => row.amount > 0 && (row.method === "cheque" || row.method === "account")) && !payCustomerId) { setPayError(tr("اختر العميل عند الدفع بشيك أو على الحساب")); return }
     setPayError("")
     // لقطة الفاتورة قبل الحفظ (الطلب يتحدّث بعده) — تُطبع بنفس طريقة كاشير نقطة البيع
@@ -1174,7 +1176,7 @@ export default function RestaurantPos() {
       ? tr("حُفظ الدفع دون اتصال{0} — تُصدر الفاتورة عند عودة الاتصال{1}", result.closed ? " وأُغلقت الطاولة" : "", change > 0 ? ` — الباقي للعميل ${money(change)}` : "")
       : tr("تم حفظ الفاتورة {0}{1}{2}", result.vch_code || "", result.closed ? " وإغلاق الطاولة" : " — دفعة جزئية، الطاولة ما زالت مفتوحة", change > 0 ? ` — الباقي للعميل ${money(change)}` : "") })
     // الدفع تمّ لكن سند الانتاج التلقائي تعذّر (لا يوقف الدفع) — تنبيه ليُنشأ يدوياً
-    if (result.loyalty && (Number(result.loyalty.earned) > 0 || Number(result.loyalty.redeemed) > 0)) setMessage({ type: "success", text: tr("تم حفظ الفاتورة {0} — الولاء: +{1} نقطة · رصيد العضو {2} نقطة", result.vch_code || "", Number(result.loyalty.earned) || 0, Number(result.loyalty.balance) || 0) })
+    if (result.loyalty && (Number(result.loyalty.earned) > 0 || Number(result.loyalty.redeemed) > 0)) setMessage({ type: "success", text: tr("تم حفظ الفاتورة {0} — النقاط الذهبية: +{1} نقطة · رصيد العضو {2} نقطة", result.vch_code || "", Number(result.loyalty.earned) || 0, Number(result.loyalty.balance) || 0) })
     if (result.production_error) setMessage({ type: "error", text: tr("تم حفظ الفاتورة {0} لكن تعذر إنشاء سند الانتاج التلقائي: {1}", result.vch_code || "", String(result.production_error)) })
     if (order.location_id && !result.offline) void loadCatalog(catalogIdOf(order), true)
     // «سفري فقط»: بعد إغلاق الفاتورة يبدأ طلب سفري جديد مباشرة للزبون التالي
@@ -1525,6 +1527,8 @@ export default function RestaurantPos() {
     { key: "refresh", label: refreshing ? tr("جاري التحديث...") : tr("تحديث"), icon: RefreshCw, show: true, disabled: refreshing, onClick: () => void refreshNow() },
     { key: "custody", label: tr("العهدة"), icon: Wallet, show: canCustody, onClick: () => void openCustody(order.location_id) },
     { key: "waiter", label: tr("النادل"), icon: UserCog, show: can("assignWaiter"), onClick: () => void openAssign() },
+    { key: "loyalty", label: presetLoyalty?.orderId === order.id ? `${presetLoyalty.member.name || presetLoyalty.member.phone} · ${presetLoyalty.member.points_balance}` : tr("النقاط الذهبية"), icon: Crown, show: Boolean(loyaltyConfig), tone: "text-amber-600",
+      onClick: () => { setLoyaltyMember(presetLoyalty?.orderId === order.id ? presetLoyalty.member : null); setLoyaltyOpen(true) } },
   ]
 
   return (
@@ -1639,7 +1643,7 @@ export default function RestaurantPos() {
           loyalty={loyaltyMember && loyaltyConfig ? { member: loyaltyMember, config: loyaltyConfig, cap: loyaltyRedeemCap(loyaltyMember, loyaltyConfig, payTotal) } : null} />
       )}
       <LoyaltyMemberDialog open={loyaltyOpen} onOpenChange={setLoyaltyOpen} member={loyaltyMember} config={loyaltyConfig}
-        onSelect={(member) => { if (!member || member.id !== loyaltyMember?.id) updatePayment("loyalty_points", 0); setLoyaltyMember(member) }} />
+        onSelect={(member) => { if (!member || member.id !== loyaltyMember?.id) updatePayment("loyalty_points", 0); setLoyaltyMember(member); setPresetLoyalty(order && member ? { orderId: order.id, member } : null) }} />
       {shared}
     </>
   )

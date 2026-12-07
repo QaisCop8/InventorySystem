@@ -3,14 +3,14 @@ import sql from "@/lib/database"
 import { runSchemaOnce } from "@/lib/schema-once"
 import { loadStoredSettings, saveSettingsPayload } from "@/app/api/settings/system/route"
 
-// نظام الولاء (نقاط) — على غرار تطبيقات الكاش باك (واو بلس): العضو يُعرَّف برقم جواله أو رقم بطاقته، يكسب نقاطاً من
-// فواتير البيع (الكاشير/المطعم/فاتورة المبيعات) ويصرفها كطريقة دفع «نقاط الولاء» في الكاشير والمطعم.
+// نظام النقاط الذهبية (نقاط) — على غرار تطبيقات الكاش باك (واو بلس): العضو يُعرَّف برقم جواله أو رقم بطاقته، يكسب نقاطاً من
+// فواتير البيع (الكاشير/المطعم/فاتورة المبيعات) ويصرفها كطريقة دفع «النقاط الذهبية» في الكاشير والمطعم.
 // - الإعدادات صف JSON في system_settings (loyalty_program).
 // - loyalty_ledger_tbl دفتر غير قابل للتعديل: كل حركة نقاط (كسب/صرف/عكس/انتهاء/تعديل يدوي) صف بإشارة. الرصيد المخزن
 //   في loyalty_members_tbl يُحدَّث مع كل صف (CHECK >= 0) ويُطابق مجموع الدفتر.
 // - الكسب يُحسب «بالمزامنة» لكل فاتورة (syncVoucherEarn): الهدف من حالة الفاتورة الحالية − ما كُسب منها سابقاً ⇐ صف فرق.
 //   فالإلغاء/التعديل/الحذف يصحح النقاط تلقائياً ومرة واحدة.
-// - الصرف: الدفعة على «حساب مصروف نقاط الولاء» من الإعدادات، فالقيد مدين المصروف دائن المبيعات (كقسيمة المساعدة).
+// - الصرف: الدفعة على «حساب مصروف النقاط الذهبية» من الإعدادات، فالقيد مدين المصروف دائن المبيعات (كقسيمة المساعدة).
 // - الانتهاء: صفوف الكسب لها expires_at؛ النقاط المنتهية = ما انتهى من الكسب − كل ما خرج من الرصيد (الصرف يستهلك الأقدم أولاً).
 
 export const LOYALTY_SETTING_KEY = "loyalty_program"
@@ -43,7 +43,7 @@ export type LoyaltySettings = {
 }
 
 export const DEFAULT_LOYALTY_SETTINGS: LoyaltySettings = {
-  enabled: false, program_name: "نقاط الولاء", earn_amount: 10, earn_points: 1, point_value: 0.1, min_redeem_points: 50,
+  enabled: false, program_name: "النقاط الذهبية", earn_amount: 10, earn_points: 1, point_value: 0.1, min_redeem_points: 50,
   max_redeem_percent: 100, expiry_months: 12, expense_account_id: null, earn_on_sales_invoices: true, signup_points: 0,
   excluded_product_ids: [], excluded_category_ids: [],
   tiers: [
@@ -77,7 +77,7 @@ export function normalizeLoyaltySettings(raw: unknown): LoyaltySettings {
     : d.tiers
   return {
     enabled: input.enabled === true,
-    program_name: String(input.program_name ?? d.program_name).trim().slice(0, 60) || d.program_name,
+    program_name: ((name) => name && name !== "نقاط الولاء" ? name : d.program_name)(String(input.program_name ?? d.program_name).trim().slice(0, 60)), // الاسم القديم الافتراضي ⇐ «النقاط الذهبية»
     earn_amount: num(input.earn_amount, d.earn_amount, 0.01) || d.earn_amount,
     earn_points: num(input.earn_points, d.earn_points, 0),
     point_value: num(input.point_value, d.point_value, 0),
@@ -422,14 +422,14 @@ export async function syncVoucherEarn(voucherId: number, options: { forceZero?: 
 
 // ───────────────────────── الصرف (طريقة دفع) ─────────────────────────
 
-/** فحص دفعة «نقاط الولاء» قبل حفظ فاتورة الكاشير/المطعم. يقفل صف العضو حتى نهاية المعاملة. */
+/** فحص دفعة «النقاط الذهبية» قبل حفظ فاتورة الكاشير/المطعم. يقفل صف العضو حتى نهاية المعاملة. */
 export async function checkLoyaltyPayment(input: { memberId: number; amount: number; invoiceTotal: number }) {
   const settings = await getLoyaltySettings()
-  if (!settings.enabled) throw new LoyaltyError("برنامج الولاء غير مفعل")
-  if (!settings.expense_account_id) throw new LoyaltyError("حدد حساب مصروف نقاط الولاء في إعدادات برنامج الولاء")
-  if (!(settings.point_value > 0)) throw new LoyaltyError("قيمة النقطة غير محددة في إعدادات برنامج الولاء")
+  if (!settings.enabled) throw new LoyaltyError("برنامج النقاط الذهبية غير مفعل")
+  if (!settings.expense_account_id) throw new LoyaltyError("حدد حساب مصروف النقاط الذهبية في إعدادات برنامج النقاط الذهبية")
+  if (!(settings.point_value > 0)) throw new LoyaltyError("قيمة النقطة غير محددة في إعدادات برنامج النقاط الذهبية")
   const member = await findMember({ id: input.memberId, lock: true })
-  if (!member || member.status !== 1) throw new LoyaltyError("عضو الولاء غير موجود أو موقوف")
+  if (!member || member.status !== 1) throw new LoyaltyError("عضو النقاط الذهبية غير موجود أو موقوف")
   await expireMemberPoints(member.id)
   const balance = Number((await sql`SELECT points_balance::float8 b FROM loyalty_members_tbl WHERE id = ${member.id}`)[0]?.b || 0)
   const amount = round2(input.amount)

@@ -19,7 +19,7 @@ type PortalData = {
   totals: { debit: number; credit: number }
   balance: number
   payments: Payment[]
-  /** نقاط الولاء (lib/loyalty.ts) إن كان الحساب مرتبطاً بعضو */
+  /** النقاط الذهبية (lib/loyalty.ts) إن كان الحساب مرتبطاً بعضو */
   loyalty?: { program_name: string; card_number: string; points: number; value: number; tier: string; next_tier: { name: string; remaining: number } | null; expiring_soon: { points: number; first_date: string } | null; min_redeem_points: number } | null
 }
 

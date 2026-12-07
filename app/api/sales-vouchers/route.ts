@@ -517,7 +517,7 @@ async function postHandler(request: NextRequest) {
               account_id: receiptSettlementAccount && ["cash", "cheque", "card"].includes(payment.payment_method) ? receiptSettlementAccount : payment.account_id,
               amount: payment.amount,
               base_curr_amount: Math.round(payment.amount * Number(data.rate || 1) * 100) / 100,
-              note: ({ cash: "دفعة نقدية", card: "دفعة بطاقة", cheque: "دفعة شيك", account: "دفعة على الحساب", gift_card: "بطاقة هدية", aid_voucher: "قسيمة مساعدة", loyalty_points: "نقاط الولاء" } as Record<string,string>)[payment.payment_method] + " - نقطة البيع",
+              note: ({ cash: "دفعة نقدية", card: "دفعة بطاقة", cheque: "دفعة شيك", account: "دفعة على الحساب", gift_card: "بطاقة هدية", aid_voucher: "قسيمة مساعدة", loyalty_points: "النقاط الذهبية" } as Record<string,string>)[payment.payment_method] + " - نقطة البيع",
             })),
             ...journalRows
               .filter((row: any) => row !== counterRow)
@@ -928,8 +928,8 @@ async function putHandler(request: NextRequest) {
 export const POST = withVoucherAudit(postHandler, { source: "voucher", kind: "save" })
 export const PUT = withVoucherAudit(putHandler, { source: "voucher", kind: "save" })
 
-// نقاط الولاء لفواتير المبيعات العادية (العميل مرتبط بعضو ولاء — lib/loyalty.ts): مزامنة بعد الإضافة/التعديل.
-// فاتورة الكاشير تُزامَن في _sale-core. لا يُفشل الحفظ أبداً بسبب الولاء.
+// النقاط الذهبية لفواتير المبيعات العادية (العميل مرتبط بعضو ولاء — lib/loyalty.ts): مزامنة بعد الإضافة/التعديل.
+// فاتورة الكاشير تُزامَن في _sale-core. لا يُفشل الحفظ أبداً بسبب النقاط الذهبية.
 async function syncSalesInvoiceLoyalty(vchType: number, voucherId: number, userId: number | null) {
   if (![12, 16].includes(Number(vchType))) return
   try {

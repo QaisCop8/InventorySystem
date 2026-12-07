@@ -1,7 +1,7 @@
 "use client"
 
-// اختيار عضو الولاء في الكاشير والمطعم (lib/loyalty.ts): بحث بالجوال أو مسح/إدخال رقم البطاقة، عرض الرصيد والمستوى،
-// وتسجيل سريع إن لم يوجد. العضو المختار يُرسل مع الفاتورة (loyalty_member_id) فيكسب نقاطاً، ويُتيح طريقة الدفع «نقاط الولاء».
+// اختيار عضو النقاط الذهبية في الكاشير والمطعم (lib/loyalty.ts): بحث بالجوال أو مسح/إدخال رقم البطاقة، عرض الرصيد والمستوى،
+// وتسجيل سريع إن لم يوجد. العضو المختار يُرسل مع الفاتورة (loyalty_member_id) فيكسب نقاطاً، ويُتيح طريقة الدفع «النقاط الذهبية».
 import { useEffect, useRef, useState } from "react"
 import { Crown, Loader2, Search, UserPlus, X } from "lucide-react"
 import { tr, appDir } from "@/lib/i18n"
@@ -16,7 +16,7 @@ export type LoyaltyMemberInfo = {
 }
 
 let configCache: Promise<LoyaltyConfig | null> | null = null
-/** إعدادات الولاء العامة (مرة لكل تحميل صفحة) — null إن كان البرنامج غير مفعل أو دون اتصال. */
+/** إعدادات النقاط الذهبية العامة (مرة لكل تحميل صفحة) — null إن كان البرنامج غير مفعل أو دون اتصال. */
 export function useLoyaltyConfig() {
   const [config, setConfig] = useState<LoyaltyConfig | null>(null)
   useEffect(() => {
@@ -82,8 +82,8 @@ export function LoyaltyMemberDialog({ open, onOpenChange, member, onSelect, conf
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent dir={appDir()} className="w-[calc(100vw-1rem)] max-w-md">
-        <DialogTitle className="flex items-center gap-2"><Crown className="h-5 w-5 text-amber-500" />{config?.program_name || tr("عضو الولاء")}</DialogTitle>
-        <DialogDescription>{tr("ابحث برقم الجوال أو امسح بطاقة الولاء. العضو يكسب نقاطاً على هذه الفاتورة ويمكنه الدفع بنقاطه.")}</DialogDescription>
+        <DialogTitle className="flex items-center gap-2"><Crown className="h-5 w-5 text-amber-500" />{config?.program_name || tr("عضو النقاط الذهبية")}</DialogTitle>
+        <DialogDescription>{tr("ابحث برقم الجوال أو امسح بطاقة النقاط الذهبية. العضو يكسب نقاطاً على هذه الفاتورة ويمكنه الدفع بنقاطه.")}</DialogDescription>
         <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void search() }}>
           <Input ref={inputRef} dir="ltr" inputMode="tel" autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tr("الجوال أو رقم البطاقة")} />
           <Button type="submit" disabled={busy} className="gap-1">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}{tr("بحث")}</Button>

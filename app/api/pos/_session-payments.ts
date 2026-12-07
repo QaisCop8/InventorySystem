@@ -6,7 +6,7 @@ import { reverseLoyaltyForVoucher } from "@/lib/loyalty"
 // Removing the POS allocations after reversal makes retries a no-op; invoice
 // lines and receipt details remain available on the cancelled vouchers.
 export async function reversePosSessionPayments(voucher: { id: number; vch_type: number; vch_code: string; pos_session_id?: number; pos_point_id?: number }) {
-  // نقاط الولاء: إرجاع المصروف وعكس المكتسب — لكل فاتورة ملغاة (كاشير أو فاتورة مبيعات عادية)، قبل فحص دفعات الكاشير
+  // النقاط الذهبية: إرجاع المصروف وعكس المكتسب — لكل فاتورة ملغاة (كاشير أو فاتورة مبيعات عادية)، قبل فحص دفعات الكاشير
   await reverseLoyaltyForVoucher(Number(voucher.id))
   const payments = await sql`SELECT * FROM pos_sale_payments_tbl WHERE voucher_id=${Number(voucher.id)} FOR UPDATE`
   if (!payments.length) return

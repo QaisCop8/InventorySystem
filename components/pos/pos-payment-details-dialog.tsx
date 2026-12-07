@@ -33,9 +33,9 @@ type Props={
  pinpadBatch?:string|number;
  // قسيمة مساعدة (lib/aid-program.ts): تظهر فقط إن وُجد نشاط فعّال للنقطة اليوم. aidLines = أصناف السلة بمبالغها بعد الخصومات
  aidPointId?:number|null;aidLines?:{product_id:number;amount:number}[];
- // نقاط الولاء (lib/loyalty.ts): تظهر لعضو مختار في فاتورة بيع؛ cap = أقصى ما يُدفع بالنقاط (رصيده وقيمته ونسبة الفاتورة)
+ // النقاط الذهبية (lib/loyalty.ts): تظهر لعضو مختار في فاتورة بيع؛ cap = أقصى ما يُدفع بالنقاط (رصيده وقيمته ونسبة الفاتورة)
  loyalty?:{member:LoyaltyMemberInfo;config:LoyaltyConfig;cap:number}|null;
- /** زر اختيار عضو الولاء داخل النافذة (البرنامج مفعل) — loyaltyLabel اسم العضو المختار */
+ /** زر اختيار عضو النقاط الذهبية داخل النافذة (البرنامج مفعل) — loyaltyLabel اسم العضو المختار */
  onLoyaltyPick?:()=>void;loyaltyLabel?:string;
  onConfirm:()=>void;onSavedClose?:()=>boolean;busy:boolean;error:string;
  /** طرق دفع لا تظهر (المطعم: بلا شيك ولا ذمم) — اختصاراتها تتعطل معها */
@@ -67,7 +67,7 @@ export function PosPaymentDetailsDialog(props:Props){
   {key:"cash",label:tr("نقدي"),shortcut:"F4",icon:Banknote},{key:"cheque",label:tr("شيك"),shortcut:"F5",icon:WalletCards},
   {key:"card",label:tr("فيزا"),shortcut:"F6",icon:CreditCard},{key:"account",label:tr("ذمم"),shortcut:"F7",icon:Check},
   ...(aidPointId?[{key:"aid_voucher" as const,label:tr("قسيمة مساعدة"),shortcut:"F8",icon:HeartHandshake}]:[]),
-  ...(loyalty?[{key:"loyalty_points" as const,label:tr("نقاط الولاء"),shortcut:"F9",icon:Crown}]:[]),
+  ...(loyalty?[{key:"loyalty_points" as const,label:tr("النقاط الذهبية"),shortcut:"F9",icon:Crown}]:[]),
  ]
  const tabs=entries.filter(entry=>!hiddenMethods?.includes(entry.key)).filter(entry=>mode==="return"?["cash","account"].includes(entry.key):mode==="gift"?false:(entry.key!=="aid_voucher"&&entry.key!=="loyalty_points")||mode==="sale")
  const payment=payments.find(row=>row.method===tab)
@@ -149,7 +149,7 @@ export function PosPaymentDetailsDialog(props:Props){
      </button>)}
     </div>}
     {mode==="sale"&&onLoyaltyPick&&<button type="button" onClick={onLoyaltyPick} className="mt-2 flex w-full items-center gap-2 rounded-2xl bg-amber-400/90 px-3 py-2.5 text-sm font-black text-[#24453a] hover:bg-amber-300">
-     <Crown className="h-4 w-4 shrink-0"/><span className="truncate">{loyaltyLabel||tr("عضو الولاء")}</span>
+     <Crown className="h-4 w-4 shrink-0"/><span className="truncate">{loyaltyLabel||tr("عضو النقاط الذهبية")}</span>
     </button>}
    </aside>
 
@@ -192,7 +192,7 @@ export function PosPaymentDetailsDialog(props:Props){
         const max=round(Math.max(0,Math.min(loyalty.cap,total-others)))
         const amount=Number(payment?.amount||0),points=loyalty.config.point_value>0?Math.ceil(amount/loyalty.config.point_value*100)/100:0
         const tooFew=amount>0&&points<loyalty.config.min_redeem_points
-        return <div className="space-y-4"><h3 className="flex items-center gap-2 text-sm font-bold"><Crown className="h-4 w-4 text-amber-500"/>{loyalty.config.program_name||tr("نقاط الولاء")}</h3>
+        return <div className="space-y-4"><h3 className="flex items-center gap-2 text-sm font-bold"><Crown className="h-4 w-4 text-amber-500"/>{loyalty.config.program_name||tr("النقاط الذهبية")}</h3>
          <div className="grid gap-2 rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-sm sm:grid-cols-3">
           <div><span className="text-xs text-slate-500">{tr("العضو")}</span><p className="truncate font-bold">{loyalty.member.name||loyalty.member.phone}</p></div>
           <div><span className="text-xs text-slate-500">{tr("الرصيد")}</span><p className="font-black tabular-nums" dir="ltr">{loyalty.member.points_balance} = {money(loyalty.member.value)} {currencyCode}</p></div>

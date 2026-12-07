@@ -2,15 +2,23 @@
 
 // صفحة الزبون للطلب الذاتي عبر QR الطاولة (app/t/[token]) — جوال أولاً، عربي، بلا دخول.
 // القائمة والأسعار من الخادم؛ السلة محفوظة على الجهاز؛ الطلب يُرسل «بانتظار التأكيد» حتى يقبله الموظف.
+// variant="store": صفحة الطلب أونلاين من المتجر (app/s/[token]، lib/pos-online-orders.ts) — بلا نادل/حساب، مع اسم وجوال
+// الزبون واستلام/توصيل، والطلب يصل لكاشير نقطة البيع «طلبات الزبائن».
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Bell, Check, ChefHat, Clock, Minus, Plus, Receipt, Search, ShoppingBag, Trash2, X } from "lucide-react"
+import { Bell, Bike, Check, ChefHat, Clock, Minus, Plus, Receipt, Search, ShoppingBag, Store, Trash2, X } from "lucide-react"
 
 type AddonGroup = { name: string; values: string[]; prices: Record<string, number> }
 type MenuItem = { id: number; name: string; category: string; unit_name: string; price: number; has_image: boolean; addon_groups: AddonGroup[] }
 type Addon = { group: string; value: string }
 type CartLine = { key: string; product_id: number; quantity: number; note: string; addons: Addon[] }
-type GuestRequest = { id: number; kind: "order" | "waiter" | "bill"; lines: { name: string; quantity: number; price: number; addons?: Addon[] }[]; total: number; status: "pending" | "preparing" | "ready" | "rejected" | "done"; reject_reason: string | null; created_at: string }
-type Data = { company: { name: string; logo: string }; table: { name: string; location: string }; currency: string; items: MenuItem[]; catalog_count?: number; requests: GuestRequest[] }
+type GuestRequest = { id: number; kind: "order" | "waiter" | "bill"; lines: { name: string; quantity: number; price: number; addons?: Addon[] }[]; total: number; status: "pending" | "preparing" | "ready" | "rejected" | "done"; reject_reason: string | null; created_at: string; fulfillment?: "pickup" | "delivery" }
+type Data = {
+  company: { name: string; logo: string }; currency: string; items: MenuItem[]; catalog_count?: number; requests: GuestRequest[]
+  table?: { name: string; location: string }
+  store?: { name: string; delivery: boolean; note: string }
+}
+type Variant = "table" | "store"
+type Customer = { name: string; phone: string; fulfillment: "pickup" | "delivery"; address: string }
 
 const money = (value: number) => (Math.round(value * 100) / 100).toFixed(2)
 const normalize = (value: string) => value.toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[ً-ْ]/g, "").trim()
@@ -28,6 +36,7 @@ function deviceKey() {
   }
 }
 
+const STORE_STATUS: Partial<Record<GuestRequest["status"], string>> = { pending: "بانتظار تأكيد المتجر", preparing: "قيد التجهيز", done: "تم التسليم" }
 const STATUS: Record<GuestRequest["status"], { label: string; tone: string; icon: typeof Clock }> = {
   pending: { label: "بانتظار تأكيد المطعم", tone: "bg-amber-50 text-amber-800 ring-amber-200", icon: Clock },
   preparing: { label: "قيد التحضير", tone: "bg-sky-50 text-sky-800 ring-sky-200", icon: ChefHat },
@@ -36,7 +45,8 @@ const STATUS: Record<GuestRequest["status"], { label: string; tone: string; icon
   done: { label: "تم", tone: "bg-emerald-50 text-emerald-800 ring-emerald-200", icon: Check },
 }
 
-export default function GuestOrderView({ token }: { token: string }) {
+export default function GuestOrderView({ token, variant = "table" }: { token: string; variant?: Variant }) {
+  const isStore = variant === "store"
   const [data, setData] = useState<Data | null>(null)
   const [error, setError] = useState("")
   const [category, setCategory] = useState("all")
@@ -51,9 +61,15 @@ export default function GuestOrderView({ token }: { token: string }) {
   const [limit, setLimit] = useState(60)
   useEffect(() => { setLimit(60) }, [category, query])
   const device = useRef("")
-  const cartKey = `guest_cart_${token.slice(-16)}`
+  const cartKey = `${isStore ? "store" : "guest"}_cart_${token.slice(-16)}`
+  // بيانات الزبون للمتجر تُحفظ على الجهاز ليتكرر الطلب بسرعة
+  const [customer, setCustomer] = useState<Customer>({ name: "", phone: "", fulfillment: "pickup", address: "" })
+  useEffect(() => {
+    if (!isStore) return
+    try { const saved = JSON.parse(localStorage.getItem("store_customer") || "null"); if (saved && typeof saved === "object") setCustomer((value) => ({ ...value, ...saved })) } catch { /* */ }
+  }, [isStore])
 
-  const api = `/api/table-order/${encodeURIComponent(token)}`
+  const api = `/api/${isStore ? "store-order" : "table-order"}/${encodeURIComponent(token)}`
 
   const load = useCallback(async () => {
     try {
@@ -103,9 +119,9 @@ export default function GuestOrderView({ token }: { token: string }) {
     lastStatus.current = new Map(rows.map((row) => [row.id, row.status]))
     if (!previous) return
     const changed = rows.filter((row) => previous.has(row.id) && previous.get(row.id) !== row.status && row.status !== "pending")
-    const message = changed.map(statusMessage).filter(Boolean).pop()
+    const message = changed.map((row) => statusMessage(row, isStore)).filter(Boolean).pop()
     if (message) alertGuest(message, data?.company?.name || "", setToast)
-  }, [data])
+  }, [data, isStore])
 
   useEffect(() => { if (!toast) return; const timer = window.setTimeout(() => setToast(null), 3500); return () => window.clearTimeout(timer) }, [toast])
 
@@ -125,6 +141,7 @@ export default function GuestOrderView({ token }: { token: string }) {
   const validCart = cart.filter((line) => byId.has(line.product_id))
   const count = validCart.reduce((sum, line) => sum + line.quantity, 0)
   const total = validCart.reduce((sum, line) => sum + linePrice(line) * line.quantity, 0)
+  const delivery = isStore && Boolean(data?.store?.delivery) && customer.fulfillment === "delivery"
   const qtyOf = (id: number) => validCart.filter((line) => line.product_id === id).reduce((sum, line) => sum + line.quantity, 0)
 
   const addItem = (item: MenuItem, addons: Addon[] = []) => {
@@ -145,17 +162,27 @@ export default function GuestOrderView({ token }: { token: string }) {
   const send = async (kind: "order" | "waiter" | "bill") => {
     if (sending) return
     if (kind === "order" && !validCart.length) return
+    if (isStore) {
+      const phoneDigits = customer.phone.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/\D/g, "")
+      const problem = customer.name.trim().length < 2 ? "اكتب اسمك" : phoneDigits.length < 9 ? "اكتب رقم جوال صحيح" : delivery && customer.address.trim().length < 5 ? "اكتب عنوان التوصيل" : ""
+      if (problem) { setToast({ type: "error", text: problem }); return }
+      try { localStorage.setItem("store_customer", JSON.stringify(customer)) } catch { /* */ }
+    }
     askNotifyPermission()
     setSending(true)
     try {
       const response = await fetch(api, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind, device: device.current, note: kind === "order" ? orderNote : undefined, lines: kind === "order" ? validCart.map(({ product_id, quantity, note, addons }) => ({ product_id, quantity, note, addons })) : undefined }),
+        body: JSON.stringify({
+          kind, device: device.current, note: kind === "order" ? orderNote : undefined,
+          lines: kind === "order" ? validCart.map(({ product_id, quantity, note, addons }) => ({ product_id, quantity, note, addons })) : undefined,
+          ...(isStore ? { customer_name: customer.name, phone: customer.phone, fulfillment: delivery ? "delivery" : "pickup", address: delivery ? customer.address : "" } : {}),
+        }),
       })
       const body = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(body?.error || "تعذر الإرسال")
       if (kind === "order") { setCart([]); setOrderNote(""); setCartOpen(false) }
-      setToast({ type: "ok", text: kind === "order" ? "تم إرسال طلبك — بانتظار تأكيد المطعم" : kind === "waiter" ? "تم إبلاغ النادل" : "تم طلب الحساب — سيصلك النادل" })
+      setToast({ type: "ok", text: kind === "order" ? (isStore ? "تم إرسال طلبك — بانتظار تأكيد المتجر" : "تم إرسال طلبك — بانتظار تأكيد المطعم") : kind === "waiter" ? "تم إبلاغ النادل" : "تم طلب الحساب — سيصلك النادل" })
       void load()
     } catch (err) {
       setToast({ type: "error", text: err instanceof Error ? err.message : "تعذر الإرسال" })
@@ -188,14 +215,17 @@ export default function GuestOrderView({ token }: { token: string }) {
         <div className="relative flex items-center gap-3">
           {data.company.logo ? <img src={data.company.logo} alt="" className="h-14 w-14 rounded-2xl bg-white object-contain p-1 shadow-lg" /> : <div className="grid h-14 w-14 place-items-center rounded-2xl bg-white/15 text-2xl font-black">{(data.company.name || "م").slice(0, 1)}</div>}
           <div className="min-w-0">
-            <h1 className="truncate text-xl font-extrabold">{data.company.name || "قائمة الطعام"}</h1>
-            <p className="text-sm text-emerald-50/90">{data.table.location} · طاولة <b className="font-extrabold text-white">{data.table.name}</b></p>
+            <h1 className="truncate text-xl font-extrabold">{data.company.name || (isStore ? data.store?.name : "") || "قائمة الطعام"}</h1>
+            {isStore
+              ? <p className="text-sm text-emerald-50/90">اطلب أونلاين · {data.store?.delivery ? "استلام من المحل أو توصيل" : "استلام من المحل"}</p>
+              : <p className="text-sm text-emerald-50/90">{data.table?.location} · طاولة <b className="font-extrabold text-white">{data.table?.name}</b></p>}
           </div>
         </div>
-        <div className="relative mt-4 grid grid-cols-2 gap-2">
+        {isStore && data.store?.note && <p className="relative mt-3 rounded-xl bg-white/15 px-3 py-2 text-sm leading-relaxed ring-1 ring-white/20">{data.store.note}</p>}
+        {!isStore && <div className="relative mt-4 grid grid-cols-2 gap-2">
           <button type="button" disabled={sending} onClick={() => void send("waiter")} className="flex items-center justify-center gap-2 rounded-xl bg-white/15 py-2.5 text-sm font-bold ring-1 ring-white/25 active:scale-95"><Bell className="h-4 w-4" />استدعاء النادل</button>
           <button type="button" disabled={sending} onClick={() => void send("bill")} className="flex items-center justify-center gap-2 rounded-xl bg-white/15 py-2.5 text-sm font-bold ring-1 ring-white/25 active:scale-95"><Receipt className="h-4 w-4" />طلب الحساب</button>
-        </div>
+        </div>}
       </header>
 
       {/* طلباتي */}
@@ -203,7 +233,7 @@ export default function GuestOrderView({ token }: { token: string }) {
         <section className="mx-4 -mt-3 space-y-2 rounded-2xl bg-white p-3 shadow-md ring-1 ring-stone-200">
           <h2 className="px-1 text-sm font-extrabold text-stone-700">طلباتي</h2>
           {data.requests.filter((row) => row.kind === "order").slice(0, 4).map((row) => {
-            const status = STATUS[row.status]
+            const status = { ...STATUS[row.status], label: !isStore ? STATUS[row.status].label : row.status === "ready" ? (row.fulfillment === "delivery" ? "خرج للتوصيل" : "جاهز للاستلام") : STORE_STATUS[row.status] || STATUS[row.status].label }
             return (
               <div key={row.id} className="rounded-xl bg-stone-50 p-2.5">
                 <div className="flex items-center justify-between gap-2">
@@ -261,7 +291,7 @@ export default function GuestOrderView({ token }: { token: string }) {
         })}
         {!visible.length && (items.length
           ? <p className="py-12 text-center text-sm text-stone-400 sm:col-span-2">لا توجد أصناف مطابقة</p>
-          : <div className="rounded-2xl bg-white p-6 text-center text-sm text-stone-500 ring-1 ring-stone-200 sm:col-span-2"><b className="mb-1 block text-base text-stone-700">القائمة غير متاحة حالياً</b>{data.catalog_count ? "أصناف هذا الموقع بلا أسعار في «فئة السعر للطاولات» — يرجى إبلاغ النادل" : "لا توجد أصناف في مستودع هذا الموقع — يرجى إبلاغ النادل"}</div>)}
+          : <div className="rounded-2xl bg-white p-6 text-center text-sm text-stone-500 ring-1 ring-stone-200 sm:col-span-2"><b className="mb-1 block text-base text-stone-700">القائمة غير متاحة حالياً</b>{isStore ? "لا توجد أصناف متاحة للطلب حالياً — تواصل مع المتجر" : data.catalog_count ? "أصناف هذا الموقع بلا أسعار في «فئة السعر للطاولات» — يرجى إبلاغ النادل" : "لا توجد أصناف في مستودع هذا الموقع — يرجى إبلاغ النادل"}</div>)}
         {visible.length > limit && <button type="button" onClick={() => setLimit((value) => value + 60)} className="rounded-2xl bg-white py-3 text-sm font-bold text-emerald-800 ring-1 ring-stone-200 sm:col-span-2">عرض المزيد ({visible.length - limit})</button>}
       </section>
 
@@ -282,7 +312,7 @@ export default function GuestOrderView({ token }: { token: string }) {
           <div className="mx-auto flex max-h-[88dvh] w-full max-w-xl flex-col rounded-t-3xl bg-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
             <div className="flex items-center gap-2 border-b px-5 py-4">
               <ShoppingBag className="h-5 w-5 text-emerald-700" />
-              <h2 className="text-lg font-extrabold">سلتك — طاولة {data.table.name}</h2>
+              <h2 className="text-lg font-extrabold">{isStore ? "سلتك" : `سلتك — طاولة ${data.table?.name || ""}`}</h2>
               <button type="button" aria-label="إغلاق" onClick={() => setCartOpen(false)} className="ms-auto grid h-9 w-9 place-items-center rounded-full bg-stone-100"><X className="h-4 w-4" /></button>
             </div>
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
@@ -307,7 +337,22 @@ export default function GuestOrderView({ token }: { token: string }) {
                 )
               })}
               <textarea value={orderNote} maxLength={300} onChange={(event) => setOrderNote(event.target.value)} placeholder="ملاحظة على الطلب كاملاً (اختياري)" rows={2} className="w-full rounded-2xl bg-stone-50 p-3 text-sm outline-none ring-1 ring-stone-200 focus:ring-emerald-500" />
-              <p className="text-center text-xs text-stone-400">يصل طلبك للمطعم ليؤكده، والدفع عند الكاشير</p>
+              {isStore && (
+                <div className="space-y-2 rounded-2xl bg-emerald-50/60 p-3 ring-1 ring-emerald-100">
+                  <h3 className="text-sm font-extrabold text-emerald-900">بياناتك</h3>
+                  <input value={customer.name} maxLength={150} autoComplete="name" onChange={(event) => setCustomer({ ...customer, name: event.target.value })} placeholder="الاسم" className="h-11 w-full rounded-xl bg-white px-3 text-sm outline-none ring-1 ring-stone-200 focus:ring-emerald-500" />
+                  <input value={customer.phone} maxLength={20} inputMode="tel" autoComplete="tel" dir="ltr" onChange={(event) => setCustomer({ ...customer, phone: event.target.value })} placeholder="05xxxxxxxx" className="h-11 w-full rounded-xl bg-white px-3 text-right text-sm outline-none ring-1 ring-stone-200 focus:ring-emerald-500" />
+                  {data.store?.delivery && (
+                    <div className="grid grid-cols-2 gap-2">
+                      {([["pickup", "استلام من المحل", Store], ["delivery", "توصيل", Bike]] as const).map(([value, label, Icon]) => (
+                        <button key={value} type="button" onClick={() => setCustomer({ ...customer, fulfillment: value })} className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-bold ring-1 ${customer.fulfillment === value ? "bg-emerald-700 text-white ring-emerald-700" : "bg-white text-stone-600 ring-stone-200"}`}><Icon className="h-4 w-4" />{label}</button>
+                      ))}
+                    </div>
+                  )}
+                  {delivery && <textarea value={customer.address} maxLength={400} rows={2} autoComplete="street-address" onChange={(event) => setCustomer({ ...customer, address: event.target.value })} placeholder="عنوان التوصيل (المدينة، الحي، الشارع، علامة مميزة)" className="w-full rounded-xl bg-white p-3 text-sm outline-none ring-1 ring-stone-200 focus:ring-emerald-500" />}
+                </div>
+              )}
+              <p className="text-center text-xs text-stone-400">{isStore ? "يؤكد المتجر طلبك ويجهّزه، والدفع عند الاستلام" : "يصل طلبك للمطعم ليؤكده، والدفع عند الكاشير"}</p>
             </div>
             <div className="border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <button type="button" disabled={sending || !validCart.length} onClick={() => void send("order")} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 py-3.5 text-base font-extrabold text-white shadow-lg disabled:opacity-60">
@@ -356,7 +401,13 @@ export default function GuestOrderView({ token }: { token: string }) {
   )
 }
 
-function statusMessage(row: GuestRequest): string {
+function statusMessage(row: GuestRequest, isStore = false): string {
+  if (isStore) {
+    if (row.status === "preparing") return "تم تأكيد طلبك وهو قيد التجهيز"
+    if (row.status === "ready") return row.fulfillment === "delivery" ? "طلبك جاهز وخرج للتوصيل! 🛵" : "طلبك جاهز! تفضل بالاستلام 🛍️"
+    if (row.status === "rejected") return row.reject_reason ? `تعذر تنفيذ طلبك: ${row.reject_reason}` : "تعذر تنفيذ طلبك — تواصل مع المتجر"
+    return ""
+  }
   if (row.kind === "order") {
     if (row.status === "preparing") return "تم تأكيد طلبك وهو قيد التحضير"
     if (row.status === "ready") return "طلبك جاهز! 🍽️"

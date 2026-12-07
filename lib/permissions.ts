@@ -1165,7 +1165,7 @@ async function runPermissionDefinitionSync(dbName: string): Promise<void> {
     await client.query(`INSERT INTO permission_migrations (name) VALUES ($1::varchar) ON CONFLICT DO NOTHING`, [aidProgramMigration])
   }
 
-  // نظام الولاء (2026-12-07): نفس منح برامج المساعدات — لمن يملك تعريف نقاط البيع/الحملات ولأدوار المدير، مرة واحدة لكل شركة.
+  // نظام النقاط الذهبية (2026-12-07): نفس منح برامج المساعدات — لمن يملك تعريف نقاط البيع/الحملات ولأدوار المدير، مرة واحدة لكل شركة.
   const loyaltyMigration = "loyalty-access-v1"
   if (!(await client.query(`SELECT 1 FROM permission_migrations WHERE name = $1::varchar`, [loyaltyMigration])).length) {
     const targetNames = transactionActionsFor("loyalty").map((action) => transactionPermissionName("loyalty", action))

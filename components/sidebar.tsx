@@ -389,7 +389,7 @@ export const menuItems: MenuItem[] = [
       { title: tr("الحملات"), section: "campaigns", icon: Megaphone },
       { title: tr("بطاقات الخصم"), section: "pos-discount-cards", icon: BadgePercent },
       { title: tr("برامج المساعدات"), section: "aid-program", icon: HeartHandshake },
-      { title: tr("نظام الولاء"), section: "loyalty-program", icon: Crown },
+      { title: tr("نظام النقاط الذهبية"), section: "loyalty-program", icon: Crown },
       { title: tr("كاشير نقطة البيع"), section: "pos-cashier", icon: ShoppingCart },
       {
         title: tr("التقارير"),
@@ -413,6 +413,7 @@ export const menuItems: MenuItem[] = [
       { title: tr("الطاولات"), section: "restaurant-tables", icon: LayoutGrid },
       { title: tr("شاشة المطعم"), section: "restaurant-pos", icon: UtensilsCrossed },
       { title: tr("شاشة المطبخ"), section: "restaurant-kitchen", icon: ChefHat },
+      { title: tr("نظام النقاط الذهبية"), section: "loyalty-program", icon: Crown },
       {
         title: tr("التقارير"),
         section: "restaurant-reports",

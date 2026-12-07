@@ -1,4 +1,4 @@
-Loyalty program
+Gold Points program
 Points for customers on every invoice, redeemable as a payment method at the cashier and restaurant — with tiers, expiry and SMS.
 New member
 Member saved
@@ -7,11 +7,11 @@ Linked account
 Active members
 Total outstanding points
 Search by name, mobile or card
-Loyalty members
+Gold Points members
 No members — add one here or register from the cashier
 Double-click a member to view and adjust their points statement
-Edit loyalty member
-New loyalty member
+Edit Gold Points member
+New Gold Points member
 The mobile number identifies the member at the cashier and restaurant. The card number is generated automatically if left blank.
 Mobile *
 Link to a customer account (optional)
@@ -20,7 +20,7 @@ Points adjusted
 Points
 Balance after
 Expires on
-Loyalty member
+Gold Points member
 Worth
 {0} left to tier {1}
 Purchases (12 months)
@@ -30,9 +30,9 @@ Reason *
 e.g. compensation for an invoice error
 Edit details
 Points statement
-Loyalty settings saved
+Gold Points settings saved
 Program activation
-Loyalty program enabled
+Gold Points program enabled
 Program name (shown to customers)
 Earning
 Example with current settings: an invoice of 100 ⇒ {0} points (before tier multiplier)
@@ -44,12 +44,12 @@ Points validity (months)
 0 = never expire
 Regular sales invoices earn points for customers linked to a member
 Redemption
-Redemption is the «Loyalty points» payment method at the cashier and restaurant; entry: debit the expense account, credit sales.
+Redemption is the «Gold points» payment method at the cashier and restaurant; entry: debit the expense account, credit sales.
 Point value
 In the point-of-sale currency
 Minimum points to redeem
 Maximum share of invoice %
-Loyalty points expense account *
+Gold points expense account *
 Tiers
 Based on the member's purchases in the last 12 months; the multiplier multiplies earned points.
 From purchases of
@@ -74,7 +74,7 @@ Worth {0} ({1}% of sales)
 Expired points
 Manual adjustments
 Last 12 months
-Loyalty by month
+Gold Points by month
 Earned
 Redeemed
 Top 10 members by purchases in period
@@ -83,7 +83,7 @@ Enter the mobile number or card number
 Search failed
 Search failed — an internet connection is required
 Registration failed
-Search by mobile number or scan the loyalty card. The member earns points on this invoice and can pay with their points.
+Search by mobile number or scan the Gold Points card. The member earns points on this invoice and can pay with their points.
 Mobile or card number
 No member with this number
 Register new member
@@ -93,19 +93,19 @@ Register and select
 Redemption available from {0} points
 Select member
 Remove from invoice
-Loyalty points
+Gold points
 Available for this invoice
 Amount from points
 Use maximum
 Minimum points to redeem: {0}
 {0} points will be deducted from the member's balance
 Invoice {0}
-Select the loyalty member to pay with points
-Loyalty: +{0} points · member balance {1} points
-Paying with loyalty points requires an internet connection — pay another way
+Select the Gold Points member to pay with points
+Gold Points: +{0} points · member balance {1} points
+Paying with gold points requires an internet connection — pay another way
 Printing invoice {0}
 Could not print the invoice
-Loyalty is not available for gifts
+Gold Points is not available for gifts
 As selected
 Scan barcode with camera
 point
@@ -113,8 +113,8 @@ Items and prices updated
 Could not update items
 {0} — {1}{2}
 Enter the takeaway customer's name before sending to the kitchen
-Paying with loyalty points requires an internet connection
-Invoice {0} saved — Loyalty: +{1} points · member balance {2} points
+Paying with gold points requires an internet connection
+Invoice {0} saved — Gold Points: +{1} points · member balance {2} points
 Invoice {0} saved but the automatic production voucher could not be created: {1}
 Worth {0} {1} — redeemable when paying in store
 Production orders

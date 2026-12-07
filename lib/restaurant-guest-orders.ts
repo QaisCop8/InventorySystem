@@ -64,7 +64,7 @@ export function newTableSecret() {
 
 export const guestTableToken = (dbName: string, secret: string) => `${base64url(dbName)}.${secret}`
 
-function parseGuestToken(token: string): { dbName: string; secret: string } | null {
+export function parseGuestToken(token: string): { dbName: string; secret: string } | null {
   const match = /^([A-Za-z0-9_-]{2,120})\.([0-9a-f]{32})$/.exec(String(token || ""))
   if (!match) return null
   const dbName = fromBase64url(match[1])
