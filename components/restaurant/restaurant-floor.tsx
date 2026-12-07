@@ -88,11 +88,11 @@ export function RestaurantFloor(p: Props) {
   const unconfigured = locations.filter((location) => !location.configured)
 
   return (
-    <div dir={appDir()} className="flex h-full min-h-0 flex-col bg-gradient-to-b from-[#eef2f6] to-background dark:from-[#0e1823]">
+    <div dir={appDir()} className="flex h-full min-h-0 flex-col bg-gradient-to-b from-rose-50/60 to-background dark:from-rose-950/10">
       {/* الشريط العلوي */}
       <header className="flex flex-wrap items-center justify-between gap-2 border-b bg-background/90 px-3 py-2.5 backdrop-blur sm:px-4">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#164a6e] to-[#2a7ab0] text-white shadow"><UtensilsCrossed className="h-5 w-5" /></span>
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-rose-600 to-orange-500 text-white shadow"><UtensilsCrossed className="h-5 w-5" /></span>
           <div>
             <h1 className="text-lg font-extrabold leading-tight">{tr("شاشة المطعم")}</h1>
             <p className="text-xs text-muted-foreground">{tr("اختر طاولة لفتحها أو متابعة طلبها")}</p>
@@ -111,7 +111,7 @@ export function RestaurantFloor(p: Props) {
           <Stat label={tr("طاولات فارغة")} value={tables.length - busyCount} tone="bg-emerald-100 text-emerald-700 dark:bg-emerald-950" icon={LayoutGrid} />
           <Stat label={tr("طاولات مشغولة")} value={busyCount} tone="bg-amber-100 text-amber-700 dark:bg-amber-950" icon={Users} />
           <Stat label={tr("طلبات سفري")} value={takeaways.length} tone="bg-violet-100 text-violet-700 dark:bg-violet-950" icon={ShoppingBag} />
-          <Stat label={tr("إجمالي المفتوح")} value={money(openTotal)} tone="bg-sky-100 text-[#164a6e] dark:bg-[#12304a]" icon={Wallet} />
+          <Stat label={tr("إجمالي المفتوح")} value={money(openTotal)} tone="bg-rose-100 text-rose-700 dark:bg-rose-950" icon={Wallet} />
         </div>
 
         <div className="sticky top-0 z-10 -mx-3 flex flex-col gap-2 bg-background/90 px-3 py-2 backdrop-blur sm:-mx-4 sm:px-4 md:flex-row md:items-center md:justify-between">
@@ -123,7 +123,7 @@ export function RestaurantFloor(p: Props) {
               return (
                 <button key={location.id} type="button" onClick={() => p.onLocationFilter(location.id)}
                   className={`h-10 shrink-0 rounded-full px-4 text-sm font-bold transition ${active ? "text-white shadow" : "bg-muted text-muted-foreground hover:bg-muted/70"}`}
-                  style={active ? { backgroundColor: location.color || "#1f5f8b" } : undefined}>
+                  style={active ? { backgroundColor: location.color || "#e11d48" } : undefined}>
                   {location.name} <span className="ms-1 text-xs opacity-75">{tables.filter((t) => t.location_id === location.id).length}</span>
                 </button>
               )
@@ -174,14 +174,14 @@ export function RestaurantFloor(p: Props) {
         )}
 
         {p.loading && !tables.length ? (
-          <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+          <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-rose-600" /></div>
         ) : !locations.length ? (
           <div className="rounded-2xl border border-dashed p-10 text-center text-muted-foreground">{tr("لا توجد مواقع نشطة لهذا الفرع. عرّف المواقع والطاولات من قائمة المطاعم.")}</div>
         ) : (
           groups.map(({ location, tables: list }) => (
             <section key={location.id}>
               <h2 className="mb-2 flex items-center gap-2 text-sm font-extrabold">
-                <span className="h-3 w-3 rounded-full" style={{ backgroundColor: location.color || "#1f5f8b" }} />{location.name}
+                <span className="h-3 w-3 rounded-full" style={{ backgroundColor: location.color || "#e11d48" }} />{location.name}
                 <span className="font-normal text-muted-foreground">· {list.filter((t) => !t.order_id).length}{tr(" فارغة من ")}{list.length}</span>
               </h2>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8">
@@ -201,7 +201,7 @@ export function RestaurantFloor(p: Props) {
                           </div>
                           {table.merged_with && <div className="truncate text-[11px] font-semibold text-blue-700"><Combine className="me-0.5 inline h-3 w-3" />{tr("مع ")}{table.merged_with}</div>}
                           {table.paid_amount > 0 && <div className="text-[11px] text-emerald-700">{tr("مدفوع ")}{money(table.paid_amount)}</div>}
-                          {table.waiter_name && <div className={`truncate text-[11px] ${mine(table.waiter_id) ? "font-bold text-[#1f5f8b]" : "text-muted-foreground"}`}><UserRound className="me-0.5 inline h-3 w-3" />{table.waiter_name}</div>}
+                          {table.waiter_name && <div className={`truncate text-[11px] ${mine(table.waiter_id) ? "font-bold text-rose-700" : "text-muted-foreground"}`}><UserRound className="me-0.5 inline h-3 w-3" />{table.waiter_name}</div>}
                           {billRequested && <div className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"><ReceiptText className="h-3 w-3" />{tr("طُلب الحساب")}</div>}
                           <KitchenBadge status={table.kitchen_status} reason={table.kitchen_reason} />
                         </div>

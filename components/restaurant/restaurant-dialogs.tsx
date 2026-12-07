@@ -79,7 +79,7 @@ export function TablePickerDialog(props: {
                   const active = selected.includes(table.id)
                   return (
                     <button key={table.id} type="button" onClick={() => toggle(table.id)}
-                      className={`rounded-lg border-2 p-2 text-center text-sm transition ${active ? "border-[#1f5f8b] bg-sky-50 ring-2 ring-sky-200" : table.order_id ? "border-amber-300 bg-amber-50" : "border-emerald-200 bg-emerald-50/60"}`}>
+                      className={`rounded-lg border-2 p-2 text-center text-sm transition ${active ? "border-teal-600 bg-teal-50 ring-2 ring-teal-200" : table.order_id ? "border-amber-300 bg-amber-50" : "border-emerald-200 bg-emerald-50/60"}`}>
                       <div className="font-bold">{table.name}</div>
                       <div className="text-xs text-muted-foreground">{table.order_id ? `${money(table.remaining)}` : tr("فارغة")}</div>
                     </button>
@@ -204,7 +204,7 @@ export function PayScopeDialog(props: {
           ))}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
-          {scope.mode === "all" && <p className="rounded-lg bg-sky-50 p-4 text-center text-sm">{tr("سيتم دفع كامل المتبقي وإغلاق الطاولة.")}</p>}
+          {scope.mode === "all" && <p className="rounded-lg bg-emerald-50 p-4 text-center text-sm">{tr("سيتم دفع كامل المتبقي وإغلاق الطاولة.")}</p>}
           {scope.mode === "items" && <LineQuantities items={items} values={scope.quantities} onChange={(quantities) => setScope({ ...scope, quantities })} />}
           {scope.mode === "equal" && (
             <div className="grid grid-cols-2 gap-3 rounded-lg border p-3">
@@ -274,10 +274,10 @@ export function ExtrasWizard({ open, title, price, currency, extras, onCancel, o
     <Dialog open={open} onOpenChange={(value) => { if (!value) onCancel() }}>
       <DialogContent dir={appDir()} className="flex max-h-[calc(100%-1rem)] w-[calc(100vw-1rem)] max-w-2xl flex-col gap-0 overflow-hidden p-0"
         onPointerDownOutside={(event) => event.preventDefault()} onInteractOutside={(event) => event.preventDefault()}>
-        <div className="bg-[#1f5f8b] px-5 pb-4 pt-5 text-white">
+        <div className="bg-emerald-800 px-5 pb-4 pt-5 text-white">
           <DialogHeader className="space-y-1 text-start">
             <DialogTitle className="text-xl font-black text-white">{title}</DialogTitle>
-            <DialogDescription className="text-white/80">
+            <DialogDescription className="text-emerald-100">
               {money(price)}{extraTotal > 0 ? ` + ${money(extraTotal)}` : ""} {currency} — {review ? tr("مراجعة الإضافات") : tr("الإضافة {0} من {1}", step + 1, extras.length)}
             </DialogDescription>
           </DialogHeader>
@@ -296,7 +296,7 @@ export function ExtrasWizard({ open, title, price, currency, extras, onCancel, o
                 {extra.price > 0 && <div className="mt-1 text-sm font-bold text-orange-600">+{money(extra.price)} {currency}</div>}
               </div>
               <div className="grid grid-cols-2 gap-4">
-                <button type="button" onClick={() => pick(true)} className={`${card} hover:border-[#2a7ab0] ${choice[extra.name] === true ? "border-[#1f5f8b]" : "border-transparent"}`}>
+                <button type="button" onClick={() => pick(true)} className={`${card} hover:border-emerald-500 ${choice[extra.name] === true ? "border-emerald-600" : "border-transparent"}`}>
                   <span className="grid h-16 w-16 place-items-center rounded-full bg-emerald-600 text-white"><Check className="h-9 w-9" /></span>
                   {tr("مع {0}", extra.name)}
                 </button>
@@ -318,8 +318,8 @@ export function ExtrasWizard({ open, title, price, currency, extras, onCancel, o
                   const on = Array.isArray(choice[extra.name]) && (choice[extra.name] as string[]).includes(option.name)
                   return (
                     <button key={option.name} type="button" onClick={() => toggleOption(option.name)} aria-pressed={on}
-                      className={`relative flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-4 bg-white p-3 text-center text-lg font-black shadow-sm transition hover:-translate-y-0.5 dark:bg-slate-800 ${on ? "border-[#1f5f8b]" : "border-transparent hover:border-sky-300"}`}>
-                      <span className={`absolute end-2 top-2 grid h-6 w-6 place-items-center rounded-full ${on ? "bg-[#1f5f8b] text-white" : "bg-slate-100 text-transparent dark:bg-slate-700"}`}><Check className="h-4 w-4" /></span>
+                      className={`relative flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-4 bg-white p-3 text-center text-lg font-black shadow-sm transition hover:-translate-y-0.5 dark:bg-slate-800 ${on ? "border-emerald-600" : "border-transparent hover:border-emerald-300"}`}>
+                      <span className={`absolute end-2 top-2 grid h-6 w-6 place-items-center rounded-full ${on ? "bg-emerald-600 text-white" : "bg-slate-100 text-transparent dark:bg-slate-700"}`}><Check className="h-4 w-4" /></span>
                       {option.name}
                       {option.price > 0 && <span className="text-sm font-bold text-orange-600">+{money(option.price)}</span>}
                     </button>
@@ -378,17 +378,17 @@ export function FollowupPickDialog(props: {
     <Dialog open={open} onOpenChange={(value) => { if (!value) onSkip() }}>
       <DialogContent dir={appDir()} className="flex max-h-[calc(100%-1rem)] w-[calc(100vw-1rem)] max-w-2xl flex-col gap-0 overflow-hidden p-0"
         onPointerDownOutside={(event) => event.preventDefault()} onInteractOutside={(event) => event.preventDefault()}>
-        <div className="bg-[#1f5f8b] px-5 pb-4 pt-5 text-white">
+        <div className="bg-emerald-800 px-5 pb-4 pt-5 text-white">
           <DialogHeader className="space-y-1 text-start">
             <DialogTitle className="text-xl font-black text-white">{tr("اختر من {0}", group)}</DialogTitle>
-            <DialogDescription className="text-white/80">{tr("مع {0}", title)}</DialogDescription>
+            <DialogDescription className="text-emerald-100">{tr("مع {0}", title)}</DialogDescription>
           </DialogHeader>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto bg-[#f6f1e9] p-5 dark:bg-slate-900">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {options.map((option) => (
               <button key={option.id} type="button" onClick={() => onPick(option)}
-                className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-4 border-transparent bg-white p-3 text-center font-black shadow-sm transition hover:-translate-y-0.5 hover:border-[#2a7ab0] dark:bg-slate-800">
+                className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-4 border-transparent bg-white p-3 text-center font-black shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-500 dark:bg-slate-800">
                 <span className="text-base leading-snug">{option.name}{option.unitName ? <small className="block text-xs font-semibold text-muted-foreground">{option.unitName}</small> : null}</span>
                 <span className="text-sm font-bold text-orange-600">{money(option.price)} {currency}</span>
               </button>
@@ -536,21 +536,21 @@ export function TakeawayInfoDialog(props: {
     onConfirm({ name: form.name.trim(), mobile: form.mobile.trim(), address: form.address.trim() })
   }
   const field = "h-12 rounded-xl border-slate-200 bg-white ps-11 text-base font-semibold shadow-sm transition focus-visible:border-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-100"
-  const icon = "pointer-events-none absolute start-3 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-lg bg-sky-50 text-[#1f5f8b]"
+  const icon = "pointer-events-none absolute start-3 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-lg bg-emerald-50 text-emerald-700"
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent dir={appDir()} className="w-[calc(100vw-1rem)] max-w-md gap-0 overflow-hidden rounded-2xl border-0 p-0 shadow-2xl">
-        <DialogHeader className="relative overflow-hidden bg-gradient-to-l from-[#164a6e] via-[#1f5f8b] to-[#2a7ab0] px-5 py-4 text-start text-white">
+        <DialogHeader className="relative overflow-hidden bg-gradient-to-l from-emerald-800 via-emerald-700 to-teal-600 px-5 py-4 text-start text-white">
           <span aria-hidden className="pointer-events-none absolute -top-10 end-6 h-28 w-28 rounded-full bg-white/10 blur-2xl" />
           <DialogTitle className="relative flex items-center gap-3 text-lg font-extrabold">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/15 ring-1 ring-white/30"><ShoppingBag className="h-5 w-5" /></span>
             <span className="flex flex-col">
               {tr("بيانات الطلب السفري")}
-              <span className="text-xs font-medium text-white/85">{tr("الاسم مطلوب قبل الإرسال للمطبخ")}</span>
+              <span className="text-xs font-medium text-emerald-50/90">{tr("الاسم مطلوب قبل الإرسال للمطبخ")}</span>
             </span>
           </DialogTitle>
         </DialogHeader>
-        <div className="space-y-4 bg-gradient-to-b from-sky-50/60 to-white px-5 py-5">
+        <div className="space-y-4 bg-gradient-to-b from-emerald-50/60 to-white px-5 py-5">
           <div className="space-y-2.5">
             <Label htmlFor="takeaway-name" className="block text-sm font-bold leading-6 text-slate-700">{tr("اسم الزبون")} <span className="text-red-500">*</span></Label>
             <div className="relative">
@@ -578,7 +578,7 @@ export function TakeawayInfoDialog(props: {
           {error && <p className="rounded-xl border border-red-100 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{error}</p>}
         </div>
         <DialogFooter className="flex-row gap-2 border-t border-slate-100 bg-white px-5 py-3 sm:justify-start">
-          <Button className="h-11 flex-1 rounded-xl bg-primary text-base font-bold shadow-md hover:bg-primary/90" disabled={busy} onClick={submit}>
+          <Button className="h-11 flex-1 rounded-xl bg-emerald-700 text-base font-bold shadow-md hover:bg-emerald-800" disabled={busy} onClick={submit}>
             {busy ? <Loader2 className="me-1 h-4 w-4 animate-spin" /> : <Check className="me-1 h-4 w-4" />}{tr("حفظ")}
           </Button>
           <Button variant="outline" className="h-11 rounded-xl px-6 font-bold" onClick={() => onOpenChange(false)}>{tr("إلغاء")}</Button>

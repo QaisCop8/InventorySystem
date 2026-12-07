@@ -4,27 +4,27 @@
    بدوائر ملوّنة، والأصناف "أطباق" دائرية فوق بطاقات بيضاء. ألوان المجموعة تُحسب من اسمها (ثابتة لكل مجموعة).
    ───────────────────────────────────────────────────────────────────────────── */
 .ro-root {
-  --ro-bg: #f4f6f8;
+  --ro-bg: #f6f1e9;
   --ro-card: #ffffff;
-  --ro-ink: #17212b;
-  --ro-muted: #6b7b8b;
-  --ro-forest: #1f5f8b;
-  --ro-forest-2: #2a7ab0;
-  --ro-mint: #cfe0ee;
+  --ro-ink: #24302b;
+  --ro-muted: #8c958f;
+  --ro-forest: #3b7a66;
+  --ro-forest-2: #458a74;
+  --ro-mint: #dcefe6;
   --ro-coral: #ef6f4c;
   --ro-coral-soft: #fff4ef;
-  --ro-shadow: 0 16px 30px -24px rgb(23 33 43 / 70%);
+  --ro-shadow: 0 16px 30px -24px rgb(36 48 43 / 70%);
   display: flex; flex-direction: column; height: 100%; min-height: 0;
   color: var(--ro-ink); background: var(--ro-bg);
   font-feature-settings: "tnum";
 }
 .dark .ro-root {
-  --ro-bg: #0e1823;
-  --ro-card: #162433;
-  --ro-ink: #e6edf4;
-  --ro-muted: #93a6b8;
-  --ro-forest: #17344d;
-  --ro-forest-2: #111c27;
+  --ro-bg: #111815;
+  --ro-card: #1a2420;
+  --ro-ink: #e8efe9;
+  --ro-muted: #8fa198;
+  --ro-forest: #1f4337;
+  --ro-forest-2: #16201b;
   --ro-coral-soft: #3a211a;
   --ro-shadow: 0 16px 30px -24px rgb(0 0 0 / 80%);
 }
@@ -74,7 +74,7 @@
 /* 2026-11-19 (معاينة A): بطاقة مستطيلة، صورة الصنف بعرض البطاقة كاملاً أعلاها، والاسم والسعر تحتها */
 .ro-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
 .ro-dish { position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: 18px; color: var(--ro-ink); background: var(--ro-card); box-shadow: var(--ro-shadow); text-align: start; transition: transform .15s, box-shadow .15s; contain: layout style; }
-.ro-dish:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 22px 36px -24px rgb(23 33 43 / 80%); }
+.ro-dish:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 22px 36px -24px rgb(36 48 43 / 80%); }
 .ro-dish:active:not(:disabled) { transform: scale(.97); }
 .ro-dish:disabled { opacity: .5; }
 .ro-plate { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; color: #fff; font-size: 30px; font-weight: 900; }
@@ -93,7 +93,7 @@
 .ro-empty { padding: 40px; color: var(--ro-muted); text-align: center; }
 
 /* ── بطاقة الطلب: أخضر داكن ── */
-.ro-ticket { flex-direction: column; min-height: 0; padding: 6px; border-radius: 28px; color: #fff; background: var(--ro-forest); box-shadow: 0 30px 50px -34px rgb(31 95 139 / 90%); }
+.ro-ticket { flex-direction: column; min-height: 0; padding: 6px; border-radius: 28px; color: #fff; background: var(--ro-forest); box-shadow: 0 30px 50px -34px rgb(59 122 102 / 90%); }
 .ro-ticket-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 8px; }
 .ro-ticket-head b { font-size: 16px; font-weight: 900; }
 .ro-ticket-head span { color: var(--ro-mint); font-size: 12px; }
@@ -110,7 +110,7 @@
 .ro-amount { flex-shrink: 0; font-size: 14px; font-weight: 900; }
 .ro-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .ro-chip { padding: 1px 8px; border-radius: 999px; color: #ffd9cc; background: rgb(239 111 76 / 22%); font-size: 11px; font-weight: 700; }
-.ro-chip.is-mint { color: #d3e7f6; background: rgb(74 147 200 / 28%); }
+.ro-chip.is-mint { color: #d6f5e3; background: rgb(62 207 142 / 20%); }
 .ro-chip.is-amber { color: #ffe7b3; background: rgb(240 180 60 / 22%); }
 .ro-note { margin-top: 3px; color: #ffc6a8; font-size: 12px; }
 .ro-line-tools { display: flex; gap: 6px; margin-top: 8px; }
@@ -128,7 +128,7 @@
 .ro-foot { display: flex; flex-direction: column; gap: 8px; padding: 8px 6px 4px; }
 .ro-sums { display: flex; flex-direction: column; gap: 4px; padding: 0 6px; font-size: 13px; }
 .ro-sums > div { display: flex; justify-content: space-between; gap: 8px; }
-.ro-sums .is-paid { color: #9cc6e6; }
+.ro-sums .is-paid { color: #8ee0b5; }
 .ro-sums .is-new { color: #ffb49c; }
 .ro-sums button { color: var(--ro-mint); text-decoration: underline dotted; text-underline-offset: 3px; }
 .ro-sums button:disabled { text-decoration: none; opacity: .7; }
@@ -140,10 +140,10 @@
 .ro-main:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
 .ro-main:disabled { opacity: .45; }
 .ro-main.is-send { background: var(--ro-coral); box-shadow: 0 16px 28px -16px var(--ro-coral); }
-.ro-main.is-pay { color: #0f2f47; background: #9cc6e6; }
-.ro-main.is-bill { background: #5b6ee0; }
+.ro-main.is-pay { color: #0f2a1d; background: #6fdca5; }
+.ro-main.is-bill { background: #6d74e8; }
 .ro-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.ro-action { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 54px; padding: 6px 4px; border-radius: 16px; color: #e6edf4; background: rgb(255 255 255 / 7%); font-size: 11.5px; font-weight: 800; transition: background-color .15s; }
+.ro-action { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 54px; padding: 6px 4px; border-radius: 16px; color: #e4eee8; background: rgb(255 255 255 / 7%); font-size: 11.5px; font-weight: 800; transition: background-color .15s; }
 .ro-action svg { width: 17px; height: 17px; }
 .ro-action:hover:not(:disabled) { background: rgb(255 255 255 / 14%); }
 .ro-action:disabled { opacity: .35; }

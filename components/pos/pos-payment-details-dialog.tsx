@@ -129,7 +129,7 @@ export function PosPaymentDetailsDialog(props:Props){
   {/* 2026-11-23: على الجوال العمود الوحيد كان يتمدد لعرض حقل المبلغ (حجم ذاتي ~20 حرفاً بخط 4xl) فتُقصّ النافذة من الجانبين */}
   <div className="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[320px_minmax(0,1fr)] md:grid-rows-1">
    {/* ── اللوحة الجانبية: المبالغ وطرق الدفع ── */}
-   <aside className="flex min-h-0 min-w-0 flex-col gap-3 bg-[#17324a] p-4 text-white md:p-5">
+   <aside className="flex min-h-0 min-w-0 flex-col gap-3 bg-[#24453a] p-4 text-white md:p-5">
     <DialogHeader className="flex flex-row items-center gap-3 space-y-0 text-start">
      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10"><WalletCards className="h-5 w-5"/></span>
      <div className="min-w-0 flex-1"><DialogTitle className="truncate text-base font-black text-white">{mode==="return"?tr("تفاصيل الاسترجاع"):mode==="gift"?tr("تأكيد الهدية"):tr("تفاصيل الدفع")}</DialogTitle><DialogDescription className="text-xs text-white/70">{tr("مبلغ الفاتورة")}</DialogDescription></div>
@@ -139,34 +139,34 @@ export function PosPaymentDetailsDialog(props:Props){
     {mode!=="gift"&&<div className="grid grid-cols-3 gap-2 md:grid-cols-1">
      <div className="flex flex-col justify-between rounded-2xl bg-white/10 px-3 py-2 font-bold md:flex-row md:items-center md:py-3"><span className="text-xs md:text-sm">{tr("المدفوع")}</span><span className="tabular-nums" dir="ltr">{money(paid)}</span></div>
      <div className={`flex flex-col justify-between rounded-2xl px-3 py-2 font-black md:flex-row md:items-center md:py-3 ${remaining>0.009?"bg-[#ef6f4c]":"bg-emerald-500/80"}`}><span className="text-xs md:text-sm">{tr("المتبقي")}</span><span className="tabular-nums" dir="ltr">{money(Math.max(0,remaining))}</span></div>
-     <div className={`flex flex-col justify-between rounded-2xl px-3 py-2 font-black md:flex-row md:items-center md:py-3 ${changeDue>0.009?"bg-[#e3eef7] text-[#17324a]":"bg-white/5 text-white/60"}`}><span className="text-xs md:text-sm">{isSale?tr("الباقي للزبون"):tr("المبلغ للإرجاع")}</span><span className="tabular-nums" dir="ltr">{money(changeDue)}</span></div>
+     <div className={`flex flex-col justify-between rounded-2xl px-3 py-2 font-black md:flex-row md:items-center md:py-3 ${changeDue>0.009?"bg-[#dcefe6] text-[#24453a]":"bg-white/5 text-white/60"}`}><span className="text-xs md:text-sm">{isSale?tr("الباقي للزبون"):tr("المبلغ للإرجاع")}</span><span className="tabular-nums" dir="ltr">{money(changeDue)}</span></div>
     </div>}
     {mode!=="gift"&&<div role="tablist" aria-label={tr("طرق الدفع")} className="mt-auto grid grid-cols-2 gap-2 max-md:grid-cols-4">
      {tabs.map(entry=><button key={entry.key} type="button" role="tab" aria-selected={tab===entry.key} onClick={()=>setTab(entry.key)}
-      className={`relative flex min-w-0 items-center gap-2 rounded-2xl px-3 py-3 text-sm font-black transition ${tab===entry.key?"bg-white text-[#17324a] shadow":"bg-white/10 text-white hover:bg-white/20"}`}>
+      className={`relative flex min-w-0 items-center gap-2 rounded-2xl px-3 py-3 text-sm font-black transition ${tab===entry.key?"bg-white text-[#24453a] shadow":"bg-white/10 text-white hover:bg-white/20"}`}>
       <entry.icon className="h-4 w-4 shrink-0"/><span className="truncate">{entry.label}</span><span className="ms-auto hidden text-[10px] font-semibold opacity-60 sm:inline">{entry.shortcut}</span>
-      {methodTone(entry.key)&&<span className="absolute -top-1 end-1 h-2.5 w-2.5 rounded-full bg-[#ef6f4c] ring-2 ring-[#17324a]"/>}
+      {methodTone(entry.key)&&<span className="absolute -top-1 end-1 h-2.5 w-2.5 rounded-full bg-[#ef6f4c] ring-2 ring-[#24453a]"/>}
      </button>)}
     </div>}
-    {mode==="sale"&&onLoyaltyPick&&<button type="button" onClick={onLoyaltyPick} className="mt-2 flex w-full items-center gap-2 rounded-2xl bg-amber-400/90 px-3 py-2.5 text-sm font-black text-[#17324a] hover:bg-amber-300">
+    {mode==="sale"&&onLoyaltyPick&&<button type="button" onClick={onLoyaltyPick} className="mt-2 flex w-full items-center gap-2 rounded-2xl bg-amber-400/90 px-3 py-2.5 text-sm font-black text-[#24453a] hover:bg-amber-300">
      <Crown className="h-4 w-4 shrink-0"/><span className="truncate">{loyaltyLabel||tr("عضو النقاط الذهبية")}</span>
     </button>}
    </aside>
 
    {/* ── لوحة العمل ── */}
-   <section className="flex min-h-0 min-w-0 flex-col bg-[#f4f6f8]">
+   <section className="flex min-h-0 min-w-0 flex-col bg-[#f8f5ef]">
     <PosDialogMessages error={error} open={open}/>
     <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5">
      {mode==="gift"?<p className="rounded-2xl bg-white p-6 text-center text-sm font-semibold">{tr("سيُنشأ سند إخراج للهدية دون دفعة مالية.")}</p>:<div role="tabpanel">
       {tab==="cash"&&<div className="flex h-full flex-col gap-3">
        {currencies.length>1&&<div className="grid gap-2" style={{gridTemplateColumns:`repeat(${Math.min(currencies.length,4)},minmax(0,1fr))`}}>
         {currencies.map(row=>{const amount=Number(cashAmounts[row.currency_id]||0);const on=row.currency_id===activeCashId;return <button key={row.currency_id} type="button" onClick={()=>pickCurrency(row.currency_id)}
-         className={`relative rounded-2xl border-2 bg-white px-2 py-2 text-center transition ${on?"border-[#1f5f8b] text-[#1f5f8b]":"border-transparent text-slate-700 hover:border-slate-200"}`}>
+         className={`relative rounded-2xl border-2 bg-white px-2 py-2 text-center transition ${on?"border-[#3b7a66] text-[#3b7a66]":"border-transparent text-slate-700 hover:border-slate-200"}`}>
          <b className="block text-sm font-black">{row.currency_code}</b><small className="block text-[11px] text-slate-500 tabular-nums" dir="ltr">{row.rate_to_point.toFixed(4)}</small>
          {amount>0&&<span className="absolute -top-2 end-2 rounded-full bg-[#ef6f4c] px-1.5 text-[10px] font-black text-white tabular-nums" dir="ltr">{money(amount)}</span>}
         </button>})}
        </div>}
-       <label className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#1f5f8b] bg-white px-4 py-2">
+       <label className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#3b7a66] bg-white px-4 py-2">
         <span className="shrink-0 text-sm font-bold text-slate-500">{tr("المبلغ المستلم")} <b className="text-slate-700">{activeCash?.currency_code}</b>{activeRate!==1&&<small className="ms-2 font-semibold tabular-nums" dir="ltr">= {money(activeAmount*activeRate)} {currencyCode}</small>}</span>
         <input ref={amountInputRef} aria-label={tr("مبلغ {0}", activeCash?.currency_code||"")} {...amountKeyboard.props} autoComplete="off" dir="ltr"
          value={cashEntry??(activeAmount?String(activeAmount):"0")} onFocus={selectAllOnFocus}
@@ -175,7 +175,7 @@ export function PosPaymentDetailsDialog(props:Props){
          size={1} className="w-0 min-w-0 flex-1 bg-transparent text-left text-4xl font-black tabular-nums outline-none"/>
        </label>
        <div className="grid grid-cols-5 gap-2">
-        <button type="button" onClick={fillRemaining} className="rounded-xl bg-[#e3eef7] px-1 py-3 text-xs font-black text-[#17324a] sm:text-sm">{tr("المبلغ كاملاً")}</button>
+        <button type="button" onClick={fillRemaining} className="rounded-xl bg-[#dcefe6] px-1 py-3 text-xs font-black text-[#24453a] sm:text-sm">{tr("المبلغ كاملاً")}</button>
         {[20,50,100,200].map(note=><button key={note} type="button" onClick={()=>addNote(note)} className="rounded-xl bg-white py-3 font-black shadow-[0_6px_14px_-12px_rgba(0,0,0,.6)] hover:bg-slate-50">+{note}</button>)}
        </div>
        <div className="grid min-h-[200px] flex-1 grid-cols-3 gap-2">
@@ -224,7 +224,7 @@ export function PosPaymentDetailsDialog(props:Props){
       </div>}
      </div>}
     </div>
-    <div className="pos-payment-dialog-footer flex shrink-0 gap-2 border-t border-black/5 bg-[#f4f6f8] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
+    <div className="pos-payment-dialog-footer flex shrink-0 gap-2 border-t border-black/5 bg-[#f8f5ef] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
      <Button data-dialog-close onClick={()=>onOpenChange(false)} className="pos-payment-close h-12 px-5"><X className="me-1 h-4 w-4"/>{tr("إغلاق Esc")}</Button>
      <Button ref={confirmButtonRef} onClick={onConfirm} disabled={busy} className="h-12 flex-1 rounded-2xl border-0 bg-[#ef6f4c] text-base font-black text-white hover:bg-[#e2603d]">{busy?<Loader2 className="me-1 h-5 w-5 animate-spin"/>:<Check className="me-1 h-5 w-5"/>}{mode==="gift"?tr("تأكيد F3"):tr("تأكيد الدفع F3")}</Button>
     </div>

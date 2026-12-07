@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
   return { title, description: "تصفّح الأصناف واطلب مباشرة — استلام من المحل أو توصيل", robots: { index: false, follow: false }, openGraph: { title, type: "website" } }
 }
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 1, themeColor: "#1f5f8b" }
+export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 1, themeColor: "#065f46" }
 
 export default async function StoreOrderPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
