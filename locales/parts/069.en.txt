@@ -1,0 +1,21 @@
+Not connected yet
+{0} minutes ago
+{0} days ago
+Regenerate the key for «{0}»? The current key stops working and the new one must be put on the customer's server.
+Local servers
+Customers installed on a local server: their connection and who is working now appear here, and their messages reach the message inbox and email. Without internet the customer's server keeps working normally and messages are sent later.
+{0} of {1} connected · {2} users working now
+Customer / server name
+Add server
+Link key for «{0}» — shown only once, copy it now
+On the customer's server: add both lines to the .env.local file in the program folder, then restart it. To encrypt: scripts\encrypt-env.ps1 -Keys DATABASE_URL,NOON_INSTANCE_KEY
+No local servers yet — add a server and put its key on the customer's server.
+Last connection
+Messages: {0} (new {1})
+Regenerate key
+Disable link
+Delete server «{0}»?
+{0} online of {1}
+Local server: {0}
+Saved on the local server and sent to management automatically when internet is available
+Awaiting connection

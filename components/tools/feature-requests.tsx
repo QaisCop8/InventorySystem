@@ -17,7 +17,7 @@ import { Bug, CalendarClock, FilePlus2, Inbox, Lightbulb, Loader2, Monitor, Pape
 type Attachment = { name: string; data?: string }
 const NO_SCREEN = "none"
 
-type RequestRow = { id: number; request_type: string; screen_name: string; details: string; attachments: Attachment[]; status: string; submitted_by_name: string; created_at: string }
+type RequestRow = { id: number; request_type: string; screen_name: string; details: string; attachments: Attachment[]; status: string; submitted_by_name: string; created_at: string; pending_upload?: boolean }
 
 const TYPES = [
   { value: "مشكلة", icon: Bug, tone: "border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/30 dark:text-rose-300" },
@@ -248,6 +248,7 @@ export default function FeatureRequests() {
                         </div>
                       </div>
                       <span className={`rounded-full px-3 py-1 text-xs font-semibold ${STATUS_CLASS[row.status] || "bg-muted text-muted-foreground"}`}>{row.status}</span>
+                      {row.pending_upload && <span title={tr("محفوظة على الخادم المحلي وتُرسل للإدارة تلقائياً عند توفر الإنترنت")} className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">{tr("بانتظار الاتصال")}</span>}
                     </div>
                     <p className="mt-3 flex-1 whitespace-pre-wrap text-sm leading-7">{row.details}</p>
                     {row.attachments?.length > 0 && (

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { getManagementSession } from "@/lib/management-auth"
 import managementSql, { ensureManagementTables } from "@/lib/management-db"
+import { ensureRemoteSyncTables } from "@/lib/remote-sync"
 
 async function ensureRequestTable() {
   await ensureManagementTables()
@@ -19,9 +20,11 @@ export async function GET() {
   if (!session?.is_platform_admin) return NextResponse.json({ error: "لا تملك صلاحية الوصول" }, { status: 403 })
   try {
     await ensureRequestTable()
+    await ensureRemoteSyncTables()
     const rows = await managementSql`SELECT id, company_id, db_name, company_name, submitted_by, submitted_by_name, request_type, screen_name, details,
       COALESCE((SELECT json_agg(json_build_object('name', attachment->>'name')) FROM jsonb_array_elements(feature_requests.attachments) AS files(attachment)), '[]'::json) AS attachments,
-      status, created_at, updated_at
+      status, created_at, updated_at,
+      (SELECT name FROM remote_instances r WHERE r.id = feature_requests.source_instance_id) source_instance_name
       FROM feature_requests ORDER BY created_at DESC LIMIT 1000`
     return NextResponse.json(rows)
   } catch (error) {

@@ -12,6 +12,7 @@ import { Loader2, ShieldAlert, Check, X, ArrowRight, UserCheck, UserX, Ban, Refr
 import { UserLoginReport } from "@/components/management/user-login-report"
 import { SiteActivityReport } from "@/components/management/site-activity-report"
 import { BackupsPanel } from "@/components/management/backups-panel"
+import { RemoteInstancesAdmin } from "@/components/management/remote-instances-admin"
 
 interface PendingCompany {
   id: number
@@ -86,7 +87,7 @@ interface AccessDefinition {
 }
 
 export default function ManagementAdminPage() {
-  const [tab, setTab] = useState<"pending" | "companies" | "licenses" | "users" | "login-report" | "site-activity" | "permissions" | "pricing" | "feature-requests" | "backups">("pending")
+  const [tab, setTab] = useState<"pending" | "companies" | "licenses" | "users" | "login-report" | "site-activity" | "permissions" | "pricing" | "feature-requests" | "backups" | "remote-instances">("pending")
   const [companies, setCompanies] = useState<PendingCompany[]>([])
   const [allCompanies, setAllCompanies] = useState<AllCompany[]>([])
   const [users, setUsers] = useState<ManagedUser[]>([])
@@ -509,6 +510,12 @@ export default function ManagementAdminPage() {
             {tr("بريد الرسائل والتحسينات")}
           </button>
           <button
+            onClick={() => setTab("remote-instances")}
+            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium ${tab === "remote-instances" ? "border-b-2 border-violet-600 text-violet-700" : "text-slate-500"}`}
+          >
+            {tr("الخوادم المحلية")}
+          </button>
+          <button
             onClick={() => setTab("backups")}
             className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium ${tab === "backups" ? "border-b-2 border-violet-600 text-violet-700" : "text-slate-500"}`}
           >
@@ -518,6 +525,7 @@ export default function ManagementAdminPage() {
         {tab === "backups" && <BackupsPanel key={refreshKey} />}
         {tab === "pricing" && <PricingPanel key={refreshKey} />}
         {tab === "feature-requests" && <FeatureRequestsAdmin key={refreshKey} />}
+        {tab === "remote-instances" && <RemoteInstancesAdmin key={refreshKey} />}
         {tab === "login-report" && <UserLoginReport key={refreshKey} companies={allCompanies.map(({ id, name }) => ({ id, name }))} />}
         {tab === "site-activity" && <SiteActivityReport key={refreshKey} companies={allCompanies.map(({ id, name }) => ({ id, name }))} />}
 

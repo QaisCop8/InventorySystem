@@ -15,6 +15,7 @@ const PUBLIC_API_PREFIXES = [
   "/api/shamel-migration/agent", // معالج الترحيل من الشامل: رمز تشغيل في ترويسة Authorization
   "/api/whatsapp/webhook",
   "/api/cron/", // سر CRON_SECRET
+  "/api/remote-sync/", // الخوادم المحلية ⇐ المركز: مفتاح ربط في ترويسة Authorization (lib/remote-sync.ts)
   "/api/mobile-app",
   "/api/offline/assets",
 ]
