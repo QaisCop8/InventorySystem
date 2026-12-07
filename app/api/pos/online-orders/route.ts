@@ -36,7 +36,9 @@ export async function GET(request: NextRequest) {
     const pointId = Number(loaded.point.id)
     // ?count=1 ⇐ للاستطلاع الدوري الخفيف (عدد المعلّق فقط)
     if (request.nextUrl.searchParams.get("count")) {
-      const [row] = await sql`SELECT COUNT(*) FILTER (WHERE status = 'pending')::int AS pending, COUNT(*)::int AS open, MAX(id) AS last_id FROM pos_online_orders_tbl WHERE point_id = ${pointId} AND status IN ('pending','accepted','ready') AND created_at > NOW() - INTERVAL '3 days'` as any[]
+      const [row] = await sql`SELECT COUNT(*) FILTER (WHERE o.status = 'pending')::int AS pending, COUNT(*)::int AS open, MAX(o.id) AS last_id FROM pos_online_orders_tbl o
+        WHERE o.point_id = ${pointId} AND o.status IN ('pending','accepted','ready') AND o.created_at > NOW() - INTERVAL '3 days'
+          AND (o.draft_id IS NULL OR NOT EXISTS (SELECT 1 FROM pos_sale_drafts_tbl d WHERE d.id = o.draft_id AND d.status = 'draft'))` as any[]
       return NextResponse.json({ pending: Number(row?.pending) || 0, open: Number(row?.open) || 0, last_id: Number(row?.last_id) || 0 })
     }
     return NextResponse.json({ orders: await openStoreOrders(pointId), store: await storeInfo(pointId) })

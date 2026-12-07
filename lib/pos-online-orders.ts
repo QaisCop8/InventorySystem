@@ -50,7 +50,25 @@ export async function ensureStoreOrderTables() {
     `
     await sql`CREATE INDEX IF NOT EXISTS pos_online_orders_open_idx ON pos_online_orders_tbl (point_id, status, created_at)`
     await sql`CREATE INDEX IF NOT EXISTS pos_online_orders_device_idx ON pos_online_orders_tbl (point_id, device_key, created_at DESC)`
+    // الطلب المحفوظ في مسودة كاشير: يختفي من «طلبات الزبائن» ما دامت المسودة قائمة (حذفها يعيده للقائمة)
+    await sql`ALTER TABLE pos_online_orders_tbl ADD COLUMN IF NOT EXISTS draft_id INTEGER`
   })
+}
+
+/** ربط مسودات الكاشير بطلب أونلاين — يُستدعى بعد ensurePosTables (جدول المسودات يُنشأ هناك) */
+export async function ensureDraftOrderLink() {
+  await ensureStoreOrderTables()
+  return runSchemaOnce("lib/pos-online-orders.ts#ensureDraftOrderLink", async () => {
+    await sql`ALTER TABLE pos_sale_drafts_tbl ADD COLUMN IF NOT EXISTS online_order_id INTEGER`
+  })
+}
+
+/** حفظ طلب أونلاين في مسودة: يُقبل (إن كان معلقاً) ويرتبط بالمسودة فيخرج من قائمة الطلبات المفتوحة */
+export async function linkOrderToDraft(pointId: number, orderId: number, draftId: number, userId: string) {
+  await sql`
+    UPDATE pos_online_orders_tbl SET draft_id = ${draftId}, status = CASE WHEN status = 'pending' THEN 'accepted' ELSE status END,
+      handled_by = COALESCE(handled_by, ${userId}), handled_at = COALESCE(handled_at, NOW()), updated_at = NOW()
+    WHERE id = ${orderId} AND point_id = ${pointId} AND status IN ('pending', 'accepted', 'ready')`
 }
 
 export type StorePoint = { id: number; name: string; branch_id: number; online_delivery: boolean; note: string; point: any }
@@ -223,10 +241,11 @@ export async function storeOrdersForDevice(store: StorePoint, device: string) {
 export async function openStoreOrders(pointId: number) {
   await ensureStoreOrderTables()
   const rows = await sql`
-    SELECT id, point_id, customer_name, phone, fulfillment, address, lines, total, note, status, voucher_id, created_at, handled_by
-    FROM pos_online_orders_tbl
-    WHERE point_id = ${pointId} AND status IN ('pending', 'accepted', 'ready') AND created_at > NOW() - INTERVAL '3 days'
-    ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'accepted' THEN 1 ELSE 2 END, created_at
+    SELECT o.id, o.point_id, o.customer_name, o.phone, o.fulfillment, o.address, o.lines, o.total, o.note, o.status, o.voucher_id, o.created_at, o.handled_by
+    FROM pos_online_orders_tbl o
+    WHERE o.point_id = ${pointId} AND o.status IN ('pending', 'accepted', 'ready') AND o.created_at > NOW() - INTERVAL '3 days'
+      AND (o.draft_id IS NULL OR NOT EXISTS (SELECT 1 FROM pos_sale_drafts_tbl d WHERE d.id = o.draft_id AND d.status = 'draft'))
+    ORDER BY CASE o.status WHEN 'pending' THEN 0 WHEN 'accepted' THEN 1 ELSE 2 END, o.created_at
     LIMIT 100` as any[]
   return rows.map((row) => ({ ...row, id: Number(row.id), total: Number(row.total) || 0 }))
 }
