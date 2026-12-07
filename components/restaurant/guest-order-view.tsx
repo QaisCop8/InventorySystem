@@ -16,6 +16,8 @@ type Data = {
   company: { name: string; logo: string }; currency: string; items: MenuItem[]; catalog_count?: number; requests: GuestRequest[]
   table?: { name: string; location: string }
   store?: { name: string; delivery: boolean; note: string }
+  /** المتجر: الأصناف على صفحات من الخادم (items = الصفحة الأولى فقط) */
+  paged?: boolean; categories?: { name: string; count: number }[]; items_total?: number
 }
 type Variant = "table" | "store"
 type Customer = { name: string; phone: string; fulfillment: "pickup" | "delivery"; address: string }
@@ -126,12 +128,74 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
   useEffect(() => { if (!toast) return; const timer = window.setTimeout(() => setToast(null), 3500); return () => window.clearTimeout(timer) }, [toast])
 
   const items = data?.items || []
-  const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items])
-  const categories = useMemo(() => [...new Set(items.map((item) => item.category))], [items])
+  const paged = Boolean(data?.paged)
+  // وضع الصفحات (المتجر): الخادم يصفّي ويبحث ويرسل 60 صنفاً كل مرة؛ known = كل صنف وصل (لأسطر السلة وأسعارها)
+  const [known, setKnown] = useState<Map<number, MenuItem>>(() => new Map())
+  const [pageItems, setPageItems] = useState<MenuItem[]>([])
+  const [pageTotal, setPageTotal] = useState(0)
+  const [pageLoading, setPageLoading] = useState(false)
+  const remember = useCallback((rows: MenuItem[]) => {
+    if (rows.length) setKnown((current) => { const next = new Map(current); rows.forEach((row) => next.set(row.id, row)); return next })
+  }, [])
+  const pageRequest = useRef(0)
+  const fetchPage = useCallback(async (offset: number) => {
+    const id = ++pageRequest.current
+    setPageLoading(true)
+    try {
+      const response = await fetch(`${api}?items=1&category=${encodeURIComponent(category)}&q=${encodeURIComponent(query.trim())}&offset=${offset}`, { cache: "no-store" })
+      const body = await response.json().catch(() => ({}))
+      if (id !== pageRequest.current) return
+      if (!response.ok) throw new Error(body?.error || "تعذر تحميل الأصناف")
+      const rows: MenuItem[] = Array.isArray(body.items) ? body.items : []
+      remember(rows)
+      setPageItems((current) => offset ? [...current, ...rows] : rows)
+      setPageTotal(Number(body.total) || 0)
+    } catch (err) {
+      if (id === pageRequest.current) setToast({ type: "error", text: err instanceof Error ? err.message : "تعذر تحميل الأصناف" })
+    } finally {
+      if (id === pageRequest.current) setPageLoading(false)
+    }
+  }, [api, category, query, remember])
+  const firstPage = useRef(true)
+  useEffect(() => {
+    if (!paged || !data) return
+    // الصفحة الأولى («الكل» بلا بحث) وصلت مع التحميل الأول
+    if (firstPage.current) {
+      firstPage.current = false
+      if (category === "all" && !query.trim()) { setPageItems(data.items); setPageTotal(data.items_total || 0); remember(data.items); return }
+    }
+    const timer = window.setTimeout(() => void fetchPage(0), query.trim() ? 350 : 0)
+    return () => window.clearTimeout(timer)
+  }, [paged, fetchPage]) // eslint-disable-line react-hooks/exhaustive-deps
+  // أسطر سلة محفوظة لأصناف لم تصل في الصفحات بعد ⇐ تُجلب بأرقامها
+  useEffect(() => {
+    if (!paged) return
+    const missing = [...new Set(cart.map((line) => line.product_id))].filter((id) => !known.has(id)).slice(0, 100)
+    if (!missing.length) return
+    void fetch(`${api}?items=1&ids=${missing.join(",")}`, { cache: "no-store" }).then((response) => response.ok ? response.json() : null).then((body) => { if (Array.isArray(body?.items)) remember(body.items) }).catch(() => {})
+  }, [paged]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const byId = useMemo(() => paged ? known : new Map(items.map((item) => [item.id, item])), [paged, known, items])
+  const categories = useMemo(() => paged ? (data?.categories || []).map((row) => row.name) : [...new Set(items.map((item) => item.category))], [paged, data?.categories, items])
   const visible = useMemo(() => {
+    if (paged) return pageItems
     const q = normalize(query)
     return items.filter((item) => (category === "all" || item.category === category) && (!q || normalize(item.name).includes(q)))
-  }, [items, category, query])
+  }, [paged, pageItems, items, category, query])
+  const shown = paged ? visible : visible.slice(0, limit)
+  const moreCount = paged ? Math.max(0, pageTotal - pageItems.length) : Math.max(0, visible.length - limit)
+  const menuEmpty = paged ? !(data?.items_total) : !items.length
+  const showMore = () => { if (paged) { if (!pageLoading) void fetchPage(pageItems.length) } else setLimit((value) => value + 60) }
+  // تحميل تلقائي للصفحة التالية عند ظهور زر «عرض المزيد» (تمرير لآخر القائمة)
+  const showMoreRef = useRef(showMore)
+  showMoreRef.current = showMore
+  const moreObserver = useRef<IntersectionObserver | null>(null)
+  const autoMoreRef = useCallback((node: HTMLButtonElement | null) => {
+    moreObserver.current?.disconnect()
+    if (!node || typeof IntersectionObserver === "undefined") return
+    moreObserver.current = new IntersectionObserver((entries) => { if (entries.some((entry) => entry.isIntersecting)) showMoreRef.current() }, { rootMargin: "400px" })
+    moreObserver.current.observe(node)
+  }, [])
 
   const linePrice = (line: CartLine) => {
     const item = byId.get(line.product_id)
@@ -252,7 +316,7 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
       <div className="sticky top-0 z-20 space-y-2 bg-stone-50/95 px-4 pb-2 pt-3 backdrop-blur">
         <label className="flex h-11 items-center gap-2 rounded-2xl bg-white px-3 shadow-sm ring-1 ring-stone-200">
           <Search className="h-4 w-4 text-stone-400" />
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث في القائمة" className="h-full w-full bg-transparent text-sm outline-none" />
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={isStore ? "ابحث عن صنف" : "ابحث في القائمة"}className="h-full w-full bg-transparent text-sm outline-none" />
         </label>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
           {["all", ...categories].map((name) => (
@@ -263,7 +327,7 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
 
       {/* الأصناف */}
       <section className="grid gap-3 px-4 pt-1 sm:grid-cols-2">
-        {visible.slice(0, limit).map((item) => {
+        {shown.map((item) => {
           const quantity = qtyOf(item.id)
           return (
             <article key={item.id} className="flex gap-3 rounded-2xl bg-white p-2.5 shadow-sm ring-1 ring-stone-200">
@@ -289,10 +353,17 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
             </article>
           )
         })}
-        {!visible.length && (items.length
+        {!visible.length && (paged && pageLoading
+          ? <div className="flex justify-center py-12 sm:col-span-2"><span className="h-8 w-8 animate-spin rounded-full border-4 border-emerald-200 border-t-emerald-700" /></div>
+          : !menuEmpty
           ? <p className="py-12 text-center text-sm text-stone-400 sm:col-span-2">لا توجد أصناف مطابقة</p>
           : <div className="rounded-2xl bg-white p-6 text-center text-sm text-stone-500 ring-1 ring-stone-200 sm:col-span-2"><b className="mb-1 block text-base text-stone-700">القائمة غير متاحة حالياً</b>{isStore ? "لا توجد أصناف متاحة للطلب حالياً — تواصل مع المتجر" : data.catalog_count ? "أصناف هذا الموقع بلا أسعار في «فئة السعر للطاولات» — يرجى إبلاغ النادل" : "لا توجد أصناف في مستودع هذا الموقع — يرجى إبلاغ النادل"}</div>)}
-        {visible.length > limit && <button type="button" onClick={() => setLimit((value) => value + 60)} className="rounded-2xl bg-white py-3 text-sm font-bold text-emerald-800 ring-1 ring-stone-200 sm:col-span-2">عرض المزيد ({visible.length - limit})</button>}
+        {moreCount > 0 && visible.length > 0 && (
+          // المتجر: الصفحة التالية تُحمّل تلقائياً عند الوصول لآخر القائمة (والزر احتياطي)
+          <button type="button" ref={paged ? autoMoreRef : undefined} disabled={paged && pageLoading} onClick={showMore} className="flex items-center justify-center gap-2 rounded-2xl bg-white py-3 text-sm font-bold text-emerald-800 ring-1 ring-stone-200 sm:col-span-2">
+            {paged && pageLoading && <span className="h-4 w-4 animate-spin rounded-full border-2 border-emerald-200 border-t-emerald-700" />}عرض المزيد ({moreCount})
+          </button>
+        )}
       </section>
 
       {/* شريط السلة */}

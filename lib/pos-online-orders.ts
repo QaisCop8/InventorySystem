@@ -2,6 +2,7 @@ import sql, { isPortalTenantDb, resolveCurrentDbName, withTenantDb } from "@/lib
 import { runSchemaOnce } from "@/lib/schema-once"
 import { addonsPriceDelta } from "@/lib/attribute-prices"
 import { cleanAddons } from "@/lib/restaurant"
+import { normalizeArabicSearch } from "@/lib/arabic-search"
 import { GuestOrderError, guestCompany, guestTableToken, newTableSecret, parseGuestToken } from "@/lib/restaurant-guest-orders"
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -121,6 +122,38 @@ export async function storeMenu(store: StorePoint) {
 }
 
 export { guestCompany as storeCompany }
+
+// ───────── تحميل الأصناف على صفحات ─────────
+// كتالوج المتجر قد يبلغ آلاف الأصناف (~2MB): الصفحة تأخذ التصنيفات ثم 60 صنفاً في كل طلب (تصفية وبحث على الخادم من القائمة المخزّنة).
+export const STORE_PAGE_SIZE = 60
+const searchIndex = new WeakMap<StoreMenuItem[], string[]>()
+
+export function storeCategories(items: StoreMenuItem[]) {
+  const counts = new Map<string, number>()
+  for (const item of items) counts.set(item.category, (counts.get(item.category) || 0) + 1)
+  return [...counts].map(([name, count]) => ({ name, count }))
+}
+
+/** صفحة من الأصناف: category ("all" = الكل)، q (بحث عربي بكل الكلمات)، offset/limit. ids = أصناف محددة (أسطر السلة) */
+export function storeItemsPage(items: StoreMenuItem[], params: { category?: string | null; q?: string | null; offset?: number; limit?: number; ids?: number[] }) {
+  if (params.ids?.length) {
+    const wanted = new Set(params.ids.slice(0, 100))
+    return { items: items.filter((item) => wanted.has(item.id)), total: wanted.size, offset: 0 }
+  }
+  let index = searchIndex.get(items)
+  if (!index) { index = items.map((item) => normalizeArabicSearch(item.name)); searchIndex.set(items, index) }
+  const words = normalizeArabicSearch(params.q || "").split(/\s+/).filter(Boolean)
+  const category = params.category && params.category !== "all" ? params.category : ""
+  const matched: StoreMenuItem[] = []
+  items.forEach((item, i) => {
+    if (category && item.category !== category) return
+    if (words.length && !words.every((word) => index![i].includes(word))) return
+    matched.push(item)
+  })
+  const offset = Math.max(0, Math.trunc(params.offset || 0))
+  const limit = Math.min(120, Math.max(1, Math.trunc(params.limit || STORE_PAGE_SIZE)))
+  return { items: matched.slice(offset, offset + limit), total: matched.length, offset }
+}
 
 // ───────── الإرسال ─────────
 const DEVICE_RE = /^[A-Za-z0-9_-]{8,64}$/

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { clientIp } from "@/lib/rate-limit"
 import { GuestOrderError } from "@/lib/restaurant-guest-orders"
-import { storeCompany, storeMenu, storeOrdersForDevice, submitStoreOrder, withStorePoint } from "@/lib/pos-online-orders"
+import { storeCategories, storeCompany, storeItemsPage, storeMenu, storeOrdersForDevice, submitStoreOrder, withStorePoint } from "@/lib/pos-online-orders"
 
 // الطلب أونلاين من المتجر (عام — بلا جلسة؛ الرمز السري لنقطة البيع هو الصلاحية). lib/pos-online-orders.ts
 const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }
@@ -19,11 +19,23 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (request.nextUrl.searchParams.get("status")) {
       return await withStorePoint(token, async (store) => NextResponse.json({ requests: await storeOrdersForDevice(store, device) }, { headers }))
     }
+    const search = request.nextUrl.searchParams
+    // ?items=1&category=&q=&offset=  ⇐ صفحة أصناف (أو ?items=1&ids=1,2 لأصناف السلة)
+    if (search.get("items")) {
+      return await withStorePoint(token, async (store) => {
+        const menu = await storeMenu(store)
+        const ids = String(search.get("ids") || "").split(",").map(Number).filter((id) => id > 0)
+        const page = storeItemsPage(menu.items, { category: search.get("category"), q: search.get("q"), offset: Number(search.get("offset")) || 0, ids })
+        return NextResponse.json(page, { headers })
+      })
+    }
     return await withStorePoint(token, async (store) => {
       const [company, menu, requests] = await Promise.all([storeCompany(), storeMenu(store), storeOrdersForDevice(store, device)])
+      const first = storeItemsPage(menu.items, {})
       return NextResponse.json({
         company, store: { name: store.name, delivery: store.online_delivery, note: store.note },
-        currency: menu.currency, items: menu.items, catalog_count: menu.catalogCount, requests,
+        currency: menu.currency, paged: true, categories: storeCategories(menu.items), items: first.items, items_total: first.total,
+        catalog_count: menu.catalogCount, requests,
       }, { headers })
     })
   } catch (error) {
