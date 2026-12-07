@@ -640,7 +640,7 @@ export default function Journal() {
         onNotesChange={(notes) => setForm((f) => ({ ...f, notes }))}
         onConfirmDelete={handleConfirmDelete}
         onCancelDelete={() => setShowDeleteConfirm(false)}
-        canSave={canSaveForm}
+        canSave={!isSaving}
         isFirstRecord={navigationIndex <= 0}
         isLastRecord={vouchers.length === 0 ? true : navigationIndex >= vouchers.length - 1}
         isNewMode={isNewMode}

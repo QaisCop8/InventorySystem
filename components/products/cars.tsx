@@ -558,7 +558,7 @@ export default function Cars() {
         onNavigate={handleNavigate}
         onFormChange={handleFormChange}
         onCodeBlur={handleCarCodeBlur}
-        canSave={canSaveForm}
+        canSave={!isSaving}
         hasDuplicateCode={hasDuplicateCode}
         hasDuplicateName={hasDuplicateName}
         deleteError={deleteError}

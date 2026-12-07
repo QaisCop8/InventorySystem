@@ -1,0 +1,4 @@
+Branch number is required (1 to 4 digits)
+Branch number is already used
+Branch name is already used
+Asset category is required

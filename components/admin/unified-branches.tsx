@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label"
 import { UniversalToolbar } from "@/components/ui/universal-toolbar"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
 import { useEffect, useRef, useState } from "react"
+import FormErrorMessages from "@/components/common/FormErrorMessages"
 import { useNavigationGuard } from "@/lib/navigation-guard"
 
 interface Branch {
@@ -273,7 +274,7 @@ export default function UnifiedBranches({
                   <option value={2}>{tr("متوقف (لا يظهر في الحسابات البنكية والحركات الجديدة)")}</option>
                 </select>
               </div>
-              {saveError && <p className="text-sm text-destructive">{saveError}</p>}
+              <FormErrorMessages error={saveError} />
             </div>
           </div>
         </DialogContent>

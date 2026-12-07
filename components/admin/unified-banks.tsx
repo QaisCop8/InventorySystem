@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label"
 import { UniversalToolbar } from "@/components/ui/universal-toolbar"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
 import { useEffect, useRef, useState } from "react"
+import FormErrorMessages from "@/components/common/FormErrorMessages"
 import { useNavigationGuard } from "@/lib/navigation-guard"
 
 interface Bank {
@@ -246,9 +247,7 @@ export default function UnifiedBanks({
                   </select>
                 </div>
               </div>
-              {deleteError && (
-                <p className="text-sm text-destructive">{deleteError}</p>
-              )}
+              <FormErrorMessages error={deleteError} />
             </div>
           </div>
         </DialogContent>

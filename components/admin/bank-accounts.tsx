@@ -402,12 +402,7 @@ export default function BankAccounts() {
         onConfirmDelete={deleteBankAccount}
         onCancelDelete={() => setShowDeleteConfirm(false)}
         onCodeBlur={handleCodeBlur}
-        canSave={
-          !!form.code.trim() &&
-          !!(form.name.trim() || form.name_lang2.trim()) &&
-          !!form.currency_id &&
-          currencies.some((c) => Number(c.currency_id ?? c.id) === form.currency_id)
-        }
+        canSave={!isSaving}
         isFirstRecord={form.id > 0 ? currentIndex <= 0 : visibleBankAccounts.length === 0}
         isLastRecord={form.id > 0 ? (visibleBankAccounts.length === 0 ? true : currentIndex >= visibleBankAccounts.length - 1) : visibleBankAccounts.length === 0}
         isNewMode={isNewMode}

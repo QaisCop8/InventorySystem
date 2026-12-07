@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
 import { Button } from "@/components/ui/button"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import FormErrorMessages from "@/components/common/FormErrorMessages"
 import { UniversalToolbar } from "@/components/ui/universal-toolbar"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
 import { cn } from "@/lib/utils"
@@ -114,6 +115,9 @@ export function AssetDialog({ open, assetId, assets, lookups, onClose, onChanged
   }
 
   const save = async (activate = false) => {
+    // زر الحفظ مفعّل دائماً: الحقول الناقصة تظهر في Messages
+    if (!form.name?.trim()) { setError(tr("اسم الأصل مطلوب")); return }
+    if (editable && !form.category_id) { setError(tr("فئة الأصل مطلوبة")); return }
     setSaving(true)
     setError("")
     try {
@@ -173,7 +177,7 @@ export function AssetDialog({ open, assetId, assets, lookups, onClose, onChanged
         <UniversalToolbar
           currentRecord={index + 1} totalRecords={assets.length} isNewRecord={!card} isSaving={saving}
           isFirstRecord={index <= 0} isLastRecord={index < 0 || index >= assets.length - 1}
-          canSave={editable ? Boolean(form.name && form.category_id) : Boolean(form.name)} canDelete={Boolean(card && editable)}
+          canSave={!saving} canDelete={Boolean(card && editable)}
           onFirst={() => go(0)} onPrevious={() => go(index < 0 ? assets.length - 1 : index - 1)} onNext={() => go(index < 0 ? 0 : index + 1)} onLast={() => go(assets.length - 1)}
           onNew={() => guard(() => onNavigate(null))} onSave={() => void save(false)} onDelete={() => setConfirmDelete(true)}
         />
@@ -202,7 +206,7 @@ export function AssetDialog({ open, assetId, assets, lookups, onClose, onChanged
         </div>
 
         <div className="@container min-h-0 flex-1 overflow-y-auto px-3 py-3 sm:px-5 sm:py-4" data-enter-tab-root="true">
-          {error && <Alert variant="destructive" className="mb-3 border-rose-200 bg-rose-50 text-rose-700"><AlertDescription>{error}</AlertDescription></Alert>}
+          <FormErrorMessages error={error} />
           {notice && <Alert className="mb-3 border-emerald-200 bg-emerald-50 text-emerald-700"><AlertDescription>{notice}</AlertDescription></Alert>}
           {loading ? <div className="grid h-64 place-items-center"><Loader2 className="h-7 w-7 animate-spin text-teal-600" /></div> :
           <Tabs value={tab} onValueChange={setTab} dir={appDir()} className="space-y-4">

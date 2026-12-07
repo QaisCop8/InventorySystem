@@ -162,8 +162,10 @@ export default function Branches() {
     const hasValidBranchCode = /^\d{1,4}$/.test(branchCode)
     const hasValidBank = normalizedForm.bank_id !== null
 
+    // زر الحفظ مفعّل دائماً: سبب المنع يظهر في Messages (FormErrorMessages داخل UnifiedBranches)
     if (!hasValidBranchCode) {
       setShowBranchCodeValidationError(true)
+      setSaveError(tr("رقم الفرع مطلوب (من 1 إلى 4 أرقام)"))
       return
     }
 
@@ -172,6 +174,16 @@ export default function Branches() {
         setShowBankValidationError(true)
         setHasBankSelectionBeenTouched(true)
       }
+      setSaveError(!normalizedForm.branch_name.trim() ? tr("اسم الفرع مطلوب") : tr("البنك مطلوب"))
+      return
+    }
+
+    if (branches.some((b) => sameScope(b) && b.branch_code === form.branch_code && b.id !== form.id)) {
+      setSaveError(tr("رقم الفرع مستخدم مسبقاً"))
+      return
+    }
+    if (hasDuplicateName(form.branch_name, form.id)) {
+      setSaveError(tr("اسم الفرع مستخدم مسبقاً"))
       return
     }
 
@@ -479,15 +491,7 @@ export default function Branches() {
         banks={banks}
         showBankValidationError={showBankValidationError && hasBankSelectionBeenTouched}
         showBranchCodeValidationError={showBranchCodeValidationError}
-        canSave={
-          /^\d{1,4}$/.test(form.branch_code) &&
-          !!form.branch_name.trim() &&
-          // فروع البنوك بلا رمز (الرمز لفروع الشركة فقط — يُحفَظ null دائماً هنا)
-          !!form.bank_id &&
-          Number(form.bank_id) > 0 &&
-          !branches.some((b) => sameScope(b) && b.branch_code === form.branch_code && b.id !== form.id) &&
-          !hasDuplicateName(form.branch_name, form.id)
-        }
+        canSave={!isSaving}
         hasDuplicateCode={branches.some((b) => sameScope(b) && b.branch_code === form.branch_code && b.id !== form.id)}
         hasDuplicateName={hasDuplicateName(form.branch_name, form.id)}
         usedSymbols={branches.filter((b) => b.id !== form.id && b.branch_symbol).map((b) => String(b.branch_symbol).toUpperCase())}

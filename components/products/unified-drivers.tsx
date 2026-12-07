@@ -6,10 +6,10 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { UniversalToolbar } from "@/components/ui/universal-toolbar"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import ProgressSpinner from "@/components/ProgressSpinner/ProgressSpinner"
 import PrimeDropdown from "@/components/common/FocusDropdown"
 import { useEffect, useRef, useState } from "react"
+import FormErrorMessages from "@/components/common/FormErrorMessages"
 import { useWorkspaceTabActive } from "@/contexts/workspace-tab-context"
 
 export interface LicenseType {
@@ -214,11 +214,7 @@ export default function UnifiedDrivers({
             </DialogHeader>
 
             <div className="grid gap-4 py-4">
-              {visibleValidationMessage && (
-                <Alert variant="destructive" className="border-red-200 bg-red-50 text-red-700" role="alert">
-                  <AlertDescription>{visibleValidationMessage}</AlertDescription>
-                </Alert>
-              )}
+              <FormErrorMessages error={visibleValidationMessage} />
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <div className="grid gap-2">

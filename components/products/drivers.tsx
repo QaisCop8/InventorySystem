@@ -532,7 +532,7 @@ export default function Drivers() {
         onNavigateRecord={handleNavigateRecord}
         onFormChange={handleFormChange}
         onCodeBlur={handleDriverCodeBlur}
-        canSave={canSaveForm}
+        canSave={!isSaving}
         hasDuplicateCode={hasDuplicateCode}
         hasDuplicateName={hasDuplicateName}
         deleteError={deleteError}

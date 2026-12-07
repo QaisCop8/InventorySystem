@@ -4,6 +4,7 @@ import { ensureTables as ensureSalesTables, fetchSalesVoucherItems, SALES_INVOIC
 import { fetchVoucherItems as fetchStockVoucherItems } from "@/app/api/stock-vouchers/_lib"
 import { PUT as updateSalesVoucher } from "@/app/api/sales-vouchers/route"
 import { PUT as updateStockVoucher } from "@/app/api/stock-vouchers/route"
+import { itemLevelVatEnabled, itemVatRates } from "@/lib/item-vat-server"
 import { canUsePosCashierPermission, posPermissionDenied, ensurePosTables, getOpenPosSession, getPosPoint, requestUserId } from "../_lib"
 
 export async function GET(request: NextRequest) {
@@ -57,7 +58,18 @@ export async function GET(request: NextRequest) {
           campaign_discount_display: Math.round((Number(item.campaign_discount || 0) * campaignTaxFactor + Number.EPSILON) * 100) / 100,
         }))
       : items
-    return NextResponse.json({ ...voucher, items: itemsWithDisplayDiscount })
+    // السعر الشامل كما ظهر في الكاشير (عكس فكّ الضريبة في _sale-core): «تعديل وحفظ» يعيد تحميل السعر المحفوظ
+    // (مثل سعر فئة العميل) بدل سعر كتالوج النقطة
+    const vatPercent = Math.max(0, Number(voucher.vat_percent || 0))
+    const itemRates = Number(voucher.vch_type) !== 9 && await itemLevelVatEnabled()
+      ? await itemVatRates(items.map((item: any) => Number(item.product_id || item.item_id)))
+      : null
+    const withDisplayPrice = itemsWithDisplayDiscount.map((item: any) => {
+      const rate = itemRates ? Math.max(0, Number(itemRates.get(Number(item.product_id || item.item_id)) ?? 0)) : vatPercent
+      const net = Number(item.unit_price ?? item.price ?? 0)
+      return { ...item, display_price: Math.round((net * (1 + rate / 100) + Number.EPSILON) * 100) / 100 }
+    })
+    return NextResponse.json({ ...voucher, items: withDisplayPrice })
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "تعذر تحميل فواتير النقطة" }, { status: 500 })
   }

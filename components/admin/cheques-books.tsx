@@ -420,7 +420,7 @@ export default function ChequesBooks() {
         onCodeBlur={handleCodeBlur}
         onConfirmDelete={deleteBook}
         onCancelDelete={() => setShowDeleteConfirm(false)}
-        canSave={canSaveForm}
+        canSave={!isSaving}
         isFirstRecord={form.id > 0 ? currentIndex <= 0 : filteredBooks.length === 0}
         isLastRecord={form.id > 0 ? (filteredBooks.length === 0 ? true : currentIndex >= filteredBooks.length - 1) : filteredBooks.length === 0}
         isNewMode={isNewMode}

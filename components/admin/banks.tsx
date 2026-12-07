@@ -400,7 +400,7 @@ export default function Banks() {
         isNewMode={isNewMode}
         onFormChange={(field, value) => setForm((prev) => ({ ...prev, [field]: value }))}
         onCodeBlur={handleBankCodeBlur}
-        canSave={canSaveForm}
+        canSave={!isSaving}
         hasDuplicateCode={hasDuplicateCode}
         hasDuplicateName={hasDuplicateName}
         onConfirmDelete={deleteBank}

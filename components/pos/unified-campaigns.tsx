@@ -437,7 +437,7 @@ export default function UnifiedCampaigns({
           isFirstRecord={recordIndex <= 0}
           isLastRecord={recordIndex < 0 || recordIndex >= campaigns.length - 1}
           isSaving={saving}
-          canSave={Boolean(form.code.trim() && form.name.trim())}
+          canSave={!saving}
           canDelete={Boolean(form.id) && !saving}
           onFirst={() => navigate(0)}
           onPrevious={() => navigate(recordIndex < 0 ? campaigns.length - 1 : recordIndex - 1)}
