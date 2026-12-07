@@ -206,17 +206,8 @@ export default function CreditCards() {
     return null
   }
 
-  const canSaveForm =
-    !!form.name.trim() &&
-    !!form.name_lang2.trim() &&
-    !hasDuplicateName &&
-    !!form.main_type &&
-    !!form.currency_id &&
-    !!form.bank_id &&
-    !!form.financial_account_id &&
-    !!form.waseet_account_id &&
-    !!form.commission_type_id &&
-    (!form.link_bank_machine || !!form.pinpad_machine_id)
+  // زر الحفظ يبقى مفعّلاً: عند نقص حقل إلزامي (مثل حساب الوسيط) يظهر سبب المنع من validateForm بدل زر معطّل بلا تفسير
+  const canSaveForm = !isSaving
 
   const saveCard = async () => {
     const error = validateForm(form)
