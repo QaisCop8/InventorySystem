@@ -7,3 +7,4 @@ Collapse all
 Expand all
 Bank / bank account
 Cheque owner
+Show details

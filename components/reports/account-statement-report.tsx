@@ -390,7 +390,8 @@ export function AccountStatementReport({ kind }: { kind: ReportKind }) {
         <div className="flex min-h-[350px] flex-1 flex-col p-2">
           {detailKeys.length > 0 && <div className="mb-1.5 flex items-center justify-end gap-2 print:hidden">
             <span className="text-[11px] text-muted-foreground">{tr("تفاصيل الفواتير والشيكات تحت كل سند")}</span>
-            <Button type="button" size="sm" variant="outline" className="h-7 gap-1 px-2.5 text-xs" onClick={toggleAll}>{allExpanded ? <ChevronDown size={14} className="rotate-180"/> : <ChevronDown size={14}/>}{allExpanded ? tr("طي الكل") : tr("توسيع الكل")}</Button>
+            {/* مفتاح: مُفعّل افتراضياً بعد «عرض النتائج» (كل التفاصيل مفتوحة)؛ إيقافه يطوي الكل */}
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1 text-xs font-semibold"><Switch checked={allExpanded} onCheckedChange={toggleAll}/>{tr("إظهار التفاصيل")}</label>
           </div>}
           <ReportGrid
             rows={gridRows}
