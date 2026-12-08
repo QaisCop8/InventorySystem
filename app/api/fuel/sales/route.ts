@@ -197,7 +197,8 @@ async function save(request: NextRequest, update: boolean) {
         if (Number(previous?.voucher_id) > 0) await cancelFuelSaleInvoice(request, savedId)
       }
     }
-    return NextResponse.json({ ...(await loadReading(readingId)), saved_invoice: invoice })
+    // saved_id: الكوبون المحفوظ — النافذة تبقى مفتوحة عليه
+    return NextResponse.json({ ...(await loadReading(readingId)), saved_invoice: invoice, saved_id: Number((rows as any[])[0].id) })
   })
 }
 

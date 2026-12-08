@@ -112,7 +112,7 @@ const CONFIG: Record<Resource, Config> = {
       { key: "code", label: tr("رقم العداد"), kind: "text", required: true, computed: true, wide: true, hint: tr("تلقائي: رقم المضخة (4 خانات) + رقم المسدس (4 خانات)، مثل 00010001"), group: "pump" },
       { key: "station_id", label: tr("المحطة"), kind: "select", options: "stations", required: true, group: "link", link: "fuel-stations" },
       { key: "product_id", label: tr("الصنف"), kind: "select", options: "products", required: true, hint: tr("أصناف المحروقات المعرّفة للمحطة — عرّفها من «أصناف المحروقات»"), group: "link", link: "fuel-items" },
-      { key: "warehouse_id", label: tr("المستودع"), kind: "select", options: "warehouses", optional: true, hint: tr("فارغ = مستودع المحطة"), group: "link", link: "warehouses" },
+      { key: "warehouse_id", label: tr("المستودع"), kind: "select", options: "warehouses", required: true, hint: tr("يُقترح مستودع المحطة"), group: "link", link: "warehouses" },
       { key: "max_reading", label: tr("الحد الأعلى للعداد"), kind: "number", hint: tr("عند الوصول له يبدأ العداد من الصفر (قلب العداد)"), group: "readings" },
       { key: "opening_reading", label: tr("قراءة أول المدة"), kind: "number", hint: tr("القراءة السابقة لأول قراءة"), group: "readings" },
       { key: "sort_order", label: tr("الترتيب"), kind: "number", group: "readings" },
@@ -194,15 +194,18 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
   // إغلاق بتغييرات غير محفوظة: يُسأل داخل النافذة (لا confirmYesNo — يظهر خلف نافذة Radix ولا يُضغط)
   const [pendingClose, setPendingClose] = useState<null | (() => void)>(null)
 
-  const load = useCallback(async (quiet = false) => {
+  const load = useCallback(async (quiet = false): Promise<any[] | null> => {
     if (!quiet) setLoading(true)
     setError("")
     try {
       const response = await fetch(`/api/fuel/definitions?resource=${resource}`, { cache: "no-store" })
       if (!response.ok) throw new Error(await errorText(response, tr("تعذر التحميل")))
-      setRows(await response.json())
+      const data = await response.json()
+      setRows(data)
+      return Array.isArray(data) ? data : null
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : tr("تعذر التحميل"))
+      return null
     } finally { setLoading(false) }
   }, [resource])
   useEffect(() => { void load() }, [load])
@@ -249,6 +252,11 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
       const activeStations = meta.stations.filter((station) => station.is_active !== false)
       if (config.fields.some((field) => field.options === "stations") && activeStations.length === 1) value.station_id = String(activeStations[0].id)
     }
+    // مستودع العداد إجباري: فارغ ⇐ مستودع المحطة (عداد جديد أو قديم محفوظ بلا مستودع)
+    if (resource === "counters" && !str(value.warehouse_id) && value.station_id) {
+      const station = meta.stations.find((item) => Number(item.id) === Number(value.station_id))
+      if (station?.warehouse_id) value.warehouse_id = String(station.warehouse_id)
+    }
     initialRef.current = JSON.stringify(value)
     setFormError(""); setFormInfo(""); setForm(value)
   }
@@ -266,6 +274,11 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
     const next = { ...current, ...patch }
     // تغيير المحطة: صنف غير معرّف للمحطة الجديدة يُفرَّغ
     if (resource === "counters" && "station_id" in patch && next.product_id && !meta.stationItems.some((item) => Number(item.station_id) === Number(next.station_id) && Number(item.id) === Number(next.product_id))) next.product_id = ""
+    // تغيير المحطة والمستودع فارغ ⇐ مستودع المحطة
+    if (resource === "counters" && "station_id" in patch && !str(next.warehouse_id)) {
+      const station = meta.stations.find((item) => Number(item.id) === Number(next.station_id))
+      if (station?.warehouse_id) next.warehouse_id = String(station.warehouse_id)
+    }
     // رقم العداد = رقم المضخة (4 خانات) + رقم المسدس (4 خانات)
     if (resource === "counters" && ("pump_no" in patch || "nozzle_no" in patch)) {
       next.code = counterCode(next.pump_no, next.nozzle_no)
@@ -286,11 +299,16 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
       }
       const response = await fetch(`/api/fuel/definitions?resource=${resource}`, { method: form.id ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
       if (!response.ok) throw new Error(await errorText(response, tr("تعذر الحفظ")))
+      const saved = await response.json().catch(() => null)
       initialRef.current = JSON.stringify(form)
       notice.success()
-      setForm(null)
-      await load(true)
-      notifyFuelChanged() // كل شاشات المحروقات المفتوحة (هذا التبويب وغيره) تُحدّث قوائمها
+      // النافذة تبقى مفتوحة على السجل المحفوظ (للمتابعة بجديد/تنقل من شريط الأدوات)
+      const savedId = Number(saved?.id || form.id) || 0
+      const fresh = await load(true)
+      notifyFuelChanged()
+      const row = savedId ? fresh?.find((item) => Number(item.id) === savedId) : null
+      if (row) await openForm(row)
+      else if (savedId) { const value = { ...form, id: savedId }; initialRef.current = JSON.stringify(value); setForm(value) } // كل شاشات المحروقات المفتوحة (هذا التبويب وغيره) تُحدّث قوائمها
     } catch (reason) {
       setFormError(reason instanceof Error ? reason.message : tr("تعذر الحفظ"))
       notice.failure(reason instanceof Error ? reason : tr("تعذر الحفظ"))
@@ -327,9 +345,10 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
   const navigate = (direction: "first" | "previous" | "next" | "last") => {
     if (!filtered.length) return
     const index = direction === "first" ? 0 : direction === "last" ? filtered.length - 1
-      : direction === "next" ? (currentIndex < 0 ? 0 : Math.min(filtered.length - 1, currentIndex + 1))
+      : direction === "next" ? (currentIndex < 0 ? -1 : Math.min(filtered.length - 1, currentIndex + 1))
       : (currentIndex < 0 ? filtered.length - 1 : Math.max(0, currentIndex - 1))
-    if (index === currentIndex) return
+    // سجل جديد = بعد الأخير: التالي لا شيء
+    if (index < 0 || index === currentIndex) return
     guarded(() => void openForm(filtered[index]))
   }
   const [pendingDelete, setPendingDelete] = useState(false)
@@ -487,9 +506,8 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
 
       <Dialog open={form !== null} onOpenChange={(open) => { if (!open) close() }}>
         {/* تصميم 2026-12-08: أعرض وأقصر — شريط الأدوات الموحّد بدل الرأس وأزرار الحفظ/الإغلاق، والأقسام عمودان */}
-        <DialogContent ref={dialogRef} hideCloseButton style={dialogMaxHeight ? { maxHeight: `min(calc(100% - 1.5rem), ${dialogMaxHeight}px)` } : undefined} className="flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-6xl flex-col gap-2 overflow-hidden rounded-2xl p-3 sm:p-4" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
-          <div className="flex items-center gap-2">
-            <div className="min-w-0 flex-1">
+        <DialogContent ref={dialogRef} style={dialogMaxHeight ? { maxHeight: `min(calc(100% - 1.5rem), ${dialogMaxHeight}px)` } : undefined} className="flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-6xl flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+          {/* شريط الأدوات ملاصق لأعلى النافذة وزر الإغلاق فوقه في زاويته (كسند القبض — globals.css universal-dialog-close) */}
               <UniversalToolbar
                 currentRecord={currentIndex >= 0 ? currentIndex + 1 : filtered.length + 1}
                 totalRecords={filtered.length}
@@ -502,11 +520,9 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
                 canSave={!saving && !readOnly}
                 canDelete={Boolean(form?.id) && canDelete}
                 isFirstRecord={currentIndex === 0}
-                isLastRecord={currentIndex === filtered.length - 1}
+                isLastRecord={currentIndex < 0 || currentIndex === filtered.length - 1}
               />
-            </div>
-            <button type="button" onClick={close} title={tr("إغلاق")} aria-label={tr("إغلاق")} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-rose-200 bg-rose-50 text-rose-600 transition hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"><X className="h-4 w-4" /></button>
-          </div>
+          <div className="flex min-h-0 flex-1 flex-col gap-2 p-3 pt-2 sm:px-4 sm:pb-4">
           <DialogTitle className="flex min-w-0 items-center gap-2 px-1 text-base">
             <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-emerald-600 text-white"><Icon className="h-4 w-4" /></span>
             <span className="truncate">{form?.id ? tr("تعديل") : config.addLabel}</span>
@@ -557,6 +573,7 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
               {formInfo && <p role="status" className="mt-3 rounded-xl bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">{formInfo}</p>}
             </div>
           )}
+          </div>
         </DialogContent>
       </Dialog>
     </div>

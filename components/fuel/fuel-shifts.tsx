@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { UniversalToolbar } from "@/components/ui/universal-toolbar"
+import FormErrorMessages from "@/components/common/FormErrorMessages"
 import { SearchableSelect } from "@/components/common/searchable-select"
 import { confirmYesNo } from "@/components/ui/confirm-host"
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
@@ -93,9 +95,7 @@ export default function FuelShifts() {
   const [closing, setClosing] = useState<Record<number, { current: string; rolled: boolean }>>({})
   const [closeTime, setCloseTime] = useState(nowTime)
   const [confirmClose, setConfirmClose] = useState(false)
-  // Enter = Tab في نافذتي الفتح والإغلاق — بعد آخر حقل يُركَّز زر التنفيذ
-  const openButtonRef = useRef<HTMLButtonElement>(null)
-  const closeButtonRef = useRef<HTMLButtonElement>(null)
+  // Enter = Tab في نافذتي الفتح والإغلاق (الحفظ/الإغلاق من شريط الأدوات F3)
   const showShift = async (row: any) => {
     setDialogError(""); setConfirmClose(false)
     const response = await fetch(`/api/fuel/shifts?id=${row.id}`, { cache: "no-store" })
@@ -151,6 +151,46 @@ export default function FuelShifts() {
     if (!response.ok) { notice.failure(await errorText(response, tr("تعذر حذف الشفت"))); return }
     notice.success(); void load()
   }
+
+  // شريط الأدوات في نافذتي الشفت: التنقل بين الشفتات المعروضة يفتح نافذة الشفت، جديد = فتح شفت
+  // الحذف وإعادة الفتح بسؤال داخل النافذة (confirmYesNo يُرسم خلف نافذة Radix)
+  const [pendingAction, setPendingAction] = useState<null | "delete" | "reopen">(null)
+  const toolbarLabels = (save: string) => ({
+    new: tr("فتح شفت"), save, previous: tr("السابق"), next: tr("التالي"), first: tr("الأول"), last: tr("الأخير"),
+    delete: tr("حذف"), report: tr("استعلام"), exportExcel: tr("تصدير إكسل"), print: tr("طباعة"), clone: tr("نسخ"),
+  })
+  // التنقل بترتيب المعرّف تصاعدياً (التالي = الأحدث) — القائمة نفسها مرتبة من الأحدث؛ فتح شفت جديد بعد الأخير
+  const navRows = useMemo(() => [...rows].sort((a, b) => Number(a.id) - Number(b.id)), [rows])
+  const shiftIndex = shift ? navRows.findIndex((row) => Number(row.id) === Number(shift.id)) : -1
+  const goShift = (direction: "first" | "previous" | "next" | "last") => {
+    if (!navRows.length || busy) return
+    const index = direction === "first" ? 0 : direction === "last" ? navRows.length - 1
+      : direction === "next" ? (shiftIndex < 0 ? -1 : Math.min(navRows.length - 1, shiftIndex + 1))
+      : (shiftIndex < 0 ? navRows.length - 1 : Math.max(0, shiftIndex - 1))
+    if (index < 0 || index === shiftIndex) return
+    setPendingAction(null); setOpenForm(null); void showShift(navRows[index])
+  }
+  const newShift = () => { if (busy) return; setPendingAction(null); setShift(null); startOpen() }
+  const runPending = async () => {
+    if (!shift || !pendingAction) return
+    const action = pendingAction
+    setPendingAction(null); setBusy(true); setDialogError("")
+    try {
+      if (action === "delete") {
+        const response = await fetch(`/api/fuel/shifts?id=${shift.id}`, { method: "DELETE" })
+        if (!response.ok) throw new Error(await errorText(response, tr("تعذر حذف الشفت")))
+        notice.success(); setShift(null); void load()
+      } else {
+        const response = await fetch("/api/fuel/shifts?action=reopen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: shift.id }) })
+        if (!response.ok) throw new Error(await errorText(response, tr("تعذر إعادة فتح الشفت")))
+        notice.success(); void load()
+        const data = await response.json()
+        if (data?.shift) await showShift(data.shift)
+      }
+    } catch (reason) { setDialogError(reason instanceof Error ? reason.message : String(reason)); notice.failure(reason) } finally { setBusy(false) }
+  }
+  const shiftPending = isPendingShift(shift)
+  const shiftDeletable = shiftOpen && canDelete && !(shift?.sales || []).length
 
   const stations = meta.stations.map((station) => ({ id: Number(station.id), label: optionLabel(station) }))
   const salesmen = meta.salesmen.map((salesman) => ({ id: Number(salesman.id), label: optionLabel(salesman) }))
@@ -208,15 +248,29 @@ export default function FuelShifts() {
         </table>
       </div>
 
-      {/* نافذة فتح شفت */}
+      {/* نافذة فتح شفت — تصميم 2026-12-08: شريط الأدوات الموحّد ملاصق للأعلى وزر الإغلاق فوقه في زاويته (كسند القبض) */}
       <Dialog open={Boolean(openForm)} onOpenChange={(value) => { if (!value && !busy) setOpenForm(null) }}>
-        <DialogContent className="flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-3xl flex-col overflow-hidden" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
-          <DialogHeader className="pe-10"><DialogTitle className="flex items-center gap-2"><Play className="h-5 w-5 text-emerald-600" />{tr("فتح شفت")}</DialogTitle></DialogHeader>
+        <DialogContent className="flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-5xl flex-col gap-0 overflow-hidden p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+          <UniversalToolbar
+            currentRecord={rows.length + 1}
+            totalRecords={rows.length}
+            isNewRecord
+            isLastRecord
+            onNew={canOpen ? newShift : undefined}
+            onSave={() => void submitOpen()}
+            onFirst={() => goShift("first")} onPrevious={() => goShift("previous")} onNext={() => goShift("next")} onLast={() => goShift("last")}
+            isSaving={busy}
+            canSave={!busy && canOpen}
+            labels={toolbarLabels(`${tr("فتح الشفت")} (${openForm?.counter_ids.length || 0})`)}
+          />
+          <div className="flex min-h-0 flex-1 flex-col gap-2 p-3 pt-2 sm:px-4 sm:pb-4">
+          <DialogTitle className="flex items-center gap-2 px-1 text-base"><Play className="h-5 w-5 text-emerald-600" />{tr("فتح شفت")}</DialogTitle>
+          <FormErrorMessages error={dialogError} />
           {openForm && (
-            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 pb-1" onKeyDown={(event) => enterAsTab(event, openButtonRef.current)}>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5"><Label>{tr("المحطة")} *</Label><SearchableSelect value={openForm.station_id} options={stations} optionLabel="label" optionValue="id" placeholder={tr("اختر المحطة")} onChange={(value) => setOpenForm({ ...openForm, station_id: Number(value) || null, counter_ids: [] })} /></div>
-                <div className="space-y-1.5"><Label>{tr("البائع / المندوب")} *</Label><SearchableSelect value={openForm.salesman_id} options={salesmen} optionLabel="label" optionValue="id" placeholder={tr("اختر البائع")} onChange={(value) => setOpenForm({ ...openForm, salesman_id: Number(value) || null })} /></div>
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 pb-1" onKeyDown={(event) => enterAsTab(event)}>
+              <div className="grid gap-x-3 gap-y-2 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="space-y-1.5"><Label>{tr("المحطة")} <span className="text-rose-600">*</span></Label><SearchableSelect value={openForm.station_id} options={stations} optionLabel="label" optionValue="id" placeholder={tr("اختر المحطة")} onChange={(value) => setOpenForm({ ...openForm, station_id: Number(value) || null, counter_ids: [] })} /></div>
+                <div className="space-y-1.5"><Label>{tr("البائع / المندوب")} <span className="text-rose-600">*</span></Label><SearchableSelect value={openForm.salesman_id} options={salesmen} optionLabel="label" optionValue="id" placeholder={tr("اختر البائع")} onChange={(value) => setOpenForm({ ...openForm, salesman_id: Number(value) || null })} /></div>
                 <div className="space-y-1.5"><Label>{tr("التاريخ")}</Label><Input type="date" dir="ltr" value={openForm.date} onChange={(event) => setOpenForm({ ...openForm, date: event.target.value })} className="rounded-xl" /></div>
                 <div className="space-y-1.5"><Label>{tr("وقت الفتح")}</Label><Input type="time" dir="ltr" value={openForm.time} onChange={(event) => setOpenForm({ ...openForm, time: event.target.value })} className="rounded-xl" /></div>
               </div>
@@ -248,25 +302,62 @@ export default function FuelShifts() {
                 </div>
               </div>
               <div className="space-y-1.5"><Label>{tr("ملاحظات")}</Label><Input value={openForm.note} onChange={(event) => setOpenForm({ ...openForm, note: event.target.value })} className="rounded-xl" /></div>
-              {dialogError && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-200">{dialogError}</p>}
             </div>
           )}
-          <DialogFooter className="shrink-0 gap-2 border-t pt-3">
-            <Button variant="outline" disabled={busy} onClick={() => setOpenForm(null)}><X className="me-2 h-4 w-4" />{tr("إغلاق")}</Button>
-            <Button ref={openButtonRef} disabled={busy} onClick={() => void submitOpen()} className="bg-gradient-to-l from-teal-600 to-emerald-600">{busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Play className="me-2 h-4 w-4" />}{tr("فتح الشفت")} ({openForm?.counter_ids.length || 0})</Button>
-          </DialogFooter>
+          </div>
         </DialogContent>
       </Dialog>
 
-      {/* نافذة إغلاق / عرض شفت */}
-      <Dialog open={Boolean(shift)} onOpenChange={(value) => { if (!value && !busy) setShift(null) }}>
-        <DialogContent className="flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-6xl flex-col overflow-hidden" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
-          <DialogHeader className="pe-10"><DialogTitle className="flex flex-wrap items-center gap-2">{shiftOpen ? <Lock className="h-5 w-5 text-emerald-600" /> : <Eye className="h-5 w-5 text-emerald-600" />}
+      {/* نافذة إغلاق / عرض شفت — شريط الأدوات: تنقل بين الشفتات، جديد = فتح شفت، حفظ = إغلاق الشفت وترحيله */}
+      <Dialog open={Boolean(shift)} onOpenChange={(value) => { if (!value && !busy) { setPendingAction(null); setShift(null) } }}>
+        <DialogContent className="flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-6xl flex-col gap-0 overflow-hidden p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+          <UniversalToolbar
+            currentRecord={shiftIndex >= 0 ? shiftIndex + 1 : rows.length}
+            totalRecords={rows.length}
+            onNew={canOpen ? newShift : undefined}
+            onSave={shiftOpen && canClose ? () => void submitClose() : undefined}
+            onDelete={shiftDeletable ? () => { setConfirmClose(false); setPendingAction("delete") } : undefined}
+            onFirst={() => goShift("first")} onPrevious={() => goShift("previous")} onNext={() => goShift("next")} onLast={() => goShift("last")}
+            isSaving={busy}
+            canSave={!busy}
+            canDelete={shiftDeletable && !busy}
+            isFirstRecord={shiftIndex === 0}
+            isLastRecord={shiftIndex === navRows.length - 1}
+            labels={toolbarLabels(tr("إغلاق الشفت وترحيله"))}
+          />
+          <div className="flex min-h-0 flex-1 flex-col gap-2 p-3 pt-2 sm:px-4 sm:pb-4">
+          <DialogTitle className="flex flex-wrap items-center gap-2 px-1 text-base">{shiftOpen ? <Lock className="h-5 w-5 text-emerald-600" /> : <Eye className="h-5 w-5 text-emerald-600" />}
             {shiftOpen ? tr("إغلاق الشفت") : tr("الشفت")} <span className="font-mono">{shift?.code}</span>
-            {shift && <ShiftStatus status={shift.status} pending={isPendingShift(shift)} />}
-            <span className="text-sm font-normal text-muted-foreground">{shift?.station_name} — {shift?.salesman_name}</span></DialogTitle></DialogHeader>
+            {shift && <ShiftStatus status={shift.status} pending={shiftPending} />}
+            <span className="text-sm font-normal text-muted-foreground">{shift?.station_name} — {shift?.salesman_name}</span></DialogTitle>
+          <FormErrorMessages error={dialogError} />
+          {confirmClose && shift && (
+            <div role="alertdialog" className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+              <span>{tr("إغلاق الشفت {0} وترحيله؟ تصدر فاتورة نقدية بالباقي ولا يمكن إضافة كوبونات بعدها.", String(shift.code))}</span>
+              <span className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => setConfirmClose(false)}>{tr("رجوع")}</Button>
+                <Button size="sm" autoFocus className="bg-emerald-600 hover:bg-emerald-700" onClick={() => void submitClose()}>{tr("نعم، أغلق الشفت")}</Button>
+              </span>
+            </div>
+          )}
+          {pendingAction && shift && (
+            <div role="alertdialog" className={`flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2 text-sm font-semibold ${pendingAction === "delete" ? "border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-100" : "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"}`}>
+              <span>{pendingAction === "delete" ? tr("حذف الشفت {0}؟", String(shift.code)) : tr("إعادة فتح الشفت {0}؟ تُلغى فاتورة الإغلاق النقدية (فواتير الكوبونات تبقى).", String(shift.code))}</span>
+              <span className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => setPendingAction(null)}>{tr("رجوع")}</Button>
+                <Button size="sm" autoFocus className={pendingAction === "delete" ? "bg-rose-600 hover:bg-rose-700" : "bg-amber-600 hover:bg-amber-700"} onClick={() => void runPending()}>{pendingAction === "delete" ? tr("حذف") : tr("إعادة فتح")}</Button>
+              </span>
+            </div>
+          )}
           {shift && (
-            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 pb-1" onKeyDown={(event) => enterAsTab(event, closeButtonRef.current)}>
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 pb-1" onKeyDown={(event) => enterAsTab(event)}>
+              {/* وقت الإغلاق (شفت مفتوح) أو إعادة الفتح (مغلق/بانتظار الترحيل) */}
+              {((shiftOpen && canClose) || ((Number(shift.status) === 2 || shiftPending) && canClose)) && (
+                <div className="flex flex-wrap items-center gap-3 rounded-xl bg-muted/50 px-3 py-2 text-sm">
+                  {shiftOpen && canClose && <><Label>{tr("وقت الإغلاق")}</Label><Input type="time" dir="ltr" value={closeTime} onChange={(event) => setCloseTime(event.target.value)} className="h-9 w-32 rounded-lg" /></>}
+                  {(Number(shift.status) === 2 || shiftPending) && canClose && <Button size="sm" variant="outline" disabled={busy} className="border-amber-300 text-amber-800 hover:bg-amber-50" onClick={() => { setConfirmClose(false); setPendingAction("reopen") }}><LockOpen className="me-1 h-4 w-4" />{tr("إعادة فتح")}</Button>}
+                </div>
+              )}
               <div className="overflow-auto rounded-xl border">
                 <table className="w-full min-w-[860px] table-fixed text-sm">
                   <colgroup><col className="w-[20%]" /><col className="w-[14%]" /><col className="w-[12%]" /><col className="w-[14%]" /><col className="w-[7%]" /><col className="w-[11%]" /><col className="w-[11%]" /><col className="w-[11%]" /></colgroup>
@@ -312,23 +403,9 @@ export default function FuelShifts() {
                   ))}</div>
                 </div>
               )}
-              {dialogError && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-200">{dialogError}</p>}
             </div>
           )}
-          {confirmClose && shift && (
-            <div role="alertdialog" className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
-              <span>{tr("إغلاق الشفت {0} وترحيله؟ تصدر فاتورة نقدية بالباقي ولا يمكن إضافة كوبونات بعدها.", String(shift.code))}</span>
-              <span className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => setConfirmClose(false)}>{tr("رجوع")}</Button>
-                <Button size="sm" autoFocus className="bg-emerald-600 hover:bg-emerald-700" onClick={() => void submitClose()}>{tr("نعم، أغلق الشفت")}</Button>
-              </span>
-            </div>
-          )}
-          <DialogFooter className="shrink-0 flex-wrap items-center gap-2 border-t pt-3">
-            {shiftOpen && canClose && <div className="me-auto flex items-center gap-2 text-sm"><Label>{tr("وقت الإغلاق")}</Label><Input type="time" dir="ltr" value={closeTime} onChange={(event) => setCloseTime(event.target.value)} className="h-9 w-32 rounded-lg" /></div>}
-            <Button variant="outline" disabled={busy} onClick={() => setShift(null)}><X className="me-2 h-4 w-4" />{tr("إغلاق النافذة")}</Button>
-            {shiftOpen && canClose && <Button ref={closeButtonRef} disabled={busy} onClick={() => void submitClose()} className="bg-gradient-to-l from-teal-600 to-emerald-600">{busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Lock className="me-2 h-4 w-4" />}{tr("إغلاق الشفت وترحيله")}</Button>}
-          </DialogFooter>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

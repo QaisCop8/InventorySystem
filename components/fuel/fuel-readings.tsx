@@ -166,8 +166,11 @@ export default function FuelReadings() {
     } catch (reason) { setFormError(reason instanceof Error ? reason.message : tr("تعذر حفظ القراءة")); notice.failure(reason instanceof Error ? reason : tr("تعذر حفظ القراءة")) } finally { setSaving(false) }
   }
 
-  const remove = async (row: any) => {
-    if (!(await confirmYesNo(tr("هل أنت متأكد من حذف القراءة {0} ومبيعاتها؟", row.code)))) return
+  // حذف من داخل النافذة: السؤال داخلها (confirmYesNo يُرسم خلف نافذة Radix) — confirmed=true يتخطى السؤال
+  const [pendingDelete, setPendingDelete] = useState<any | null>(null)
+  const remove = async (row: any, confirmed = false) => {
+    if (!confirmed && !(await confirmYesNo(tr("هل أنت متأكد من حذف القراءة {0} ومبيعاتها؟", row.code)))) return
+    setPendingDelete(null)
     const response = await fetch(`/api/fuel/readings?id=${row.id}`, { method: "DELETE" })
     if (!response.ok) { const text = await errorText(response, tr("تعذر الحذف")); setError(text); notice.failure(text); return }
     notice.success()
@@ -176,15 +179,18 @@ export default function FuelReadings() {
   }
 
   // التنقل بين القراءات من شريط الأدوات (الأول/السابق/التالي/الأخير) بترتيب القائمة — يُسأل عن التغييرات غير المحفوظة
-  const currentIndex = form?.id ? rows.findIndex((row) => row.id === form.id) : -1
+  // التنقل بترتيب المعرّف تصاعدياً (الأول = الأقدم، التالي = الأحدث) كسندات النظام — القائمة نفسها مرتبة من الأحدث
+  // السجل الجديد بعد الأخير: السابق = آخر سجل، التالي لا شيء
+  const navRows = useMemo(() => [...rows].sort((a, b) => Number(a.id) - Number(b.id)), [rows])
+  const currentIndex = form?.id ? navRows.findIndex((row) => row.id === form.id) : -1
   const navigate = (direction: "first" | "previous" | "next" | "last") => {
-    if (!rows.length) return
-    const last = rows.length - 1
+    if (!navRows.length) return
+    const last = navRows.length - 1
     const target = direction === "first" ? 0 : direction === "last" ? last
-      : currentIndex < 0 ? (direction === "next" ? 0 : last)
+      : currentIndex < 0 ? (direction === "next" ? -1 : last)
       : Math.min(last, Math.max(0, currentIndex + (direction === "next" ? 1 : -1)))
-    if (target === currentIndex) return
-    const go = () => void openExisting(rows[target])
+    if (target < 0 || target === currentIndex) return
+    const go = () => void openExisting(navRows[target])
     if (dirty) { setPendingClose(() => go); return }
     go()
   }
@@ -250,30 +256,34 @@ export default function FuelReadings() {
 
       <Dialog open={form !== null} onOpenChange={(open) => { if (!open) close() }}>
         {/* نافذة وسطية كبيرة (النسخة المضمّنة inline ظهرت فارغة) — لا تُغلق بالضغط خارجها */}
-        <DialogContent className="flex h-auto max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-7xl flex-col gap-2 overflow-hidden p-3 sm:p-4" hideCloseButton dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
-          {/* شريط الأدوات الموحّد (جديد/حفظ F3/حذف/تنقل) بدل أزرار حفظ وإغلاق أسفل النافذة */}
-          {/* زر الإغلاق في نفس صف شريط الأدوات (زر النافذة العائم كان يغطي زر الحذف) */}
-          <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1">
+        <DialogContent className="flex h-auto max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-7xl flex-col gap-0 overflow-hidden p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+          {/* شريط الأدوات ملاصق لأعلى النافذة وزر الإغلاق فوقه في زاويته (كسند القبض — globals.css universal-dialog-close) */}
           <UniversalToolbar
-            currentRecord={currentIndex >= 0 ? currentIndex + 1 : rows.length + 1}
-            totalRecords={rows.length}
+            currentRecord={currentIndex >= 0 ? currentIndex + 1 : navRows.length + 1}
+            totalRecords={navRows.length}
             isNewRecord={!form?.id}
             onNew={canCreate ? startNew : undefined}
             onSave={() => void save()}
-            onDelete={() => { const row = rows.find((item) => item.id === form?.id); if (row) void remove(row) }}
+            onDelete={() => { const row = rows.find((item) => item.id === form?.id); if (row) { setPendingClose(null); setPendingDelete(row) } }}
             onFirst={() => navigate("first")} onPrevious={() => navigate("previous")} onNext={() => navigate("next")} onLast={() => navigate("last")}
             isSaving={saving}
             canSave={!saving && !readOnly}
             canDelete={Boolean(form?.id) && canDelete && !posted}
             isFirstRecord={currentIndex === 0}
-            isLastRecord={currentIndex === rows.length - 1}
+            isLastRecord={currentIndex < 0 || currentIndex === navRows.length - 1}
           />
-          </div>
-          <button type="button" onClick={close} title={tr("إغلاق")} aria-label={tr("إغلاق")} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-rose-200 bg-rose-50 text-rose-600 transition hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"><X className="h-4 w-4" /></button>
-          </div>
+          <div className="flex min-h-0 flex-1 flex-col gap-2 p-3 pt-2 sm:px-4 sm:pb-4">
           <DialogTitle className="flex flex-wrap items-center gap-2 px-1 text-base"><Gauge className="h-5 w-5 text-emerald-600" />{form?.id ? tr("قراءة رقم {0}", form.code) : tr("قراءة جديدة")}{form?.status && <StatusPill status={form.status} />}</DialogTitle>
           <FormErrorMessages error={formError} />
+          {pendingDelete && (
+            <div role="alertdialog" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-900 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-100">
+              <span>{tr("هل أنت متأكد من حذف القراءة {0} ومبيعاتها؟", pendingDelete.code)}</span>
+              <span className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => setPendingDelete(null)}>{tr("رجوع")}</Button>
+                <Button size="sm" className="bg-rose-600 hover:bg-rose-700" onClick={() => void remove(pendingDelete, true)}>{tr("حذف")}</Button>
+              </span>
+            </div>
+          )}
           {form && (
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1" onKeyDown={(event) => enterAsTab(event, gridSentinelRef.current)}>
               <button ref={gridSentinelRef} type="button" tabIndex={-1} aria-hidden className="sr-only" onFocus={() => focusGridRef.current?.()} />
@@ -322,6 +332,7 @@ export default function FuelReadings() {
               </span>
             </div>
           )}
+          </div>
         </DialogContent>
       </Dialog>
     </div>

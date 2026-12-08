@@ -160,7 +160,8 @@ async function saveCounter(data: any, recordId: number | null) {
   if (!(await exists("fuel_stations_tbl", stationId))) throw new FuelError("المحطة مطلوبة")
   if (!(await exists("products", productId))) throw new FuelError("صنف العداد مطلوب")
   if (!((await sql`SELECT 1 FROM fuel_station_items_tbl WHERE station_id = ${stationId} AND product_id = ${productId} LIMIT 1`) as any[])[0]) throw new FuelError("الصنف غير معرّف لهذه المحطة — عرّفه أولاً من «أصناف المحروقات»")
-  if (warehouseId && !(await exists("warehouses", warehouseId))) throw new FuelError("المستودع غير صالح")
+  if (!warehouseId) throw new FuelError("المستودع مطلوب")
+  if (!(await exists("warehouses", warehouseId))) throw new FuelError("المستودع غير صالح")
   const duplicate = ((await sql`SELECT id FROM fuel_counters_tbl WHERE code = ${code} AND id <> ${recordId || 0}`) as any[])[0]
   if (duplicate) throw new FuelError(`رقم العداد ${code} مستخدم مسبقاً — نفس المضخة والمسدس معرّفان لعداد آخر`)
   const maxReading = Math.max(0, num(data.max_reading)), opening = Math.max(0, num(data.opening_reading))

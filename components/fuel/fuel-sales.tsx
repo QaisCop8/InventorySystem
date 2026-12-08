@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { UniversalToolbar } from "@/components/ui/universal-toolbar"
+import FormErrorMessages from "@/components/common/FormErrorMessages"
 import { SearchableSelect } from "@/components/common/searchable-select"
 import AutoCompleteAccount from "@/components/customer/auto-complete-account"
 import { confirmYesNo } from "@/components/ui/confirm-host"
@@ -241,8 +243,10 @@ export default function FuelSales() {
       if (!response.ok) throw new Error(await errorText(response, tr("تعذر حفظ المبيعات")))
       const saved = await response.json()
       setReading(saved)
-      resetForm(form.sale_type)
-      setCouponOpen(false)
+      // النافذة تبقى مفتوحة على الكوبون المحفوظ (جديد/تنقل من شريط الأدوات)
+      const savedSale = (saved?.sales || []).find((sale: any) => Number(sale.id) === Number(saved?.saved_id))
+      if (savedSale) edit(savedSale)
+      else resetForm(form.sale_type)
       notice.success(saved?.saved_invoice?.vch_code ? tr("فاتورة رقم {0}", String(saved.saved_invoice.vch_code)) : undefined)
       void loadReadings()
     } catch (reason) { setFormError(reason instanceof Error ? reason.message : tr("تعذر حفظ المبيعات")); notice.failure(reason instanceof Error ? reason : tr("تعذر حفظ المبيعات")) } finally { setSaving(false) }
@@ -256,6 +260,32 @@ export default function FuelSales() {
     notice.success()
     if (form.id === Number(sale.id)) resetForm()
   }
+
+  // شريط الأدوات في نافذة الكوبون: تنقل بين كوبونات القراءة، جديد، حذف (السؤال داخل النافذة — confirmYesNo يُرسم خلف Radix)
+  const guardedCoupon = (action: () => void) => { if (dirty) { setPendingClose(() => action); return } setPendingClose(null); action() }
+  // التنقل بترتيب المعرّف تصاعدياً (التالي = الأحدث)؛ الكوبون الجديد بعد الأخير
+  const couponList: any[] = [...(reading?.sales || [])].sort((a: any, b: any) => Number(a.id) - Number(b.id))
+  const couponIndex = form.id ? couponList.findIndex((sale: any) => Number(sale.id) === Number(form.id)) : -1
+  const navigateCoupon = (direction: "first" | "previous" | "next" | "last") => {
+    const list = couponList
+    if (!list.length) return
+    const index = direction === "first" ? 0 : direction === "last" ? list.length - 1
+      : direction === "next" ? (couponIndex < 0 ? -1 : Math.min(list.length - 1, couponIndex + 1))
+      : (couponIndex < 0 ? list.length - 1 : Math.max(0, couponIndex - 1))
+    if (index < 0 || index === couponIndex) return
+    guardedCoupon(() => edit(list[index]))
+  }
+  const [pendingDelete, setPendingDelete] = useState(false)
+  const deleteCurrentCoupon = async () => {
+    setPendingDelete(false)
+    if (!form.id) return
+    const response = await fetch(`/api/fuel/sales?id=${form.id}`, { method: "DELETE" })
+    if (!response.ok) { const text = await errorText(response, tr("تعذر الحذف")); setFormError(text); notice.failure(text); return }
+    setReading(await response.json())
+    notice.success()
+    resetForm(form.sale_type)
+  }
+  const currentSale = form.id ? (reading?.sales || []).find((sale: any) => Number(sale.id) === Number(form.id)) : null
 
   const open = Number(reading?.status) === 1
   const readOnly = !open || (form.id ? !canUpdate : !canCreate)
@@ -310,13 +340,47 @@ export default function FuelSales() {
             {open && canCreate && <Button onClick={openNewCoupon} className="bg-gradient-to-l from-teal-600 to-emerald-600"><Plus className="me-2 h-4 w-4" />{tr("إضافة كوبون")}</Button>}
           </div>
           <Dialog open={couponOpen} onOpenChange={(value) => { if (!value) closeCoupon() }}>
-            <DialogContent className="flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-4xl flex-col overflow-hidden" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
-              <DialogHeader className="pe-10">
-                <DialogTitle className="flex flex-wrap items-center gap-2">{form.id ? <Edit className="h-5 w-5 text-emerald-600" /> : <Plus className="h-5 w-5 text-emerald-600" />}{form.id ? tr("تعديل كوبون") : tr("إضافة كوبون")}
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">{counterOptions.find((option) => option.id === form.counter_id)?.label || tr("بلا عداد")}</span></DialogTitle>
-              </DialogHeader>
-              <div className="min-h-0 flex-1 overflow-y-auto px-1 pb-1" onKeyDown={enterAsTab}>
-            <div className="mb-3 flex flex-wrap gap-2">
+            {/* تصميم 2026-12-08: أعرض وأقصر — شريط الأدوات الموحّد بدل الرأس وأزرار الحفظ/الإغلاق (F3 حفظ، F4/F5/F6 نوع البيع) */}
+            <DialogContent className="flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-6xl flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+              {/* شريط الأدوات ملاصق لأعلى النافذة وزر الإغلاق فوقه في زاويته (كسند القبض — globals.css universal-dialog-close) */}
+                  <UniversalToolbar
+                    currentRecord={couponIndex >= 0 ? couponIndex + 1 : sales.length + 1}
+                    totalRecords={sales.length}
+                    isNewRecord={!form.id}
+                    onNew={open && canCreate ? () => guardedCoupon(() => resetForm(form.sale_type)) : undefined}
+                    onSave={() => void save()}
+                    onDelete={() => { setPendingClose(null); setPendingDelete(true) }}
+                    onFirst={() => navigateCoupon("first")} onPrevious={() => navigateCoupon("previous")} onNext={() => navigateCoupon("next")} onLast={() => navigateCoupon("last")}
+                    isSaving={saving}
+                    canSave={!saving && !readOnly}
+                    canDelete={Boolean(form.id) && open && canDelete}
+                    isFirstRecord={couponIndex === 0}
+                    isLastRecord={couponIndex < 0 || couponIndex === sales.length - 1}
+                  />
+              <div className="flex min-h-0 flex-1 flex-col gap-2 p-3 pt-2 sm:px-4 sm:pb-4">
+              <DialogTitle className="flex flex-wrap items-center gap-2 px-1 text-base">{form.id ? <Edit className="h-5 w-5 text-emerald-600" /> : <Plus className="h-5 w-5 text-emerald-600" />}{form.id ? tr("تعديل كوبون") : tr("إضافة كوبون")}
+                <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">{counterOptions.find((option) => option.id === form.counter_id)?.label || tr("بلا عداد")}</span></DialogTitle>
+              <FormErrorMessages error={formError} />
+              {pendingDelete && (
+                <div role="alertdialog" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-900 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-100">
+                  <span>{currentSale?.voucher_id ? tr("حذف الكوبون {0}؟ ستُلغى فاتورته {1}.", String(currentSale.coupon_no || ""), String(currentSale.vch_code || "")) : tr("هل أنت متأكد من حذف هذا السند؟")}</span>
+                  <span className="flex gap-2">
+                    <Button size="sm" variant="outline" onClick={() => setPendingDelete(false)}>{tr("رجوع")}</Button>
+                    <Button size="sm" className="bg-rose-600 hover:bg-rose-700" onClick={() => void deleteCurrentCoupon()}>{tr("حذف")}</Button>
+                  </span>
+                </div>
+              )}
+              {pendingClose && (
+                <div role="alertdialog" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+                  <span>{tr("توجد تغييرات غير محفوظة. هل تريد الإغلاق دون حفظ؟")}</span>
+                  <span className="flex gap-2">
+                    <Button size="sm" variant="outline" onClick={() => setPendingClose(null)}>{tr("رجوع")}</Button>
+                    <Button size="sm" className="bg-rose-600 hover:bg-rose-700" onClick={() => { const action = pendingClose; setPendingClose(null); action() }}>{tr("متابعة دون حفظ")}</Button>
+                  </span>
+                </div>
+              )}
+              <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border bg-card p-3 shadow-sm" onKeyDown={enterAsTab}>
+            <div className="mb-2 flex flex-wrap gap-2">
               {SALE_TYPES.map((type) => (
                 <button key={type.value} type="button" disabled={readOnly} onClick={() => set({ sale_type: type.value, ...(type.value !== 1 ? { account_id: "", car_id: null } : {}) })}
                   className={`rounded-xl border-2 px-5 py-2 text-sm font-bold transition ${form.sale_type === type.value ? `${type.tone} border-current` : "border-transparent bg-muted text-muted-foreground hover:bg-muted/70"}`}>{tr(type.label)}
@@ -324,7 +388,7 @@ export default function FuelSales() {
               ))}
             </div>
             {/* الصف 1: الكوبون (تلقائي) · السند اليدوي · الوقت · البائع (من القراءة) */}
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2 md:grid-cols-4">
               <div className="space-y-1.5"><Label>{tr("رقم الكوبون")} <span className="text-rose-600">*</span></Label>
                 <Input value={form.coupon_no} disabled={readOnly} maxLength={10} dir="ltr" placeholder="C000000001" onChange={(event) => set({ coupon_no: event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10) })}
                   className={`rounded-xl font-mono font-bold tracking-wider placeholder:font-normal placeholder:text-slate-300 ${form.coupon_no && !COUPON_PATTERN.test(form.coupon_no) ? "border-rose-400" : ""}`} />
@@ -334,7 +398,7 @@ export default function FuelSales() {
               <div className="space-y-1.5"><Label>{tr("البائع")}</Label><Input value={reading.salesman_name || tr("— غير محدد في القراءة —")} readOnly tabIndex={-1} className="rounded-xl bg-muted" title={tr("البائع من رأس القراءة")} /></div>
             </div>
             {/* الصف 2: الزبون والسيارة (ذمم) أو اسم الزبون، والصنف لخارج العداد */}
-            <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+            <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 md:grid-cols-4">
               {form.sale_type === 1 ? (
                 <>
                   <div className="col-span-2"><AutoCompleteAccount label={`${tr("الزبون")} *`} value={form.account_id} valueMode="id" disabled={readOnly} onValueChange={(value: string) => set({ account_id: value, car_id: null })}
@@ -348,13 +412,13 @@ export default function FuelSales() {
               {form.counter_id === OUTSIDE_COUNTER && <div className="col-span-2 space-y-1.5"><Label>{tr("الصنف")}</Label><SearchableSelect value={form.product_id} options={productOptions} optionLabel="label" optionValue="id" disabled={readOnly} placeholder={tr("اختر الصنف")} onChange={(value) => set({ product_id: Number(value) || null })} /></div>}
             </div>
             {/* الصف 3: السيارة والسائق */}
-            <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+            <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 md:grid-cols-4">
               <div className="space-y-1.5"><Label>{tr("رقم السيارة")}</Label><Input value={form.car_no} disabled={readOnly || Boolean(form.car_id)} onChange={(event) => set({ car_no: event.target.value })} className="rounded-xl" /></div>
               <div className="space-y-1.5"><Label>{tr("نوع السيارة")}</Label><Input value={form.car_type} disabled={readOnly || Boolean(form.car_id)} onChange={(event) => set({ car_type: event.target.value })} className="rounded-xl" /></div>
               <div className="col-span-2 space-y-1.5"><Label>{tr("السائق")}</Label><Input value={form.driver} disabled={readOnly} onChange={(event) => set({ driver: event.target.value })} className="rounded-xl" /></div>
             </div>
             {/* الصف 4: الكمية · السعر · المبلغ */}
-            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="mt-2 grid grid-cols-1 gap-x-3 gap-y-2 sm:grid-cols-3 lg:grid-cols-6">
               <div className="space-y-1.5"><Label>{tr("الكمية")} *</Label><Input type="number" step="any" dir="ltr" value={form.quantity} disabled={readOnly} onChange={(event) => set({ quantity: event.target.value })} className={`rounded-xl font-mono ${available !== null && Number(form.quantity) > available + 0.0005 ? "border-rose-400" : ""}`} />
                 {counterNotRead ? <p className="text-[11px] font-semibold text-rose-600">{tr("أدخل القراءة الحالية للعداد أولاً")}</p>
                   : available !== null && <p className={`text-[11px] font-semibold ${Number(form.quantity) > available + 0.0005 ? "text-rose-600" : "text-emerald-700"}`}>{tr("المتاح على العداد")}: <span dir="ltr">{qty(available)}</span></p>}</div>
@@ -363,26 +427,13 @@ export default function FuelSales() {
                   title={form.sale_type !== 1 ? tr("سعر صنف العداد في المحطة") : undefined} onChange={(event) => set({ price: event.target.value })}
                   className={`rounded-xl font-mono ${form.sale_type !== 1 ? "bg-muted" : ""}`} /></div>
               <div className="space-y-1.5"><Label>{tr("المبلغ")}</Label><Input type="number" step="any" dir="ltr" value={form.amount} disabled={readOnly} onChange={(event) => set({ amount: event.target.value })} className="rounded-xl font-mono font-bold" title={tr("إدخال المبلغ يحسب الكمية")} /></div>
+              <div className="space-y-1.5 sm:col-span-3"><Label>{tr("ملاحظات")}</Label><Input value={form.note} disabled={readOnly} onChange={(event) => set({ note: event.target.value })} className="rounded-xl" /></div>
             </div>
-            <div className="mt-3 space-y-1.5"><Label>{tr("ملاحظات")}</Label><Input value={form.note} disabled={readOnly} onChange={(event) => set({ note: event.target.value })} className="rounded-xl" /></div>
             {form.sale_type === 1 && form.account_id && !form.car_id && form.car_no.trim() && (
-              <label className="mt-3 inline-flex items-center gap-2 text-sm"><Checkbox checked={form.save_car} disabled={readOnly} onCheckedChange={(checked) => set({ save_car: checked === true })} />{tr("حفظ السيارة في سيارات الزبون")}</label>
+              <label className="mt-2 inline-flex items-center gap-2 text-sm"><Checkbox checked={form.save_car} disabled={readOnly} onCheckedChange={(checked) => set({ save_car: checked === true })} />{tr("حفظ السيارة في سيارات الزبون")}</label>
             )}
-            {formError && <p role="alert" className="mt-3 rounded-xl bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-200">{formError}</p>}
               </div>
-              {pendingClose && (
-                <div role="alertdialog" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
-                  <span>{tr("توجد تغييرات غير محفوظة. هل تريد الإغلاق دون حفظ؟")}</span>
-                  <span className="flex gap-2">
-                    <Button size="sm" variant="outline" onClick={() => setPendingClose(null)}>{tr("رجوع")}</Button>
-                    <Button size="sm" className="bg-rose-600 hover:bg-rose-700" onClick={() => { const action = pendingClose; setPendingClose(null); action() }}>{tr("إغلاق دون حفظ")}</Button>
-                  </span>
-                </div>
-              )}
-              <DialogFooter className="gap-2">
-                <Button variant="outline" onClick={() => closeCoupon()}><X className="me-2 h-4 w-4" />{tr("إغلاق")}</Button>
-                {!readOnly && <Button ref={saveButtonRef} onClick={() => void save()} disabled={saving} className="bg-gradient-to-l from-teal-600 to-emerald-600">{saving ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Save className="me-2 h-4 w-4" />}{tr("حفظ")}<kbd className="ms-2 rounded border border-white/40 px-1 font-mono text-[10px] font-normal" dir="ltr">F3</kbd></Button>}
-              </DialogFooter>
+              </div>
             </DialogContent>
           </Dialog>
 

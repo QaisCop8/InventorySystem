@@ -18,3 +18,8 @@ The current reading starts equal to the previous one (zero quantity) — an empt
 Choose the seller / salesman
 Continue without saving
 Are you sure you want to delete {0}?
+The station warehouse is suggested
+Open shift
+Open a shift
+Close and post shift
+Delete shift {0}?
