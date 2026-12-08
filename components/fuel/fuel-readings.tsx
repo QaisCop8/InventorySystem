@@ -2,13 +2,17 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { CalendarClock, Edit, Gauge, Loader2, RefreshCw, RotateCcw, Trash2 } from "lucide-react"
+import { CalendarClock, Edit, Gauge, Loader2, RefreshCw, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { KeyAction } from "@grapecity/wijmo.grid"
+import * as wjcCore from "@grapecity/wijmo"
+import DataGridView from "@/components/common/DataGridView"
+import FormErrorMessages from "@/components/common/FormErrorMessages"
+import { UniversalToolbar } from "@/components/ui/universal-toolbar"
 import { SearchableSelect } from "@/components/common/searchable-select"
 import { confirmYesNo } from "@/components/ui/confirm-host"
 import { useNavigationGuard } from "@/lib/navigation-guard"
@@ -53,8 +57,9 @@ export default function FuelReadings() {
   const [preparing, setPreparing] = useState(false)
   const initialRef = useRef("")
   const notice = useFuelNotice()
-  // Enter = Tab في نافذة القراءة — بعد آخر حقل يُركَّز زر الحفظ
-  const saveButtonRef = useRef<HTMLButtonElement>(null)
+  // Enter = Tab في بيانات القراءة — بعد آخر حقل ينتقل التركيز لأول خلية قابلة للتحرير في شبكة العدادات
+  const gridSentinelRef = useRef<HTMLButtonElement>(null)
+  const focusGridRef = useRef<(() => void) | null>(null)
   // إغلاق بتغييرات غير محفوظة: يُسأل داخل النافذة (لا confirmYesNo — يظهر خلف نافذة Radix ولا يُضغط)
   const [pendingClose, setPendingClose] = useState<null | (() => void)>(null)
 
@@ -126,6 +131,7 @@ export default function FuelReadings() {
 
   const save = async () => {
     if (!form?.station_id) { setFormError(tr("اختر المحطة")); return }
+    if (!form.lines.length) { setFormError(tr("لا توجد عدادات نشطة لهذه المحطة — عرّفها من «العدادات»")); return }
     const bad = form.lines.find((line) => line.current_reading !== null && line.current_reading < line.previous_reading && !line.rolled_over)
     if (bad) { setFormError(tr("القراءة الحالية للعداد {0} أقل من السابقة — فعّل «قلب العداد» إن كان العداد قد بدأ من جديد", bad.counter_name)); return }
     setSaving(true); setFormError("")
@@ -152,8 +158,24 @@ export default function FuelReadings() {
     const response = await fetch(`/api/fuel/readings?id=${row.id}`, { method: "DELETE" })
     if (!response.ok) { const text = await errorText(response, tr("تعذر الحذف")); setError(text); notice.failure(text); return }
     notice.success()
+    if (form?.id === row.id) { initialRef.current = ""; setForm(null) }
     await load()
   }
+
+  // التنقل بين القراءات من شريط الأدوات (الأول/السابق/التالي/الأخير) بترتيب القائمة — يُسأل عن التغييرات غير المحفوظة
+  const currentIndex = form?.id ? rows.findIndex((row) => row.id === form.id) : -1
+  const navigate = (direction: "first" | "previous" | "next" | "last") => {
+    if (!rows.length) return
+    const last = rows.length - 1
+    const target = direction === "first" ? 0 : direction === "last" ? last
+      : currentIndex < 0 ? (direction === "next" ? 0 : last)
+      : Math.min(last, Math.max(0, currentIndex + (direction === "next" ? 1 : -1)))
+    if (target === currentIndex) return
+    const go = () => void openExisting(rows[target])
+    if (dirty) { setPendingClose(() => go); return }
+    go()
+  }
+  const startNew = () => { if (dirty) { setPendingClose(() => openNew); return } openNew() }
 
   const posted = form?.status === 2
   const readOnly = posted || (form?.id ? !canUpdate : !canCreate)
@@ -216,11 +238,26 @@ export default function FuelReadings() {
       <Dialog open={form !== null} onOpenChange={(open) => { if (!open) close() }}>
         {/* نافذة وسطية كبيرة (النسخة المضمّنة inline ظهرت فارغة) — لا تُغلق بالضغط خارجها */}
         <DialogContent className="flex max-h-[calc(100vh-7rem)] w-[calc(100vw-2rem)] max-w-7xl flex-col gap-3 overflow-hidden" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
-          <DialogHeader>
-            <DialogTitle className="flex flex-wrap items-center gap-2"><Gauge className="h-5 w-5 text-emerald-600" />{form?.id ? tr("قراءة رقم {0}", form.code) : tr("قراءة جديدة")}{form?.status && <StatusPill status={form.status} />}</DialogTitle>
-          </DialogHeader>
+          {/* شريط الأدوات الموحّد (جديد/حفظ F3/حذف/تنقل) بدل أزرار حفظ وإغلاق أسفل النافذة */}
+          <UniversalToolbar
+            currentRecord={currentIndex >= 0 ? currentIndex + 1 : rows.length + 1}
+            totalRecords={rows.length}
+            isNewRecord={!form?.id}
+            onNew={canCreate ? startNew : undefined}
+            onSave={() => void save()}
+            onDelete={() => { const row = rows.find((item) => item.id === form?.id); if (row) void remove(row) }}
+            onFirst={() => navigate("first")} onPrevious={() => navigate("previous")} onNext={() => navigate("next")} onLast={() => navigate("last")}
+            isSaving={saving}
+            canSave={!saving && !readOnly}
+            canDelete={Boolean(form?.id) && canDelete && !posted}
+            isFirstRecord={currentIndex === 0}
+            isLastRecord={currentIndex === rows.length - 1}
+          />
+          <DialogTitle className="flex flex-wrap items-center gap-2 px-1 text-base"><Gauge className="h-5 w-5 text-emerald-600" />{form?.id ? tr("قراءة رقم {0}", form.code) : tr("قراءة جديدة")}{form?.status && <StatusPill status={form.status} />}</DialogTitle>
+          <FormErrorMessages error={formError} />
           {form && (
-            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1" onKeyDown={(event) => enterAsTab(event, saveButtonRef.current)}>
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1" onKeyDown={(event) => enterAsTab(event, gridSentinelRef.current)}>
+              <button ref={gridSentinelRef} type="button" tabIndex={-1} aria-hidden className="sr-only" onFocus={() => focusGridRef.current?.()} />
               {posted && <p className="rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">{tr("القراءة مرحّلة وصدرت فواتيرها — ألغِ الترحيل من شاشة «الترحيل وإصدار الفواتير» لتعديلها")}</p>}
               <FormSection icon={<CalendarClock className="h-4 w-4" />} title={tr("بيانات القراءة")}>
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -245,39 +282,16 @@ export default function FuelReadings() {
                 {preparing ? <div className="py-8 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></div> : !form.lines.length ? (
                   <p className="py-6 text-center text-sm text-muted-foreground">{form.station_id ? tr("لا توجد عدادات نشطة لهذه المحطة — عرّفها من «العدادات»") : tr("اختر المحطة لتحميل عداداتها")}</p>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[760px] table-fixed text-sm">
-                      <colgroup>{["22%", "18%", "13%", "13%", "7%", "9%", "9%", "9%"].map((width, index) => <col key={index} style={{ width }} />)}</colgroup>
-                      <thead className="bg-muted/60"><tr>{[tr("العداد"), tr("الصنف"), tr("القراءة السابقة"), tr("القراءة الحالية"), tr("قلب العداد"), tr("الكمية"), tr("السعر"), tr("المبلغ")].map((label, index) => <th key={label} className={`whitespace-nowrap px-2 py-2 font-bold ${index < 4 ? "text-start" : "text-center"}`}>{label}</th>)}</tr></thead>
-                      <tbody>
-                        {form.lines.map((line, index) => {
-                          const needsRollover = line.current_reading !== null && line.current_reading < line.previous_reading
-                          return (
-                            <tr key={line.counter_id} className="border-t">
-                              <td className="truncate px-2 py-1.5" title={`${line.counter_code} ${line.counter_name}`}><span className="font-mono text-xs text-muted-foreground">{line.counter_code}</span> {line.counter_name}</td>
-                              <td className="truncate px-2 py-1.5" title={line.product_name}>{line.product_name}</td>
-                              <td className="px-2 py-1.5"><Input type="number" step="any" dir="ltr" className="h-9 w-full rounded-lg font-mono" value={line.previous_reading} disabled={readOnly || line.previous_locked}
-                                title={line.previous_locked ? tr("من آخر قراءة للعداد") : tr("أول قراءة للعداد — يمكن تعديل السابقة")} onChange={(event) => setLine(index, { previous_reading: Number(event.target.value) || 0 })} /></td>
-                              <td className="px-2 py-1.5"><Input type="number" step="any" dir="ltr" className={`h-9 w-full rounded-lg font-mono ${needsRollover && !line.rolled_over ? "border-rose-400" : ""}`} value={line.current_reading ?? ""} disabled={readOnly}
-                                onChange={(event) => setLine(index, { current_reading: event.target.value === "" ? null : Number(event.target.value) })} /></td>
-                              <td className="px-2 py-1.5 text-center">
-                                {needsRollover ? <label className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700"><Checkbox checked={line.rolled_over} disabled={readOnly || !(line.max_reading > 0)}
-                                  title={tr("قلب العداد: العداد وصل حده الأعلى وبدأ من الصفر")} onCheckedChange={(checked) => setLine(index, { rolled_over: checked === true })} /><RotateCcw className="h-3.5 w-3.5" /></label> : <span className="text-muted-foreground">—</span>}
-                              </td>
-                              <td className="px-2 py-1.5 font-mono font-bold text-center"><span dir="ltr">{qty(line.quantity)}</span></td>
-                              <td className="px-2 py-1.5"><Input type="number" step="any" dir="ltr" className="h-9 w-full rounded-lg font-mono" value={line.price} disabled={readOnly} onChange={(event) => setLine(index, { price: Number(event.target.value) || 0 })} /></td>
-                              <td className="px-2 py-1.5 font-mono text-center"><span dir="ltr">{money(line.amount)}</span></td>
-                            </tr>
-                          )
-                        })}
-                      </tbody>
-                      <tfoot><tr className="border-t-2 bg-muted/40 font-bold"><td colSpan={5} className="px-2 py-2">{tr("المجموع")}</td><td className="px-2 py-2 font-mono text-center"><span dir="ltr">{qty(totals.quantity)}</span></td><td /><td className="px-2 py-2 font-mono text-center"><span dir="ltr">{money(totals.amount)}</span></td></tr></tfoot>
-                    </table>
-                  </div>
+                  <>
+                    <ReadingLinesGrid lines={form.lines} readOnly={readOnly} onPatch={setLine} focusRef={focusGridRef} />
+                    <div className="mt-2 flex justify-end gap-6 rounded-lg bg-muted/50 px-3 py-1.5 text-sm font-bold">
+                      <span>{tr("مجموع الكمية")}: <span dir="ltr" className="font-mono">{qty(totals.quantity)}</span></span>
+                      <span>{tr("مجموع المبلغ")}: <span dir="ltr" className="font-mono">{money(totals.amount)}</span></span>
+                    </div>
+                  </>
                 )}
               </FormSection>
               {form.summary && <ReadingSummary summary={form.summary} />}
-              {formError && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-200">{formError}</p>}
             </div>
           )}
           {pendingClose && (
@@ -289,12 +303,112 @@ export default function FuelReadings() {
               </span>
             </div>
           )}
-          <DialogFooter className="shrink-0 gap-2 border-t pt-3">
-            <Button variant="outline" onClick={() => close()}>{tr("إغلاق")}</Button>
-            {!readOnly && <Button ref={saveButtonRef} onClick={() => void save()} disabled={saving || !form?.lines.length} className="bg-gradient-to-l from-teal-600 to-emerald-600">{saving && <Loader2 className="me-2 h-4 w-4 animate-spin" />}{tr("حفظ")}</Button>}
-          </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  )
+}
+
+// شبكة قراءات العدادات (DataGridView): Enter/Tab ينتقل للخلية القابلة للتحرير التالية (السابقة في أول قراءة فقط،
+// الحالية، قلب العداد عند الحاجة، السعر) ثم العداد التالي. القيم تُحفظ في النموذج عند انتهاء تحرير الخلية.
+const flexOf = (grid: any): any => (grid && "control" in grid ? grid.control : grid)
+function ReadingLinesGrid({ lines, readOnly, onPatch, focusRef }: { lines: Line[]; readOnly: boolean; onPatch: (index: number, patch: Partial<Line>) => void; focusRef: { current: (() => void) | null } }) {
+  const gridRef = useRef<any>(null)
+  const linesRef = useRef(lines)
+  linesRef.current = lines
+  const patchRef = useRef(onPatch)
+  patchRef.current = onPatch
+  const view = useMemo(() => { const v = new wjcCore.CollectionView<any>([]); try { v.refreshOnEdit = false } catch { /* */ } return v }, [])
+
+  const editableOf = (line: Line | undefined) => {
+    if (!line || readOnly) return [] as string[]
+    const needsRollover = line.current_reading !== null && line.current_reading < line.previous_reading && line.max_reading > 0
+    return [...(line.previous_locked ? [] : ["previous_reading"]), "current_reading", ...(needsRollover ? ["rolled_over"] : []), "price"]
+  }
+  const focusCell = (row: number, col: string) => {
+    const grid = flexOf(gridRef.current)
+    if (!grid?.rows || row < 0 || row >= grid.rows.length) return false
+    try { grid.select(row, grid.columns.getColumn(col)?.index ?? 0); grid.focus() } catch { return false }
+    return true
+  }
+  focusRef.current = () => { const first = editableOf(linesRef.current[0])[0]; if (first) focusCell(0, first) }
+
+  useEffect(() => {
+    const grid = flexOf(gridRef.current)
+    if (grid?.activeEditor) return
+    view.sourceCollection = lines.map((line, index) => ({
+      ser: index + 1, counter: `${line.counter_code} ${line.counter_name}`, product_name: line.product_name,
+      previous_reading: line.previous_reading, current_reading: line.current_reading, rolled_over: line.rolled_over,
+      quantity: line.quantity, price: line.price, amount: line.amount,
+    }))
+  }, [lines, view])
+
+  const scheme = useMemo(() => ({
+    name: "FuelReadingLines", showFooter: false, sortable: false, filter: false,
+    columns: [
+      { header: "#", name: "ser", width: 45, isReadOnly: true },
+      { header: tr("العداد"), name: "counter", width: "*", minWidth: 170, isReadOnly: true },
+      { header: tr("الصنف"), name: "product_name", width: "*", minWidth: 150, isReadOnly: true },
+      { header: tr("القراءة السابقة"), name: "previous_reading", width: 130, dataType: wjcCore.DataType.Number, format: "n3", isReadOnly: readOnly },
+      { header: tr("القراءة الحالية"), name: "current_reading", width: 130, dataType: wjcCore.DataType.Number, format: "n3", isReadOnly: readOnly },
+      { header: tr("قلب العداد"), name: "rolled_over", width: 90, dataType: wjcCore.DataType.Boolean, isReadOnly: readOnly },
+      { header: tr("الكمية"), name: "quantity", width: 110, dataType: wjcCore.DataType.Number, format: "n3", isReadOnly: true },
+      { header: tr("السعر"), name: "price", width: 100, dataType: wjcCore.DataType.Number, isReadOnly: readOnly },
+      { header: tr("المبلغ"), name: "amount", width: 120, dataType: wjcCore.DataType.Number, isReadOnly: true },
+    ],
+  }), [readOnly])
+
+  // الخلايا غير المسموح بها: السابقة بعد أول قراءة، وقلب العداد حين لا تكون الحالية أقل من السابقة
+  const beginningEdit = (grid: any, e: any) => {
+    const col = grid?.columns?.[e.col]?.binding
+    if (["previous_reading", "current_reading", "rolled_over", "price"].includes(col) && !editableOf(linesRef.current[e.row]).includes(col)) e.cancel = true
+  }
+  const cellEditEnded = (grid: any, e: any) => {
+    if (grid?.disposed || e?.cancel) return
+    const col = grid?.columns?.[e.col]?.binding
+    const raw = grid.getCellData(e.row, e.col, false)
+    if (col === "current_reading") patchRef.current(e.row, { current_reading: raw === null || raw === undefined || raw === "" ? null : Number(raw) })
+    else if (col === "previous_reading") patchRef.current(e.row, { previous_reading: Number(raw) || 0 })
+    else if (col === "price") patchRef.current(e.row, { price: Number(raw) || 0 })
+    else if (col === "rolled_over") patchRef.current(e.row, { rolled_over: raw === true })
+  }
+  const keyDownCapture = (grid: any, e: any) => {
+    if (e.key !== "Enter" && e.key !== "Tab") return
+    const sel = grid?.selection
+    if (!sel || sel.row < 0) return
+    e.preventDefault(); e.stopPropagation()
+    try { grid.finishEditing() } catch { /* */ }
+    const row = sel.row, col = grid.columns[sel.col]?.binding
+    // بعد انتهاء التحرير قد يتغيّر «قلب العداد» المسموح — يُعاد الحساب بعد تحديث النموذج
+    setTimeout(() => {
+      const editable = editableOf(linesRef.current[row])
+      const index = editable.indexOf(col)
+      if (index >= 0 && index < editable.length - 1) { focusCell(row, editable[index + 1]); return }
+      if (index < 0 && editable.length) { focusCell(row, editable[0]); return }
+      const nextEditable = editableOf(linesRef.current[row + 1])
+      if (nextEditable.length) focusCell(row + 1, nextEditable[0])
+    }, 30)
+  }
+
+  return (
+    <div className="h-[300px] min-w-0 overflow-hidden rounded-lg border">
+      <DataGridView
+        innerRef={gridRef}
+        containerStyle={{ height: "100%", minHeight: 0 }}
+        style={{ height: "100%", minHeight: 0 }}
+        scheme={scheme}
+        dataSource={view}
+        idProperty="ser"
+        isReport={false}
+        allowSorting={false}
+        showContextMenu={false}
+        dontConvertToCards
+        beginningEdit={beginningEdit}
+        cellEditEnded={cellEditEnded}
+        onKeyDownCapture={keyDownCapture}
+        keyActionEnter={KeyAction.None}
+        keyActionTab={KeyAction.None}
+      />
     </div>
   )
 }

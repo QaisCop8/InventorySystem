@@ -996,12 +996,7 @@ export default function Receipts({ voucherType }: ReceiptsProps) {
         onNotesChange={(notes) => setForm((f) => ({ ...f, notes }))}
         onConfirmDelete={handleConfirmDelete}
         onCancelDelete={() => setShowDeleteConfirm(false)}
-        canSave={
-          !!form.vch_code.trim() &&
-          !!form.vch_date &&
-          !!form.currency_id &&
-          currencies.some((c) => Number(c.currency_id ?? c.id) === form.currency_id)
-        }
+        canSave={!isSaving}
         isFirstRecord={navigationIndex <= 0}
         isLastRecord={vouchers.length === 0 ? true : navigationIndex >= vouchers.length - 1}
         isNewMode={isNewMode}

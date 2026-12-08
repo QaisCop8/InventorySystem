@@ -92,19 +92,19 @@ const TONES = [
 
 export function VoucherStats({ stats }: { stats: { label: ReactNode; value: ReactNode }[] }) {
   return (
-    <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${stats.length >= 4 ? "xl:grid-cols-4" : stats.length === 3 ? "xl:grid-cols-3" : ""}`}>
+    <div className={`grid grid-cols-1 gap-2.5 sm:grid-cols-2 ${stats.length >= 4 ? "lg:grid-cols-4" : stats.length === 3 ? "lg:grid-cols-3" : ""}`}>
       {stats.map((stat, index) => {
         const tone = TONES[index % TONES.length]
         const Icon = tone.icon
         return (
-          <div key={index} className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
-            <span className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-l ${tone.bar}`} />
+          <div key={index} className="relative overflow-hidden rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
+            <span className={`absolute inset-x-0 top-0 h-0.5 bg-gradient-to-l ${tone.bar}`} />
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-slate-500 dark:text-slate-400">{stat.label}</p>
-                <p className="mt-1 truncate text-2xl font-black text-slate-900 dark:text-white" dir="ltr">{stat.value}</p>
+                <p className="truncate text-[11px] font-semibold text-slate-500 dark:text-slate-400">{stat.label}</p>
+                <p className="mt-0.5 truncate text-lg font-extrabold leading-tight text-slate-900 dark:text-white" dir="ltr">{stat.value}</p>
               </div>
-              <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${tone.chip}`}><Icon className="h-5 w-5" /></span>
+              <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${tone.chip}`}><Icon className="h-4 w-4" /></span>
             </div>
           </div>
         )

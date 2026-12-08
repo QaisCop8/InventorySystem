@@ -8,3 +8,7 @@ Expand all
 Bank / bank account
 Cheque owner
 Show details
+Total quantity
+Total amount
+Counter rollover
+Current reading
