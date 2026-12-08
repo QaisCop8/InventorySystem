@@ -145,7 +145,7 @@ export async function GET(request: NextRequest) {
           WHERE ch.voucher_id=period.voucher_id
         ),'[]'::json) ELSE '[]'::json END cheques,
         CASE WHEN ${showInvoiceDetails} AND period.vch_type IN (12,16,17,19) THEN COALESCE((
-          SELECT json_agg(json_build_object('code',product.product_code,'name',COALESCE(item.item_name,product.product_name),
+          SELECT json_agg(json_build_object('code',product.product_code,'name',COALESCE(NULLIF(product.product_name,''),NULLIF(item.item_name,''),''),
             'quantity',item.qnty,'bonus',item.bonus,'unit',unit.unit_name,'unit_price',item.price,
             'discount_percent',item.discount,'total_price',item.qnty * item.price * (1 - COALESCE(item.discount,0) / 100)) ORDER BY item.id)
           FROM voucher_items_tbl item
