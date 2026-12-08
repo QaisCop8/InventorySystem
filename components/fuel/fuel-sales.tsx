@@ -310,8 +310,8 @@ export default function FuelSales() {
             {open && canCreate && <Button onClick={openNewCoupon} className="bg-gradient-to-l from-teal-600 to-emerald-600"><Plus className="me-2 h-4 w-4" />{tr("إضافة كوبون")}</Button>}
           </div>
           <Dialog open={couponOpen} onOpenChange={(value) => { if (!value) closeCoupon() }}>
-            <DialogContent className="flex max-h-[calc(100vh-2rem)] max-w-4xl flex-col overflow-hidden" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
-              <DialogHeader>
+            <DialogContent className="flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-4xl flex-col overflow-hidden" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+              <DialogHeader className="pe-10">
                 <DialogTitle className="flex flex-wrap items-center gap-2">{form.id ? <Edit className="h-5 w-5 text-emerald-600" /> : <Plus className="h-5 w-5 text-emerald-600" />}{form.id ? tr("تعديل كوبون") : tr("إضافة كوبون")}
                   <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">{counterOptions.find((option) => option.id === form.counter_id)?.label || tr("بلا عداد")}</span></DialogTitle>
               </DialogHeader>

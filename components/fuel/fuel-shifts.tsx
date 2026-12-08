@@ -210,8 +210,8 @@ export default function FuelShifts() {
 
       {/* نافذة فتح شفت */}
       <Dialog open={Boolean(openForm)} onOpenChange={(value) => { if (!value && !busy) setOpenForm(null) }}>
-        <DialogContent className="flex max-h-[calc(100vh-4rem)] max-w-3xl flex-col overflow-hidden" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
-          <DialogHeader><DialogTitle className="flex items-center gap-2"><Play className="h-5 w-5 text-emerald-600" />{tr("فتح شفت")}</DialogTitle></DialogHeader>
+        <DialogContent className="flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-3xl flex-col overflow-hidden" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+          <DialogHeader className="pe-10"><DialogTitle className="flex items-center gap-2"><Play className="h-5 w-5 text-emerald-600" />{tr("فتح شفت")}</DialogTitle></DialogHeader>
           {openForm && (
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 pb-1" onKeyDown={(event) => enterAsTab(event, openButtonRef.current)}>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -260,8 +260,8 @@ export default function FuelShifts() {
 
       {/* نافذة إغلاق / عرض شفت */}
       <Dialog open={Boolean(shift)} onOpenChange={(value) => { if (!value && !busy) setShift(null) }}>
-        <DialogContent className="flex max-h-[calc(100vh-4rem)] w-[calc(100vw-2rem)] max-w-6xl flex-col overflow-hidden" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
-          <DialogHeader><DialogTitle className="flex flex-wrap items-center gap-2">{shiftOpen ? <Lock className="h-5 w-5 text-emerald-600" /> : <Eye className="h-5 w-5 text-emerald-600" />}
+        <DialogContent className="flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-6xl flex-col overflow-hidden" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+          <DialogHeader className="pe-10"><DialogTitle className="flex flex-wrap items-center gap-2">{shiftOpen ? <Lock className="h-5 w-5 text-emerald-600" /> : <Eye className="h-5 w-5 text-emerald-600" />}
             {shiftOpen ? tr("إغلاق الشفت") : tr("الشفت")} <span className="font-mono">{shift?.code}</span>
             {shift && <ShiftStatus status={shift.status} pending={isPendingShift(shift)} />}
             <span className="text-sm font-normal text-muted-foreground">{shift?.station_name} — {shift?.salesman_name}</span></DialogTitle></DialogHeader>
