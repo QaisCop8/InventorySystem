@@ -260,16 +260,17 @@ export function AccountStatementReport({ kind }: { kind: ReportKind }) {
   // شبكة التقرير (ReportGrid/DataGridView): الرصيد السابق، الحركات، وأسطر الشيكات/أصناف الفواتير كصفوف تفصيلية
   const sign = balanceDisplaySign()
   // تفاصيل الفواتير والشيكات (2026-12-08): أسطر ملوّنة قابلة للطي تحت كل سند (أكورديون) موزّعة على الأعمدة، لا في عمود الملاحظة
-  const [expandedRows, setExpandedRows] = useState<Set<string>>(() => new Set())
-  useEffect(() => { setExpandedRows(new Set()) }, [rows])
+  // مفتوحة افتراضياً: تُحفظ الأسطر المطوية فقط (تُصفّر مع كل جلب)
+  const [collapsedRows, setCollapsedRows] = useState<Set<string>>(() => new Set())
+  useEffect(() => { setCollapsedRows(new Set()) }, [rows])
   const rowKey = (row: ReportRow, index: number) => `${row.voucher_id}:${row.id ?? ""}:${index}`
   const detailCount = (row: ReportRow) => (filters.showCheques ? rowCheques(row).length : 0) + (filters.showInvoiceDetails ? (row.invoice_items || []).length : 0)
   const detailKeys = useMemo(() => visibleRows.flatMap((row, index) => detailCount(row) > 0 ? [rowKey(row, index)] : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [visibleRows, filters.showCheques, filters.showInvoiceDetails, filters.showNotDueCheques, filters.showReturnedCheques])
-  const allExpanded = detailKeys.length > 0 && detailKeys.every(key => expandedRows.has(key))
-  const toggleRow = (key: string) => setExpandedRows(current => { const next = new Set(current); if (next.has(key)) next.delete(key); else next.add(key); return next })
-  const toggleAll = () => setExpandedRows(allExpanded ? new Set() : new Set(detailKeys))
+  const allExpanded = detailKeys.length > 0 && detailKeys.every(key => !collapsedRows.has(key))
+  const toggleRow = (key: string) => setCollapsedRows(current => { const next = new Set(current); if (next.has(key)) next.delete(key); else next.add(key); return next })
+  const toggleAll = () => setCollapsedRows(allExpanded ? new Set(detailKeys) : new Set())
   const gridRows = useMemo(() => {
     const list: any[] = []
     let serial = 0
@@ -278,7 +279,7 @@ export function AccountStatementReport({ kind }: { kind: ReportKind }) {
       debit: summary.opening_balance > 0 ? summary.opening_balance : null, credit: summary.opening_balance < 0 ? Math.abs(summary.opening_balance) : null, balance: summary.opening_balance * sign,
     })
     visibleRows.forEach((row, index) => {
-      const key = rowKey(row, index), count = detailCount(row), open = count > 0 && expandedRows.has(key)
+      const key = rowKey(row, index), count = detailCount(row), open = count > 0 && !collapsedRows.has(key)
       // «الاشارة السالبة للرصيد»: الرصيد المعروض فقط (الحساب الداخلي مدين − دائن)
       list.push({ ...row, balance: Number(row.balance || 0) * sign, __kind: "row", __serialText: String(++serial), __key: key, __details: count, __open: open })
       if (!open) return
@@ -297,24 +298,32 @@ export function AccountStatementReport({ kind }: { kind: ReportKind }) {
         debit: Number(item.bonus || 0) || null, credit: Number(item.unit_price || 0), balance: Number(item.discount_percent || 0) || null,
         note: money.format(Number(item.total_price || 0)),
       })
-      if (filters.showCheques) for (const cheque of rowCheques(row)) list.push({
+      // الشيكات: صف عناوين ثم صف لكل شيك (التاريخ=الاستحقاق، السند=رقم الشيك، الحركة=الحساب البنكي، الحساب=صاحب الشيك،
+      // مدين=المبلغ، الملاحظة=الحالة)
+      const cheques = filters.showCheques ? rowCheques(row) : []
+      if (cheques.length) list.push({
+        __kind: "cheque-head", __serialText: "",
+        vch_date: tr("تاريخ الاستحقاق"), vch_code: tr("رقم الشيك"), voucher_type_name: tr("البنك / الحساب البنكي"), account_name: tr("صاحب الشيك"), note: tr("الحالة"),
+        __cellText: { debit: tr("المبلغ") },
+      })
+      for (const cheque of cheques) list.push({
         __kind: "cheque", __serialText: "",
-        vch_date: cheque.due_date?.slice(0, 10) || "", vch_code: `${tr("شيك #")}${cheque.number || ""}`, voucher_type_name: cheque.bank_account || tr("شيك"),
-        account_name: [`${tr("المبلغ")} ${money.format(Number(cheque.amount || 0))}`, cheque.status, cheque.owner].filter(Boolean).join(" · "),
+        vch_date: cheque.due_date?.slice(0, 10) || "", vch_code: String(cheque.number || ""), voucher_type_name: cheque.bank_account || "",
+        account_name: cheque.owner || "", debit: Number(cheque.amount || 0), note: cheque.status || "",
       })
     })
     return list
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visibleRows, filters.showOpening, filters.showCheques, filters.showInvoiceDetails, filters.fromDate, summary, expandedRows])
+  }, [visibleRows, filters.showOpening, filters.showCheques, filters.showInvoiceDetails, filters.fromDate, summary, collapsedRows])
   const toggleRowRef = useRef(toggleRow)
   toggleRowRef.current = toggleRow
   const gridColumns = useMemo((): ReportGridColumn[] => [
-    { key: "vch_date", label: tr("التاريخ"), width: 110, value: (row) => String(row.vch_date || "").slice(0, 10) },
+    { key: "vch_date", label: tr("التاريخ"), width: 110, value: (row) => row.__kind === "cheque-head" ? row.vch_date : String(row.vch_date || "").slice(0, 10) },
     { key: "vch_code", label: tr("السند"), width: 150, render: (row) => row.__kind === "row"
       ? <span className="inline-flex items-center gap-1">{row.__details > 0 && <button type="button" className="report-detail-toggle" aria-expanded={row.__open} title={row.__open ? tr("إخفاء التفاصيل") : tr("عرض التفاصيل")} onClick={(event) => { event.stopPropagation(); toggleRowRef.current(row.__key) }}>{row.__open ? <ChevronDown size={13}/> : appDir() === "rtl" ? <ChevronLeft size={13}/> : <ChevronRight size={13}/>}<small>{row.__details}</small></button>}<VoucherLink id={row.voucher_id} type={row.vch_type} code={row.vch_code}/></span>
-      : row.__kind === "item" || row.__kind === "cheque" || row.__kind === "item-head" ? <span className="report-detail-code">{row.vch_code}</span> : null },
+      : row.__kind === "item" || row.__kind === "cheque" || row.__kind === "item-head" || row.__kind === "cheque-head" ? <span className="report-detail-code">{row.vch_code}</span> : null },
     { key: "voucher_type_name", label: tr("الحركة"), width: 200, render: (row) => row.__kind === "row" ? <Badge variant={row.voucher_status === 2 ? "default" : "secondary"}>{row.voucher_type_name}</Badge> : row.__kind === "opening" ? <b>{row.voucher_type_name}</b> : <span>{row.voucher_type_name}</span> },
-    { key: "account_name", label: tr("الحساب"), width: 300, value: (row) => row.__kind === "item" || row.__kind === "cheque" || row.__kind === "item-head" ? row.account_name : row.account_name ? `${row.account_name} (${row.account_code})` : "" },
+    { key: "account_name", label: tr("الحساب"), width: 300, value: (row) => row.__kind === "item" || row.__kind === "cheque" || row.__kind === "item-head" || row.__kind === "cheque-head" ? row.account_name : row.account_name ? `${row.account_name} (${row.account_code})` : "" },
     { key: "debit", label: tr("مدين"), type: "number", width: 130, total: summary.total_debit },
     { key: "credit", label: tr("دائن"), type: "number", width: 130, total: summary.total_credit },
     { key: "balance", label: tr("الرصيد"), type: "number", width: 150, total: summary.final_balance * sign },
@@ -386,7 +395,7 @@ export function AccountStatementReport({ kind }: { kind: ReportKind }) {
           <ReportGrid
             rows={gridRows}
             columns={gridColumns}
-            rowClassName={(row: any) => row.__kind === "opening" ? "report-row-opening" : row.__kind === "item-head" ? "report-row-detail report-row-detail-head" : row.__kind === "item" ? "report-row-detail report-row-detail-item" : row.__kind === "cheque" ? "report-row-detail report-row-detail-cheque" : row.__kind === "row" && row.__open ? "report-row-parent-open" : undefined}
+            rowClassName={(row: any) => row.__kind === "opening" ? "report-row-opening" : row.__kind === "item-head" ? "report-row-detail report-row-detail-head" : row.__kind === "item" ? "report-row-detail report-row-detail-item" : row.__kind === "cheque-head" ? "report-row-detail report-row-detail-cheque-head" : row.__kind === "cheque" ? "report-row-detail report-row-detail-cheque" : row.__kind === "row" && row.__open ? "report-row-parent-open" : undefined}
             exportFileName={isReceivables ? tr("كشف حساب ذمم") : tr("كشف حساب محاسبي")}
             emptyText={loading ? undefined : tr("لا توجد حركات لعرضها")}
           />

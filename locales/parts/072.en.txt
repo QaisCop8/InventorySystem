@@ -5,3 +5,5 @@ Asset category is required
 Invoice and cheque details under each voucher
 Collapse all
 Expand all
+Bank / bank account
+Cheque owner
