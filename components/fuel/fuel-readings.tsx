@@ -242,7 +242,7 @@ export default function FuelReadings() {
 
       <Dialog open={form !== null} onOpenChange={(open) => { if (!open) close() }}>
         {/* نافذة وسطية كبيرة (النسخة المضمّنة inline ظهرت فارغة) — لا تُغلق بالضغط خارجها */}
-        <DialogContent className="flex h-auto max-h-[calc(100dvh-3rem)] w-[calc(100vw-1.5rem)] max-w-7xl flex-col gap-2 overflow-hidden p-3 sm:p-4" hideCloseButton dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+        <DialogContent className="flex h-auto max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-7xl flex-col gap-2 overflow-hidden p-3 sm:p-4" hideCloseButton dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
           {/* شريط الأدوات الموحّد (جديد/حفظ F3/حذف/تنقل) بدل أزرار حفظ وإغلاق أسفل النافذة */}
           {/* زر الإغلاق في نفس صف شريط الأدوات (زر النافذة العائم كان يغطي زر الحذف) */}
           <div className="flex items-center gap-2">
