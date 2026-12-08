@@ -95,7 +95,7 @@ export function ReportFilters({ children, title = "فلاتر التقرير" }:
     <div className="report-filters-bar">
       <h2 className="min-w-0 flex-1">
         <button ref={trigger} type="button" id={`${id}-trigger`} aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)} className="report-filters-toggle">
-          <span className="report-filters-icon" aria-hidden="true"><SlidersHorizontal className="h-4 w-4" /></span>
+          <span className="report-filters-icon" aria-hidden="true"><SlidersHorizontal className="h-3.5 w-3.5" /></span>
           <span className="min-w-0 flex-1">
             <span className="report-filters-title">{tr(title)}</span>
             {open

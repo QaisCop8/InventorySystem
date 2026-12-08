@@ -197,7 +197,7 @@ export function ReportGrid<T extends Record<string, any>>({
         dataSource={dataSource}
         idProperty="__ser"
         isReport
-        defaultRowHeight={38}
+        defaultRowHeight={30}
         dontConvertToCards
         exportFileName={exportFileName}
         allowExcelExport

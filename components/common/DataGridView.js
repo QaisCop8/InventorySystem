@@ -92,7 +92,8 @@ export default class DataGridView extends React.Component {
     if (!this.flex) return;
     const rootStyles = typeof window !== 'undefined' ? getComputedStyle(document.documentElement) : null;
     const headerHeight = Number(settings && settings.gridHeaderHeight) || parseInt(rootStyles?.getPropertyValue('--datagrid-header-height'), 10) || 40;
-    const rowHeight = Number(settings && settings.gridRowHeight) || parseInt(rootStyles?.getPropertyValue('--datagrid-row-height'), 10) || 50;
+    // التقارير (isReport) تفرض ارتفاع صفها المضغوط (defaultRowHeight) فوق إعداد المستخدم العام
+    const rowHeight = (this.props.isReport && Number(this.props.defaultRowHeight)) || Number(settings && settings.gridRowHeight) || parseInt(rootStyles?.getPropertyValue('--datagrid-row-height'), 10) || 50;
     if (this.flex.columnHeaders?.rows?.length) this.flex.columnHeaders.rows[0].height = headerHeight;
     if (this.flex.rows) this.flex.rows.defaultSize = rowHeight;
     if (this.flex.invalidate) this.flex.invalidate();
