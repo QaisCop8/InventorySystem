@@ -238,9 +238,10 @@ export default function UnifiedCampaigns({
   )
 
 
-  const recordIndex = campaigns.findIndex(item => Number(item.id) === Number(form.id))
+  const navCampaigns = useMemo(() => [...campaigns].sort((a, b) => Number(a.id) - Number(b.id)), [campaigns])
+  const recordIndex = navCampaigns.findIndex(item => Number(item.id) === Number(form.id))
   const navigate = (index: number) => {
-    const target = campaigns[index]
+    const target = navCampaigns[index]
     if (target) runAfterUnsavedCheck(() => showCampaign(target))
   }
 
@@ -435,14 +436,14 @@ export default function UnifiedCampaigns({
           totalRecords={campaigns.length}
           isNewRecord={!form.id}
           isFirstRecord={recordIndex <= 0}
-          isLastRecord={recordIndex < 0 || recordIndex >= campaigns.length - 1}
+          isLastRecord={recordIndex < 0 || recordIndex >= navCampaigns.length - 1}
           isSaving={saving}
           canSave={!saving}
           canDelete={Boolean(form.id) && !saving}
           onFirst={() => navigate(0)}
-          onPrevious={() => navigate(recordIndex < 0 ? campaigns.length - 1 : recordIndex - 1)}
-          onNext={() => navigate(recordIndex < 0 ? 0 : recordIndex + 1)}
-          onLast={() => navigate(campaigns.length - 1)}
+          onPrevious={() => navigate(recordIndex < 0 ? navCampaigns.length - 1 : recordIndex - 1)}
+          onNext={() => navigate(recordIndex < 0 ? -1 : recordIndex + 1)}
+          onLast={() => navigate(navCampaigns.length - 1)}
           onNew={() => runAfterUnsavedCheck(() => showCampaign(null))}
           onSave={() => void save()}
           onDelete={() => setShowDeleteConfirm(true)}

@@ -84,9 +84,7 @@ ${JSON.stringify(purchaseHistory.slice(0, 10))}
 اكتب التوصيات بالعربية بشكل احترافي ومنظم.`
 
       const { text } = await generateText({
-        model: xai("grok-beta", {
-          apiKey: process.env.XAI_API_KEY,
-        }),
+        model: xai("grok-beta"),
         prompt,
       })
 
@@ -129,9 +127,7 @@ ${JSON.stringify(lowStockProducts)}
 اكتب التوصيات بالعربية بشكل احترافي ومنظم.`
 
       const { text } = await generateText({
-        model: xai("grok-beta", {
-          apiKey: process.env.XAI_API_KEY,
-        }),
+        model: xai("grok-beta"),
         prompt,
       })
 

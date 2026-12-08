@@ -153,8 +153,9 @@ export function AssetDialog({ open, assetId, assets, lookups, onClose, onChanged
     }
   }
 
-  const index = assets.findIndex(row => Number(row.id) === Number(card?.id))
-  const go = (target: number) => { const row = assets[target]; if (row) guard(() => onNavigate(Number(row.id))) }
+  const navAssets = useMemo(() => [...assets].sort((a, b) => Number(a.id) - Number(b.id)), [assets])
+  const index = navAssets.findIndex(row => Number(row.id) === Number(card?.id))
+  const go = (target: number) => { const row = navAssets[target]; if (row) guard(() => onNavigate(Number(row.id))) }
   const parentOptions = useMemo(() => assets.filter(row => !row.parent_asset_id && Number(row.id) !== Number(card?.id) && row.status !== "DISPOSED").map(row => ({ label: `${row.asset_no} — ${row.name}`, value: Number(row.id) })), [assets, card?.id])
   const opening = form.acquisition_source === "OPENING_BALANCE"
   const life = n(form.useful_life_months)
@@ -176,9 +177,9 @@ export function AssetDialog({ open, assetId, assets, lookups, onClose, onChanged
         onOpenAutoFocus={event => event.preventDefault()} onInteractOutside={event => event.preventDefault()}>
         <UniversalToolbar
           currentRecord={index + 1} totalRecords={assets.length} isNewRecord={!card} isSaving={saving}
-          isFirstRecord={index <= 0} isLastRecord={index < 0 || index >= assets.length - 1}
+          isFirstRecord={index <= 0} isLastRecord={index < 0 || index >= navAssets.length - 1}
           canSave={!saving} canDelete={Boolean(card && editable)}
-          onFirst={() => go(0)} onPrevious={() => go(index < 0 ? assets.length - 1 : index - 1)} onNext={() => go(index < 0 ? 0 : index + 1)} onLast={() => go(assets.length - 1)}
+          onFirst={() => go(0)} onPrevious={() => go(index < 0 ? navAssets.length - 1 : index - 1)} onNext={() => go(index < 0 ? -1 : index + 1)} onLast={() => go(navAssets.length - 1)}
           onNew={() => guard(() => onNavigate(null))} onSave={() => void save(false)} onDelete={() => setConfirmDelete(true)}
         />
         {/* رأس واحد مبسّط: العنوان والحالة وزر التفعيل في سطر، وإجراءات الأصل المفعّل في سطر قابل للتمرير */}

@@ -23,7 +23,7 @@ export async function GET() {
     `
 
     return NextResponse.json(
-      stages.map((stage) => ({
+      stages.map((stage: any) => ({
         id: stage.id,
         stageId: stage.stage_id,
         stageName: stage.stage_name,

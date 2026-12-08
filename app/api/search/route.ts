@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
     const searchTerm = `%${query.trim()}%`
     // بحث عربي متسامح في الأسماء (أ/إ/آ=ا، ة=ه، ى=ي...) — lib/arabic-search.ts
     const arabicLike = `%${normalizeArabicSearch(query.trim())}%`
-    const results = []
+    const results: any[] = []
 
     console.log("[v0] Searching with term:", searchTerm)
 
@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
       `
       console.log("[v0] Found customers:", customers.length)
 
-      customers.forEach((customer) => {
+      customers.forEach((customer: any) => {
         results.push({
           id: `customer-${customer.id}`,
           title: customer.title,
@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
       `
       console.log("[v0] Found suppliers:", suppliers.length)
 
-      suppliers.forEach((supplier) => {
+      suppliers.forEach((supplier: any) => {
         results.push({
           id: `supplier-${supplier.id}`,
           title: supplier.title,
@@ -104,7 +104,7 @@ export async function POST(request: NextRequest) {
       `
       console.log("[v0] Found products:", products.length)
 
-      products.forEach((product) => {
+      products.forEach((product: any) => {
         results.push({
           id: `product-${product.id}`,
           title: product.title,
@@ -136,7 +136,7 @@ export async function POST(request: NextRequest) {
       `
       console.log("[v0] Found sales orders:", salesOrders.length)
 
-      salesOrders.forEach((order) => {
+      salesOrders.forEach((order: any) => {
         results.push({
           id: `sales-order-${order.id}`,
           title: order.title,
@@ -168,7 +168,7 @@ export async function POST(request: NextRequest) {
       `
       console.log("[v0] Found purchase orders:", purchaseOrders.length)
 
-      purchaseOrders.forEach((order) => {
+      purchaseOrders.forEach((order: any) => {
         results.push({
           id: `purchase-order-${order.id}`,
           title: order.title,

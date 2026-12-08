@@ -74,7 +74,7 @@ export const saveChequeRows = async (bookId: number, cheques: any[], currentUser
     ORDER BY order_no, id
   `
   const submittedRows = (Array.isArray(cheques) ? cheques : []).filter((row) => row?.cheque_code)
-  const usedById = new Map(usedRows.map((row) => [Number(row.id), row]))
+  const usedById = new Map(usedRows.map((row: any) => [Number(row.id), row]))
   // الصفوف المستخدمة لا تُحذف ولا يُعاد إدراجها حتى تبقى معرفاتها وروابط السندات سليمة.
   await sql`DELETE FROM cheque_book_cheque_tbl WHERE cheque_books_id = ${bookId} AND status != 3`
   const rows = submittedRows.filter((row) => !usedById.has(Number(row.id)))

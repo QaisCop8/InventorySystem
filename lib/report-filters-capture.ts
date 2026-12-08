@@ -14,12 +14,18 @@ function labelFor(element: HTMLElement, root: HTMLElement): string {
     const explicit = root.querySelector(`label[for="${CSS.escape(id)}"]`)
     if (explicit?.textContent) return clean(explicit.textContent)
   }
+  const wrapping = element.closest("label")
+  if (wrapping && root.contains(wrapping) && clean(wrapping.textContent)) return clean(wrapping.textContent)
   const aria = element.getAttribute("aria-label") || element.querySelector("[aria-label]")?.getAttribute("aria-label")
-  // يصعد حتى 3 مستويات بحثاً عن أقرب عنوان (Label) داخل نفس حاوية الحقل
+  // يصعد حتى 6 مستويات (حقل التاريخ ملفوف بـ DateTimeControl وأحياناً بحاوية أيقونة) بحثاً عن أقرب عنوان:
+  // أول مستوى فيه عناوين ⇐ آخر عنوان يسبق الحقل (وإلا أول عنوان بعده)
   let node: HTMLElement | null = element.parentElement
-  for (let depth = 0; node && node !== root && depth < 3; depth++, node = node.parentElement) {
-    const label = node.querySelector("label, .report-filter-label")
-    if (label && !label.contains(element) && label.textContent?.trim()) return clean(label.textContent)
+  for (let depth = 0; node && node !== root && depth < 6; depth++, node = node.parentElement) {
+    const labels = Array.from(node.querySelectorAll<HTMLElement>("label, .report-filter-label"))
+      .filter(label => !label.contains(element) && label.textContent?.trim())
+    if (!labels.length) continue
+    const before = labels.filter(label => label.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING)
+    return clean((before[before.length - 1] || labels[0]).textContent)
   }
   if (aria) return clean(aria)
   const placeholder = element.getAttribute("placeholder")

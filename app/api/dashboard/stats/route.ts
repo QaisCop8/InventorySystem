@@ -57,7 +57,7 @@ export async function GET() {
     })
   } catch (error) {
     console.error("Error fetching dashboard stats:", error)
-    console.error("Error connecting to database:", error.message)
+    console.error("Error connecting to database:", (error as Error).message)
     return NextResponse.json({ error: "Failed to fetch stats" }, { status: 500 })
   }
 }

@@ -43,11 +43,11 @@ export async function GET() {
       topCustomers,
       ordersByStatus,
       summary: {
-        totalOrders: salesData.reduce((sum, item) => sum + Number(item.total_orders), 0),
-        totalRevenue: salesData.reduce((sum, item) => sum + Number(item.total_sales), 0),
+        totalOrders: salesData.reduce((sum: number, item: any) => sum + Number(item.total_orders), 0),
+        totalRevenue: salesData.reduce((sum: number, item: any) => sum + Number(item.total_sales), 0),
         avgOrderValue:
           salesData.length > 0
-            ? salesData.reduce((sum, item) => sum + Number(item.avg_order_value), 0) / salesData.length
+            ? salesData.reduce((sum: number, item: any) => sum + Number(item.avg_order_value), 0) / salesData.length
             : 0,
       },
     })

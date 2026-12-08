@@ -166,7 +166,7 @@ export async function POST(request: NextRequest) {
             ...callOptions(),
             model: google(modelName),
             output: Output.object({ schema }),
-            instructions,
+            system: instructions,
             messages: userContent(),
           })
           return schema.parse(output)
@@ -177,7 +177,7 @@ export async function POST(request: NextRequest) {
           const generated = await generateText({
             ...callOptions(),
             model: google(modelName),
-            instructions: `${instructions}\nأعد JSON فقط (بلا أي نص آخر) بالحقول: document_type, party_name, party_tax_number, document_number, date, currency, total, note, lines, journal_lines, payment.`,
+            system: `${instructions}\nأعد JSON فقط (بلا أي نص آخر) بالحقول: document_type, party_name, party_tax_number, document_number, date, currency, total, note, lines, journal_lines, payment.`,
             messages: userContent(),
           })
           const clean = String(generated.text || "").replace(/```(?:json)?/gi, "").trim()

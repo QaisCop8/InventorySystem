@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
         `
 
         orders.push(
-          ...salesOrders.map((order) => ({
+          ...salesOrders.map((order: any) => ({
             ...order,
             type: "sales",
           })),
@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
         `
 
         orders.push(
-          ...purchaseOrders.map((order) => ({
+          ...purchaseOrders.map((order: any) => ({
             ...order,
             type: "purchase",
           })),

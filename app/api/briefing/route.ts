@@ -31,7 +31,7 @@ async function aiSummary(briefing: MorningBriefing): Promise<{ text: string | nu
   try {
     // إعادة تلقائية عند الانشغال المؤقت (النموذج الأساسي ثم الاحتياطية، بانتظار متزايد)
     const text = await runWithAiRetry(async (modelName, remainingMs) => {
-      const result = await generateText({ ...aiCallOptions(modelName, { timeoutMs: Math.min(45_000, remainingMs), thinking: "low" }), model: google(modelName), instructions: INSTRUCTIONS, prompt })
+      const result = await generateText({ ...aiCallOptions(modelName, { timeoutMs: Math.min(45_000, remainingMs), thinking: "low" }), model: google(modelName), system: INSTRUCTIONS, prompt })
       return result.text
     }, { deadlineMs: 75_000 })
     return { text: text.trim() || null }

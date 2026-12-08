@@ -45,8 +45,8 @@ export async function GET() {
       lowStockProducts,
       productsByType,
       summary: {
-        totalProducts: inventoryData.reduce((sum, item) => sum + Number(item.product_count), 0),
-        activeProducts: inventoryData.reduce((sum, item) => sum + Number(item.active_products), 0),
+        totalProducts: inventoryData.reduce((sum: number, item: any) => sum + Number(item.product_count), 0),
+        activeProducts: inventoryData.reduce((sum: number, item: any) => sum + Number(item.active_products), 0),
         lowStockCount: lowStockProducts.length,
       },
     })

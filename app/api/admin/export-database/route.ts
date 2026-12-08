@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
         sqlDump += `DROP TABLE IF EXISTS "${table.table_name}" CASCADE;\n`
         sqlDump += `CREATE TABLE "${table.table_name}" (\n`
 
-        const columnDefs = columns.map((col) => {
+        const columnDefs = columns.map((col: any) => {
           let def = `  "${col.column_name}" ${col.data_type}`
 
           if (col.character_maximum_length) {
@@ -65,11 +65,11 @@ export async function POST(request: NextRequest) {
           if (data.length > 0) {
             sqlDump += `-- Data for table: ${table.table_name}\n`
 
-            const columnNames = columns.map((col) => `"${col.column_name}"`).join(", ")
+            const columnNames = columns.map((col: any) => `"${col.column_name}"`).join(", ")
 
             for (const row of data) {
               const values = columns
-                .map((col) => {
+                .map((col: any) => {
                   const value = row[col.column_name]
                   if (value === null) return "NULL"
                   if (typeof value === "string") return `'${value.replace(/'/g, "''")}'`
