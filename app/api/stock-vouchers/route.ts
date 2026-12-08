@@ -47,9 +47,34 @@ export async function GET(request: NextRequest) {
     if (!authorization.ok) return authorization.response
 
     const rows = await sql`
-      SELECT * FROM voucher_header_tbl
-      WHERE vch_type = ${vchType} AND status != 3 AND branch_id = ANY(${authorization.branchIds}::int[])
-      ORDER BY id DESC
+      WITH h AS (
+        SELECT * FROM voucher_header_tbl
+        WHERE vch_type = ${vchType} AND status != 3 AND branch_id = ANY(${authorization.branchIds}::int[])
+      ),
+      -- أسماء مستودعات الأسطر (مجمّعة مرة واحدة لكل السندات) لعمود المستودع في قائمة السندات
+      lw AS (
+        SELECT x.voucher_id, string_agg(x.warehouse_name, '، ' ORDER BY x.warehouse_name) AS line_warehouses
+        FROM (
+          SELECT DISTINCT vi.voucher_id, w.warehouse_name
+          FROM voucher_items_tbl vi
+          JOIN h ON h.id = vi.voucher_id
+          JOIN warehouses w ON w.id = vi.store_id
+          WHERE COALESCE(w.warehouse_name, '') <> ''
+        ) x
+        GROUP BY x.voucher_id
+      )
+      SELECT h.*,
+        COALESCE(
+          NULLIF(concat_ws(' ← ', fw.warehouse_name, tw.warehouse_name), ''),
+          lw.line_warehouses, ''
+        ) AS list_warehouses,
+        cur.currency_code, cur.currency_name
+      FROM h
+      LEFT JOIN lw ON lw.voucher_id = h.id
+      LEFT JOIN warehouses fw ON fw.id = h.from_store_id
+      LEFT JOIN warehouses tw ON tw.id = h.to_store_id
+      LEFT JOIN currency cur ON cur.id = h.currency_id
+      ORDER BY h.id DESC
     `
 
     return NextResponse.json(rows)

@@ -766,9 +766,9 @@ export default function StockVouchers({ voucherType }: StockVouchersProps) {
       {/* تصميم 2026-11-21: نفس لوحة فواتير المبيعات (components/sales/sales-voucher-board) — لا طرف للسند فتظهر الملاحظة */}
       <SalesVoucherBoard
         title={labels.listTitle}
-        rows={filteredVouchers.map((voucher: any) => ({ ...voucher, party: String(voucher.note || "").trim() || labels.title }))}
+        rows={filteredVouchers.map((voucher: any) => ({ ...voucher, party: voucher.list_warehouses || "", currency: voucher.currency_code || voucher.currency_name || "" }))}
         totalCount={vouchers.length}
-        partyLabel={labels.title}
+        partyLabel={tr("المستودع")}
         loading={listSearch.loading}
         draft={searchDraft}
         setDraft={setSearchDraft}
