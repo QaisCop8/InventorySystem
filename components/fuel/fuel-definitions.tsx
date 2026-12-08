@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { UniversalToolbar } from "@/components/ui/universal-toolbar"
+import FormErrorMessages from "@/components/common/FormErrorMessages"
 import { SearchableSelect } from "@/components/common/searchable-select"
 import AutoCompleteAccount from "@/components/customer/auto-complete-account"
 import { confirmYesNo } from "@/components/ui/confirm-host"
@@ -171,7 +173,6 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
   const [formInfo, setFormInfo] = useState("")
   const [saving, setSaving] = useState(false)
   const initialRef = useRef("")
-  const saveRef = useRef<HTMLButtonElement>(null)
   const notice = useFuelNotice()
   // النافذة داخل مساحة العمل (absolute) قد تكون مساحة العمل أطول من الجزء الظاهر من المتصفح فيُقصّ شريط الحفظ:
   // أقصى ارتفاع = المسافة من أعلى النافذة حتى أسفل المتصفح (الجسم يُمرَّر والرأس والأزرار ثابتة)
@@ -320,6 +321,30 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
   const readOnly = form ? (form.id ? !canUpdate : !canCreate) : true
   const cardColumns = config.columns.filter((column) => column.format !== "bool")
 
+  // شريط الأدوات الموحّد في النافذة: تنقل بين السجلات الظاهرة، جديد، حذف (السؤال داخل النافذة — confirmYesNo يظهر خلف Radix)
+  const currentIndex = form?.id ? filtered.findIndex((row) => Number(row.id) === Number(form.id)) : -1
+  const guarded = (action: () => void) => { if (dirty) { setPendingClose(() => action); return } action() }
+  const navigate = (direction: "first" | "previous" | "next" | "last") => {
+    if (!filtered.length) return
+    const index = direction === "first" ? 0 : direction === "last" ? filtered.length - 1
+      : direction === "next" ? (currentIndex < 0 ? 0 : Math.min(filtered.length - 1, currentIndex + 1))
+      : (currentIndex < 0 ? filtered.length - 1 : Math.max(0, currentIndex - 1))
+    if (index === currentIndex) return
+    guarded(() => void openForm(filtered[index]))
+  }
+  const [pendingDelete, setPendingDelete] = useState(false)
+  const deleteCurrent = async () => {
+    if (!form?.id) return
+    setPendingDelete(false)
+    const response = await fetch(`/api/fuel/definitions?resource=${resource}&id=${form.id}`, { method: "DELETE" })
+    if (!response.ok) { const text = await errorText(response, tr("تعذر الحذف")); setFormError(text); notice.failure(text); return }
+    notice.success()
+    initialRef.current = ""
+    setForm(null)
+    await load(true)
+    notifyFuelChanged()
+  }
+
   const renderField = (field: Field) => {
     if (!form) return null
     const options = field.kind === "select" ? fieldOptions(field) : []
@@ -461,52 +486,77 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
       </div>
 
       <Dialog open={form !== null} onOpenChange={(open) => { if (!open) close() }}>
-        <DialogContent ref={dialogRef} style={dialogMaxHeight ? { maxHeight: `min(calc(100% - 1.5rem), ${dialogMaxHeight}px)` } : undefined} className="flex max-h-[calc(100%-1.5rem)] w-full max-w-4xl flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
-          <DialogHeader className="border-b bg-gradient-to-l from-emerald-50 to-teal-50/40 px-4 py-3 pe-14 text-start dark:from-emerald-950/40 dark:to-teal-950/20 sm:px-6">
-            <DialogTitle className="flex items-center gap-2.5 text-base">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-600 text-white shadow-sm"><Icon className="h-5 w-5" /></span>
-              <span className="min-w-0">
-                <span className="block truncate">{form?.id ? tr("تعديل") : config.addLabel}</span>
-                {form?.id && <span className="block truncate text-xs font-normal text-muted-foreground">{config.summary(rows.find((row) => Number(row.id) === Number(form.id)) || form)}</span>}
+        {/* تصميم 2026-12-08: أعرض وأقصر — شريط الأدوات الموحّد بدل الرأس وأزرار الحفظ/الإغلاق، والأقسام عمودان */}
+        <DialogContent ref={dialogRef} hideCloseButton style={dialogMaxHeight ? { maxHeight: `min(calc(100% - 1.5rem), ${dialogMaxHeight}px)` } : undefined} className="flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-6xl flex-col gap-2 overflow-hidden rounded-2xl p-3 sm:p-4" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <UniversalToolbar
+                currentRecord={currentIndex >= 0 ? currentIndex + 1 : filtered.length + 1}
+                totalRecords={filtered.length}
+                isNewRecord={!form?.id}
+                onNew={canCreate ? () => guarded(() => void openForm()) : undefined}
+                onSave={() => void save()}
+                onDelete={() => { setPendingClose(null); setPendingDelete(true) }}
+                onFirst={() => navigate("first")} onPrevious={() => navigate("previous")} onNext={() => navigate("next")} onLast={() => navigate("last")}
+                isSaving={saving}
+                canSave={!saving && !readOnly}
+                canDelete={Boolean(form?.id) && canDelete}
+                isFirstRecord={currentIndex === 0}
+                isLastRecord={currentIndex === filtered.length - 1}
+              />
+            </div>
+            <button type="button" onClick={close} title={tr("إغلاق")} aria-label={tr("إغلاق")} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-rose-200 bg-rose-50 text-rose-600 transition hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"><X className="h-4 w-4" /></button>
+          </div>
+          <DialogTitle className="flex min-w-0 items-center gap-2 px-1 text-base">
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-emerald-600 text-white"><Icon className="h-4 w-4" /></span>
+            <span className="truncate">{form?.id ? tr("تعديل") : config.addLabel}</span>
+            {form?.id && <span className="truncate text-xs font-normal text-muted-foreground">— {config.summary(rows.find((row) => Number(row.id) === Number(form.id)) || form)}</span>}
+          </DialogTitle>
+          <FormErrorMessages error={formError} />
+          {pendingDelete && (
+            <div role="alertdialog" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-900 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-100">
+              <span>{tr("هل أنت متأكد من حذف {0}؟", config.summary(rows.find((row) => Number(row.id) === Number(form?.id)) || form || {}))}</span>
+              <span className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => setPendingDelete(false)}>{tr("رجوع")}</Button>
+                <Button size="sm" className="bg-rose-600 hover:bg-rose-700" onClick={() => void deleteCurrent()}>{tr("حذف")}</Button>
               </span>
-            </DialogTitle>
-          </DialogHeader>
-          {form && (
-            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/20 p-3 sm:p-5" onKeyDown={(event) => enterAsTab(event, saveRef.current)}>
-              {config.groups.map((group) => {
-                const fields = config.fields.filter((field) => field.kind !== "switch" && (field.group || config.groups[0].key) === group.key)
-                if (!fields.length) return null
-                const GroupIcon = group.icon
-                return (
-                  <FormSection key={group.key} icon={<GroupIcon className="h-4 w-4" />} title={group.title}>
-                    <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">{fields.map(renderField)}</div>
-                  </FormSection>
-                )
-              })}
-              <FormSection icon={<Settings2 className="h-4 w-4" />} title={tr("الخيارات")}>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {config.fields.filter((field) => field.kind === "switch").map((field) => (
-                    <SwitchRow key={field.key} checked={form[field.key] === true} disabled={readOnly} onChange={(value) => set({ [field.key]: value })} title={field.label} />
-                  ))}
-                </div>
-              </FormSection>
-              {formInfo && <p role="status" className="rounded-xl bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">{formInfo}</p>}
-              {formError && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-200">{formError}</p>}
             </div>
           )}
           {pendingClose && (
-            <div role="alertdialog" className="mx-3 mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100 sm:mx-5">
+            <div role="alertdialog" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
               <span>{tr("توجد تغييرات غير محفوظة. هل تريد الإغلاق دون حفظ؟")}</span>
               <span className="flex gap-2">
                 <Button size="sm" variant="outline" onClick={() => setPendingClose(null)}>{tr("رجوع")}</Button>
-                <Button size="sm" className="bg-rose-600 hover:bg-rose-700" onClick={() => { const action = pendingClose; setPendingClose(null); action() }}>{tr("إغلاق دون حفظ")}</Button>
+                <Button size="sm" className="bg-rose-600 hover:bg-rose-700" onClick={() => { const action = pendingClose; setPendingClose(null); action() }}>{tr("متابعة دون حفظ")}</Button>
               </span>
             </div>
           )}
-          <DialogFooter className="flex-row gap-2 border-t bg-background px-3 py-3 sm:px-5">
-            {!readOnly && <Button ref={saveRef} onClick={() => void save()} disabled={saving} className="h-10 flex-1 rounded-xl bg-gradient-to-l from-teal-600 to-emerald-600 sm:flex-none sm:px-8">{saving && <Loader2 className="me-2 h-4 w-4 animate-spin" />}{tr("حفظ")}</Button>}
-            <Button variant="outline" onClick={() => close()} className="h-10 flex-1 rounded-xl sm:flex-none sm:px-6">{tr("إغلاق")}</Button>
-          </DialogFooter>
+          {form && (
+            <div className="min-h-0 flex-1 overflow-y-auto px-0.5" onKeyDown={(event) => enterAsTab(event)}>
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                {config.groups.map((group) => {
+                  const fields = config.fields.filter((field) => field.kind !== "switch" && (field.group || config.groups[0].key) === group.key)
+                  if (!fields.length) return null
+                  const GroupIcon = group.icon
+                  return (
+                    <FormSection key={group.key} icon={<GroupIcon className="h-4 w-4" />} title={group.title}>
+                      <div className="grid grid-cols-1 gap-x-3 gap-y-2 sm:grid-cols-2">{fields.map(renderField)}</div>
+                    </FormSection>
+                  )
+                })}
+                {config.fields.some((field) => field.kind === "switch") && (
+                  <FormSection icon={<Settings2 className="h-4 w-4" />} title={tr("الخيارات")}>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {config.fields.filter((field) => field.kind === "switch").map((field) => (
+                        <SwitchRow key={field.key} checked={form[field.key] === true} disabled={readOnly} onChange={(value) => set({ [field.key]: value })} title={field.label} />
+                      ))}
+                    </div>
+                  </FormSection>
+                )}
+              </div>
+              {formInfo && <p role="status" className="mt-3 rounded-xl bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">{formInfo}</p>}
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>
