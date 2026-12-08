@@ -14,3 +14,5 @@ Counter rollover
 Current reading
 The reading for counter {0} is longer than {1} digits
 Enter or double-click to open the voucher
+The current reading starts equal to the previous one (zero quantity) — an empty one is saved equal to the previous. On rollover: quantity = (max − previous) + current.
+Choose the seller / salesman

@@ -106,7 +106,9 @@ export function useFuelNotice() {
 export function enterAsTab(event: KeyboardEvent<HTMLElement>, last?: HTMLElement | null) {
   if (event.key !== "Enter" || event.defaultPrevented || event.shiftKey || event.ctrlKey || event.altKey || event.nativeEvent.isComposing) return
   const target = event.target as HTMLElement
-  if (!(target instanceof HTMLInputElement) || target.type === "checkbox" || target.getAttribute("aria-expanded") === "true") return
+  // قائمة منسدلة مغلقة (SearchableSelect) تُعامل كحقل: Enter ينتقل للتالي بدل فتح الخيارات (منعه هنا يمنع نقر الزر)
+  const isClosedCombobox = target instanceof HTMLButtonElement && target.getAttribute("role") === "combobox"
+  if (!(target instanceof HTMLInputElement || isClosedCombobox) || (target as HTMLInputElement).type === "checkbox" || target.getAttribute("aria-expanded") === "true") return
   const fields = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("input, textarea, select, button[role='combobox']"))
     .filter((element) => !(element as HTMLInputElement).disabled && !(element as HTMLInputElement).readOnly && element.tabIndex !== -1 && element.offsetParent !== null && (element as HTMLInputElement).type !== "checkbox")
   const next = fields[fields.indexOf(target) + 1]

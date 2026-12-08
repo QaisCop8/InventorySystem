@@ -107,6 +107,8 @@ async function saveReading(request: NextRequest, update: boolean) {
   if (!code) throw new FuelError("القراءة غير موجودة", 404)
   const lines = Array.isArray(data.lines) ? data.lines : []
   if (!lines.length) throw new FuelError("لا توجد عدادات في القراءة — عرّف عدادات المحطة أولاً")
+  // البائع / المندوب إجباري في القراءة
+  if (!id(data.salesman_id)) throw new FuelError("اختر البائع / المندوب")
 
   return withTenantTransaction(async () => {
     let readingId = update ? id(data.id) : null

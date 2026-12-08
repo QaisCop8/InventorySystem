@@ -62,6 +62,9 @@ export default function FuelReadings() {
   const notice = useFuelNotice()
   // Enter = Tab في بيانات القراءة — بعد آخر حقل ينتقل التركيز لأول خلية قابلة للتحرير في شبكة العدادات
   const gridSentinelRef = useRef<HTMLButtonElement>(null)
+  const dateInputRef = useRef<HTMLInputElement>(null)
+  // قراءة جديدة (زر جديد أو فتح النافذة): المؤشر على تاريخ القراءة
+  const focusDate = () => { for (const delay of [60, 250]) setTimeout(() => { const input = dateInputRef.current; if (input && !input.disabled) { input.focus(); try { input.select() } catch { /* */ } } }, delay) }
   const focusGridRef = useRef<(() => void) | null>(null)
   // إغلاق بتغييرات غير محفوظة: يُسأل داخل النافذة (لا confirmYesNo — يظهر خلف نافذة Radix ولا يُضغط)
   const [pendingClose, setPendingClose] = useState<null | (() => void)>(null)
@@ -88,7 +91,7 @@ export default function FuelReadings() {
       const response = await fetch(`/api/fuel/readings?new=1&station_id=${stationId}&date=${date}`, { cache: "no-store" })
       if (!response.ok) throw new Error(await errorText(response, tr("تعذر تحميل عدادات المحطة")))
       const data = await response.json()
-      const value: Reading = { code: data.code, station_id: stationId, salesman_id: null, reading_date: date, period: data.period, from_time: "", to_time: "", note: "", ...base, lines: data.lines }
+      const value: Reading = { code: data.code, station_id: stationId, salesman_id: null, reading_date: date, period: data.period, from_time: "", to_time: "", note: "", ...base, lines: withCurrentDefaults(data.lines || []) }
       setForm((current) => (current && current.id ? current : value))
       if (!base?.id) initialRef.current = JSON.stringify(value)
     } catch (reason) { setFormError(reason instanceof Error ? reason.message : tr("تعذر التحميل")) } finally { setPreparing(false) }
@@ -98,6 +101,7 @@ export default function FuelReadings() {
     const stationId = stationFilter || (meta.stations.length === 1 ? Number(meta.stations[0].id) : null)
     openWith({ code: "", station_id: stationId, salesman_id: null, reading_date: todayIso(), period: 1, from_time: "", to_time: "", note: "", lines: [] })
     if (stationId) void prepare(stationId, todayIso())
+    focusDate()
   }
   const openExisting = async (row: any) => {
     const response = await fetch(`/api/fuel/readings?id=${row.id}`, { cache: "no-store" })
@@ -134,16 +138,20 @@ export default function FuelReadings() {
 
   const save = async () => {
     if (!form?.station_id) { setFormError(tr("اختر المحطة")); return }
+    if (!form.salesman_id) { setFormError(tr("اختر البائع / المندوب")); return }
     if (!form.lines.length) { setFormError(tr("لا توجد عدادات نشطة لهذه المحطة — عرّفها من «العدادات»")); return }
-    const tooLong = form.lines.find((line) => readingDigits(line.current_reading) > MAX_READING_DIGITS || readingDigits(line.previous_reading) > MAX_READING_DIGITS)
+    // القراءة الحالية الفارغة تُحفظ مساوية للسابقة (كمية صفر)
+    const lines = withCurrentDefaults(form.lines)
+    if (lines.some((line, index) => line !== form.lines[index])) setForm({ ...form, lines })
+    const tooLong = lines.find((line) => readingDigits(line.current_reading) > MAX_READING_DIGITS || readingDigits(line.previous_reading) > MAX_READING_DIGITS)
     if (tooLong) { setFormError(tr("القراءة للعداد {0} أطول من {1} رقماً", tooLong.counter_name, MAX_READING_DIGITS)); return }
-    const bad = form.lines.find((line) => line.current_reading !== null && line.current_reading < line.previous_reading && !line.rolled_over)
+    const bad = lines.find((line) => line.current_reading !== null && line.current_reading < line.previous_reading && !line.rolled_over)
     if (bad) { setFormError(tr("القراءة الحالية للعداد {0} أقل من السابقة — فعّل «قلب العداد» إن كان العداد قد بدأ من جديد", bad.counter_name)); return }
     setSaving(true); setFormError("")
     try {
       const response = await fetch("/api/fuel/readings", {
         method: form.id ? "PUT" : "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, lines: form.lines.map(({ counter_id, previous_reading, current_reading, rolled_over, price }) => ({ counter_id, previous_reading, current_reading, rolled_over, price })) }),
+        body: JSON.stringify({ ...form, lines: lines.map(({ counter_id, previous_reading, current_reading, rolled_over, price }) => ({ counter_id, previous_reading, current_reading, rolled_over, price })) }),
       })
       if (!response.ok) throw new Error(await errorText(response, tr("تعذر حفظ القراءة")))
       const data = await response.json()
@@ -278,10 +286,10 @@ export default function FuelReadings() {
                       onChange={(value) => { const stationId = Number(value) || null; setForm({ ...form, station_id: stationId, lines: [] }); if (stationId) void prepare(stationId, form.reading_date, { code: form.code }) }} />
                   </div>
                   <div className="space-y-1.5"><Label>{tr("رقم القراءة")}</Label><Input value={form.code || tr("تلقائي")} readOnly tabIndex={-1} dir="ltr" className="rounded-xl bg-muted font-mono font-bold" title={tr("يُولَّد تلقائياً")} /></div>
-                  <div className="space-y-1.5"><Label>{tr("تاريخ القراءة")}</Label><Input type="date" dir="ltr" value={form.reading_date} disabled={readOnly} onChange={(event) => {
+                  <div className="space-y-1.5"><Label>{tr("تاريخ القراءة")}</Label><Input ref={dateInputRef} type="date" dir="ltr" value={form.reading_date} disabled={readOnly} onChange={(event) => {
                     const date = event.target.value; setForm({ ...form, reading_date: date }); if (!form.id && form.station_id && date) void prepare(form.station_id, date, { code: form.code })
                   }} className="rounded-xl" /></div>
-                  <div className="col-span-2 space-y-1.5"><Label>{tr("البائع / المندوب")}</Label><SearchableSelect value={form.salesman_id || 0} options={salesmen} optionLabel="label" optionValue="id" disabled={readOnly} onChange={(value) => setForm({ ...form, salesman_id: Number(value) || null })} /></div>
+                  <div className="col-span-2 space-y-1.5"><Label>{tr("البائع / المندوب")} <span className="text-rose-600">*</span></Label><SearchableSelect value={form.salesman_id || 0} options={salesmen} optionLabel="label" optionValue="id" disabled={readOnly} onChange={(value) => setForm({ ...form, salesman_id: Number(value) || null })} /></div>
                   <div className="space-y-1.5"><Label>{tr("الفترة / الوردية")}</Label><Input type="number" min={1} dir="ltr" value={form.period} disabled={readOnly} onChange={(event) => setForm({ ...form, period: Number(event.target.value) || 1 })} className="rounded-xl" /></div>
                   <div className="space-y-1.5"><Label>{tr("من ساعة")}</Label><Input type="time" dir="ltr" value={form.from_time} disabled={readOnly} onChange={(event) => setForm({ ...form, from_time: event.target.value })} className="rounded-xl" /></div>
                   <div className="space-y-1.5"><Label>{tr("الى ساعة")}</Label><Input type="time" dir="ltr" value={form.to_time} disabled={readOnly} onChange={(event) => setForm({ ...form, to_time: event.target.value })} className="rounded-xl" /></div>
@@ -289,7 +297,7 @@ export default function FuelReadings() {
                 </div>
               </FormSection>
 
-              <FormSection icon={<Gauge className="h-4 w-4" />} title={tr("قراءات العدادات")} hint={tr("القراءة الحالية فارغة = لم تُقرأ بعد (يمكن حفظ القراءة وإدخال المبيعات أثناء الوردية). عند قلب العداد: الكمية = (الحد الأعلى − السابقة) + الحالية.")}>
+              <FormSection icon={<Gauge className="h-4 w-4" />} title={tr("قراءات العدادات")} hint={tr("القراءة الحالية تبدأ مساوية للسابقة (كمية صفر) — والفارغة تُحفظ مساوية للسابقة. عند قلب العداد: الكمية = (الحد الأعلى − السابقة) + الحالية.")}>
                 {preparing ? <div className="py-8 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></div> : !form.lines.length ? (
                   <p className="py-6 text-center text-sm text-muted-foreground">{form.station_id ? tr("لا توجد عدادات نشطة لهذه المحطة — عرّفها من «العدادات»") : tr("اختر المحطة لتحميل عداداتها")}</p>
                 ) : (
@@ -322,6 +330,12 @@ export default function FuelReadings() {
 
 // شبكة قراءات العدادات (DataGridView): Enter/Tab ينتقل للخلية القابلة للتحرير التالية (السابقة في أول قراءة فقط،
 // الحالية، قلب العداد عند الحاجة، السعر) ثم العداد التالي. القيم تُحفظ في النموذج عند انتهاء تحرير الخلية.
+// القراءة الحالية الفارغة = السابقة (الكمية والمبلغ صفر) — عند تجهيز قراءة جديدة وعند الحفظ
+function withCurrentDefaults(lines: Line[]): Line[] {
+  return lines.map((line) => line.current_reading === null || line.current_reading === undefined || Number.isNaN(line.current_reading)
+    ? { ...line, current_reading: Number(line.previous_reading) || 0, rolled_over: false, quantity: 0, amount: 0 }
+    : line)
+}
 const flexOf = (grid: any): any => (grid && "control" in grid ? grid.control : grid)
 function ReadingLinesGrid({ lines, readOnly, onPatch, focusRef }: { lines: Line[]; readOnly: boolean; onPatch: (index: number, patch: Partial<Line>) => void; focusRef: { current: (() => void) | null } }) {
   const gridRef = useRef<any>(null)
@@ -348,7 +362,7 @@ function ReadingLinesGrid({ lines, readOnly, onPatch, focusRef }: { lines: Line[
     const grid = flexOf(gridRef.current)
     if (grid?.activeEditor) return
     view.sourceCollection = lines.map((line, index) => ({
-      ser: index + 1, counter: `${line.counter_code} ${line.counter_name}`, product_name: line.product_name,
+      ser: index + 1, counter: line.counter_code || line.counter_name, product_name: line.product_name,
       previous_reading: line.previous_reading, current_reading: line.current_reading, rolled_over: line.rolled_over,
       quantity: line.quantity, price: line.price, amount: line.amount,
     }))
@@ -378,7 +392,7 @@ function ReadingLinesGrid({ lines, readOnly, onPatch, focusRef }: { lines: Line[
     name: "FuelReadingLines", showFooter: false, sortable: false, filter: false,
     columns: [
       { header: "#", name: "ser", width: 45, isReadOnly: true },
-      { header: tr("العداد"), name: "counter", width: "*", minWidth: 180, isReadOnly: true },
+      { header: tr("العداد"), name: "counter", width: 130, isReadOnly: true },
       { header: tr("الصنف"), name: "product_name", width: "*", minWidth: 130, isReadOnly: true },
       { header: tr("القراءة السابقة"), name: "previous_reading", width: 130, dataType: wjcCore.DataType.Number, format: "n3", isReadOnly: readOnly },
       { header: tr("القراءة الحالية"), name: "current_reading", width: 130, dataType: wjcCore.DataType.Number, format: "n3", isReadOnly: readOnly },
