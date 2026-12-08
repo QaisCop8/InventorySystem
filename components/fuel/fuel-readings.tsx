@@ -242,7 +242,7 @@ export default function FuelReadings() {
 
       <Dialog open={form !== null} onOpenChange={(open) => { if (!open) close() }}>
         {/* نافذة وسطية كبيرة (النسخة المضمّنة inline ظهرت فارغة) — لا تُغلق بالضغط خارجها */}
-        <DialogContent className="flex h-[calc(100dvh-3rem)] max-h-[calc(100dvh-3rem)] w-[calc(100vw-1.5rem)] max-w-7xl flex-col gap-2 overflow-hidden p-3 sm:p-4" hideCloseButton dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+        <DialogContent className="flex h-auto max-h-[calc(100dvh-3rem)] w-[calc(100vw-1.5rem)] max-w-7xl flex-col gap-2 overflow-hidden p-3 sm:p-4" hideCloseButton dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
           {/* شريط الأدوات الموحّد (جديد/حفظ F3/حذف/تنقل) بدل أزرار حفظ وإغلاق أسفل النافذة */}
           {/* زر الإغلاق في نفس صف شريط الأدوات (زر النافذة العائم كان يغطي زر الحذف) */}
           <div className="flex items-center gap-2">
@@ -354,12 +354,32 @@ function ReadingLinesGrid({ lines, readOnly, onPatch, focusRef }: { lines: Line[
     }))
   }, [lines, view])
 
+  // ارتفاع الصندوق = الارتفاع الفعلي للرأس + الصفوف (ارتفاع الصف يتبع إعداد المستخدم) + شريط التمرير الأفقي إن ظهر
+  const [fitHeight, setFitHeight] = useState<number | null>(null)
+  useEffect(() => {
+    const measure = () => {
+      const grid = flexOf(gridRef.current)
+      if (!grid?.rows || grid.disposed) return
+      try {
+        const host = grid.hostElement as HTMLElement
+        const root = (host?.querySelector("[wj-part=\"root\"]") || host?.querySelector(".wj-root")) as HTMLElement | null
+        const hScroll = root ? Math.max(0, root.offsetHeight - root.clientHeight) : 0
+        // + صف احتياط و20px لشريط التمرير حتى لا يظهر التمرير العمودي (الذي يُظهر بدوره الأفقي)
+        const rowSize = Number(grid.rows.defaultSize) || 36
+        setFitHeight(Math.ceil(grid.columnHeaders.rows.getTotalSize() + grid.rows.getTotalSize() + rowSize + Math.max(hScroll, 20) + 4))
+      } catch { /* */ }
+    }
+    const timers = [setTimeout(measure, 30), setTimeout(measure, 300)]
+    window.addEventListener("resize", measure)
+    return () => { timers.forEach(clearTimeout); window.removeEventListener("resize", measure) }
+  }, [lines])
+
   const scheme = useMemo(() => ({
     name: "FuelReadingLines", showFooter: false, sortable: false, filter: false,
     columns: [
       { header: "#", name: "ser", width: 45, isReadOnly: true },
-      { header: tr("العداد"), name: "counter", width: "*", minWidth: 230, isReadOnly: true },
-      { header: tr("الصنف"), name: "product_name", width: "*", minWidth: 150, isReadOnly: true },
+      { header: tr("العداد"), name: "counter", width: "*", minWidth: 180, isReadOnly: true },
+      { header: tr("الصنف"), name: "product_name", width: "*", minWidth: 130, isReadOnly: true },
       { header: tr("القراءة السابقة"), name: "previous_reading", width: 130, dataType: wjcCore.DataType.Number, format: "n3", isReadOnly: readOnly },
       { header: tr("القراءة الحالية"), name: "current_reading", width: 130, dataType: wjcCore.DataType.Number, format: "n3", isReadOnly: readOnly },
       { header: tr("قلب العداد"), name: "rolled_over", width: 90, dataType: wjcCore.DataType.Boolean, isReadOnly: readOnly },
@@ -418,10 +438,10 @@ function ReadingLinesGrid({ lines, readOnly, onPatch, focusRef }: { lines: Line[
   }
 
   return (
-    // ارتفاع الشبكة بقدر عدد العدادات (رأس + صف لكل عداد + صف احتياط)، بين 160px وحدّ الشاشة السابق
+    // ارتفاع الشبكة بقدر محتواها المقاس (fitHeight)، بين 120px وحدّ الشاشة
     <div
       className="min-w-0 overflow-hidden rounded-lg border"
-      style={{ height: `clamp(160px, ${40 + (lines.length + 1) * 33}px, max(200px, calc(100dvh - 26rem)))` }}
+      style={{ height: `clamp(160px, ${fitHeight ?? 40 + (lines.length + 1) * 33}px, max(200px, calc(100dvh - 26rem)))` }}
     >
       <DataGridView
         innerRef={gridRef}
