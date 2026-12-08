@@ -797,7 +797,7 @@ export function Products({ entityType = "products" }: ProductsProps) {
         actions={<button type="button" disabled={!canCreate} onClick={() => { if (canCreate) setState((prev) => ({ ...prev, showExcelImport: true })) }} className="inline-flex h-11 items-center gap-2 rounded-xl bg-white/15 px-4 text-sm font-bold text-white ring-1 ring-white/30 transition hover:bg-white/25 disabled:cursor-not-allowed disabled:opacity-60"><FileSpreadsheet className="h-4 w-4" />{tr("استيراد من Excel")}</button>}
       />
 
-      <VoucherStats stats={[{ label: <>{tr("إجمالي الأصناف")}</>, value: <>{statistics.totalProducts}</> }, { label: <>{tr("المنتجات النشطة")}</>, value: <>{statistics.activeProducts}</> }, { label: <>{tr("مخزون منخفض")}</>, value: <>{statistics.lowStockProducts}</> }, { label: <>{tr("نفد المخزون")}</>, value: <>{statistics.outOfStockProducts}</> }, { label: <>{tr("قيمة المخزون")}</>, value: <>{statistics.totalValue.toLocaleString("en-US")}</> }]} />
+      <VoucherStats stats={[{ label: <>{tr("إجمالي الأصناف")}</>, value: <>{statistics.totalProducts}</> }, { label: <>{tr("المنتجات النشطة")}</>, value: <>{statistics.activeProducts}</> }, { label: <>{tr("مخزون منخفض")}</>, value: <>{statistics.lowStockProducts}</> }, { label: <>{tr("نفد المخزون")}</>, value: <>{statistics.outOfStockProducts}</> }]} />
 
       <Card>
         <CardHeader>
