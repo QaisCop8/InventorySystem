@@ -1,5 +1,8 @@
 /* لوحة سندات المبيعات (sales-voucher-board.tsx) — 2026-11-21: «دفتر يومي» بألوان النظام (أخضر زمردي) مع ورق دافئ */
 .svb {
+  /* عمود بعرض الشاشة لا بعرض أعرض محتوى (جدول السندات بأعمدة ثابتة كان يوسّع الصفحة على الجوال) */
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   --svb-ink: #0f2a22;
   --svb-muted: #6b7f77;
   --svb-line: #e3ece7;
@@ -22,6 +25,9 @@
   --svb-accent-soft: #123a2d;
   --svb-warm: #12211c;
 }
+
+.svb > * { min-width: 0; }
+.svb-grid { min-width: 0; overflow-x: auto; }
 
 /* ===== المؤشرات ===== */
 .svb-insight {
@@ -163,7 +169,7 @@
 
 /* ===== الشاشات الصغيرة ===== */
 @media (max-width: 1100px) {
-  .svb-insight { grid-template-columns: 1fr; }
+  .svb-insight { grid-template-columns: minmax(0, 1fr); }
   .svb-command { border-radius: 24px; }
   .svb-go { margin-inline-start: 0; }
 }

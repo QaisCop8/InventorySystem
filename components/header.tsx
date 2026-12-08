@@ -361,7 +361,7 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
   };
   const pageTitle = sectionTitles[activeSection] || SECTION_TITLES[activeSection] || "Noon ERP";
   const pagePath = (findPath(menuItems) || []).join(" › ");
-  const toolButtonClass = "flex h-8 w-8 items-center justify-center rounded-full text-slate-500 transition hover:bg-white hover:text-emerald-600 hover:shadow-sm dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-emerald-300";
+  const toolButtonClass = "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-white hover:text-emerald-600 hover:shadow-sm dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-emerald-300";
 
   return (
     <header
@@ -374,7 +374,8 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
       <span className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-l from-emerald-300/60 via-teal-200/40 to-transparent dark:from-emerald-500/30" />
 
       {/* البداية: التطبيقات + القائمة + عنوان الشاشة */}
-      <div className="flex min-w-0 items-center gap-2 md:gap-3">
+      {/* min-w يحجز مكان زري التطبيقات والقائمة — على الجوال يُختصر العنوان فقط ولا تغطي الأدوات زر القائمة */}
+      <div className="flex min-w-[4.75rem] shrink items-center gap-2 md:gap-3">
         <ApplicationMenu onNavigate={onSectionChange} />
         <RefButton
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-emerald-50 hover:text-emerald-600 dark:text-slate-400 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-300"
@@ -399,7 +400,7 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
       <div className="flex-1 md:hidden" />
 
       {/* النهاية: سياق العمل + الأدوات + المستخدم */}
-      <div className="flex shrink-0 items-center gap-1.5 md:gap-2.5">
+      <div className="flex min-w-0 shrink items-center gap-1.5 md:shrink-0 md:gap-2.5">
         {/* الفرع والقسم والشركة — كبسولة واحدة */}
         <div className="hidden items-center divide-x divide-x-reverse divide-emerald-100 rounded-full border border-emerald-100/80 bg-emerald-50/50 xl:flex dark:divide-white/10 dark:border-white/10 dark:bg-white/5">
           <label className="flex items-center gap-1.5 px-3 py-1.5" title={tr("الفرع النشط")}>
@@ -455,7 +456,8 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
         </div>
 
         {/* الأدوات */}
-        <div className="flex items-center gap-0.5 rounded-full bg-slate-100/70 p-1 dark:bg-white/5">
+        {/* الشاشات الضيقة: الأدوات تُمرَّر أفقياً بدل أن تتجاوز العرض */}
+        <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-full bg-slate-100/70 p-1 [scrollbar-width:none] md:overflow-visible dark:bg-white/5">
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -499,7 +501,7 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
         {/* المستخدم */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <RefButton className="flex h-auto items-center gap-2 rounded-full p-1 transition hover:bg-emerald-50/70 md:py-1 md:pe-1 md:ps-3 dark:hover:bg-white/5">
+            <RefButton className="flex h-auto shrink-0 items-center gap-2 rounded-full p-1 transition hover:bg-emerald-50/70 md:py-1 md:pe-1 md:ps-3 dark:hover:bg-white/5">
               <div className="hidden min-w-0 max-w-36 text-start xl:block">
                 <p className="truncate text-sm font-semibold leading-tight text-slate-700 dark:text-slate-200">{user?.fullName}</p>
                 <p className="truncate text-[11px] leading-tight text-slate-400">{user?.email}</p>
