@@ -3154,6 +3154,21 @@ td {
 .report-grid .wj-cell.report-row-total { background: #ecfdf5 !important; color: #065f46 !important; font-weight: 800; }
 .report-grid .wj-cell.report-row-muted { color: #94a3b8 !important; }
 .dark .report-grid .wj-cell.report-row-opening { background: #1e1b4b !important; color: #c7d2fe !important; }
+/* كشف الحساب: تفاصيل الفواتير/الشيكات تحت كل سند (أكورديون) — ألوان مميزة لكل نوع */
+.report-grid .wj-cell.report-row-parent-open { background: #f1f5f9 !important; font-weight: 700; }
+.report-grid .wj-cell.report-row-detail { font-size: 12px !important; }
+.report-grid .wj-cell.report-row-detail-head { background: #fde68a !important; color: #78350f !important; font-weight: 700; }
+.report-grid .wj-cell.report-row-detail-item { background: #fffbeb !important; color: #78350f !important; }
+.report-grid .wj-cell.report-row-detail-cheque { background: #eff6ff !important; color: #1e3a8a !important; }
+.dark .report-grid .wj-cell.report-row-parent-open { background: #1e293b !important; }
+.dark .report-grid .wj-cell.report-row-detail-head { background: #4a3410 !important; color: #fde68a !important; }
+.dark .report-grid .wj-cell.report-row-detail-item { background: #2a2113 !important; color: #fcd34d !important; }
+.dark .report-grid .wj-cell.report-row-detail-cheque { background: #14233b !important; color: #bfdbfe !important; }
+.report-detail-toggle { display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 5px; border-radius: 6px; background: #e2e8f0; color: #334155; font-size: 11px; font-weight: 700; line-height: 1; }
+.report-detail-toggle:hover { background: #cbd5e1; }
+.report-detail-toggle[aria-expanded="true"] { background: #0f766e; color: #fff; }
+.dark .report-detail-toggle { background: #334155; color: #e2e8f0; }
+.report-detail-code { padding-inline-start: 14px; }
 .dark .report-grid .wj-cell.report-row-subtotal { background: #1e293b !important; }
 .dark .report-grid .wj-cell.report-row-total { background: #022c22 !important; color: #a7f3d0 !important; }
 /* شريط تمرير ظاهر لشبكات التقارير (أسطر كثيرة: مقبض واضح بدل شريط شفاف/مخفي) */

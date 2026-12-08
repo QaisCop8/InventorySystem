@@ -70,7 +70,8 @@ function gridPrintTable(grid: any, footers: Record<string, unknown>, totalLabel:
     const bold = BOLD_ROW.test(String(item?.[ROW_CLASS] || ""))
     const style = bold ? ' style="font-weight:700;background:#f1f5f9"' : ""
     body.push(`<tr>${columns.map(({ index, column }) => {
-      const text = grid.getCellData(r, index, true)
+      const label = item?.__cellText?.[column.binding]
+      const text = label !== undefined ? label : grid.getCellData(r, index, true)
       return `<td${isNumber(column) ? ' class="n"' : ""}${style}>${escapeHtml(text)}</td>`
     }).join("")}</tr>`)
   }
@@ -94,7 +95,7 @@ export function ReportGrid<T extends Record<string, any>>({
   const hasTotals = visibleColumns.some((column) => column.total !== undefined && column.total !== false)
 
   const dataSource = useMemo(() => rows.map((row, index) => {
-    const next: Record<string, any> = { ...row, __ser: String(index + 1) } // نص: الشبكة تنسّق الأرقام بخانات عشرية
+    const next: Record<string, any> = { ...row, __ser: row.__serialText !== undefined ? String(row.__serialText) : String(index + 1) } // __serialText: ترقيم خاص (أسطر تفصيلية بلا رقم) // نص: الشبكة تنسّق الأرقام بخانات عشرية
     for (const column of visibleColumns) {
       const name = column.value ? `__${column.key}` : column.key
       const raw = column.value ? column.value(row) : row[column.key]
@@ -171,8 +172,11 @@ export function ReportGrid<T extends Record<string, any>>({
         if (event.panel !== sender.cells) return
         const item = sender.rows[event.row]?.dataItem
         const css = item?.[ROW_CLASS]
-        event.cell.classList.remove("report-row-opening", "report-row-subtotal", "report-row-total", "report-row-muted")
+        for (const name of [...event.cell.classList]) if (name.startsWith("report-row-")) event.cell.classList.remove(name)
         if (css) for (const name of String(css).split(/\s+/).filter(Boolean)) event.cell.classList.add(name)
+        // __cellText: نص عرض لخلية بعينها (عناوين صف تفصيلي في عمود رقمي) — القيمة نفسها تبقى فارغة للمجاميع والترتيب
+        const label = item?.__cellText?.[sender.columns[event.col]?.binding]
+        if (label !== undefined) event.cell.textContent = String(label)
       }
       grid.formatItem.addHandler(handler)
       grid.invalidate()

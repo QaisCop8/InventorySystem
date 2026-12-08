@@ -21,7 +21,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import {
-  CalendarRange, Check, ChevronDown, Coins, FileText, History, SlidersHorizontal, WalletCards,
+  CalendarRange, Check, ChevronDown, ChevronLeft, ChevronRight, Coins, FileText, History, SlidersHorizontal, WalletCards,
   Download, Filter, Landmark, Loader2, Printer, RefreshCcw, Search, UsersRound,
 } from "lucide-react"
 
@@ -72,7 +72,7 @@ type ReportRow = {
   currency_code?: string; currency_name?: string; rate?: number; note?: string; voucher_note?: string
   branch_name?: string; salesman_name?: string; counter_accounts?: string
   cheques?: Array<{ number?: string; amount?: number; due_date?: string; bank_account?: string; owner?: string; status?: string }>
-  invoice_items?: Array<{ code?: string; name?: string; quantity?: number; unit?: string; unit_price?: number; discount_percent?: number; total_price?: number }>
+  invoice_items?: Array<{ code?: string; name?: string; quantity?: number; bonus?: number; unit?: string; unit_price?: number; discount_percent?: number; total_price?: number }>
 }
 type Meta = { accounts: ReportOption[]; currencies: ReportOption[]; branches: ReportOption[]; salesmen: ReportOption[] }
 type Summary = { opening_balance: number; total_debit: number; total_credit: number; final_balance: number }
@@ -259,26 +259,62 @@ export function AccountStatementReport({ kind }: { kind: ReportKind }) {
 
   // شبكة التقرير (ReportGrid/DataGridView): الرصيد السابق، الحركات، وأسطر الشيكات/أصناف الفواتير كصفوف تفصيلية
   const sign = balanceDisplaySign()
+  // تفاصيل الفواتير والشيكات (2026-12-08): أسطر ملوّنة قابلة للطي تحت كل سند (أكورديون) موزّعة على الأعمدة، لا في عمود الملاحظة
+  const [expandedRows, setExpandedRows] = useState<Set<string>>(() => new Set())
+  useEffect(() => { setExpandedRows(new Set()) }, [rows])
+  const rowKey = (row: ReportRow, index: number) => `${row.voucher_id}:${row.id ?? ""}:${index}`
+  const detailCount = (row: ReportRow) => (filters.showCheques ? rowCheques(row).length : 0) + (filters.showInvoiceDetails ? (row.invoice_items || []).length : 0)
+  const detailKeys = useMemo(() => visibleRows.flatMap((row, index) => detailCount(row) > 0 ? [rowKey(row, index)] : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [visibleRows, filters.showCheques, filters.showInvoiceDetails, filters.showNotDueCheques, filters.showReturnedCheques])
+  const allExpanded = detailKeys.length > 0 && detailKeys.every(key => expandedRows.has(key))
+  const toggleRow = (key: string) => setExpandedRows(current => { const next = new Set(current); if (next.has(key)) next.delete(key); else next.add(key); return next })
+  const toggleAll = () => setExpandedRows(allExpanded ? new Set() : new Set(detailKeys))
   const gridRows = useMemo(() => {
     const list: any[] = []
+    let serial = 0
     if (filters.showOpening && (rows.length > 0 || summary.opening_balance !== 0)) list.push({
-      __kind: "opening", vch_date: filters.fromDate, voucher_type_name: tr("الرصيد السابق للفترة"),
+      __kind: "opening", __serialText: "", vch_date: filters.fromDate, voucher_type_name: tr("الرصيد السابق للفترة"),
       debit: summary.opening_balance > 0 ? summary.opening_balance : null, credit: summary.opening_balance < 0 ? Math.abs(summary.opening_balance) : null, balance: summary.opening_balance * sign,
     })
-    for (const row of visibleRows) {
+    visibleRows.forEach((row, index) => {
+      const key = rowKey(row, index), count = detailCount(row), open = count > 0 && expandedRows.has(key)
       // «الاشارة السالبة للرصيد»: الرصيد المعروض فقط (الحساب الداخلي مدين − دائن)
-      list.push({ ...row, balance: Number(row.balance || 0) * sign, __kind: "row" })
-      if (filters.showCheques) for (const cheque of rowCheques(row)) list.push({ __kind: "detail", note: `${tr("شيك #")}${cheque.number} · ${money.format(Number(cheque.amount || 0))} · ${cheque.due_date?.slice(0, 10) || tr("بلا استحقاق")}${cheque.bank_account ? ` · ${cheque.bank_account}` : ""}${cheque.owner ? ` · ${cheque.owner}` : ""}${cheque.status ? ` · ${cheque.status}` : ""}` })
-      if (filters.showInvoiceDetails) for (const item of row.invoice_items || []) list.push({ __kind: "detail", note: `${item.code || tr("صنف")} · ${item.name}${tr(" · الكمية ")}${item.quantity} ${item.unit || ""}${tr(" · السعر ")}${money.format(Number(item.unit_price || 0))}${tr(" · الخصم ")}${item.discount_percent || 0}${tr("% · الإجمالي ")}${money.format(Number(item.total_price || 0))}` })
-    }
+      list.push({ ...row, balance: Number(row.balance || 0) * sign, __kind: "row", __serialText: String(++serial), __key: key, __details: count, __open: open })
+      if (!open) return
+      // أصناف الفاتورة: صف عناوين ثم صف لكل صنف، كل حقل في عمود (السند=رقم الصنف، الحركة=الاسم، الحساب=الكمية،
+      // مدين=البونص، دائن=السعر، الرصيد=الخصم %، الملاحظة=المبلغ). عناوين الأعمدة الرقمية عبر __cellText (القيمة تبقى فارغة)
+      const items = filters.showInvoiceDetails ? row.invoice_items || [] : []
+      if (items.length) list.push({
+        __kind: "item-head", __serialText: "",
+        vch_code: tr("رقم الصنف"), voucher_type_name: tr("اسم الصنف"), account_name: tr("الكمية"), note: tr("المبلغ"),
+        __cellText: { debit: tr("البونص"), credit: tr("السعر"), balance: tr("الخصم %") },
+      })
+      for (const item of items) list.push({
+        __kind: "item", __serialText: "",
+        vch_code: item.code || "", voucher_type_name: item.name || tr("صنف"),
+        account_name: `${Number(item.quantity ?? 0)} ${item.unit || ""}`.trim(),
+        debit: Number(item.bonus || 0) || null, credit: Number(item.unit_price || 0), balance: Number(item.discount_percent || 0) || null,
+        note: money.format(Number(item.total_price || 0)),
+      })
+      if (filters.showCheques) for (const cheque of rowCheques(row)) list.push({
+        __kind: "cheque", __serialText: "",
+        vch_date: cheque.due_date?.slice(0, 10) || "", vch_code: `${tr("شيك #")}${cheque.number || ""}`, voucher_type_name: cheque.bank_account || tr("شيك"),
+        account_name: [`${tr("المبلغ")} ${money.format(Number(cheque.amount || 0))}`, cheque.status, cheque.owner].filter(Boolean).join(" · "),
+      })
+    })
     return list
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visibleRows, filters.showOpening, filters.showCheques, filters.showInvoiceDetails, filters.fromDate, summary])
+  }, [visibleRows, filters.showOpening, filters.showCheques, filters.showInvoiceDetails, filters.fromDate, summary, expandedRows])
+  const toggleRowRef = useRef(toggleRow)
+  toggleRowRef.current = toggleRow
   const gridColumns = useMemo((): ReportGridColumn[] => [
     { key: "vch_date", label: tr("التاريخ"), width: 110, value: (row) => String(row.vch_date || "").slice(0, 10) },
-    { key: "vch_code", label: tr("السند"), width: 130, render: (row) => row.__kind === "row" ? <VoucherLink id={row.voucher_id} type={row.vch_type} code={row.vch_code}/> : null },
-    { key: "voucher_type_name", label: tr("الحركة"), width: 200, render: (row) => row.__kind === "row" ? <Badge variant={row.voucher_status === 2 ? "default" : "secondary"}>{row.voucher_type_name}</Badge> : <b>{row.voucher_type_name}</b> },
-    { key: "account_name", label: tr("الحساب"), width: 300, value: (row) => row.account_name ? `${row.account_name} (${row.account_code})` : "" },
+    { key: "vch_code", label: tr("السند"), width: 150, render: (row) => row.__kind === "row"
+      ? <span className="inline-flex items-center gap-1">{row.__details > 0 && <button type="button" className="report-detail-toggle" aria-expanded={row.__open} title={row.__open ? tr("إخفاء التفاصيل") : tr("عرض التفاصيل")} onClick={(event) => { event.stopPropagation(); toggleRowRef.current(row.__key) }}>{row.__open ? <ChevronDown size={13}/> : appDir() === "rtl" ? <ChevronLeft size={13}/> : <ChevronRight size={13}/>}<small>{row.__details}</small></button>}<VoucherLink id={row.voucher_id} type={row.vch_type} code={row.vch_code}/></span>
+      : row.__kind === "item" || row.__kind === "cheque" || row.__kind === "item-head" ? <span className="report-detail-code">{row.vch_code}</span> : null },
+    { key: "voucher_type_name", label: tr("الحركة"), width: 200, render: (row) => row.__kind === "row" ? <Badge variant={row.voucher_status === 2 ? "default" : "secondary"}>{row.voucher_type_name}</Badge> : row.__kind === "opening" ? <b>{row.voucher_type_name}</b> : <span>{row.voucher_type_name}</span> },
+    { key: "account_name", label: tr("الحساب"), width: 300, value: (row) => row.__kind === "item" || row.__kind === "cheque" || row.__kind === "item-head" ? row.account_name : row.account_name ? `${row.account_name} (${row.account_code})` : "" },
     { key: "debit", label: tr("مدين"), type: "number", width: 130, total: summary.total_debit },
     { key: "credit", label: tr("دائن"), type: "number", width: 130, total: summary.total_credit },
     { key: "balance", label: tr("الرصيد"), type: "number", width: 150, total: summary.final_balance * sign },
@@ -343,10 +379,14 @@ export function AccountStatementReport({ kind }: { kind: ReportKind }) {
         <section className="report-results">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b p-4 print:hidden"><div><h2 className="text-sm font-bold leading-snug">{tr("حركات الحساب")}{activeAccount ? ` — ${activeAccount.name || activeAccount.account_name}` : ""}</h2><p className="text-xs text-muted-foreground">{visibleRows.length.toLocaleString("ar-u-nu-latn")}{tr(" حركة ضمن الفترة المحددة")}</p></div><div className="relative w-full sm:w-80"><Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/><Input value={search} onChange={e => setSearch(e.target.value)} placeholder={tr("ابحث في النتائج...")} className="rounded-xl bg-muted/40 ps-9"/></div></div>
         <div className="flex min-h-[350px] flex-1 flex-col p-2">
+          {detailKeys.length > 0 && <div className="mb-1.5 flex items-center justify-end gap-2 print:hidden">
+            <span className="text-[11px] text-muted-foreground">{tr("تفاصيل الفواتير والشيكات تحت كل سند")}</span>
+            <Button type="button" size="sm" variant="outline" className="h-7 gap-1 px-2.5 text-xs" onClick={toggleAll}>{allExpanded ? <ChevronDown size={14} className="rotate-180"/> : <ChevronDown size={14}/>}{allExpanded ? tr("طي الكل") : tr("توسيع الكل")}</Button>
+          </div>}
           <ReportGrid
             rows={gridRows}
             columns={gridColumns}
-            rowClassName={(row: any) => row.__kind === "opening" ? "report-row-opening" : row.__kind === "detail" ? "report-row-muted" : undefined}
+            rowClassName={(row: any) => row.__kind === "opening" ? "report-row-opening" : row.__kind === "item-head" ? "report-row-detail report-row-detail-head" : row.__kind === "item" ? "report-row-detail report-row-detail-item" : row.__kind === "cheque" ? "report-row-detail report-row-detail-cheque" : row.__kind === "row" && row.__open ? "report-row-parent-open" : undefined}
             exportFileName={isReceivables ? tr("كشف حساب ذمم") : tr("كشف حساب محاسبي")}
             emptyText={loading ? undefined : tr("لا توجد حركات لعرضها")}
           />
