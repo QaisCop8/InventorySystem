@@ -140,7 +140,7 @@ export default function DiscountCards() {
   const money = (value: number) => Number(value || 0).toLocaleString("en-US", amountFractionOptions())
 
   return (
-    <div dir={appDir()} className="flex min-h-full flex-col gap-3 bg-slate-50 p-3 sm:p-4 dark:bg-slate-950">
+    <div dir={appDir()} className="flex min-h-full flex-col gap-3 p-3 sm:p-4">
       {/* رأس الصفحات الموحّد (VoucherListHero + VoucherStats) كبقية شاشات النظام */}
       <VoucherListHero
         title={tr("بطاقات الخصم")}

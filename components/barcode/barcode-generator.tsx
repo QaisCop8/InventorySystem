@@ -151,7 +151,7 @@ export function BarcodeGenerator() {
   }
 
   return (
-    <div className="space-y-6 p-6 bg-background min-h-screen" dir={appDir()}>
+    <div className="space-y-6 p-6 min-h-screen" dir={appDir()}>
       {/* Success Message */}
       {state.successMessage && (
         <Alert className="border-green-200 bg-green-50">

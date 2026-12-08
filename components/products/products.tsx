@@ -737,7 +737,7 @@ export function Products({ entityType = "products" }: ProductsProps) {
   return (
     // min-w-0 + overflow-x-hidden: لا يتسع عرض الصفحة عن الشاشة على الجوال (كان أي عنصر عريض يمدّ الصفحة فتنزاح
     // وتنقص من الحواف)؛ الجدول يتمرّر أفقياً داخل حاويته فقط.
-    <div className="voucher-list-page min-w-0 max-w-full space-y-5 overflow-x-hidden bg-background p-3 sm:p-5 min-h-screen" dir={appDir()}>
+    <div className="voucher-list-page min-w-0 max-w-full space-y-5 overflow-x-hidden p-3 sm:p-5 min-h-screen" dir={appDir()}>
       {state.error && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />

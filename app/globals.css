@@ -309,6 +309,7 @@ html { font-size: calc(16px * var(--ui-scale)); }
   /* مظهر النظام «خيار A: هادئ احترافي» (2026-12-07) — القيم نفسها في lib/design-defaults.ts. الثيم المحفوظ
      للمستخدم (contexts/theme-context.tsx) يكتب فوقها، والقيم الافتراضية القديمة المحفوظة تُحوَّل لهذه. */
   --background: #f4f6f8;
+  --page-background: #dee9f7; /* خلفية مساحة العمل (الصفحات) فقط — لا تؤثر على الحقول والنوافذ */
   --foreground: #17212b;
   --card: #ffffff;
   --card-foreground: #17212b;
@@ -398,6 +399,7 @@ html { font-size: calc(16px * var(--ui-scale)); }
 .dark {
   /* Dark mode colors that respect dynamic theme variables */
   --background: #0a0a0a;
+  --page-background: var(--background);
   --foreground: #ededed;
   --card: #111111;
   --card-foreground: #ededed;
@@ -2132,7 +2134,8 @@ td {
   }
 
   .erp-main-content {
-    @apply bg-background min-h-full;
+    @apply min-h-full;
+    background-color: var(--page-background, var(--background));
     transition: background-color var(--animation-duration, 0.3s) ease;
   }
 

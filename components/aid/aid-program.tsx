@@ -156,7 +156,7 @@ export default function AidProgram() {
   }
 
   return (
-    <main dir={appDir()} className="min-h-full space-y-4 bg-slate-50/70 p-3 sm:p-5 dark:bg-slate-950">
+    <main dir={appDir()} className="min-h-full space-y-4 p-3 sm:p-5">
       {/* نفس ترويسة شاشات النظام (الشيكات...): بطاقة متدرجة بأيقونة وعنوان ووصف والأزرار */}
       <div className="horizon-flat overflow-hidden rounded-3xl bg-gradient-to-l from-emerald-700 via-emerald-600 to-teal-600 p-5 text-white shadow-xl sm:p-7">
         <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">

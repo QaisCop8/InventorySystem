@@ -530,7 +530,7 @@ export default function VirtualAccounts() {
   }
 
   return (
-    <div dir={appDir()} className="virtual-accounts-page flex min-h-screen w-full flex-col gap-4 bg-slate-50/50 p-3 sm:p-4 dark:bg-slate-950">
+    <div dir={appDir()} className="virtual-accounts-page flex min-h-screen w-full flex-col gap-4 p-3 sm:p-4">
       {/* رأس النظام الموحّد (VoucherListHero) */}
       <VoucherListHero
         title={tr("الحسابات والمستودعات الافتراضية")}

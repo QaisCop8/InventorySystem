@@ -2497,7 +2497,7 @@ function Definitions() {
   };
 
   return (
-    <div className="defs-page min-h-full space-y-5 bg-slate-50 p-3 sm:p-5 dark:bg-slate-950" dir={appDir()}>
+    <div className="defs-page min-h-full space-y-5 p-3 sm:p-5" dir={appDir()}>
       {/* رأس الصفحة بنفس تصميم رأس الرئيسية (page-hero) مع ملخص سريع للتعريفات */}
       <header className="page-hero relative overflow-hidden rounded-2xl px-5 py-5 sm:px-7">
         <div className="pointer-events-none absolute -end-16 -top-24 h-64 w-64 rounded-full bg-white/15 blur-3xl" />

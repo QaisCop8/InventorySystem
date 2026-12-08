@@ -57,6 +57,18 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
   const [picker, setPicker] = useState<{ item: MenuItem; addons: Addon[] } | null>(null)
   const [zoom, setZoom] = useState<MenuItem | null>(null)
   const [cartOpen, setCartOpen] = useState(false)
+  const [viewOrder, setViewOrder] = useState<GuestRequest | null>(null)
+  // ارتفاع الشريط العلوي (يتغير بوجود طلباتي/الملاحظة/عرض الشاشة) ⇐ موضع قائمة التصنيفات الجانبية الثابتة
+  const headerRef = useRef<HTMLElement | null>(null)
+  const [headerHeight, setHeaderHeight] = useState(72)
+  useEffect(() => {
+    const node = headerRef.current
+    if (!node || typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(() => setHeaderHeight(node.offsetHeight))
+    observer.observe(node)
+    setHeaderHeight(node.offsetHeight)
+    return () => observer.disconnect()
+  })
   const [orderNote, setOrderNote] = useState("")
   const [sending, setSending] = useState(false)
   const [toast, setToast] = useState<{ type: "ok" | "error"; text: string } | null>(null)
@@ -108,7 +120,12 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
 
   // تنبيه الزبون عند تغيّر حالة طلبه (تأكيد/جاهز/رفض/وصول النادل): رسالة + اهتزاز + صوت + إشعار النظام (عبر sw.js
   // لأن new Notification لا يعمل على كروم أندرويد) + وميض عنوان الصفحة. يعمل والصفحة مفتوحة أو في الخلفية فقط.
-  const lastStatus = useRef<Map<number, GuestRequest["status"]> | null>(null)
+  // آخر حالة رآها الزبون لكل طلب تُحفظ على الجهاز ⇐ إن أُغلقت الصفحة (أو جمّدها الجوال) ثم فُتحت لاحقاً يصله التنبيه أيضاً
+  const seenKey = `${isStore ? "store" : "guest"}_seen_${token.slice(-16)}`
+  const dismissKey = `${isStore ? "store" : "guest"}_dismissed_${token.slice(-16)}`
+  const [dismissed, setDismissed] = useState<number[]>([])
+  useEffect(() => { try { const saved = JSON.parse(localStorage.getItem(dismissKey) || "[]"); if (Array.isArray(saved)) setDismissed(saved.map(Number)) } catch { /* */ } }, [dismissKey])
+  const dismissRejected = (id: number) => setDismissed((current) => { const next = [...new Set([...current, id])].slice(-50); try { localStorage.setItem(dismissKey, JSON.stringify(next)) } catch { /* */ } return next })
   useEffect(() => {
     const unlock = () => unlockGuestAudio()
     window.addEventListener("pointerdown", unlock, { passive: true })
@@ -118,13 +135,16 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
   useEffect(() => {
     const rows = data?.requests
     if (!rows) return
-    const previous = lastStatus.current
-    lastStatus.current = new Map(rows.map((row) => [row.id, row.status]))
+    let previous: Record<string, string> | null = null
+    try { previous = JSON.parse(localStorage.getItem(seenKey) || "null") } catch { /* */ }
+    try { localStorage.setItem(seenKey, JSON.stringify(Object.fromEntries(rows.map((row) => [row.id, row.status])))) } catch { /* */ }
     if (!previous) return
-    const changed = rows.filter((row) => previous.has(row.id) && previous.get(row.id) !== row.status && row.status !== "pending")
+    const seen = previous
+    // طلب جديد على الجهاز لم يُسجَّل بعد (أُرسل ثم أُغلقت الصفحة قبل الحفظ) يُعامل كأنه كان «معلّقاً»
+    const changed = rows.filter((row) => (seen[row.id] ?? (row.kind === "order" ? "pending" : row.status)) !== row.status && row.status !== "pending")
     const message = changed.map((row) => statusMessage(row, isStore)).filter(Boolean).pop()
     if (message) alertGuest(message, data?.company?.name || "", setToast)
-  }, [data, isStore])
+  }, [data, isStore, seenKey])
 
   useEffect(() => { if (!toast) return; const timer = window.setTimeout(() => setToast(null), 3500); return () => window.clearTimeout(timer) }, [toast])
 
@@ -280,6 +300,9 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
   }
 
   const currency = data.currency
+  const myOrders = data.requests.filter((row) => row.kind === "order")
+  const statusOf = (row: GuestRequest) => ({ ...STATUS[row.status], label: !isStore ? STATUS[row.status].label : row.status === "ready" ? (row.fulfillment === "delivery" ? "خرج للتوصيل" : "جاهز للاستلام") : STORE_STATUS[row.status] || STATUS[row.status].label })
+  const itemsOf = (row: GuestRequest) => row.lines.reduce((sum, line) => sum + Number(line.quantity || 0), 0)
   const categoryNav = (side: boolean) => (
     <nav className={side ? "flex flex-col gap-0.5" : "flex gap-1.5 overflow-x-auto px-4 pb-2.5 [scrollbar-width:none]"}>
       {["all", ...categories].map((name) => {
@@ -300,7 +323,7 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
   return (
     <main dir="rtl" className="min-h-dvh bg-stone-50 pb-28 font-[Cairo,system-ui,sans-serif] text-stone-900">
       {/* الشريط العلوي: الشعار + البحث + السلة */}
-      <header className="sticky top-0 z-30 bg-gradient-to-l from-teal-700 via-emerald-700 to-emerald-800 text-white shadow-md">
+      <header ref={headerRef} className="sticky top-0 z-30 bg-gradient-to-l from-teal-700 via-emerald-700 to-emerald-800 text-white shadow-md">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 md:flex-nowrap md:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             {data.company.logo ? <img src={data.company.logo} alt="" className="h-10 w-10 shrink-0 rounded-xl bg-white object-contain p-0.5 shadow" /> : <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-lg font-black text-emerald-700 shadow">{(data.company.name || "م").slice(0, 1)}</div>}
@@ -330,30 +353,40 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
           </>}
         </div>}
         <div className="md:hidden">{categoryNav(false)}</div>
+        {/* طلباتي: داخل الشريط العلوي (يبقى ظاهراً)، وكل طلب يفتح تفاصيله */}
+        {myOrders.length > 0 && (
+          <section className="flex items-center gap-2 overflow-x-auto border-t border-stone-200 bg-white px-4 py-1.5 text-stone-800 [scrollbar-width:none] md:px-6">
+            <h2 className="shrink-0 text-sm font-extrabold text-stone-600">طلباتي</h2>
+            {myOrders.slice(0, 8).map((row) => {
+              const status = statusOf(row)
+              return (
+                <button key={row.id} type="button" onClick={() => setViewOrder(row)} className="flex shrink-0 items-center gap-2 rounded-xl bg-stone-50 px-2.5 py-1 text-xs ring-1 ring-stone-200 transition hover:bg-emerald-50 hover:ring-emerald-300 active:scale-[0.98]">
+                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 ${status.tone}`}><status.icon className="h-3 w-3" />{status.label}</span>
+                  <span className="text-stone-400">{itemsOf(row)} أصناف</span>
+                  <b className="tabular-nums">{money(row.total)} {currency}</b>
+                </button>
+              )
+            })}
+          </section>
+        )}
       </header>
 
-      {/* طلباتي: شريط مختصر */}
-      {data.requests.filter((row) => row.kind === "order").length > 0 && (
-        <section className="flex items-center gap-2 overflow-x-auto border-b border-stone-200 bg-white px-4 py-2 [scrollbar-width:none] md:px-6">
-          <h2 className="shrink-0 text-sm font-extrabold text-stone-600">طلباتي</h2>
-          {data.requests.filter((row) => row.kind === "order").slice(0, 6).map((row) => {
-            const status = { ...STATUS[row.status], label: !isStore ? STATUS[row.status].label : row.status === "ready" ? (row.fulfillment === "delivery" ? "خرج للتوصيل" : "جاهز للاستلام") : STORE_STATUS[row.status] || STATUS[row.status].label }
-            const itemsCount = row.lines.reduce((sum, line) => sum + Number(line.quantity || 0), 0)
-            return (
-              <div key={row.id} title={row.lines.map((line) => `${line.quantity}× ${line.name}`).join(" · ") + (row.status === "rejected" && row.reject_reason ? `\n${row.reject_reason}` : "")} className="flex shrink-0 items-center gap-2 rounded-xl bg-stone-50 px-2.5 py-1.5 text-xs ring-1 ring-stone-200">
-                <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 ${status.tone}`}><status.icon className="h-3 w-3" />{status.label}</span>
-                <span className="text-stone-400">{itemsCount} أصناف</span>
-                <b className="tabular-nums">{money(row.total)} {currency}</b>
-                {row.status === "rejected" && row.reject_reason && <span className="max-w-[14rem] truncate font-semibold text-rose-600">{row.reject_reason}</span>}
-              </div>
-            )
-          })}
-        </section>
-      )}
+      {/* طلب مرفوض: تنبيه واضح حتى يغلقه الزبون */}
+      {data.requests.filter((row) => row.kind === "order" && row.status === "rejected" && !dismissed.includes(row.id)).slice(0, 3).map((row) => (
+        <div key={`rejected-${row.id}`} role="alert" className="mx-4 mt-3 flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-rose-800 shadow-sm md:mx-6">
+          <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-rose-600 text-white"><X className="h-4 w-4" /></span>
+          <div className="min-w-0 flex-1">
+            <b className="block text-sm font-extrabold">تعذر تنفيذ طلبك ({money(row.total)} {currency})</b>
+            <p className="mt-0.5 text-sm leading-relaxed">{row.reject_reason ? `السبب: ${row.reject_reason}` : isStore ? "تواصل مع المتجر لمزيد من التفاصيل" : "يرجى مراجعة النادل"}</p>
+            <p className="mt-1 line-clamp-1 text-xs text-rose-700/70">{row.lines.map((line) => `${line.quantity}× ${line.name}`).join(" · ")}</p>
+          </div>
+          <button type="button" aria-label="إغلاق" onClick={() => dismissRejected(row.id)} className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-rose-700 hover:bg-rose-100"><X className="h-4 w-4" /></button>
+        </div>
+      ))}
 
       <div className="md:grid md:grid-cols-[13.5rem_minmax(0,1fr)] md:gap-5 md:px-6 md:pt-4">
         {/* التصنيفات: قائمة جانبية على الشاشات الكبيرة، وشريط أفقي على الجوال */}
-        <aside className="sticky top-[5.25rem] hidden h-max max-h-[calc(100dvh-6.5rem)] overflow-y-auto rounded-2xl bg-white p-2 shadow-sm ring-1 ring-stone-200 md:block">
+        <aside style={{ top: headerHeight + 12, maxHeight: `calc(100dvh - ${headerHeight + 24}px)` }} className="sticky hidden h-max overflow-y-auto rounded-2xl bg-white p-2 shadow-sm ring-1 ring-stone-200 md:block">
           <h2 className="px-2 pb-1.5 pt-1 text-[11px] font-bold tracking-wide text-stone-400">التصنيفات</h2>
           {categoryNav(true)}
         </aside>
@@ -475,6 +508,43 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
       )}
 
       {/* اختيار الإضافات */}
+      {/* تفاصيل طلب من «طلباتي» */}
+      {viewOrder && (() => {
+        const row = data.requests.find((item) => item.id === viewOrder.id) || viewOrder
+        const status = statusOf(row)
+        return (
+          <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 sm:items-center sm:p-4" onClick={() => setViewOrder(null)}>
+            <div role="dialog" aria-modal="true" aria-label="تفاصيل الطلب" className="flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl" onClick={(event) => event.stopPropagation()}>
+              <div className="flex items-center justify-between gap-3 border-b border-stone-100 px-5 py-3.5">
+                <div className="min-w-0">
+                  <h3 className="text-base font-extrabold">تفاصيل الطلب</h3>
+                  <p className="text-xs text-stone-400 tabular-nums">{new Date(row.created_at).toLocaleString("ar-EG-u-nu-latn", { dateStyle: "medium", timeStyle: "short" })}{isStore && row.fulfillment ? ` · ${row.fulfillment === "delivery" ? "توصيل" : "استلام من المحل"}` : ""}</p>
+                </div>
+                <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${status.tone}`}><status.icon className="h-3.5 w-3.5" />{status.label}</span>
+                <button type="button" aria-label="إغلاق" onClick={() => setViewOrder(null)} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-stone-100 text-stone-600"><X className="h-4 w-4" /></button>
+              </div>
+              {row.status === "rejected" && <p className="mx-5 mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700 ring-1 ring-rose-200">{row.reject_reason ? `سبب الرفض: ${row.reject_reason}` : "تم رفض الطلب"}</p>}
+              <ul className="flex-1 divide-y divide-stone-100 overflow-y-auto px-5 py-2">
+                {row.lines.map((line, index) => (
+                  <li key={index} className="flex items-start gap-3 py-2.5">
+                    <span className="grid h-7 min-w-7 shrink-0 place-items-center rounded-lg bg-emerald-50 px-1.5 text-xs font-extrabold text-emerald-800 tabular-nums">{line.quantity}×</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-bold leading-snug">{line.name}</p>
+                      {!!line.addons?.length && <p className="text-xs text-stone-400">{line.addons.map((addon) => addon.value).join(" · ")}</p>}
+                    </div>
+                    <b className="shrink-0 text-sm tabular-nums">{money(Number(line.price || 0) * Number(line.quantity || 0))}</b>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex items-center justify-between border-t border-stone-100 bg-stone-50 px-5 py-3.5">
+                <span className="text-sm text-stone-500">{itemsOf(row)} أصناف</span>
+                <b className="text-base font-extrabold text-emerald-800 tabular-nums">الإجمالي: {money(row.total)} {currency}</b>
+              </div>
+            </div>
+          </div>
+        )
+      })()}
+
       {zoom && (
         <div className="fixed inset-0 z-50 flex flex-col bg-black/90" onClick={() => setZoom(null)}>
           <button type="button" aria-label="إغلاق" onClick={() => setZoom(null)} className="absolute end-3 top-3 z-10 grid h-11 w-11 place-items-center rounded-full bg-white/15 text-white"><X className="h-5 w-5" /></button>

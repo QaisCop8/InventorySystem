@@ -219,7 +219,7 @@ export default function WelcomeDashboard({ onOpenSection }: WelcomeDashboardProp
   const dateText = today.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
   const scopeLabel = data ? (data.scope.all ? tr("كل الفروع") : data.scope.branches[0]?.name ?? "") : ""
 
-  return <div dir={appDir()} className="min-h-full space-y-4 bg-slate-50 p-3 sm:p-5 dark:bg-slate-950">
+  return <div dir={appDir()} className="min-h-full space-y-4 p-3 sm:p-5">
     {/* 2026-11-30: نفس ترويسة النظام «خط الأفق» (VoucherListHero — .horizon-hero في voucher-list-theme.css) */}
     <header className="horizon-hero relative">
       <div className="horizon-top">

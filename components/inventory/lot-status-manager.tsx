@@ -152,7 +152,7 @@ export function LotStatusManager() {
   }
 
   return (
-    <div className="space-y-6 p-6 bg-background min-h-screen" dir={appDir()}>
+    <div className="space-y-6 p-6 min-h-screen" dir={appDir()}>
       {error && (
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />

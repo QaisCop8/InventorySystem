@@ -213,7 +213,7 @@ export default function UnifiedChequePaymentVoucher() {
         return true
     })
     return (
-        <main dir={appDir()} className="voucher-list-page min-h-full space-y-5 bg-slate-50 p-3 sm:p-5">
+        <main dir={appDir()} className="voucher-list-page min-h-full space-y-5 p-3 sm:p-5">
             {/* نفس رأس صفحات الحركات: زر الإضافة يحمل data-hotkey-new ⇐ F5 يفتح سنداً جديداً */}
             <VoucherListHero icon={FileCheck2} title={tr("سندات صرف الشيكات")} subtitle={tr("صرف الشيكات الواردة للمستفيدين بسند مستقل")} addLabel={tr("إضافة سند صرف شيكات")} onNew={() => void newRecord()} addDisabled={loading || saving} />
             {!dialogOpen && error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}

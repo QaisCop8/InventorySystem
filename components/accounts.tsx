@@ -469,7 +469,7 @@ export default function Accounts() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 p-3 sm:p-5 dark:bg-slate-950" dir={appDir()}>
+    <div className="min-h-screen p-3 sm:p-5" dir={appDir()}>
       <div className="voucher-list-page space-y-5">
         {/* Header: نفس تصميم صفحات الملفات والحركات (VoucherListHero) */}
         <VoucherListHero

@@ -401,7 +401,7 @@ export function Services() {
   }
 
   return (
-    <div className="voucher-list-page min-h-screen space-y-4 bg-background p-3 sm:space-y-5 sm:p-5" dir={appDir()}>
+    <div className="voucher-list-page min-h-screen space-y-4 p-3 sm:space-y-5 sm:p-5" dir={appDir()}>
       {state.error && (
         <Alert variant="destructive">
           <AlertDescription>{state.error}</AlertDescription>

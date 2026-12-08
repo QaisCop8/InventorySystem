@@ -8,7 +8,7 @@ import { Scan, QrCode, Package } from "lucide-react"
 
 export function BarcodeManagement() {
   return (
-    <div className="space-y-6 p-6 bg-background min-h-screen" dir={appDir()}>
+    <div className="space-y-6 p-6 min-h-screen" dir={appDir()}>
 <VoucherListHero title={tr("إدارة الباركود")} subtitle={tr("مسح وإنشاء وإدارة الباركود للمنتجات")} icon={Package} category={tr("المخزون")} />
 
       <Tabs defaultValue="scanner" className="w-full">

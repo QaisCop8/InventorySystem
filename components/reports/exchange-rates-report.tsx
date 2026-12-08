@@ -91,7 +91,7 @@ export function ExchangeRatesReport() {
   const input = "h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:border-slate-700 dark:bg-slate-900"
 
   return (
-    <div dir={appDir()} className="min-h-full space-y-4 bg-slate-50 p-3 sm:p-5 dark:bg-slate-950">
+    <div dir={appDir()} className="min-h-full space-y-4 p-3 sm:p-5">
       <header className="page-hero relative overflow-hidden rounded-2xl px-5 py-5 sm:px-7">
         <div className="pointer-events-none absolute -end-16 -top-24 h-64 w-64 rounded-full bg-white/15 blur-3xl" />
         <div className="pointer-events-none absolute inset-0 opacity-[0.12] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:18px_18px]" />

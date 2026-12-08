@@ -66,7 +66,7 @@ export default function FixedAssetsModule() {
   const openAsset = (id: number | null) => setDialog({ open: true, id })
   const setupMissing = !loading && lookups.categories.length === 0
 
-  return <div dir={appDir()} className="flex min-h-full flex-col gap-4 bg-slate-50 p-3 sm:p-5 dark:bg-slate-950" onKeyDown={enterAsTabKeyDown}>
+  return <div dir={appDir()} className="flex min-h-full flex-col gap-4 p-3 sm:p-5" onKeyDown={enterAsTabKeyDown}>
     <header className="page-hero flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-4">
       <div className="flex items-center gap-3">
         <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/15"><Landmark className="h-6 w-6" /></span>
