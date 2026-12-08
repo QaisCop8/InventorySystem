@@ -1003,7 +1003,7 @@ export default function SalesDelivery({ voucherType }: SalesDeliveryProps) {
       {/* تصميم 2026-11-21: لوحة مؤشرات + شريط بحث بفترات جاهزة + دفتر يومي مجمّع حسب اليوم (sales-voucher-board) */}
       <SalesVoucherBoard
         title={LIST_TITLE}
-        rows={filteredVouchers.map((voucher) => ({ ...voucher, party: [DELIVERY_CONSIGNMENT_SALE_VCH_TYPE, RETURN_DELIVERY_CONSIGNMENT_SALE_VCH_TYPE].includes(voucherType) ? salesmen.find((salesman) => Number(salesman.id) === Number((voucher as any).salesman_id))?.name || "" : voucher.customer_name }))}
+        rows={filteredVouchers.map((voucher) => ({ ...voucher, currency: (voucher as any).list_currency || "", party: [DELIVERY_CONSIGNMENT_SALE_VCH_TYPE, RETURN_DELIVERY_CONSIGNMENT_SALE_VCH_TYPE].includes(voucherType) ? salesmen.find((salesman) => Number(salesman.id) === Number((voucher as any).salesman_id))?.name || "" : voucher.customer_name }))}
         totalCount={totalVouchers}
         partyLabel={[DELIVERY_CONSIGNMENT_SALE_VCH_TYPE, RETURN_DELIVERY_CONSIGNMENT_SALE_VCH_TYPE].includes(voucherType) ? tr("المندوب") : [17, 18, 19].includes(Number(voucherType)) ? tr("المورد") : tr("العميل")}
         loading={listSearch.loading}

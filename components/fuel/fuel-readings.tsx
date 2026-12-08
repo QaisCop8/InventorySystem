@@ -2,7 +2,7 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { CalendarClock, Edit, Gauge, Loader2, RefreshCw, Trash2 } from "lucide-react"
+import { CalendarClock, Edit, Gauge, Loader2, RefreshCw, Trash2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -242,8 +242,11 @@ export default function FuelReadings() {
 
       <Dialog open={form !== null} onOpenChange={(open) => { if (!open) close() }}>
         {/* نافذة وسطية كبيرة (النسخة المضمّنة inline ظهرت فارغة) — لا تُغلق بالضغط خارجها */}
-        <DialogContent className="flex h-[calc(100dvh-3rem)] max-h-[calc(100dvh-3rem)] w-[calc(100vw-1.5rem)] max-w-7xl flex-col gap-2 overflow-hidden p-3 sm:p-4" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+        <DialogContent className="flex h-[calc(100dvh-3rem)] max-h-[calc(100dvh-3rem)] w-[calc(100vw-1.5rem)] max-w-7xl flex-col gap-2 overflow-hidden p-3 sm:p-4" hideCloseButton dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
           {/* شريط الأدوات الموحّد (جديد/حفظ F3/حذف/تنقل) بدل أزرار حفظ وإغلاق أسفل النافذة */}
+          {/* زر الإغلاق في نفس صف شريط الأدوات (زر النافذة العائم كان يغطي زر الحذف) */}
+          <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
           <UniversalToolbar
             currentRecord={currentIndex >= 0 ? currentIndex + 1 : rows.length + 1}
             totalRecords={rows.length}
@@ -258,6 +261,9 @@ export default function FuelReadings() {
             isFirstRecord={currentIndex === 0}
             isLastRecord={currentIndex === rows.length - 1}
           />
+          </div>
+          <button type="button" onClick={close} title={tr("إغلاق")} aria-label={tr("إغلاق")} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-rose-200 bg-rose-50 text-rose-600 transition hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"><X className="h-4 w-4" /></button>
+          </div>
           <DialogTitle className="flex flex-wrap items-center gap-2 px-1 text-base"><Gauge className="h-5 w-5 text-emerald-600" />{form?.id ? tr("قراءة رقم {0}", form.code) : tr("قراءة جديدة")}{form?.status && <StatusPill status={form.status} />}</DialogTitle>
           <FormErrorMessages error={formError} />
           {form && (
@@ -412,7 +418,11 @@ function ReadingLinesGrid({ lines, readOnly, onPatch, focusRef }: { lines: Line[
   }
 
   return (
-    <div className="h-[max(200px,calc(100dvh-30rem))] min-w-0 overflow-hidden rounded-lg border xl:h-[max(220px,calc(100dvh-26rem))]">
+    // ارتفاع الشبكة بقدر عدد العدادات (رأس + صف لكل عداد + صف احتياط)، بين 160px وحدّ الشاشة السابق
+    <div
+      className="min-w-0 overflow-hidden rounded-lg border"
+      style={{ height: `clamp(160px, ${40 + (lines.length + 1) * 33}px, max(200px, calc(100dvh - 26rem)))` }}
+    >
       <DataGridView
         innerRef={gridRef}
         containerStyle={{ height: "100%", minHeight: 0 }}

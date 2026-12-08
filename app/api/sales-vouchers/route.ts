@@ -87,13 +87,15 @@ export async function GET(request: NextRequest) {
           JOIN voucher_header_tbl inv ON inv.id = inv_item.voucher_id
           WHERE src_item.voucher_id = vh.id
             AND COALESCE(inv.status,1) <> 3 AND inv.vch_type IN (${SALES_INVOICE_VCH_TYPE}, ${PURCHASE_INVOICE_VCH_TYPE})
-        ) AS has_linked_invoice
+        ) AS has_linked_invoice, cur.currency_code AS list_currency
         FROM voucher_header_tbl vh
+        LEFT JOIN currency cur ON cur.id = vh.currency_id
         WHERE vh.vch_type = ${vchType} AND vh.status != 3 AND vh.branch_id = ANY(${authorization.branchIds}::int[])
         ORDER BY vh.id DESC`
       : await sql`
-        SELECT vh.*, false AS has_linked_invoice
+        SELECT vh.*, false AS has_linked_invoice, cur.currency_code AS list_currency
         FROM voucher_header_tbl vh
+        LEFT JOIN currency cur ON cur.id = vh.currency_id
         WHERE vh.vch_type = ${vchType} AND vh.status != 3 AND vh.branch_id = ANY(${authorization.branchIds}::int[])
         ORDER BY vh.id DESC`
 
