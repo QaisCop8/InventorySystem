@@ -1,8 +1,9 @@
 "use client"
 
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from "react"
-import { ArrowUpLeft, CalendarRange, ChevronLeft, FileCheck2, Hash, Loader2, Search, Sigma, Sparkles, TrendingUp, X } from "lucide-react"
+import { CalendarRange, ChevronLeft, FileCheck2, Hash, Loader2, Search, Sigma, Sparkles, TrendingUp, X } from "lucide-react"
 import { tr, appDir } from "@/lib/i18n"
+import { ReportGrid, type ReportGridColumn } from "@/components/reports/report-grid"
 import "./sales-voucher-board.css"
 
 /**
@@ -35,19 +36,9 @@ export function BoardSelectFilter({ value, onChange, options, label }: { value: 
 }
 
 const PAGE = 80
-const locale = () => (appDir() === "rtl" ? "ar-u-nu-latn" : "en-GB")
 const money = (value: number) => value.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })
 const iso = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-const dayLabel = (day: string) => {
-  const date = new Date(`${day}T00:00:00`)
-  if (Number.isNaN(date.getTime())) return day || "—"
-  const today = iso(new Date())
-  const yesterday = iso(new Date(Date.now() - 86_400_000))
-  const named = day === today ? tr("اليوم") : day === yesterday ? tr("أمس") : date.toLocaleDateString(locale(), { weekday: "long" })
-  return `${named} · ${date.toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" })}`
-}
 const statusTone = (status = "") => /ملغ|cancel/i.test(status) ? "is-cancelled" : /معتمد|approved|مرحل/i.test(status) ? "is-approved" : "is-draft"
-const initial = (name = "") => name.replace(/^(ال|شركة|مؤسسة)\s*/, "").trim().charAt(0) || "؟"
 
 export function SalesVoucherBoard<D extends Draft>({
   title, rows, totalCount, partyLabel, loading, draft, setDraft, onSearch, onOpen, extraFilters, amountLabel, searchPlaceholder,
@@ -85,15 +76,21 @@ export function SalesVoucherBoard<D extends Draft>({
     return { count: rows.length, total, average: rows.length ? total / rows.length : 0, largest: amounts.length ? Math.max(...amounts) : 0, series, peak }
   }, [rows])
 
-  const groups = useMemo(() => {
-    const list: { day: string; total: number; rows: BoardVoucher[] }[] = []
-    for (const row of rows.slice(0, limit)) {
-      const day = String(row.vch_date || "").slice(0, 10)
-      const last = list[list.length - 1]
-      if (last && last.day === day) { last.rows.push(row); last.total += Number(row.amount || 0) } else list.push({ day, total: Number(row.amount || 0), rows: [row] })
-    }
-    return list
-  }, [rows, limit])
+  // جدول السندات (DataGridView عبر ReportGrid، 2026-12-08 بدل «الدفتر اليومي»): فتح السند بالنقر المزدوج أو Enter
+  const columns = useMemo((): ReportGridColumn<BoardVoucher>[] => [
+    { key: "vch_date", label: tr("التاريخ"), width: 110, value: (row) => String(row.vch_date || "").slice(0, 10) },
+    { key: "vch_code", label: tr("رقم السند"), width: 140, render: (row) => <span className="svb-grid-code">{row.vch_code}</span> },
+    { key: "party", label: partyLabel, width: "*", minWidth: 200, value: (row) => row.party || row.customer_name || "" },
+    { key: "note", label: tr("البيان"), width: "*", minWidth: 200, value: (row) => row.note || "" },
+    { key: "voucher_status", label: tr("الحالة"), width: 150, render: (row) => <span className="svb-tags">
+      {row.voucher_status && <span className={`svb-status ${row.tone ? `is-${row.tone}` : statusTone(row.voucher_status)}`}>{row.voucher_status}</span>}
+      {row.has_linked_invoice && <span className="svb-status is-linked">{tr("تم إصدار فاتورة")}</span>}
+      {row.extra && <span onDoubleClick={(event) => event.stopPropagation()}>{row.extra}</span>}
+    </span> },
+    { key: "currency", label: tr("العملة"), width: 110 },
+    { key: "amount", label: tr("المبلغ"), type: "number", width: 140, total: true },
+  ], [partyLabel])
+  const openRow = (row: BoardVoucher) => { const original = rows.find((item) => item.id === row.id); if (original) onOpen(original) }
 
   const preset = (key: "today" | "week" | "month" | "year") => {
     const now = new Date()
@@ -168,49 +165,23 @@ export function SalesVoucherBoard<D extends Draft>({
         <header className="svb-ledger-head">
           <h2>{title}</h2>
           <span className="svb-count" dir="ltr">{rows.length.toLocaleString("en-US")}</span>
+          <span className="svb-grid-hint">{tr("Enter أو نقر مزدوج لفتح السند")}</span>
         </header>
         {loading && !rows.length ? (
           <div className="svb-empty"><Loader2 className="animate-spin" size={28} /></div>
         ) : !rows.length ? (
           <div className="svb-empty"><FileCheck2 size={34} /><p>{tr("لا توجد سندات في هذه الفترة")}</p></div>
         ) : (
-          <div className="svb-days">
-            {groups.map((group) => (
-              <div key={group.day} className="svb-day">
-                <div className="svb-day-head">
-                  <span className="svb-day-dot" />
-                  <span className="svb-day-name">{dayLabel(group.day)}</span>
-                  <span className="svb-day-meta">{tr("{0} سند", group.rows.length)}</span>
-                  <span className="svb-day-total" dir="ltr">{money(group.total)}</span>
-                </div>
-                <div className="svb-rows">
-                  {group.rows.map((row) => {
-                    const party = row.party || row.customer_name || "—"
-                    return (
-                      // div بدور زر (لا <button>): الصف قد يحوي زراً (فتح المسودة) ولا يجوز زر داخل زر
-                      <div key={row.id} role="button" tabIndex={0} className="svb-row" onClick={() => onOpen(row)} title={tr("عرض السند")}
-                        onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onOpen(row) } }}>
-                        <span className="svb-avatar" aria-hidden>{initial(party)}</span>
-                        <span className="svb-party"><b>{party}</b><small>{row.note || partyLabel}</small></span>
-                        <span className="svb-code" dir="ltr">{row.vch_code}</span>
-                        <span className="svb-tags">
-                          {row.voucher_status && <span className={`svb-status ${row.tone ? `is-${row.tone}` : statusTone(row.voucher_status)}`}>{row.voucher_status}</span>}
-                          {row.has_linked_invoice && <span className="svb-status is-linked">{tr("تم إصدار فاتورة")}</span>}
-                          {row.extra && <span onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>{row.extra}</span>}
-                        </span>
-                        <span className="svb-amount" dir="ltr">{money(Number(row.amount || 0))}{row.currency && <small className="svb-currency">{row.currency}</small>}</span>
-                        <span className="svb-open" aria-hidden><ArrowUpLeft size={16} /></span>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            ))}
-            {rows.length > limit && (
-              <button type="button" className="svb-more" onClick={() => setLimit((value) => value + PAGE * 2)}>
-                {tr("عرض المزيد ({0} متبقي)", (rows.length - limit).toLocaleString("en-US"))}
-              </button>
-            )}
+          <div className="svb-grid">
+            <ReportGrid
+              rows={rows}
+              columns={columns}
+              height="max(360px, calc(100dvh - 380px))"
+              onRowDoubleClick={openRow}
+              onRowEnter={openRow}
+              exportFileName={title}
+              totalLabel={tr("الإجمالي")}
+            />
           </div>
         )}
       </section>

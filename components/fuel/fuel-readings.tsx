@@ -33,6 +33,9 @@ type Reading = {
 }
 
 const r3 = (value: number) => Math.round(value * 1000) / 1000
+// القراءة (السابقة/الحالية) بحد أقصى 15 رقماً (بلا الفاصلة العشرية)
+const MAX_READING_DIGITS = 15
+const readingDigits = (value: unknown) => String(value ?? "").replace(/[^0-9]/g, "").length
 function lineQuantity(line: Line) {
   if (line.current_reading === null || Number.isNaN(line.current_reading)) return 0
   if (line.current_reading >= line.previous_reading && !line.rolled_over) return r3(line.current_reading - line.previous_reading)
@@ -132,6 +135,8 @@ export default function FuelReadings() {
   const save = async () => {
     if (!form?.station_id) { setFormError(tr("اختر المحطة")); return }
     if (!form.lines.length) { setFormError(tr("لا توجد عدادات نشطة لهذه المحطة — عرّفها من «العدادات»")); return }
+    const tooLong = form.lines.find((line) => readingDigits(line.current_reading) > MAX_READING_DIGITS || readingDigits(line.previous_reading) > MAX_READING_DIGITS)
+    if (tooLong) { setFormError(tr("القراءة للعداد {0} أطول من {1} رقماً", tooLong.counter_name, MAX_READING_DIGITS)); return }
     const bad = form.lines.find((line) => line.current_reading !== null && line.current_reading < line.previous_reading && !line.rolled_over)
     if (bad) { setFormError(tr("القراءة الحالية للعداد {0} أقل من السابقة — فعّل «قلب العداد» إن كان العداد قد بدأ من جديد", bad.counter_name)); return }
     setSaving(true); setFormError("")
@@ -237,7 +242,7 @@ export default function FuelReadings() {
 
       <Dialog open={form !== null} onOpenChange={(open) => { if (!open) close() }}>
         {/* نافذة وسطية كبيرة (النسخة المضمّنة inline ظهرت فارغة) — لا تُغلق بالضغط خارجها */}
-        <DialogContent className="flex max-h-[calc(100vh-7rem)] w-[calc(100vw-2rem)] max-w-7xl flex-col gap-3 overflow-hidden" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+        <DialogContent className="flex h-[calc(100dvh-3rem)] max-h-[calc(100dvh-3rem)] w-[calc(100vw-1.5rem)] max-w-7xl flex-col gap-2 overflow-hidden p-3 sm:p-4" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
           {/* شريط الأدوات الموحّد (جديد/حفظ F3/حذف/تنقل) بدل أزرار حفظ وإغلاق أسفل النافذة */}
           <UniversalToolbar
             currentRecord={currentIndex >= 0 ? currentIndex + 1 : rows.length + 1}
@@ -260,7 +265,7 @@ export default function FuelReadings() {
               <button ref={gridSentinelRef} type="button" tabIndex={-1} aria-hidden className="sr-only" onFocus={() => focusGridRef.current?.()} />
               {posted && <p className="rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">{tr("القراءة مرحّلة وصدرت فواتيرها — ألغِ الترحيل من شاشة «الترحيل وإصدار الفواتير» لتعديلها")}</p>}
               <FormSection icon={<CalendarClock className="h-4 w-4" />} title={tr("بيانات القراءة")}>
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                <div className="grid grid-cols-2 gap-x-3 gap-y-2 md:grid-cols-4 xl:grid-cols-6">
                   <div className="col-span-2 space-y-1.5">
                     <Label>{tr("المحطة")} <span className="text-rose-600">*</span></Label>
                     <SearchableSelect value={form.station_id || null} options={stations} optionLabel="label" optionValue="id" disabled={readOnly || Boolean(form.id)} placeholder={tr("اختر المحطة")}
@@ -274,7 +279,7 @@ export default function FuelReadings() {
                   <div className="space-y-1.5"><Label>{tr("الفترة / الوردية")}</Label><Input type="number" min={1} dir="ltr" value={form.period} disabled={readOnly} onChange={(event) => setForm({ ...form, period: Number(event.target.value) || 1 })} className="rounded-xl" /></div>
                   <div className="space-y-1.5"><Label>{tr("من ساعة")}</Label><Input type="time" dir="ltr" value={form.from_time} disabled={readOnly} onChange={(event) => setForm({ ...form, from_time: event.target.value })} className="rounded-xl" /></div>
                   <div className="space-y-1.5"><Label>{tr("الى ساعة")}</Label><Input type="time" dir="ltr" value={form.to_time} disabled={readOnly} onChange={(event) => setForm({ ...form, to_time: event.target.value })} className="rounded-xl" /></div>
-                  <div className="col-span-2 space-y-1.5 md:col-span-4"><Label>{tr("ملاحظات")}</Label><Input value={form.note} disabled={readOnly} onChange={(event) => setForm({ ...form, note: event.target.value })} className="rounded-xl" /></div>
+                  <div className="col-span-2 space-y-1.5 md:col-span-4 xl:col-span-3"><Label>{tr("ملاحظات")}</Label><Input value={form.note} disabled={readOnly} onChange={(event) => setForm({ ...form, note: event.target.value })} className="rounded-xl" /></div>
                 </div>
               </FormSection>
 
@@ -347,7 +352,7 @@ function ReadingLinesGrid({ lines, readOnly, onPatch, focusRef }: { lines: Line[
     name: "FuelReadingLines", showFooter: false, sortable: false, filter: false,
     columns: [
       { header: "#", name: "ser", width: 45, isReadOnly: true },
-      { header: tr("العداد"), name: "counter", width: "*", minWidth: 170, isReadOnly: true },
+      { header: tr("العداد"), name: "counter", width: "*", minWidth: 230, isReadOnly: true },
       { header: tr("الصنف"), name: "product_name", width: "*", minWidth: 150, isReadOnly: true },
       { header: tr("القراءة السابقة"), name: "previous_reading", width: 130, dataType: wjcCore.DataType.Number, format: "n3", isReadOnly: readOnly },
       { header: tr("القراءة الحالية"), name: "current_reading", width: 130, dataType: wjcCore.DataType.Number, format: "n3", isReadOnly: readOnly },
@@ -367,12 +372,28 @@ function ReadingLinesGrid({ lines, readOnly, onPatch, focusRef }: { lines: Line[
     if (grid?.disposed || e?.cancel) return
     const col = grid?.columns?.[e.col]?.binding
     const raw = grid.getCellData(e.row, e.col, false)
+    // قيمة ملصقة أطول من 15 رقماً: تُرفض وتعود الخلية لقيمتها (إعادة ضبط السطر تعيد رسم الشبكة)
+    if ((col === "current_reading" || col === "previous_reading") && readingDigits(raw) > MAX_READING_DIGITS) {
+      const line = linesRef.current[e.row]
+      if (line) patchRef.current(e.row, { [col]: line[col as "current_reading" | "previous_reading"] } as Partial<Line>)
+      return
+    }
     if (col === "current_reading") patchRef.current(e.row, { current_reading: raw === null || raw === undefined || raw === "" ? null : Number(raw) })
     else if (col === "previous_reading") patchRef.current(e.row, { previous_reading: Number(raw) || 0 })
     else if (col === "price") patchRef.current(e.row, { price: Number(raw) || 0 })
     else if (col === "rolled_over") patchRef.current(e.row, { rolled_over: raw === true })
   }
   const keyDownCapture = (grid: any, e: any) => {
+    // منع كتابة أكثر من 15 رقماً في القراءة (ما لم يكن جزء من النص محدداً فيُستبدل)
+    if (/^[0-9٠-٩]$/.test(e.key) && !e.ctrlKey && !e.metaKey) {
+      const binding = grid?.columns?.[grid?.selection?.col]?.binding
+      if (binding === "current_reading" || binding === "previous_reading") {
+        const editor = grid.activeEditor as HTMLInputElement | null
+        const text = editor ? editor.value : ""
+        const selected = editor ? (editor.selectionEnd ?? 0) - (editor.selectionStart ?? 0) : 0
+        if (editor && selected === 0 && readingDigits(text) >= MAX_READING_DIGITS) { e.preventDefault(); e.stopPropagation(); return }
+      }
+    }
     if (e.key !== "Enter" && e.key !== "Tab") return
     const sel = grid?.selection
     if (!sel || sel.row < 0) return
@@ -391,7 +412,7 @@ function ReadingLinesGrid({ lines, readOnly, onPatch, focusRef }: { lines: Line[
   }
 
   return (
-    <div className="h-[300px] min-w-0 overflow-hidden rounded-lg border">
+    <div className="h-[max(200px,calc(100dvh-30rem))] min-w-0 overflow-hidden rounded-lg border xl:h-[max(220px,calc(100dvh-26rem))]">
       <DataGridView
         innerRef={gridRef}
         containerStyle={{ height: "100%", minHeight: 0 }}

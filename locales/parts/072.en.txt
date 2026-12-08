@@ -12,3 +12,5 @@ Total quantity
 Total amount
 Counter rollover
 Current reading
+The reading for counter {0} is longer than {1} digits
+Enter or double-click to open the voucher

@@ -31,6 +31,8 @@ type Props<T> = {
   /** ارتفاع الشبكة (افتراضي: ما تبقى من الشاشة) */
   height?: number | string
   onRowDoubleClick?: (row: T) => void
+  /** Enter على الصف المحدد (فتح السند من قوائم السندات) */
+  onRowEnter?: (row: T) => void
   exportFileName?: string
   /** صنف CSS لكل صف (رصيد سابق، مجموع فرعي...) */
   rowClassName?: (row: T) => string | undefined
@@ -86,7 +88,7 @@ function gridPrintTable(grid: any, footers: Record<string, unknown>, totalLabel:
 }
 
 export function ReportGrid<T extends Record<string, any>>({
-  rows, columns, height, onRowDoubleClick, exportFileName, rowClassName,
+  rows, columns, height, onRowDoubleClick, onRowEnter, exportFileName, rowClassName,
   totalLabel = tr("الإجمالي"), showSerial = true, emptyText, className,
 }: Props<T>) {
   const gridRef = useRef<any>(null)
@@ -206,6 +208,13 @@ export function ReportGrid<T extends Record<string, any>>({
         exportFileName={exportFileName}
         allowExcelExport
         onRowDoubleClick={onRowDoubleClick ? (item: any) => onRowDoubleClick(item as T) : undefined}
+        onKeyDown={onRowEnter ? (flex: any, event: KeyboardEvent) => {
+          if (event.key !== "Enter" || event.ctrlKey || event.altKey) return
+          const item = flex?.rows?.[flex.selection?.row]?.dataItem
+          if (!item || item.groupDescription) return
+          event.preventDefault()
+          onRowEnter(item as T)
+        } : undefined}
         containerStyle={{ height: "100%", minHeight: 0 }}
         style={{ height: "100%", minHeight: 0 }}
       />

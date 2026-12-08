@@ -157,6 +157,9 @@ async function saveReading(request: NextRequest, update: boolean) {
       const currentRaw = line.current_reading
       const current = currentRaw === null || currentRaw === undefined || currentRaw === "" ? null : Number(currentRaw)
       if (current != null && !(Number.isFinite(current) && current >= 0)) throw new FuelError(`القراءة الحالية غير صالحة للعداد ${counter.name}`)
+      // حد 15 رقماً للقراءة السابقة والحالية (كما في شاشة القراءات)
+      if (!previousInfo.locked && String(line.previous_reading ?? "").replace(/[^0-9]/g, "").length > 15) throw new FuelError(`القراءة السابقة للعداد ${counter.name} أطول من 15 رقماً`)
+      if (current != null && String(currentRaw).replace(/[^0-9]/g, "").length > 15) throw new FuelError(`القراءة الحالية للعداد ${counter.name} أطول من 15 رقماً`)
       const maxReading = Number(counter.max_reading || 0)
       if (current != null && maxReading > 0 && current > maxReading) throw new FuelError(`لا يجوز أن تكون القراءة الحالية أكبر من الحد الأعلى للعداد ${counter.name} (${maxReading})`)
       const { quantity, rolledOver } = counterQuantity(previous, current, maxReading, line.rolled_over === true)
