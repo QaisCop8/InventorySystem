@@ -17,7 +17,8 @@ export const LOYALTY_SETTING_KEY = "loyalty_program"
 export const LOYALTY_PAYMENT_METHOD = "loyalty_points"
 
 export type LoyaltyTier = { name: string; min_spend: number; multiplier: number }
-export type LoyaltyCategoryRate = { category_id: number; percent: number }
+/** سطر نسبة: عدة مجموعات بنفس النسبة */
+export type LoyaltyCategoryRate = { category_ids: number[]; percent: number }
 export type LoyaltySettings = {
   enabled: boolean
   program_name: string
@@ -71,15 +72,19 @@ const num = (value: unknown, fallback: number, min = 0, max = Number.MAX_SAFE_IN
 }
 const ids = (value: unknown) => Array.isArray(value) ? [...new Set(value.map(Number).filter((id) => Number.isSafeInteger(id) && id > 0))] : []
 export const round2 = (value: number) => Math.round(value * 100) / 100
-/** مجموعة واحدة لكل سطر (الأخير يغلب)، نسبة 0..100 */
+/** سطور النسب: كل مجموعة في سطر واحد فقط (الأول يغلب)، نسبة 0..100. الشكل القديم {category_id} يُقبل. */
 const categoryRates = (value: unknown): LoyaltyCategoryRate[] => {
   if (!Array.isArray(value)) return []
-  const byId = new Map<number, number>()
-  for (const row of value) {
-    const id = Number((row as any)?.category_id)
-    if (Number.isSafeInteger(id) && id > 0) byId.set(id, num((row as any)?.percent, 0, 0, 100))
+  const seen = new Set<number>()
+  const rows: LoyaltyCategoryRate[] = []
+  for (const row of value as any[]) {
+    const raw = Array.isArray(row?.category_ids) ? row.category_ids : row?.category_id != null ? [row.category_id] : []
+    const category_ids = ids(raw).filter((id) => !seen.has(id))
+    if (!category_ids.length) continue
+    category_ids.forEach((id) => seen.add(id))
+    rows.push({ category_ids, percent: num(row?.percent, 0, 0, 100) })
   }
-  return [...byId].map(([category_id, percent]) => ({ category_id, percent }))
+  return rows
 }
 
 export function normalizeLoyaltySettings(raw: unknown): LoyaltySettings {
@@ -363,7 +368,7 @@ async function voucherEarn(voucher: any, settings: LoyaltySettings) {
   const loyaltyPaid = Number((await sql`
     SELECT COALESCE(SUM(amount), 0) s FROM pos_sale_payments_tbl WHERE voucher_id = ${voucher.id} AND payment_method = ${LOYALTY_PAYMENT_METHOD}`.catch(() => [{ s: 0 }]))[0]?.s || 0)
   const total = Math.max(0, Number(voucher.amount || 0) - loyaltyPaid)
-  const rates = new Map(settings.point_value > 0 ? settings.category_rates.map((r) => [r.category_id, r.percent] as const) : [])
+  const rates = new Map(settings.point_value > 0 ? settings.category_rates.flatMap((r) => r.category_ids.map((id) => [id, r.percent] as const)) : [])
   if (!settings.excluded_product_ids.length && !settings.excluded_category_ids.length && !rates.size) {
     return { base: round2(total), points: generalPoints(total, settings) }
   }
