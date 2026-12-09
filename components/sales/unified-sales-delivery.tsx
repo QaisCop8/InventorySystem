@@ -3769,7 +3769,7 @@ export default function UnifiedSalesDelivery({
               </div>
             </div>
 
-            <div className="min-w-0 space-y-1.5 rounded-xl border border-slate-200 bg-white p-2 shadow-sm sm:col-span-2 sm:p-2.5">
+            <div className="min-w-0 space-y-1.5 rounded-xl border border-slate-200 bg-white p-2 shadow-sm col-span-full sm:p-2.5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="grid gap-1.5">
                   <Label htmlFor="vch-manual-code">{tr("سند يدوي")}</Label>
