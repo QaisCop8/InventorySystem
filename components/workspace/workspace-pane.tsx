@@ -19,7 +19,7 @@ interface WorkspacePaneProps {
 }
 
 export function WorkspacePane({ paneId, showTabStrip, showFocusRing, renderSection }: WorkspacePaneProps) {
-  const { panes, focusedPaneId, activateTab, closeTab, refreshTab, setFocusedPane, openSection } = useWorkspace()
+  const { panes, focusedPaneId, activateTab, closeTab, closeTabs, refreshTab, setFocusedPane, openSection } = useWorkspace()
   const pane = panes.find((p) => p.id === paneId)
   if (!pane) return null
 
@@ -47,6 +47,9 @@ export function WorkspacePane({ paneId, showTabStrip, showFocusRing, renderSecti
             onClose={(tabId) => { if (requestGuardedNavigation(() => closeTab(paneId, tabId), [tabId])) closeTab(paneId, tabId) }}
             // تحديث التبويب يعيد تهيئة شاشته — نفس نافذة التحقق من التغييرات غير المحفوظة
             onRefresh={(tabId) => { if (requestGuardedNavigation(() => refreshTab(paneId, tabId), [tabId])) refreshTab(paneId, tabId) }}
+            // قائمة النقر الأيمن: نفس نافذة التحقق لكل تبويب سيُغلق (يُسأل عن كل شاشة بها تغييرات غير محفوظة)
+            onCloseOthers={(tabId) => { const ids = pane.tabs.filter((t) => t.id !== tabId).map((t) => t.id); if (requestGuardedNavigation(() => closeTabs(paneId, tabId), ids)) closeTabs(paneId, tabId) }}
+            onCloseAll={() => { const ids = pane.tabs.map((t) => t.id); if (requestGuardedNavigation(() => closeTabs(paneId, null), ids)) closeTabs(paneId, null) }}
           />
           <PaneMenu onOpenSection={(newSection) => openSection(newSection, SECTION_TITLES[newSection] || newSection, paneId)} />
         </div>

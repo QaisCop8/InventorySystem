@@ -652,6 +652,22 @@ function HomePageContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams])
 
+  // الرابط يتبع التبويب النشط: التنقّل بين التبويبات أو إغلاق التبويب النشط لا يمرّ بـ handleSectionChange فكان
+  // شريط العنوان يبقى على القسم القديم. replace (لا push) فلا تتراكم خطوات «رجوع» لكل نقرة تبويب؛ أثر searchParams
+  // أعلاه يتخطّاه لأن resolved === activeSection.
+  useEffect(() => {
+    if (!activeSection) return
+    const params = new URLSearchParams(window.location.search)
+    const fromUrl = params.get("section")
+    const urlSection = !fromUrl || fromUrl === "dashboard" ? "home-dashboard" : fromUrl
+    if (urlSection === activeSection) return
+    if (activeSection === "home-dashboard") params.delete("section")
+    else params.set("section", activeSection)
+    const query = params.toString()
+    router.replace(query ? `/?${query}` : "/", { scroll: false })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSection])
+
   useEffect(() => {
     // تبويب جديد فُتح برابط يحمل ?company=<id> (لصق الرابط يدوياً، أو فتحه من مكان لا يُورث
     // sessionStorage للتبويب الأصلي) — يعيد تنفيذ اختيار الشركة لتعمير sessionStorage لهذا

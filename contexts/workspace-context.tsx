@@ -35,6 +35,8 @@ interface WorkspaceContextType {
   openSection: (section: string, title: string, paneId?: PaneId) => void
   activateTab: (paneId: PaneId, tabId: string) => void
   closeTab: (paneId: PaneId, tabId: string) => void
+  /** إغلاق كل تبويبات الجزء، أو كلها عدا keepTabId (قائمة النقر الأيمن على التبويب) */
+  closeTabs: (paneId: PaneId, keepTabId?: string | null) => void
   refreshTab: (paneId: PaneId, tabId: string) => void
   setFocusedPane: (paneId: PaneId) => void
   setSplitEnabled: (enabled: boolean) => void
@@ -170,6 +172,16 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     )
   }, [])
 
+  const closeTabs = useCallback((paneId: PaneId, keepTabId?: string | null) => {
+    setPanes((prev) =>
+      prev.map((pane) => {
+        if (pane.id !== paneId) return pane
+        const tabs = keepTabId ? pane.tabs.filter((t) => t.id === keepTabId) : []
+        return { ...pane, tabs, activeTabId: tabs[0]?.id ?? null }
+      }),
+    )
+  }, [])
+
   const refreshTab = useCallback((paneId: PaneId, tabId: string) => {
     setPanes((prev) => prev.map((pane) => pane.id !== paneId ? pane : { ...pane, tabs: pane.tabs.map((tab) => (tab.id === tabId ? { ...tab, rev: (tab.rev || 0) + 1 } : tab)) }))
   }, [])
@@ -236,6 +248,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     openSection,
     activateTab,
     closeTab,
+    closeTabs,
     refreshTab,
     setFocusedPane,
     setSplitEnabled,

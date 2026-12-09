@@ -148,3 +148,7 @@ button.alu-kpi:hover { transform: translateY(-1px); box-shadow: 0 6px 18px -10px
   /* الجداول العريضة (min-w-[900px]…) تصبح بطاقات بعرض الشاشة */
   .alu-table table { min-width: 0 !important; }
 }
+
+/* محرر بنود العرض: خلايا ضيقة الحشوة لأن الحقول داخلها (الحشوة العامة 14px كانت تعصر حقل التسعير/الربح/السعر) */
+.alu-table .alu-lines-table tbody td { padding: 6px 8px; }
+.alu-table .alu-lines-table thead th { padding-inline: 8px; }

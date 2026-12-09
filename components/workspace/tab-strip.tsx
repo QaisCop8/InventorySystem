@@ -1,7 +1,8 @@
 "use client"
 
 import { tr, appDir } from "@/lib/i18n"
-import { RotateCw, X } from "lucide-react"
+import { RotateCw, X, XCircle, CopyX } from "lucide-react"
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from "@/components/ui/context-menu"
 import { cn } from "@/lib/utils"
 import type { WorkspaceTab } from "@/contexts/workspace-context"
 
@@ -12,6 +13,10 @@ interface TabStripProps {
   onClose: (tabId: string) => void
   /** تحديث صفحة هذا التبويب وحده (إعادة تحميلها من جديد) */
   onRefresh?: (tabId: string) => void
+  /** النقر الأيمن: إغلاق كل التبويبات عدا هذا */
+  onCloseOthers?: (tabId: string) => void
+  /** النقر الأيمن: إغلاق جميع التبويبات */
+  onCloseAll?: () => void
 }
 
 // حاوية الأزرار نفسها (خلفية/حدود) مملوكة للأب (WorkspacePane) لا هذا المكوّن — يُعرَض هذا الشريط
@@ -21,7 +26,7 @@ interface TabStripProps {
 //
 // التصميم (2026-11-20): بطاقات بزوايا علوية مستديرة، النشط أبيض مرتفع بخط علوي أخضر ونقطة، وأزرار التحديث/الإغلاق
 // تظهر للنشط دائماً وللبقية عند التمرير فقط. النقر الأوسط يغلق التبويب.
-export function TabStrip({ tabs, activeTabId, onActivate, onClose, onRefresh }: TabStripProps) {
+export function TabStrip({ tabs, activeTabId, onActivate, onClose, onRefresh, onCloseOthers, onCloseAll }: TabStripProps) {
   return (
     <div
       className="flex min-w-0 flex-1 items-end gap-1 overflow-x-auto [scrollbar-width:thin] [&::-webkit-scrollbar]:h-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300"
@@ -31,8 +36,9 @@ export function TabStrip({ tabs, activeTabId, onActivate, onClose, onRefresh }: 
       {tabs.map((tab) => {
         const active = activeTabId === tab.id
         return (
+          <ContextMenu key={tab.id}>
+          <ContextMenuTrigger asChild>
           <div
-            key={tab.id}
             role="tab"
             aria-selected={active}
             title={tab.title}
@@ -72,6 +78,15 @@ export function TabStrip({ tabs, activeTabId, onActivate, onClose, onRefresh }: 
               </button>
             </span>
           </div>
+          </ContextMenuTrigger>
+          <ContextMenuContent className="min-w-[13rem]">
+            {onRefresh && <ContextMenuItem onSelect={() => onRefresh(tab.id)}><RotateCw className="h-4 w-4" />{tr("تحديث هذا التبويب")}</ContextMenuItem>}
+            <ContextMenuItem onSelect={() => onClose(tab.id)}><X className="h-4 w-4" />{tr("إغلاق")}</ContextMenuItem>
+            <ContextMenuSeparator />
+            {onCloseOthers && <ContextMenuItem disabled={tabs.length < 2} onSelect={() => onCloseOthers(tab.id)}><CopyX className="h-4 w-4" />{tr("إغلاق الكل عدا هذا")}</ContextMenuItem>}
+            {onCloseAll && <ContextMenuItem variant="destructive" onSelect={() => onCloseAll()}><XCircle className="h-4 w-4" />{tr("إغلاق جميع التبويبات")}</ContextMenuItem>}
+          </ContextMenuContent>
+          </ContextMenu>
         )
       })}
     </div>
