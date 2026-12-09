@@ -12,7 +12,7 @@ import { confirmYesNo } from "@/components/ui/confirm-host"
 import { openSectionInNewTab } from "@/lib/new-tab-handoff"
 import { MANAGER_ATTACHMENT_TYPES, type ManagerAttachmentType } from "@/lib/manager-attachments-shared"
 
-// أدوات ⇐ بريد رسائل الموظفين: المرفقات المرسلة للمدير (فاتورة مشتريات / سند قبض). تحديد متعدد لتنزيلها كملف مضغوط،
+// أدوات ⇐ بريد رسائل الموظفين: المرفقات المرسلة للمدير (فاتورة مشتريات / سند صرف). تحديد متعدد لتنزيلها كملف مضغوط،
 // ولكل سطر: تنزيل، حذف (من قاعدة البيانات نهائياً لتقليل حجمها)، معالجة (المساعد الذكي يقرأ المرفق وينشئ السند).
 
 type Row = {
@@ -193,7 +193,7 @@ export default function ManagerInbox() {
   const processRow = async (row: Row) => {
     setBusyId(row.id)
     try {
-      // "سند قبض" المُرسَل للمدير يعني مستند دفعٍ يجب صرفه ⇐ يُعالَج كسند صرف (لا قبض)
+      // receipt_voucher (يُعرض «سند صرف») يعني مستند دفعٍ يجب صرفه ⇐ يُعالَج كسند صرف (لا قبض)
       const documentType = row.doc_type === "receipt_voucher" ? "payment" : "purchase_invoice"
       const typeLabel = documentType === "payment" ? tr("سند صرف") : MANAGER_ATTACHMENT_TYPES[row.doc_type]
       const hint = [typeLabel, row.supplier_name ? `الحساب: ${row.supplier_name}${row.supplier_code ? ` (${row.supplier_code})` : ""}` : "", row.note || ""].filter(Boolean).join(" — ")
@@ -224,7 +224,7 @@ export default function ManagerInbox() {
             <div>
               <p className="text-xs font-semibold text-emerald-50/90">{tr("أدوات")}</p>
               <h1 className="truncate text-2xl font-black text-white drop-shadow-sm sm:text-3xl">{tr("بريد رسائل الموظفين")}</h1>
-              <p className="mt-1 text-sm text-emerald-50/85">{tr("مرفقات فواتير المشتريات وسندات القبض المرسلة للمدير — نزّلها أو عالجها بالمساعد الذكي أو احذفها")}</p>
+              <p className="mt-1 text-sm text-emerald-50/85">{tr("مرفقات فواتير المشتريات وسندات الصرف المرسلة للمدير — نزّلها أو عالجها بالمساعد الذكي أو احذفها")}</p>
             </div>
           </div>
           <div className="flex gap-3 text-center text-xs">

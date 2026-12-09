@@ -10,7 +10,7 @@ import Messages from "@/components/common/Messages"
 import AutoCompleteAccount from "@/components/customer/auto-complete-account"
 import { MANAGER_ATTACHMENT_TYPES, MAX_MANAGER_ATTACHMENT_FILES, type ManagerAttachmentType } from "@/lib/manager-attachments-shared"
 
-// أدوات ⇐ التواصل مع الإدارة: صورة فاتورة مشتريات أو سند قبض + الحساب: مورد/عميل/مشترك (إلزاميان) ⇐ تصل إلى "بريد رسائل الموظفين".
+// أدوات ⇐ التواصل مع الإدارة: صورة فاتورة مشتريات أو سند صرف + الحساب: مورد/عميل/مشترك (إلزاميان) ⇐ تصل إلى "بريد رسائل الموظفين".
 
 type Sent = { id: number; doc_type: string; supplier_name: string | null; file_name: string; created_at: string; processed_at: string | null }
 
@@ -104,7 +104,7 @@ export default function ManagerAttachments() {
           <div>
             <p className="text-xs font-semibold text-emerald-50/90">{tr("أدوات")}</p>
             <h1 className="truncate text-2xl font-black text-white drop-shadow-sm sm:text-3xl">{tr("التواصل مع الإدارة")}</h1>
-            <p className="mt-1 text-sm text-emerald-50/85">{tr("أرسل صورة فاتورة مشتريات أو سند قبض مع الحساب (مورد، عميل أو مشترك) — تصل إلى بريد رسائل الموظفين للمراجعة والمعالجة")}</p>
+            <p className="mt-1 text-sm text-emerald-50/85">{tr("أرسل صورة فاتورة مشتريات أو سند صرف مع الحساب (مورد، عميل أو مشترك) — تصل إلى بريد رسائل الموظفين للمراجعة والمعالجة")}</p>
           </div>
         </div>
       </header>

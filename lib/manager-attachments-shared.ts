@@ -1,7 +1,7 @@
 // ثوابت مرفقات المدير المشتركة بين الواجهة والخادم (lib/manager-attachments.ts) — بلا قاعدة بيانات
 export const MANAGER_ATTACHMENT_TYPES = {
   purchase_invoice: "فاتورة مشتريات",
-  receipt_voucher: "سند قبض",
+  receipt_voucher: "سند صرف", // المفتاح القديم باقٍ للبيانات المحفوظة؛ يُعالَج كسند صرف (manager-inbox)
 } as const
 export type ManagerAttachmentType = keyof typeof MANAGER_ATTACHMENT_TYPES
 

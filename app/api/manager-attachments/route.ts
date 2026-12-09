@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
       }, { status: 400 })
     }
     const docType = String(form.get("doc_type") || "")
-    if (!(docType in MANAGER_ATTACHMENT_TYPES)) return NextResponse.json({ error: "اختر نوع المستند (فاتورة مشتريات أو سند قبض)" }, { status: 400 })
+    if (!(docType in MANAGER_ATTACHMENT_TYPES)) return NextResponse.json({ error: "اختر نوع المستند (فاتورة مشتريات أو سند صرف)" }, { status: 400 })
     const supplierId = Number(form.get("supplier_id") || 0)
     if (!supplierId) return NextResponse.json({ error: "الحساب مطلوب (مورد أو عميل أو مشترك)" }, { status: 400 })
     const supplier = (await sql`SELECT id FROM account_tbl WHERE id = ${supplierId} AND type IN (2, 3, 5) AND COALESCE(status, 1) <> 3 LIMIT 1`)[0]
