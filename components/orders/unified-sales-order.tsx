@@ -584,6 +584,17 @@ function UnifiedSalesOrder({
     createNewRecord: createNewOrder,
   })
 
+  // موضع الطلبية المفتوحة فعلاً: التنقل يتم من الخادم (/api/orders/navigation — ترتيب id تصاعدي) لا من مؤشر
+  // useRecordNavigation، فكان العدّاد ثابتاً على «1/N» وأزرار الأول/السابق معطلة دائماً (وفي الطلبية الجديدة أيضاً).
+  const orderIds = useMemo(() => (allOrders || []).map((order: any) => Number(order.id)).filter((id) => id > 0), [allOrders])
+  const openOrderId = Number(state.formData?.id) || 0
+  const isNewOrder = openOrderId <= 0
+  // طلبية حُفظت للتو ولم تدخل قائمة الأب بعد تُحسب ضمن العدد
+  const orderPosition = isNewOrder ? 0 : orderIds.filter((id) => id < openOrderId).length + 1
+  const navTotal = Math.max(orderIds.length + (isNewOrder || orderIds.includes(openOrderId) ? 0 : 1), orderPosition)
+  const atFirstOrder = !isNewOrder && !orderIds.some((id) => id < openOrderId)
+  const atLastOrder = !isNewOrder && !orderIds.some((id) => id > openOrderId)
+
   /*useEffect(() => {
     setState((prev) => ({
       ...prev,
@@ -3452,8 +3463,9 @@ function UnifiedSalesOrder({
         {smsOpen && <SmsSendDialog open={smsOpen} onOpenChange={setSmsOpen} docKey={`order_${Number(vch_type) === 2 ? 2 : 1}`} documentId={Number(state.formData?.id)} />}
         <div className="flex-shrink-0">
           <UniversalToolbar
-            currentRecord={currentIndex}
-            totalRecords={navTotalRecords}
+            currentRecord={orderPosition}
+            totalRecords={navTotal}
+            isNewRecord={isNewOrder}
             onFirst={() => guardToolbarAction(() => handleNavigate('first'))}
             onPrevious={() => guardToolbarAction(() => handleNavigate('previous'))}
             onNext={() => guardToolbarAction(() => handleNavigate('next'))}
@@ -3470,8 +3482,8 @@ function UnifiedSalesOrder({
             canPrint={state.formData.id > 0 ? true : false}
             canDelete={state.formData.id > 0 && [1, 2].includes(Number(state.formData.order_status))}
             canClone={state.formData.id > 0 ? true : false}
-            isFirstRecord={isFirstRecord}
-            isLastRecord={isLastRecord}
+            isFirstRecord={atFirstOrder}
+            isLastRecord={atLastOrder}
             onClone={() => guardToolbarAction(handleClone)}
           />
           {printByWarehouseEnabled && Number(state.formData.id) > 0 && (
