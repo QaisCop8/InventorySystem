@@ -68,8 +68,9 @@ import {
   X,
   PanelRightClose,
   PanelRightOpen,
-  LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Moon, Sun, Container, Medal, Hammer } from "lucide-react"
-import { useMenuTheme } from "@/contexts/menu-theme-context"
+  LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Palette, Check, Container, Medal, Hammer } from "lucide-react"
+import { useMenuTheme, isDarkColor } from "@/contexts/menu-theme-context"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { useSavingLock } from "@/lib/saving-lock"
 import { PoweredBy } from "@/components/brand/powered-by"
 
@@ -129,6 +130,12 @@ const getAccent = (id?: string): Accent => (id && ACCENTS[id]) || DEFAULT_ACCENT
 /** عرض القائمة الجانبية (مفتوحة / شريط أيقونات) — يستخدمه ERPLayout لإزاحة المحتوى. */
 export const SIDEBAR_WIDTH = 352
 export const SIDEBAR_COLLAPSED_WIDTH = 76
+
+// ألوان جاهزة لخلفية القائمة ("" = الأبيض الافتراضي)؛ "لون مخصص" يسمح بأي لون آخر
+const MENU_SWATCHES = [
+  "", "#f1f5f9", "#fdf6e3", "#e0f2fe", "#dcfce7", "#fce7f3",
+  "#102131", "#0f172a", "#1e3a8a", "#14532d", "#3b0764", "#7f1d1d",
+]
 
 // مُصعَّد لمستوى الوحدة (بدل داخل Sidebar) ليُصدَّر ويُعاد استخدامه بمكان آخر (شريط تبويبات
 // مساحة العمل) دون تكرار نفس القائمة الضخمة — البيانات ثابتة أصلاً، لا تعتمد على أي prop/hook.
@@ -777,7 +784,7 @@ export function Sidebar({
   const [query, setQuery] = useState("")
   const [companyLogo, setCompanyLogo] = useState("")
   const [companyName, setCompanyName] = useState("Noon ERP")
-  const { menuDarkMode, toggleMenuDarkMode } = useMenuTheme()
+  const { menuDarkMode, menuColor, setMenuColor } = useMenuTheme()
   // أثناء حفظ أي سند لا يُسمح بفتح صفحة أخرى
   const savingLocked = useSavingLock()
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -939,7 +946,7 @@ export function Sidebar({
           isMobile && "z-50 w-[min(22rem,calc(100vw-1rem))]",
           isMobile && !isOpen ? "rtl:translate-x-full ltr:-translate-x-full" : "translate-x-0",
         )}
-        style={width ? { width } : undefined}
+        style={{ ...(width ? { width } : {}), ...(menuColor ? { backgroundColor: menuColor } : {}) }}
         dir={appDir()}
         aria-label={tr("القائمة الرئيسية")}
       >
@@ -961,16 +968,59 @@ export function Sidebar({
               </p>
             </div>
           )}
-          {/* لون القائمة: أبيض (الافتراضي) / داكن — تفضيل هذا الجهاز (contexts/menu-theme-context.tsx) */}
-          <button
-            type="button"
-            onClick={toggleMenuDarkMode}
-            title={menuDarkMode ? tr("قائمة فاتحة") : tr("قائمة داكنة")}
-            aria-label={menuDarkMode ? tr("قائمة فاتحة") : tr("قائمة داكنة")}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
-          >
-            {menuDarkMode ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
-          </button>
+          {/* لون القائمة: أي لون يختاره المستخدم — لون الخط يتبع سطوع الخلفية (contexts/menu-theme-context.tsx) */}
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                title={tr("لون القائمة")}
+                aria-label={tr("لون القائمة")}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+              >
+                <Palette className="h-[18px] w-[18px]" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-64 p-3" dir={appDir()}>
+              <p className="mb-2 text-sm font-bold">{tr("لون القائمة")}</p>
+              <div className="grid grid-cols-6 gap-2">
+                {MENU_SWATCHES.map((color) => {
+                  const selected = menuColor === color
+                  return (
+                    <button
+                      key={color || "default"}
+                      type="button"
+                      onClick={() => setMenuColor(color)}
+                      title={color || tr("الافتراضي (أبيض)")}
+                      className={cn(
+                        "flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 shadow-sm transition-transform hover:scale-110",
+                        selected && "ring-2 ring-emerald-500 ring-offset-1",
+                      )}
+                      style={{ backgroundColor: color || "#ffffff" }}
+                    >
+                      {selected && <Check className={cn("h-4 w-4", isDarkColor(color) ? "text-white" : "text-slate-800")} />}
+                    </button>
+                  )
+                })}
+              </div>
+              <label className="mt-3 flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-2 py-1.5 text-sm hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5">
+                <input
+                  type="color"
+                  value={menuColor || "#ffffff"}
+                  onChange={(event) => setMenuColor(event.target.value)}
+                  className="h-7 w-9 cursor-pointer rounded border-0 bg-transparent p-0"
+                />
+                <span className="flex-1">{tr("لون مخصص")}</span>
+                <span className="font-mono text-xs text-slate-500" dir="ltr">{menuColor || "#ffffff"}</span>
+              </label>
+              <button
+                type="button"
+                onClick={() => setMenuColor("")}
+                className="mt-2 w-full rounded-lg px-2 py-1.5 text-sm text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10"
+              >
+                {tr("استعادة اللون الافتراضي")}
+              </button>
+            </PopoverContent>
+          </Popover>
           <button
             type="button"
             onClick={onToggle}
