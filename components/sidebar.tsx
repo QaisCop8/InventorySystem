@@ -1258,13 +1258,28 @@ export function HorizontalMenu({ activeSection, onSectionChange }: HorizontalMen
       </a>
     )
   }
+  // عنوان عمود/مجموعة: إن كان للمجموعة شاشة خاصة يصبح العنوان نفسه رابطها (بدل تكرار الاسم كرابط تحته)
+  const renderHeading = (item: MenuItem, accent: Accent, className: string, icon?: React.ReactNode) => {
+    if (!item.section) return <p className={className}>{icon}{item.title}</p>
+    const active = activeSection === item.section
+    return (
+      <a
+        href={sectionUrl(item.section)}
+        onClick={(event) => openLink(event, item.section)}
+        aria-current={active ? "page" : undefined}
+        className={cn(className, "rounded-t-md transition-colors hover:text-primary", active && accent.soft)}
+      >
+        {icon}{item.title}
+      </a>
+    )
+  }
+
   // مجموعة فرعية بعمق أكبر: عنوان صغير ثم روابطها (تُسطَّح بلا قوائم منبثقة متداخلة)
   const renderNested = (items: MenuItem[], accent: Accent, depth: number): React.ReactNode =>
     items.map((item) =>
       item.submenu?.length ? (
         <div key={`g-${itemKey(item)}`} className={cn("mt-1", depth > 0 && "ms-3")}>
-          <p className="px-2 pb-0.5 pt-1 text-[11px] font-bold text-slate-400">{item.title}</p>
-          {item.section && renderLink(item, accent, depth + 1)}
+          {renderHeading(item, accent, "block px-2 pb-0.5 pt-1 text-[11px] font-bold text-slate-400")}
           {renderNested(item.submenu, accent, depth + 1)}
         </div>
       ) : renderLink(item, accent, depth),
@@ -1280,8 +1295,7 @@ export function HorizontalMenu({ activeSection, onSectionChange }: HorizontalMen
       <div className={cn("grid gap-x-4 gap-y-3", columns >= 4 ? "grid-cols-4" : columns === 3 ? "grid-cols-3" : columns === 2 ? "grid-cols-2" : "grid-cols-1")}>
         {(leaves.length > 0 || item.section) && (
           <div className="min-w-[13rem]">
-            <p className="mb-1 flex items-center gap-2 border-b border-slate-100 px-2 pb-1.5 text-[13px] font-extrabold text-slate-900 dark:border-white/10 dark:text-white">{item.title}</p>
-            {item.section && renderLink(item, accent)}
+            {renderHeading(item, accent, "mb-1 flex items-center gap-2 border-b border-slate-100 px-2 pb-1.5 text-[13px] font-extrabold text-slate-900 dark:border-white/10 dark:text-white")}
             {leaves.map((leaf) => renderLink(leaf, accent))}
           </div>
         )}
@@ -1289,10 +1303,7 @@ export function HorizontalMenu({ activeSection, onSectionChange }: HorizontalMen
           const GroupIcon = group.icon
           return (
             <div key={itemKey(group)} className="min-w-[13rem]">
-              <p className="mb-1 flex items-center gap-2 border-b border-slate-100 px-2 pb-1.5 text-[13px] font-extrabold text-slate-900 dark:border-white/10 dark:text-white">
-                <GroupIcon className="h-4 w-4 text-slate-400" />{group.title}
-              </p>
-              {group.section && renderLink(group, accent)}
+              {renderHeading(group, accent, "mb-1 flex items-center gap-2 border-b border-slate-100 px-2 pb-1.5 text-[13px] font-extrabold text-slate-900 dark:border-white/10 dark:text-white", <GroupIcon className="h-4 w-4 text-slate-400" />)}
               {renderNested(group.submenu!, accent, 0)}
             </div>
           )
