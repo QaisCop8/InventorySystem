@@ -22,8 +22,10 @@ type Tier = { name: string; min_spend: number; multiplier: number }
 type Settings = {
   enabled: boolean; program_name: string; earn_amount: number; earn_points: number; point_value: number; min_redeem_points: number
   max_redeem_percent: number; expiry_months: number; expense_account_id: number | null; earn_on_sales_invoices: boolean; signup_points: number
-  excluded_product_ids: number[]; excluded_category_ids: number[]; tiers: Tier[]; sms_on_earn: boolean; sms_template: string
+  excluded_product_ids: number[]; excluded_category_ids: number[]; category_rates: CategoryRate[]; tiers: Tier[]; sms_on_earn: boolean; sms_template: string
 }
+/** نسبة كسب خاصة لمجموعة أصناف: percent من قيمة السطر تعود للعضو نقاطاً (lib/loyalty.ts voucherEarn) */
+type CategoryRate = { category_id: number; percent: number }
 type Member = { id: number; phone: string; card_number: string; name: string; account_id: number | null; account_name: string | null; birth_date: string | null; points_balance: number; status: number; notes: string; created_at?: string; last_activity?: string | null }
 type MemberDetail = Member & { value: number; tier: string; multiplier: number; spend_12m: number; next_tier: { name: string; remaining: number } | null; expiring_soon: { points: number; first_date: string } | null }
 type LedgerRow = { id: number; kind: string; kind_label: string; points: number; amount: number; balance_after: number; vch_code: string | null; expires_at: string | null; note: string; created_at: string; created_by_name: string | null }
@@ -245,6 +247,11 @@ function SettingsTab({ canUpdate }: { canUpdate: boolean }) {
     <Field label={label} hint={hint}><Input dir="ltr" type="number" min={0} step="any" value={String(settings[key] ?? "")} onChange={(e) => set(key, Number(e.target.value) as never)} disabled={!canUpdate} /></Field>
   )
   const save = async () => {
+    // التحقق عند الحفظ (زر الحفظ يبقى مفعلاً)
+    const rates = settings.category_rates || []
+    if (rates.some((rate) => !rate.category_id)) { toast({ title: tr("اختر المجموعة في كل سطر من نسب الكسب حسب المجموعة، أو احذف السطر"), variant: "destructive" }); return }
+    if (rates.some((rate) => !(rate.percent >= 0 && rate.percent <= 100))) { toast({ title: tr("نسبة الكسب للمجموعة يجب أن تكون بين 0 و 100"), variant: "destructive" }); return }
+    if (rates.length && !(settings.point_value > 0)) { toast({ title: tr("حدد «قيمة النقطة» في الصرف حتى تُحسب نسب الكسب حسب المجموعة"), variant: "destructive" }); return }
     setSaving(true)
     try {
       const data = await api("/api/loyalty/settings", { method: "POST", body: JSON.stringify({ settings }) })
@@ -252,6 +259,10 @@ function SettingsTab({ canUpdate }: { canUpdate: boolean }) {
     } catch (error) { toast({ title: error instanceof Error ? error.message : String(error), variant: "destructive" }) } finally { setSaving(false) }
   }
   const example = settings.earn_amount > 0 ? (100 / settings.earn_amount) * settings.earn_points : 0
+  const rates = settings.category_rates || []
+  // القاعدة العامة كنسبة: نقاط كل 100 × قيمة النقطة
+  const generalPercent = example * (settings.point_value || 0)
+  const setRate = (index: number, patch: Partial<CategoryRate>) => set("category_rates", rates.map((rate, i) => i === index ? { ...rate, ...patch } : rate))
   return (
     <div className="space-y-4">
       <Card title={tr("تفعيل البرنامج")}>
@@ -295,6 +306,35 @@ function SettingsTab({ canUpdate }: { canUpdate: boolean }) {
           {canUpdate && <Button variant="outline" size="sm" onClick={() => set("tiers", [...settings.tiers, { name: "", min_spend: 0, multiplier: 1 }])} className="gap-1"><Plus className="h-4 w-4" />{tr("إضافة مستوى")}</Button>}
         </div>
       </Card>
+      <Card title={tr("نسب الكسب حسب مجموعة الأصناف")}
+        hint={tr("النسبة من قيمة أصناف المجموعة تعود للعضو نقاطاً بقيمتها (مثال: المشروبات 10% ⇐ مشروبات بـ 100 تكسب نقاطاً قيمتها 10). المجموعة الرئيسية تشمل كل أصنافها. المجموعات بدون نسبة تتبع القاعدة العامة ({0}%)، ويُطبَّق مضاعف المستوى على الكل.", fmt(generalPercent))}>
+        <div className="space-y-2">
+          {rates.map((rate, index) => {
+            const used = new Set(rates.filter((_, i) => i !== index).map((r) => r.category_id))
+            const points = settings.point_value > 0 ? (100 * (rate.percent || 0) / 100) / settings.point_value : 0
+            return (
+              <div key={index} className="flex flex-wrap items-end gap-2">
+                <Field label={tr("المجموعة")}>
+                  <select className="h-9 w-56 rounded-md border bg-white px-2 text-sm disabled:opacity-60" value={rate.category_id || ""} disabled={!canUpdate}
+                    onChange={(e) => {
+                      const id = Number(e.target.value) || 0
+                      // مجموعة لها نسبة لا تبقى في المستثنى
+                      setSettings({ ...settings, category_rates: rates.map((r, i) => i === index ? { ...r, category_id: id } : r), excluded_category_ids: settings.excluded_category_ids.filter((g) => g !== id) })
+                    }}>
+                    <option value="">{tr("اختر المجموعة")}</option>
+                    {groups.filter((group) => !used.has(group.id)).map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
+                  </select>
+                </Field>
+                <Field label={tr("نسبة الكسب %")}><Input dir="ltr" type="number" min={0} max={100} step="any" className="w-28" value={rate.percent} onChange={(e) => setRate(index, { percent: Number(e.target.value) })} disabled={!canUpdate} /></Field>
+                <span className="pb-2 text-xs text-slate-500">{settings.point_value > 0 ? tr("مشتريات بـ 100 ⇐ {0} نقطة", fmt(points)) : tr("حدد قيمة النقطة أولاً")}</span>
+                {canUpdate && <Button variant="ghost" size="icon" onClick={() => set("category_rates", rates.filter((_, i) => i !== index))}><Trash2 className="h-4 w-4 text-rose-600" /></Button>}
+              </div>
+            )
+          })}
+          {!rates.length && <p className="text-xs text-muted-foreground">{tr("لا توجد نسب خاصة؛ كل المجموعات تتبع القاعدة العامة")}</p>}
+          {canUpdate && <Button variant="outline" size="sm" onClick={() => set("category_rates", [...rates, { category_id: 0, percent: 0 }])} className="gap-1"><Plus className="h-4 w-4" />{tr("إضافة نسبة لمجموعة")}</Button>}
+        </div>
+      </Card>
       <Card title={tr("المستثنى من الكسب")}>
         <div className="space-y-3">
           <div>
@@ -302,7 +342,10 @@ function SettingsTab({ canUpdate }: { canUpdate: boolean }) {
             <div className="mt-1 flex flex-wrap gap-2">
               {groups.map((group) => {
                 const on = settings.excluded_category_ids.includes(group.id)
-                return <button key={group.id} type="button" disabled={!canUpdate} onClick={() => set("excluded_category_ids", on ? settings.excluded_category_ids.filter((id) => id !== group.id) : [...settings.excluded_category_ids, group.id])}
+                // استثناء مجموعة يلغي نسبتها الخاصة
+                return <button key={group.id} type="button" disabled={!canUpdate} onClick={() => setSettings(on
+                  ? { ...settings, excluded_category_ids: settings.excluded_category_ids.filter((id) => id !== group.id) }
+                  : { ...settings, excluded_category_ids: [...settings.excluded_category_ids, group.id], category_rates: rates.filter((rate) => rate.category_id !== group.id) })}
                   className={`rounded-full border px-3 py-1 text-xs ${on ? "border-rose-300 bg-rose-50 font-bold text-rose-700" : "bg-white text-slate-600"}`}>{group.name}</button>
               })}
               {!groups.length && <span className="text-xs text-muted-foreground">{tr("لا توجد مجموعات")}</span>}

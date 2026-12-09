@@ -17,6 +17,7 @@ export const LOYALTY_SETTING_KEY = "loyalty_program"
 export const LOYALTY_PAYMENT_METHOD = "loyalty_points"
 
 export type LoyaltyTier = { name: string; min_spend: number; multiplier: number }
+export type LoyaltyCategoryRate = { category_id: number; percent: number }
 export type LoyaltySettings = {
   enabled: boolean
   program_name: string
@@ -36,6 +37,11 @@ export type LoyaltySettings = {
   signup_points: number
   excluded_product_ids: number[]
   excluded_category_ids: number[]
+  /**
+   * نسبة كسب خاصة لكل مجموعة أصناف: percent من قيمة سطر المجموعة يعود للعضو نقاطاً بقيمتها
+   * (نقاط = القيمة × percent ÷ 100 ÷ قيمة النقطة). المجموعات بلا نسبة تتبع القاعدة العامة.
+   */
+  category_rates: LoyaltyCategoryRate[]
   /** مستويات حسب مشتريات آخر 12 شهراً؛ multiplier يضاعف نقاط الكسب */
   tiers: LoyaltyTier[]
   sms_on_earn: boolean
@@ -45,7 +51,7 @@ export type LoyaltySettings = {
 export const DEFAULT_LOYALTY_SETTINGS: LoyaltySettings = {
   enabled: false, program_name: "النقاط الذهبية", earn_amount: 10, earn_points: 1, point_value: 0.1, min_redeem_points: 50,
   max_redeem_percent: 100, expiry_months: 12, expense_account_id: null, earn_on_sales_invoices: true, signup_points: 0,
-  excluded_product_ids: [], excluded_category_ids: [],
+  excluded_product_ids: [], excluded_category_ids: [], category_rates: [],
   tiers: [
     { name: "فضي", min_spend: 0, multiplier: 1 },
     { name: "ذهبي", min_spend: 3000, multiplier: 1.5 },
@@ -65,6 +71,16 @@ const num = (value: unknown, fallback: number, min = 0, max = Number.MAX_SAFE_IN
 }
 const ids = (value: unknown) => Array.isArray(value) ? [...new Set(value.map(Number).filter((id) => Number.isSafeInteger(id) && id > 0))] : []
 export const round2 = (value: number) => Math.round(value * 100) / 100
+/** مجموعة واحدة لكل سطر (الأخير يغلب)، نسبة 0..100 */
+const categoryRates = (value: unknown): LoyaltyCategoryRate[] => {
+  if (!Array.isArray(value)) return []
+  const byId = new Map<number, number>()
+  for (const row of value) {
+    const id = Number((row as any)?.category_id)
+    if (Number.isSafeInteger(id) && id > 0) byId.set(id, num((row as any)?.percent, 0, 0, 100))
+  }
+  return [...byId].map(([category_id, percent]) => ({ category_id, percent }))
+}
 
 export function normalizeLoyaltySettings(raw: unknown): LoyaltySettings {
   let input: any = raw
@@ -89,6 +105,7 @@ export function normalizeLoyaltySettings(raw: unknown): LoyaltySettings {
     signup_points: num(input.signup_points, 0, 0, 1_000_000),
     excluded_product_ids: ids(input.excluded_product_ids),
     excluded_category_ids: ids(input.excluded_category_ids),
+    category_rates: categoryRates(input.category_rates),
     tiers,
     sms_on_earn: input.sms_on_earn === true,
     sms_template: String(input.sms_template ?? d.sms_template).slice(0, 400),
@@ -334,21 +351,40 @@ export async function adjustMemberPoints(memberId: number, points: number, note:
 const SALES_INVOICE = 12
 const SALES_RETURN = 16
 
-/** أساس الكسب لفاتورة = إجمالي الفاتورة − المدفوع بالنقاط، ناقص حصة الأصناف/المجموعات المستثناة. */
-async function voucherEarnBase(voucher: any, settings: LoyaltySettings) {
+/** نقاط مبلغ حسب القاعدة العامة (كل earn_amount ⇐ earn_points). */
+const generalPoints = (amount: number, settings: LoyaltySettings) => amount / settings.earn_amount * settings.earn_points
+
+/**
+ * كسب فاتورة قبل مضاعف المستوى. الأساس = إجمالي الفاتورة − المدفوع بالنقاط، يُوزَّع على السطور بنسبة قيمتها
+ * (فتُحمَّل خصومات الفاتورة على كل سطر). السطر المستثنى لا يكسب، وسطر مجموعة لها نسبة خاصة يكسب
+ * قيمته × النسبة ÷ قيمة النقطة، والباقي حسب القاعدة العامة. base = مجموع حصص السطور الكاسبة (لحساب المستوى).
+ */
+async function voucherEarn(voucher: any, settings: LoyaltySettings) {
   const loyaltyPaid = Number((await sql`
     SELECT COALESCE(SUM(amount), 0) s FROM pos_sale_payments_tbl WHERE voucher_id = ${voucher.id} AND payment_method = ${LOYALTY_PAYMENT_METHOD}`.catch(() => [{ s: 0 }]))[0]?.s || 0)
-  let base = Math.max(0, Number(voucher.amount || 0) - loyaltyPaid)
-  if (settings.excluded_product_ids.length || settings.excluded_category_ids.length) {
-    const share = (await sql`
-      SELECT COALESCE(SUM(v.line), 0)::float8 total,
-        COALESCE(SUM(v.line) FILTER (WHERE v.item_id = ANY(${settings.excluded_product_ids}::int[]) OR p.category_id = ANY(${settings.excluded_category_ids}::int[])), 0)::float8 excluded
-      FROM (SELECT item_id, GREATEST(0, COALESCE(qnty, 0) * COALESCE(price, 0) * (1 - COALESCE(discount, 0) / 100) - COALESCE(campaign_discount, 0)) line
-            FROM voucher_items_tbl WHERE voucher_id = ${voucher.id}) v
-      LEFT JOIN products p ON p.id = v.item_id`)[0]
-    if (Number(share?.total) > 0) base *= 1 - Math.min(1, Number(share.excluded) / Number(share.total))
+  const total = Math.max(0, Number(voucher.amount || 0) - loyaltyPaid)
+  const rates = new Map(settings.point_value > 0 ? settings.category_rates.map((r) => [r.category_id, r.percent] as const) : [])
+  if (!settings.excluded_product_ids.length && !settings.excluded_category_ids.length && !rates.size) {
+    return { base: round2(total), points: generalPoints(total, settings) }
   }
-  return round2(base)
+  const lines = await sql`
+    SELECT v.item_id, p.category_id, p.main_stock_id, GREATEST(0, COALESCE(v.qnty, 0) * COALESCE(v.price, 0) * (1 - COALESCE(v.discount, 0) / 100) - COALESCE(v.campaign_discount, 0))::float8 line
+    FROM voucher_items_tbl v LEFT JOIN products p ON p.id = v.item_id
+    WHERE v.voucher_id = ${voucher.id}` as any[]
+  const lineSum = lines.reduce((sum, row) => sum + Number(row.line || 0), 0)
+  if (!(lineSum > 0)) return { base: round2(total), points: generalPoints(total, settings) }
+  const excludedProducts = new Set(settings.excluded_product_ids), excludedGroups = new Set(settings.excluded_category_ids)
+  let base = 0, points = 0
+  for (const row of lines) {
+    const share = Number(row.line || 0) * total / lineSum
+    const groupId = Number(row.category_id) || 0, mainGroupId = Number(row.main_stock_id) || 0
+    if (!share || excludedProducts.has(Number(row.item_id)) || excludedGroups.has(groupId)) continue
+    base += share
+    // نسبة مجموعة الصنف أولاً، ثم نسبة مجموعته الرئيسية (مثل «المشروبات» لكل أصنافها)
+    const percent = rates.has(groupId) ? rates.get(groupId) : rates.get(mainGroupId)
+    points += percent === undefined ? generalPoints(share, settings) : share * percent / 100 / settings.point_value
+  }
+  return { base: round2(base), points }
 }
 
 /**
@@ -373,9 +409,10 @@ export async function syncVoucherEarn(voucherId: number, options: { forceZero?: 
   let target = 0, base = 0
   const live = voucher && !options.forceZero && Number(voucher.status) !== 3 && (type === SALES_INVOICE || type === SALES_RETURN)
   if (live && memberId && settings.enabled && settings.earn_amount > 0) {
-    base = await voucherEarnBase(voucher, settings)
+    const earn = await voucherEarn(voucher, settings)
+    base = earn.base
     const { tier } = await memberTier(memberId, settings, voucherId)
-    target = Math.floor((base / settings.earn_amount) * settings.earn_points * (tier.multiplier || 1) * 100) / 100
+    target = Math.floor(earn.points * (tier.multiplier || 1) * 100 + 1e-6) / 100
     if (type === SALES_RETURN) { target = -target; base = -base }
   } else if (live && memberId && !settings.enabled) {
     // البرنامج موقوف: لا كسب جديد، لكن ما كُسب سابقاً من هذه الفاتورة يبقى
