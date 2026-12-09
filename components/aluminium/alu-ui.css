@@ -1,0 +1,150 @@
+/* تصميم شاشات الألمنيوم الموحّد (2026-12-09) — انظر components/aluminium/alu-ui.tsx */
+
+:root { --alu-border: var(--border, #e1e6eb); --alu-head: #f1f4f7; --alu-sel: #e3eef7; }
+.dark { --alu-head: rgba(255, 255, 255, .04); --alu-sel: rgba(56, 132, 189, .18); }
+
+/* بطاقات المؤشرات */
+.alu-kpi {
+  position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 11px 14px; border: 1px solid var(--alu-border); border-radius: 12px; background: var(--card, #fff);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04); transition: transform .15s, box-shadow .15s;
+}
+.alu-kpi::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--c); }
+button.alu-kpi:hover { transform: translateY(-1px); box-shadow: 0 6px 18px -10px rgba(15, 23, 42, .35); }
+.alu-kpi-icon {
+  display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 10px;
+  color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent);
+}
+
+/* شريط البحث والفلاتر */
+.alu-bar { padding: 8px; border: 1px solid var(--alu-border); border-radius: 12px; background: var(--card, #fff); }
+.alu-seg { display: flex; gap: 4px; min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.alu-seg::-webkit-scrollbar { display: none; }
+.alu-seg button {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; white-space: nowrap;
+  padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--muted-foreground); transition: background .15s, color .15s;
+}
+.alu-seg button:hover { color: var(--foreground); background: var(--muted); }
+.alu-seg button em { font-style: normal; font-size: 11px; padding: 0 7px; border-radius: 999px; background: var(--muted); font-variant-numeric: tabular-nums; }
+.alu-seg button.on { background: var(--alu-sel); color: var(--primary); }
+.alu-seg button.on em { background: var(--primary); color: var(--primary-foreground, #fff); }
+
+/* الجدول */
+.alu-table { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--alu-border); border-radius: 12px; background: var(--card, #fff); overflow: hidden; }
+.alu-table-scroll { min-height: 0; flex: 1; overflow: auto; }
+.alu-table table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.alu-table thead th {
+  position: sticky; top: 0; z-index: 2; background: var(--alu-head); backdrop-filter: blur(6px);
+  padding: 10px 14px; text-align: start; white-space: nowrap; font-size: 12.5px; font-weight: 700; color: var(--muted-foreground);
+  border-bottom: 1px solid var(--alu-border);
+}
+.alu-page .alu-table thead th { background: #f1f4f7; }
+.dark .alu-table thead th { background: #172636; }
+.alu-table tbody td { padding: 9px 14px; border-bottom: 1px solid color-mix(in srgb, var(--alu-border) 70%, transparent); vertical-align: middle; }
+.alu-table tbody tr:last-child td { border-bottom: 0; }
+.alu-table tbody tr { transition: background .12s; }
+.alu-table tbody tr:hover td { background: color-mix(in srgb, var(--primary) 5%, transparent); }
+.alu-table tbody tr[aria-selected="true"] td, .alu-table tbody tr.is-selected td { background: var(--alu-sel); }
+.alu-table-foot {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 9px 14px; font-size: 13px;
+  color: var(--muted-foreground); background: var(--alu-head); border-top: 1px solid var(--alu-border);
+}
+.alu-table-foot b { color: var(--foreground); font-variant-numeric: tabular-nums; }
+.alu-code { font-weight: 700; color: var(--primary); direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+
+/* الجدول ⇐ بطاقات على الموبايل */
+@media (max-width: 767px) {
+  .alu-table { border: 0; background: transparent; overflow: visible; }
+  .alu-table-scroll { overflow: visible; }
+  .alu-table table, .alu-table tbody { display: block; }
+  .alu-table thead { display: none; }
+  .alu-table tbody tr {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; margin-bottom: 10px; padding: 10px 12px;
+    border: 1px solid var(--alu-border); border-inline-start: 4px solid var(--primary); border-radius: 12px; background: var(--card, #fff);
+  }
+  .alu-table tbody tr:hover td { background: transparent; }
+  .alu-table tbody td { display: flex; min-width: 0; flex-direction: column; padding: 3px 0; border: 0; white-space: normal !important; }
+  .alu-table tbody td::before { content: attr(data-label); font-size: 11px; font-weight: 600; color: var(--muted-foreground); }
+  .alu-table tbody td[data-label=""]::before { display: none; }
+  /* الخلية الأولى (الرقم) والثانية (الاسم) بعرض البطاقة */
+  .alu-table tbody td:first-child, .alu-table tbody td:nth-child(2) { grid-column: 1 / -1; }
+  .alu-table tbody td:first-child::before { display: none; }
+  .alu-table tbody td.alu-cell-actions { grid-column: 1 / -1; flex-direction: row; justify-content: flex-end; border-top: 1px dashed var(--alu-border); margin-top: 4px; padding-top: 6px; }
+  .alu-table tbody td.alu-cell-actions::before { display: none; }
+  .alu-table tbody td.alu-cell-actions > div { opacity: 1 !important; }
+  .alu-table tbody td.alu-cell-wide { grid-column: 1 / -1; }
+  .alu-table tbody td.alu-cell-hide-mobile { display: none; }
+  .alu-table tbody td[colspan] { grid-column: 1 / -1; }
+  .alu-table-foot { border: 1px solid var(--alu-border); border-radius: 12px; }
+}
+
+/* شارة الحالة */
+.alu-pill {
+  display: inline-flex; align-items: center; gap: 6px; width: fit-content; white-space: nowrap; padding: 2px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 700; color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent);
+}
+.alu-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+.dark .alu-pill { color: color-mix(in srgb, var(--c) 55%, #fff); }
+
+/* أقسام النماذج */
+.alu-section { padding: 14px 16px; border: 1px solid var(--alu-border); border-radius: 12px; background: var(--card, #fff); }
+.alu-section-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 700; }
+.alu-section-title::before { content: ""; width: 4px; height: 16px; border-radius: 4px; background: var(--primary); }
+@media (max-width: 639px) { .alu-section { padding: 12px; } }
+.alu-kv { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--alu-border); font-size: 13.5px; }
+.alu-kv:last-child { border-bottom: 0; }
+.alu-kv > span { color: var(--muted-foreground); }
+.alu-kv > b { font-variant-numeric: tabular-nums; text-align: end; }
+
+/* مسار المراحل */
+.alu-steps { display: flex; margin: 0; padding: 4px 0 2px; list-style: none; }
+.alu-steps li { position: relative; flex: 1; min-width: 0; text-align: center; font-size: 12px; font-weight: 600; color: var(--muted-foreground); }
+.alu-steps li::before { content: ""; position: absolute; top: 13px; inset-inline-end: 50%; width: 100%; height: 3px; background: var(--alu-border); }
+.alu-steps li:first-child::before { display: none; }
+.alu-steps li.done::before, .alu-steps li.cur::before { background: var(--primary); }
+.alu-step-dot {
+  position: relative; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; margin: 0 auto 4px; border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--muted-foreground) 40%, transparent); background: var(--card, #fff); font-size: 12px; font-variant-numeric: tabular-nums;
+}
+.alu-steps li.done .alu-step-dot { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground, #fff); }
+.alu-steps li.cur { color: var(--primary); }
+.alu-steps li.cur .alu-step-dot { border-color: var(--primary); color: var(--primary); box-shadow: 0 0 0 5px var(--alu-sel); }
+.alu-step-label { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
+.alu-steps.is-muted { opacity: .55; }
+@media (max-width: 639px) {
+  .alu-steps { gap: 4px; padding: 0; }
+  .alu-steps li::before { display: none; }
+  .alu-steps li { height: 5px; border-radius: 9px; background: var(--alu-border); font-size: 0; }
+  .alu-steps li.done, .alu-steps li.cur { background: var(--primary); }
+  .alu-step-dot, .alu-step-label { display: none; }
+}
+
+/* تبويبات */
+.alu-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--alu-border); scrollbar-width: none; flex-shrink: 0; }
+.alu-tabs::-webkit-scrollbar { display: none; }
+.alu-tabs button {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; margin-bottom: -1px; padding: 9px 14px;
+  border-bottom: 2px solid transparent; font-size: 14px; font-weight: 600; color: var(--muted-foreground); white-space: nowrap; transition: color .15s;
+}
+.alu-tabs button:hover:not(:disabled) { color: var(--foreground); }
+.alu-tabs button.on { color: var(--primary); border-color: var(--primary); }
+.alu-tabs button:disabled { opacity: .4; cursor: not-allowed; }
+.alu-tabs button em { font-style: normal; font-size: 10.5px; padding: 0 7px; border-radius: 999px; background: var(--muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 639px) {
+  .alu-tabs { gap: 6px; border-bottom: 0; padding-bottom: 2px; }
+  .alu-tabs button { margin: 0; padding: 6px 12px; border: 0; border-radius: 999px; background: var(--muted); font-size: 13px; }
+  .alu-tabs button.on { background: var(--alu-sel); }
+}
+
+.alu-head-icon {
+  display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 12px; color: var(--primary);
+  background: var(--card, #fff); box-shadow: 0 0 0 2px var(--card, #fff), 0 0 0 4px color-mix(in srgb, var(--primary) 35%, transparent);
+}
+
+/* جسم نافذة التحرير بخلفية رمادية خفيفة لتبرز الأقسام البيضاء */
+.alu-dialog-body { background: color-mix(in srgb, var(--muted) 45%, var(--background)); }
+
+@media (max-width: 767px) {
+  /* الجداول العريضة (min-w-[900px]…) تصبح بطاقات بعرض الشاشة */
+  .alu-table table { min-width: 0 !important; }
+}

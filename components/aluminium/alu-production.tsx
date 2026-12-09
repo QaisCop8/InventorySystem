@@ -14,6 +14,8 @@ import { useTransactionPermission } from "@/components/auth/transaction-access-g
 import { normalizeArabicSearch } from "@/lib/arabic-search"
 import { openSectionWith } from "@/lib/section-intents"
 import { ALU_WO_STAGES, ALU_WO_STATUSES } from "@/lib/alu-production-flow"
+import { ALU_DIALOG_CLASS, AluDialogHead, AluEmpty, AluFilterBar, AluKpis, AluNotice, AluPage, AluPill, AluSection, AluSegments, AluSteps, AluTable, AluTabs } from "@/components/aluminium/alu-ui"
+import { CalendarClock, Hammer, PackageOpen } from "lucide-react"
 
 // أوامر تصنيع الألمنيوم: أمر من فتحات العرض المعتمد ⇐ المواد المحجوزة مقابل رصيد الخام ⇐ مراحل (إنجاز/رفض وإعادة تصنيع)
 // ⇐ استلام جزئي للمخزون بسند انتاج بضاعة ⇐ التسليم من طلبية المبيعات. المنطق lib/aluminium-production.ts.
@@ -22,17 +24,13 @@ const str = (value: unknown) => (value === null || value === undefined ? "" : St
 const qty = (value: unknown) => Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: 3 })
 const today = () => new Date().toISOString().slice(0, 10)
 const errorText = async (response: Response, fallback: string) => String((await response.json().catch(() => ({})))?.error || fallback)
-const TONES: Record<string, string> = {
-  planned: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200",
-  in_progress: "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200",
-  completed: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200",
-  cancelled: "bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-200",
-}
+const TONES: Record<string, string> = { planned: "slate", in_progress: "amber", completed: "emerald", cancelled: "rose" }
+const isLateOrder = (row: any) => Boolean(row.due_date) && String(row.due_date).slice(0, 10) < today() && ["planned", "in_progress"].includes(row.status)
 const ROLE_LABELS: Record<string, string> = { profile: "قطاع", gasket: "مطاط / جوان", glass: "زجاج", mesh: "شبك", accessory: "إكسسوار", sealant: "سيليكون / عزل", consumable: "مواد استهلاكية" }
 const PRODUCTION_STATUS: Record<number, string> = { 1: "محفوظ (غير مرحّل)", 2: "مرحّل", 3: "ملغى", 4: "قيد المعالجة", 5: "قيد المعالجة" }
 function Pill({ status }: { status: string }) {
   const label = ALU_WO_STATUSES.find((row) => row.value === status)?.label || status
-  return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ${TONES[status] || TONES.planned}`}>{tr(label)}</span>
+  return <AluPill tone={TONES[status] || TONES.planned}>{tr(label)}</AluPill>
 }
 type Draft = { project_id: string; line_ids: number[]; raw_store_id: string; finished_store_id: string; start_date: string; due_date: string; cut_plan_id: string; notes: string }
 type StageEdit = { item_id: number; stage: string; ref: string; waiting: number; qty_done: string; qty_rejected: string; reason: string }
@@ -168,20 +166,35 @@ export default function AluProduction() {
     return { qty: items.reduce((s: number, i: any) => s + Number(i.quantity), 0), ready: items.reduce((s: number, i: any) => s + i.flow.ready, 0), received: items.reduce((s: number, i: any) => s + Number(i.received), 0), rejected: items.reduce((s: number, i: any) => s + i.flow.rejected_total, 0) }
   }, [order])
   const shortages = (order?.materials || []).filter((row: any) => Number(row.shortage) > 0).length
+  const kpis = useMemo(() => {
+    const open = orders.filter((row) => ["planned", "in_progress"].includes(row.status))
+    return {
+      open: open.length,
+      inProgress: orders.filter((row) => row.status === "in_progress").length,
+      awaiting: open.reduce((sum, row) => sum + Math.max(0, Number(row.ready_qty || 0) - Number(row.received_qty || 0)), 0),
+      late: orders.filter(isLateOrder).length,
+    }
+  }, [orders])
 
   return (
-    <div dir={appDir()} className="flex h-full min-h-0 flex-col gap-3 p-2 sm:gap-4 sm:p-4">
-      {notice && <div role="status" className="fixed inset-x-0 top-4 z-[5000] mx-auto w-fit max-w-[90vw] rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-800 shadow-xl dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100">{notice}</div>}
+    <AluPage>
+      <AluNotice text={notice} />
       <VoucherListHero title={tr("أوامر تصنيع الألمنيوم")} category={tr("الألمنيوم")} icon={Factory} addLabel={tr("أمر تصنيع جديد")}
         subtitle={tr("من العرض المعتمد إلى المخزون: حجز المواد، مراحل الورشة مع الرفض وإعادة التصنيع، والاستلام بسند انتاج")}
         onNew={canCreate ? startDraft : undefined}
         actions={<button type="button" onClick={() => void load()} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /><span className="max-sm:hidden">{tr("تحديث")}</span></button>} />
       {error && <FormErrorMessages error={error} />}
+      <AluKpis items={[
+        { label: tr("أوامر مفتوحة"), value: kpis.open, icon: Factory, tone: "primary" },
+        { label: tr("قيد التصنيع"), value: kpis.inProgress, icon: Hammer, tone: "amber" },
+        { label: tr("جاهز بانتظار الاستلام"), value: qty(kpis.awaiting), icon: PackageOpen, tone: "teal" },
+        { label: tr("متأخرة عن التسليم"), value: kpis.late, icon: CalendarClock, tone: kpis.late ? "rose" : "emerald" },
+      ]} />
 
       {draft && (
-        <div className="space-y-3 rounded-xl border-2 border-sky-300 bg-sky-50/50 p-3 dark:border-sky-800 dark:bg-sky-950/20">
+        <AluSection title={tr("أمر تصنيع جديد")} icon={Factory} className="space-y-3 border-2 border-primary/40">
           {!meta.projects.length && <p className="text-sm text-muted-foreground">{tr("لا توجد مشاريع بعرض سعر معتمد — اعتمد عرض السعر أولاً من شاشة عروض الأسعار")}</p>}
-          <div className="grid gap-3 md:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
             <div className="grid gap-1"><Label className="text-xs">{tr("المشروع (عرض معتمد)")}</Label>
               <select className="h-9 rounded-lg border bg-background px-2 text-sm" value={draft.project_id} onChange={(event) => {
                 const project = meta.projects.find((row) => String(row.project_id) === event.target.value)
@@ -203,19 +216,19 @@ export default function AluProduction() {
             <>
               <div>
                 <div className="mb-1 flex items-center gap-3 text-xs"><b>{tr("فتحات العرض")}</b>
-                  <button type="button" className="text-sky-700 underline" onClick={() => setDraft({ ...draft, line_ids: draftProject.lines.filter((line: any) => !line.in_order).map((line: any) => Number(line.id)) })}>{tr("الكل")}</button>
-                  <button type="button" className="text-sky-700 underline" onClick={() => setDraft({ ...draft, line_ids: [] })}>{tr("لا شيء")}</button></div>
+                  <button type="button" className="text-primary underline" onClick={() => setDraft({ ...draft, line_ids: draftProject.lines.filter((line: any) => !line.in_order).map((line: any) => Number(line.id)) })}>{tr("الكل")}</button>
+                  <button type="button" className="text-primary underline" onClick={() => setDraft({ ...draft, line_ids: [] })}>{tr("لا شيء")}</button></div>
                 <div className="flex flex-wrap gap-1.5">
                   {draftProject.lines.map((line: any) => {
                     const on = draft.line_ids.includes(Number(line.id))
                     return <button key={line.id} type="button" disabled={line.in_order} title={line.in_order ? tr("في أمر تصنيع آخر") : line.sale_product_name || ""}
                       onClick={() => setDraft({ ...draft, line_ids: on ? draft.line_ids.filter((id) => id !== Number(line.id)) : [...draft.line_ids, Number(line.id)] })}
-                      className={`rounded-lg border px-2 py-1 text-xs disabled:cursor-not-allowed disabled:opacity-40 ${on ? "border-sky-500 bg-sky-100 font-bold text-sky-900 dark:bg-sky-900/40 dark:text-sky-100" : "bg-background text-muted-foreground"}`}>
+                      className={`rounded-lg border px-2 py-1 text-xs disabled:cursor-not-allowed disabled:opacity-40 ${on ? "border-primary bg-primary/10 font-bold text-primary" : "bg-background text-muted-foreground"}`}>
                       <span className="font-mono">{line.ref_code}</span> <span dir="ltr">{qty(line.width_mm)}×{qty(line.height_mm)}</span> ×{qty(line.quantity)}{!line.sale_product_id && <span className="ms-1 text-rose-600">⚠</span>}</button>
                   })}
                 </div>
               </div>
-              <div className="grid gap-3 md:grid-cols-[1fr_3fr]">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_3fr]">
                 <div className="grid gap-1"><Label className="text-xs">{tr("خطة القص")}</Label>
                   <select className="h-9 rounded-lg border bg-background px-2 text-sm" value={draft.cut_plan_id} onChange={(event) => setDraft({ ...draft, cut_plan_id: event.target.value })}>
                     <option value="">{tr("بدون")}</option>{draftProject.cut_plans.map((plan: any) => <option key={plan.id} value={plan.id}>{plan.plan_no}</option>)}</select></div>
@@ -227,64 +240,71 @@ export default function AluProduction() {
             <Button size="sm" variant="outline" onClick={() => setDraft(null)}>{tr("إلغاء")}</Button>
             <Button size="sm" disabled={busy === "create"} onClick={() => void createOrder()}>{busy === "create" ? <Loader2 className="me-1 h-4 w-4 animate-spin" /> : <Factory className="me-1 h-4 w-4" />}{tr("إنشاء أمر التصنيع")}</Button>
           </div>
-        </div>
+        </AluSection>
       )}
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative w-full sm:max-w-sm"><Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={tr("بحث...")} className="h-10 rounded-xl ps-9" /></div>
-        <div className="flex gap-1 rounded-xl border bg-muted/40 p-1">
-          {[["open", "المفتوحة"], ...ALU_WO_STATUSES.map((row) => [row.value, row.label]), ["all", "الكل"]].map(([key, label]) => <button key={key} type="button" onClick={() => setStatusFilter(key)} className={`rounded-lg px-2.5 py-1 text-xs font-bold ${statusFilter === key ? "bg-background text-sky-700 shadow-sm dark:text-sky-300" : "text-muted-foreground"}`}>{tr(label)}</button>)}
-        </div>
-      </div>
-      <div className="min-h-0 flex-1 overflow-auto">
+      <AluFilterBar search={search} onSearch={setSearch} placeholder={tr("بحث بالأمر أو المشروع أو العميل...")}>
+        <AluSegments value={statusFilter} onChange={setStatusFilter}
+          options={[["open", "المفتوحة"], ...ALU_WO_STATUSES.map((row) => [row.value, row.label]), ["all", "الكل"]].map(([key, label]) => ({
+            value: key, label: tr(label), count: key === "all" ? orders.length : key === "open" ? orders.filter((row) => ["planned", "in_progress"].includes(row.status)).length : orders.filter((row) => row.status === key).length,
+          }))} />
+      </AluFilterBar>
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto">
         {loading && !orders.length ? <div className="grid h-40 place-items-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
-          : !filtered.length ? <p className="rounded-2xl border border-dashed p-10 text-center text-sm text-muted-foreground">{tr("لا توجد أوامر تصنيع")}</p>
+          : !filtered.length ? <AluEmpty icon={Factory} text={tr("لا توجد أوامر تصنيع")} />
           : (
-            <div className="overflow-x-auto rounded-2xl border bg-card shadow-sm">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/70"><tr>{[tr("الأمر"), tr("المشروع"), tr("العميل"), tr("الحالة"), tr("الكمية"), tr("جاهز"), tr("مستلم للمخزون"), tr("خطة القص"), tr("طلبية المبيعات"), tr("التسليم المطلوب")].map((label) => <th key={label} className="whitespace-nowrap px-4 py-3 text-start text-xs font-bold text-muted-foreground">{label}</th>)}<th className="w-12" /></tr></thead>
-                <tbody className="divide-y">
+            <AluTable className="max-h-full" footer={<><span>{tr("{0} من {1} أمر", filtered.length, orders.length)}</span><span>{tr("الكمية")}: <b>{qty(filtered.reduce((sum, row) => sum + Number(row.total_qty || 0), 0))}</b> · {tr("جاهز")}: <b>{qty(filtered.reduce((sum, row) => sum + Number(row.ready_qty || 0), 0))}</b></span></>}>
+              <table>
+                <thead><tr>{[tr("الأمر"), tr("المشروع"), tr("العميل"), tr("الحالة"), tr("الكمية"), tr("جاهز"), tr("مستلم للمخزون"), tr("خطة القص"), tr("طلبية المبيعات"), tr("التسليم المطلوب")].map((label) => <th key={label}>{label}</th>)}<th className="w-12" /></tr></thead>
+                <tbody>
                   {filtered.map((row) => {
-                    const late = row.due_date && row.due_date < today() && ["planned", "in_progress"].includes(row.status)
+                    const late = isLateOrder(row)
+                    const total = Number(row.total_qty || 0), ready = Number(row.ready_qty || 0)
                     return (
-                      <tr key={row.id} className="cursor-pointer hover:bg-sky-50/60 dark:hover:bg-sky-950/20" onDoubleClick={() => void openOrder(Number(row.id))}>
-                        <td className="px-4 py-2.5 font-mono font-semibold">{row.wo_no}</td>
-                        <td className="px-4 py-2.5">{row.project_code} - {row.project_name}</td>
-                        <td className="px-4 py-2.5">{row.customer_name || "—"}</td>
-                        <td className="px-4 py-2.5"><Pill status={row.status} /></td>
-                        <td className="px-4 py-2.5 tabular-nums">{qty(row.total_qty)}</td>
-                        <td className="px-4 py-2.5 tabular-nums">{qty(row.ready_qty)}</td>
-                        <td className="px-4 py-2.5 tabular-nums">{qty(row.received_qty)}</td>
-                        <td className="px-4 py-2.5 font-mono text-xs">{row.cut_plan_no || "—"}</td>
-                        <td className="px-4 py-2.5 font-mono text-xs">{row.sales_order_number || "—"}</td>
-                        <td className={`px-4 py-2.5 ${late ? "font-bold text-rose-600" : ""}`}>{row.due_date || "—"}{late ? ` (${tr("متأخر")})` : ""}</td>
-                        <td className="px-2"><Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => void openOrder(Number(row.id))}><Edit className="h-4 w-4" /></Button></td>
+                      <tr key={row.id} className="cursor-pointer" onDoubleClick={() => void openOrder(Number(row.id))}>
+                        <td><span className="alu-code">{row.wo_no}</span></td>
+                        <td><span className="font-semibold">{row.project_name}</span><span className="block text-xs text-muted-foreground" dir="ltr">{row.project_code}</span></td>
+                        <td>{row.customer_name || "—"}</td>
+                        <td><Pill status={row.status} /></td>
+                        <td className="tabular-nums">{qty(row.total_qty)}</td>
+                        <td><div className="flex items-center gap-2 tabular-nums"><span className="h-1.5 w-14 overflow-hidden rounded-full bg-muted max-md:hidden"><span className="block h-full rounded-full bg-primary" style={{ width: `${total > 0 ? Math.min(100, ready / total * 100) : 0}%` }} /></span>{qty(row.ready_qty)}</div></td>
+                        <td className="tabular-nums">{qty(row.received_qty)}</td>
+                        <td className="text-xs">{row.cut_plan_no ? <span className="alu-code">{row.cut_plan_no}</span> : "—"}</td>
+                        <td className="text-xs">{row.sales_order_number ? <span className="alu-code">{row.sales_order_number}</span> : "—"}</td>
+                        <td className={`whitespace-nowrap tabular-nums ${late ? "font-bold text-rose-600" : ""}`}>{row.due_date || "—"}{late ? ` (${tr("متأخر")})` : ""}</td>
+                        <td className="alu-cell-actions"><div className="flex justify-end"><Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => void openOrder(Number(row.id))}><Edit className="h-4 w-4" /></Button></div></td>
                       </tr>
                     )
                   })}
                 </tbody>
               </table>
-            </div>
+            </AluTable>
           )}
       </div>
 
       <Dialog open={order !== null} onOpenChange={(open) => { if (!open) setOrder(null) }}>
-        <DialogContent className="flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-[1400px] flex-col gap-2 overflow-hidden rounded-2xl p-3 sm:p-4" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+        <DialogContent className={`${ALU_DIALOG_CLASS} alu-dialog-body gap-2.5 p-3 sm:max-w-[1400px] sm:p-4`} dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
           {order && header && (
             <>
-              <DialogTitle className="flex flex-wrap items-center gap-2 pe-8 text-base">
-                <span className="grid h-7 w-7 place-items-center rounded-lg bg-sky-600 text-white"><Factory className="h-4 w-4" /></span>
-                <span className="font-mono">{order.wo_no}</span><Pill status={order.status} />
-                <span className="text-sm font-normal text-muted-foreground">{order.project_code} - {order.project_name}{order.customer_name ? ` · ${order.customer_name}` : ""}</span>
+              <DialogTitle asChild>
+                <div className="pe-8">
+                  <AluDialogHead icon={Factory} title={order.project_name} code={order.wo_no} badges={<Pill status={order.status} />}
+                    meta={[order.project_code, order.customer_name].filter(Boolean).join(" · ")} />
+                </div>
               </DialogTitle>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              {order.status !== "cancelled" && (
+                <div className="rounded-xl border bg-card px-2 py-2.5 sm:px-4">
+                  <AluSteps steps={ALU_WO_STATUSES.filter((row) => row.value !== "cancelled").map((row) => ({ value: row.value, label: tr(row.label) }))} current={order.status} />
+                </div>
+              )}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border bg-card px-3 py-2 text-xs text-muted-foreground">
                 <span>{tr("عرض السعر")}: <b className="font-mono">{order.quote_no}{Number(order.quote_revision) > 1 ? ` R${order.quote_revision}` : ""}</b></span>
                 <span>{tr("طلبية المبيعات")}: <b className="font-mono">{order.sales_order_number || tr("لم تُحوَّل بعد")}</b></span>
                 <span>{tr("الخام")}: <b>{order.raw_store_name}</b></span><span>{tr("الجاهز")}: <b>{order.finished_store_name}</b></span>
                 <span>{tr("البدء")}: <b>{order.start_date || "—"}</b></span>
                 {order.close_reason && <span>{tr("السبب")}: <b>{order.close_reason}</b></span>}
               </div>
-              <div className="flex flex-wrap items-end gap-2">
+              <div className="flex flex-wrap items-end gap-2 rounded-xl border bg-card p-2">
                 {active && canUpdate ? (
                   <>
                     <div className="grid gap-0.5"><Label className="text-[10px] text-muted-foreground">{tr("التسليم المطلوب")}</Label><Input type="date" value={header.due_date} onChange={(event) => setHeader({ ...header, due_date: event.target.value })} className="h-8 w-36 text-xs" /></div>
@@ -314,29 +334,25 @@ export default function AluProduction() {
                 </div>
               )}
               <FormErrorMessages error={formError} />
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
                 {[[tr("الكمية"), qty(totals.qty)], [tr("جاهز (اجتاز كل المراحل)"), qty(totals.ready)], [tr("مستلم للمخزون"), qty(totals.received)], [tr("مرفوض (أعيد تصنيعه)"), qty(totals.rejected)], [tr("نواقص المواد"), shortages]].map(([label, value], index) => (
-                  <div key={String(label)} className={`rounded-lg border px-3 py-2 ${index === 4 && Number(value) > 0 ? "border-rose-300 bg-rose-50 dark:bg-rose-950/30" : "bg-muted/30"}`}><p className="text-[10px] font-semibold text-muted-foreground">{label}</p><p className="font-mono text-sm font-bold">{value}</p></div>
+                  <div key={String(label)} className={`rounded-xl border px-3 py-2 ${index === 4 && Number(value) > 0 ? "border-rose-300 bg-rose-50 dark:bg-rose-950/30" : "bg-card"}`}><p className="truncate text-[11px] font-semibold text-muted-foreground">{label}</p><p className="text-base font-bold tabular-nums" dir="ltr">{value}</p></div>
                 ))}
               </div>
-              <div className="flex gap-1 border-b">
-                {([["stages", "المراحل"], ["materials", "المواد والحجز"], ["receipts", "الاستلام والتسليم"], ["log", "سجل الحركات"]] as const).map(([key, label]) => (
-                  <button key={key} type="button" onClick={() => setTab(key)} className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${tab === key ? "border-sky-600 text-sky-700 dark:text-sky-300" : "border-transparent text-muted-foreground"}`}>{tr(label)}</button>
-                ))}
-              </div>
+              <AluTabs value={tab} onChange={setTab} tabs={([["stages", "المراحل"], ["materials", "المواد والحجز"], ["receipts", "الاستلام والتسليم"], ["log", "سجل الحركات"]] as const).map(([key, label]) => ({ key, label: tr(label), count: key === "materials" ? shortages : key === "log" ? order.log.length : undefined }))} />
               <div className="min-h-0 flex-1 overflow-y-auto">
                 {tab === "stages" && (
                   <div className="space-y-2">
                     <p className="text-xs text-muted-foreground">{tr("كل خانة: المنجز في المرحلة، وتحته ما ينتظرها. اضغط خانة فيها كمية منتظرة لتسجيل إنجاز أو رفض — المرفوض يعود للقص (إعادة تصنيع).")}</p>
-                    <div className="overflow-x-auto rounded-xl border">
+                    <div className="overflow-x-auto rounded-xl border bg-card">
                       <table className="w-full text-sm">
-                        <thead className="bg-muted/60"><tr>
+                        <thead className="bg-[#f1f4f7] dark:bg-white/5"><tr>
                           <th className="px-3 py-2 text-start text-xs font-bold text-muted-foreground">{tr("الفتحة")}</th>
                           <th className="px-3 py-2 text-start text-xs font-bold text-muted-foreground">{tr("الكمية")}</th>
                           {ALU_WO_STAGES.map((stage, index) => (
                             <th key={stage.value} className="px-2 py-2 text-center text-xs font-bold text-muted-foreground">
                               <div>{tr(stage.label)}</div>
-                              {active && canUpdate && order.items.some((item: any) => item.flow.waiting[index] > 0) && <button type="button" disabled={!!busy} onClick={() => passAll(index)} className="mt-0.5 text-[10px] font-semibold text-sky-700 underline">{tr("إنجاز الكل")}</button>}
+                              {active && canUpdate && order.items.some((item: any) => item.flow.waiting[index] > 0) && <button type="button" disabled={!!busy} onClick={() => passAll(index)} className="mt-0.5 text-[10px] font-semibold text-primary underline">{tr("إنجاز الكل")}</button>}
                             </th>
                           ))}
                           <th className="px-3 py-2 text-start text-xs font-bold text-muted-foreground">{tr("جاهز")}</th>
@@ -353,7 +369,7 @@ export default function AluProduction() {
                                 return (
                                   <td key={stage.value} className="px-1 py-1 text-center">
                                     <button type="button" disabled={!clickable} onClick={() => setStageEdit({ item_id: item.id, stage: stage.value, ref: item.ref_code, waiting, qty_done: String(waiting), qty_rejected: "", reason: "" })}
-                                      className={`w-full min-w-16 rounded-lg border px-1 py-1 text-xs ${selected ? "border-sky-500 ring-2 ring-sky-300" : ""} ${item.flow.effective[index] >= Number(item.quantity) ? "bg-emerald-50 dark:bg-emerald-950/30" : waiting > 0 ? "bg-amber-50 dark:bg-amber-950/30" : "bg-background"} ${clickable ? "cursor-pointer hover:border-sky-400" : "cursor-default"}`}>
+                                      className={`w-full min-w-16 rounded-lg border px-1 py-1 text-xs ${selected ? "border-primary ring-2 ring-primary/30" : ""} ${item.flow.effective[index] >= Number(item.quantity) ? "bg-emerald-50 dark:bg-emerald-950/30" : waiting > 0 ? "bg-amber-50 dark:bg-amber-950/30" : "bg-background"} ${clickable ? "cursor-pointer hover:border-primary" : "cursor-default"}`}>
                                       <div className="font-mono font-bold">{qty(item.flow.effective[index])}</div>
                                       {waiting > 0 && <div className="text-[10px] text-amber-700 dark:text-amber-300">{tr("ينتظر")} {qty(waiting)}</div>}
                                       {item.flow.rejected[index] > 0 && <div className="text-[10px] text-rose-600">{tr("رُفض")} {qty(item.flow.rejected[index])}</div>}
@@ -369,7 +385,7 @@ export default function AluProduction() {
                       </table>
                     </div>
                     {stageEdit && (
-                      <div className="flex flex-wrap items-end gap-2 rounded-xl border-2 border-sky-300 bg-sky-50/60 p-3 dark:border-sky-800 dark:bg-sky-950/20">
+                      <div className="flex flex-wrap items-end gap-2 rounded-xl border-2 border-primary/40 bg-card p-3">
                         <span className="pb-2 text-sm"><b className="font-mono">{stageEdit.ref}</b> — <b>{tr(ALU_WO_STAGES.find((stage) => stage.value === stageEdit.stage)?.label || "")}</b> · {tr("ينتظر")} {qty(stageEdit.waiting)}</span>
                         <div className="grid gap-0.5"><Label className="text-[10px]">{tr("منجز")}</Label><Input type="number" dir="ltr" min={0} value={stageEdit.qty_done} onChange={(event) => setStageEdit({ ...stageEdit, qty_done: event.target.value })} className="h-8 w-24 font-mono" /></div>
                         <div className="grid gap-0.5"><Label className="text-[10px]">{tr("مرفوض")}</Label><Input type="number" dir="ltr" min={0} value={stageEdit.qty_rejected} onChange={(event) => setStageEdit({ ...stageEdit, qty_rejected: event.target.value })} className="h-8 w-24 font-mono" /></div>
@@ -387,9 +403,9 @@ export default function AluProduction() {
                       <Button size="sm" variant="outline" onClick={() => void requestShortages()} disabled={!!busy}>{busy === "shortage" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingCart className="h-4 w-4" />}{tr("طلب شراء للنواقص")}</Button>
                     )}
                     <p className="text-xs text-muted-foreground">{tr("الاحتياج من معادلات الأنظمة مع نسبة الهدر بالوحدة الرئيسية. المحجوز = المتبقي غير المستلم؛ النقص = المحجوز + محجوز الأوامر الأخرى − رصيد مستودع الخام.")}</p>
-                    <div className="overflow-x-auto rounded-xl border">
-                      <table className="w-full text-sm">
-                        <thead className="bg-muted/60"><tr>{[tr("النوع"), tr("الصنف"), tr("الوحدة"), tr("احتياج الأمر"), tr("محجوز (متبقٍ)"), tr("رصيد الخام"), tr("محجوز لأوامر أخرى"), tr("النقص")].map((label) => <th key={label} className="whitespace-nowrap px-3 py-2 text-start text-xs font-bold text-muted-foreground">{label}</th>)}</tr></thead>
+                    <AluTable>
+                      <table>
+                        <thead><tr>{[tr("النوع"), tr("الصنف"), tr("الوحدة"), tr("احتياج الأمر"), tr("محجوز (متبقٍ)"), tr("رصيد الخام"), tr("محجوز لأوامر أخرى"), tr("النقص")].map((label) => <th key={label}>{label}</th>)}</tr></thead>
                         <tbody className="divide-y">
                           {order.materials.map((row: any) => (
                             <tr key={row.product_id} className={Number(row.shortage) > 0 ? "bg-rose-50/60 dark:bg-rose-950/20" : ""}>
@@ -406,7 +422,7 @@ export default function AluProduction() {
                           {!order.materials.length && <tr><td colSpan={8} className="p-6 text-center text-muted-foreground">{tr("لا توجد مواد")}</td></tr>}
                         </tbody>
                       </table>
-                    </div>
+                    </AluTable>
                   </div>
                 )}
 
@@ -424,7 +440,7 @@ export default function AluProduction() {
                                 <b className="font-mono">{item.ref_code}</b><span className="text-muted-foreground">{tr("جاهز")} {qty(ready)}</span>
                                 <Input type="number" dir="ltr" min={0} max={ready} disabled={!(ready > 0)} value={receipt.quantities[item.id] ?? ""} placeholder="0"
                                   onChange={(event) => setReceipt({ ...receipt, quantities: { ...receipt.quantities, [item.id]: event.target.value } })} className="h-7 w-20 font-mono text-xs" />
-                                {ready > 0 && <button type="button" className="text-sky-700 underline" onClick={() => setReceipt({ ...receipt, quantities: { ...receipt.quantities, [item.id]: String(ready) } })}>{tr("الكل")}</button>}
+                                {ready > 0 && <button type="button" className="text-primary underline" onClick={() => setReceipt({ ...receipt, quantities: { ...receipt.quantities, [item.id]: String(ready) } })}>{tr("الكل")}</button>}
                               </label>
                             )
                           })}
@@ -436,9 +452,9 @@ export default function AluProduction() {
                         </div>
                       </div>
                     )}
-                    <section className="overflow-x-auto rounded-xl border">
-                      <h4 className="border-b bg-muted/40 px-3 py-2 text-sm font-bold">{tr("سندات الانتاج المرتبطة")}</h4>
-                      <table className="w-full text-xs"><thead><tr>{[tr("التاريخ"), tr("سند الانتاج"), tr("حالة السند"), tr("الكميات"), tr("المستخدم")].map((label) => <th key={label} className="px-3 py-2 text-start font-bold text-muted-foreground">{label}</th>)}<th /></tr></thead>
+                    <section>
+                      <h4 className="alu-section-title mb-2">{tr("سندات الانتاج المرتبطة")}</h4>
+                      <AluTable><table className="text-xs"><thead><tr>{[tr("التاريخ"), tr("سند الانتاج"), tr("حالة السند"), tr("الكميات"), tr("المستخدم")].map((label) => <th key={label} className="px-3 py-2 text-start font-bold text-muted-foreground">{label}</th>)}<th /></tr></thead>
                         <tbody className="divide-y">
                           {order.receipts.map((row: any) => {
                             const gone = row.status === "linked" && !row.production_code
@@ -454,12 +470,12 @@ export default function AluProduction() {
                             )
                           })}
                           {!order.receipts.length && <tr><td colSpan={6} className="p-5 text-center text-muted-foreground">{tr("لم يُستلم شيء بعد")}</td></tr>}
-                        </tbody></table>
+                        </tbody></table></AluTable>
                     </section>
-                    <section className="overflow-x-auto rounded-xl border">
-                      <h4 className="border-b bg-muted/40 px-3 py-2 text-sm font-bold">{tr("التسليم للعميل (من طلبية المبيعات)")}</h4>
-                      {!order.sales_order_id ? <p className="p-4 text-xs text-muted-foreground">{tr("حوّل عرض السعر المعتمد لطلبية مبيعات من شاشة عروض الأسعار؛ يتم التسليم بإرسالية مبيعات من الطلبية.")}</p> : (
-                        <table className="w-full text-xs"><thead><tr>{[tr("الصنف"), tr("في هذا الأمر"), tr("مستلم للمخزون"), tr("كمية الطلبية"), tr("مُسلَّم")].map((label) => <th key={label} className="px-3 py-2 text-start font-bold text-muted-foreground">{label}</th>)}</tr></thead>
+                    <section>
+                      <h4 className="alu-section-title mb-2">{tr("التسليم للعميل (من طلبية المبيعات)")}</h4>
+                      {!order.sales_order_id ? <p className="rounded-xl border bg-card p-4 text-xs text-muted-foreground">{tr("حوّل عرض السعر المعتمد لطلبية مبيعات من شاشة عروض الأسعار؛ يتم التسليم بإرسالية مبيعات من الطلبية.")}</p> : (
+                        <AluTable><table className="text-xs"><thead><tr>{[tr("الصنف"), tr("في هذا الأمر"), tr("مستلم للمخزون"), tr("كمية الطلبية"), tr("مُسلَّم")].map((label) => <th key={label} className="px-3 py-2 text-start font-bold text-muted-foreground">{label}</th>)}</tr></thead>
                           <tbody className="divide-y">
                             {[...new Map(order.items.map((item: any) => [Number(item.sale_product_id), item])).values()].map((item: any) => {
                               const same = order.items.filter((row: any) => Number(row.sale_product_id) === Number(item.sale_product_id))
@@ -474,15 +490,15 @@ export default function AluProduction() {
                                 </tr>
                               )
                             })}
-                          </tbody></table>
+                          </tbody></table></AluTable>
                       )}
                     </section>
                   </div>
                 )}
 
                 {tab === "log" && (
-                  <div className="overflow-x-auto rounded-xl border">
-                    <table className="w-full text-xs"><thead className="bg-muted/60"><tr>{[tr("الوقت"), tr("الفتحة"), tr("المرحلة"), tr("منجز"), tr("مرفوض"), tr("السبب"), tr("المستخدم")].map((label) => <th key={label} className="px-3 py-2 text-start font-bold text-muted-foreground">{label}</th>)}<th /></tr></thead>
+                  <AluTable>
+                    <table className="text-xs"><thead><tr>{[tr("الوقت"), tr("الفتحة"), tr("المرحلة"), tr("منجز"), tr("مرفوض"), tr("السبب"), tr("المستخدم")].map((label) => <th key={label} className="px-3 py-2 text-start font-bold text-muted-foreground">{label}</th>)}<th /></tr></thead>
                       <tbody className="divide-y">
                         {order.log.map((row: any) => (
                           <tr key={row.id}>
@@ -498,7 +514,7 @@ export default function AluProduction() {
                         ))}
                         {!order.log.length && <tr><td colSpan={8} className="p-6 text-center text-muted-foreground">{tr("لا توجد حركات بعد")}</td></tr>}
                       </tbody></table>
-                  </div>
+                  </AluTable>
                 )}
               </div>
               {shortages > 0 && active && tab !== "materials" && <p className="flex items-center gap-2 text-xs font-semibold text-rose-700"><AlertTriangle className="h-3.5 w-3.5" />{tr("يوجد نقص في {0} من المواد — راجع تبويب المواد والحجز", String(shortages))}</p>}
@@ -506,6 +522,6 @@ export default function AluProduction() {
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </AluPage>
   )
 }

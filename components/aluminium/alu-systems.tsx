@@ -19,6 +19,8 @@ import { normalizeArabicSearch } from "@/lib/arabic-search"
 import ProductSearchPopup from "@/components/products/ProductSearchPopup"
 import { ALU_COMPONENT_ROLES, ALU_PRICING_BASES, ALU_SYSTEM_KINDS } from "@/lib/aluminium-shared"
 import { FORMULA_VARIABLES, validateFormula } from "@/lib/alu-formula"
+import { ALU_DIALOG_CLASS, AluDialogHead, AluEmpty, AluFilterBar, AluKpis, AluNotice, AluPage, AluPill, AluSegments, AluTable } from "@/components/aluminium/alu-ui"
+import { CheckCircle2, Percent, Puzzle } from "lucide-react"
 
 // أنظمة الألمنيوم: تعريف النظام (سحاب/مفصلي/واجهة...) ومكوّناته بمعادلات القص والكميات + تجربة حساب فتحة.
 // الحساب الفعلي (المواد والوزن والتكلفة والسعر المقترح) على الخادم: lib/aluminium-systems.ts calcOpening.
@@ -86,10 +88,10 @@ function Field({ label, hint, children, wide }: { label: string; hint?: string; 
 }
 function Section({ icon, title, hint, children, actions }: { icon: React.ReactNode; title: string; hint?: string; children: React.ReactNode; actions?: React.ReactNode }) {
   return (
-    <section className="rounded-xl border bg-card p-3 shadow-sm sm:p-4">
+    <section className="alu-section">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm font-bold">
-          <span className="grid h-7 w-7 place-items-center rounded-lg bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300">{icon}</span>
+          <span className="grid h-7 w-7 place-items-center rounded-lg bg-primary/10 text-primary">{icon}</span>
           {title}
         </h3>
         {actions}
@@ -142,11 +144,12 @@ export default function AluSystems() {
   }, [])
   useEffect(() => { void load() }, [load])
 
+  const [kindFilter, setKindFilter] = useState("all")
   const filtered = useMemo(() => {
     const term = normalizeArabicSearch(search).trim()
-    if (!term) return rows
-    return rows.filter((row) => [row.code, row.name, row.name_en, row.series, kindLabel(row.kind)].some((value) => normalizeArabicSearch(str(value)).includes(term)))
-  }, [rows, search])
+    return rows.filter((row) => (kindFilter === "all" || row.kind === kindFilter)
+      && (!term || [row.code, row.name, row.name_en, row.series, kindLabel(row.kind)].some((value) => normalizeArabicSearch(str(value)).includes(term))))
+  }, [rows, search, kindFilter])
 
   const dirty = form !== null && JSON.stringify(toPayload(form)) !== initialRef.current
   useNavigationGuard(() => dirty, (continueNavigation) => { setPendingClose(() => () => { setForm(null); continueNavigation() }) })
@@ -275,53 +278,54 @@ export default function AluSystems() {
   const measureUnit = (unit: string) => (unit === "m" ? tr("م") : unit === "m2" ? tr("م²") : tr("قطعة"))
 
   return (
-    <div dir={appDir()} className="flex h-full min-h-0 flex-col gap-3 p-2 sm:gap-4 sm:p-4">
-      {notice && <div role="status" className="fixed inset-x-0 top-4 z-[5000] mx-auto w-fit rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-800 shadow-xl dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100">{notice}</div>}
+    <AluPage>
+      <AluNotice text={notice} />
       <VoucherListHero title={tr("أنظمة الألمنيوم")} category={tr("الألمنيوم")} icon={Layers} addLabel={tr("إضافة نظام")}
         subtitle={tr("أنظمة الشبابيك والأبواب والواجهات: مكوّنات كل نظام ومعادلات القص والكميات والتكاليف ونسبة الربح")}
         onNew={canCreate ? () => void openForm() : undefined}
         actions={<button type="button" onClick={() => void load()} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /><span className="max-sm:hidden">{tr("تحديث")}</span></button>} />
 
-      <div className="relative w-full sm:max-w-sm">
-        <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={tr("بحث...")} className="h-10 rounded-xl ps-9 pe-9" />
-        {search && <button type="button" onClick={() => setSearch("")} className="absolute end-2 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted" aria-label={tr("مسح")}><X className="h-3.5 w-3.5" /></button>}
-      </div>
+      <AluKpis items={[
+        { label: tr("الأنظمة"), value: rows.length, icon: Layers, tone: "primary" },
+        { label: tr("أنظمة نشطة"), value: rows.filter((row) => row.is_active !== false).length, icon: CheckCircle2, tone: "emerald" },
+        { label: tr("المكوّنات المعرّفة"), value: rows.reduce((sum, row) => sum + Number(row.components_count || 0), 0), icon: Puzzle, tone: "teal" },
+        { label: tr("متوسط الربح %"), value: rows.length ? num(rows.reduce((sum, row) => sum + Number(row.margin_percent || 0), 0) / rows.length) : "—", icon: Percent, tone: "amber" },
+      ]} />
+      <AluFilterBar search={search} onSearch={setSearch} placeholder={tr("بحث بالرمز أو الاسم أو السلسلة...")}>
+        <AluSegments value={kindFilter} onChange={setKindFilter} options={[{ value: "all", label: tr("الكل"), count: rows.length }, ...ALU_SYSTEM_KINDS.filter((kind) => rows.some((row) => row.kind === kind.value)).map((kind) => ({ value: kind.value as string, label: tr(kind.label), count: rows.filter((row) => row.kind === kind.value).length }))]} />
+      </AluFilterBar>
       {error && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-200">{error}</p>}
 
-      <div className="min-h-0 flex-1 overflow-auto">
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto">
         {loading && !rows.length ? (
           <div className="grid h-40 place-items-center text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" /></div>
         ) : !filtered.length ? (
-          <div className="flex h-48 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed bg-card/50 text-center">
-            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300"><Layers className="h-6 w-6" /></span>
-            <p className="text-sm text-muted-foreground">{rows.length ? tr("لا توجد نتائج") : tr("لا توجد أنظمة معرّفة بعد")}</p>
-            {!rows.length && canCreate && <Button size="sm" onClick={() => void openForm()} className="rounded-xl"><Plus className="me-1 h-4 w-4" />{tr("إضافة نظام")}</Button>}
-          </div>
+          <AluEmpty icon={Layers} text={rows.length ? tr("لا توجد نتائج") : tr("لا توجد أنظمة معرّفة بعد")}
+            action={!rows.length && canCreate ? <Button size="sm" onClick={() => void openForm()} className="rounded-lg"><Plus className="me-1 h-4 w-4" />{tr("إضافة نظام")}</Button> : undefined} />
         ) : (
-          <div className="overflow-x-auto rounded-2xl border bg-card shadow-sm">
-            <table className="w-full text-sm">
-              <thead className="sticky top-0 z-10 bg-muted/70 backdrop-blur">
+          <AluTable className="max-h-full">
+            <table>
+              <thead>
                 <tr>
                   {[tr("الرمز"), tr("النظام"), tr("النوع"), tr("السلسلة"), tr("الدرف"), tr("المكوّنات"), tr("الربح %"), tr("التسعير"), tr("نشط")].map((label) => (
-                    <th key={label} className="whitespace-nowrap px-4 py-3 text-start text-xs font-bold text-muted-foreground">{label}</th>
+                    <th key={label}>{label}</th>
                   ))}
-                  <th className="w-24 px-3 py-3" />
+                  <th className="w-24" />
                 </tr>
               </thead>
-              <tbody className="divide-y">
+              <tbody>
                 {filtered.map((row) => (
-                  <tr key={row.id} className="group cursor-pointer transition hover:bg-sky-50/60 dark:hover:bg-sky-950/20" onDoubleClick={() => void openForm(row)}>
-                    <td className="whitespace-nowrap px-4 py-2.5 font-mono">{row.code}</td>
-                    <td className="whitespace-nowrap px-4 py-2.5 font-semibold">{row.name}</td>
-                    <td className="whitespace-nowrap px-4 py-2.5">{kindLabel(row.kind)}</td>
-                    <td className="whitespace-nowrap px-4 py-2.5">{row.series || "—"}</td>
-                    <td className="px-4 py-2.5 tabular-nums">{row.default_sashes}</td>
-                    <td className="px-4 py-2.5 tabular-nums">{row.components_count}</td>
-                    <td className="px-4 py-2.5 tabular-nums">{num(row.margin_percent)}</td>
-                    <td className="whitespace-nowrap px-4 py-2.5">{tr(ALU_PRICING_BASES.find((basis) => basis.value === row.pricing_basis)?.label || "")}</td>
-                    <td className="px-4 py-2.5">{row.is_active !== false ? <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">{tr("نعم")}</span> : <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold">{tr("لا")}</span>}</td>
-                    <td className="px-3 py-2">
+                  <tr key={row.id} className="group cursor-pointer" onDoubleClick={() => void openForm(row)}>
+                    <td className="whitespace-nowrap"><span className="alu-code">{row.code}</span></td>
+                    <td className="whitespace-nowrap font-semibold">{row.name}</td>
+                    <td className="whitespace-nowrap">{kindLabel(row.kind)}</td>
+                    <td className="whitespace-nowrap">{row.series || "—"}</td>
+                    <td className="tabular-nums">{row.default_sashes}</td>
+                    <td className="tabular-nums">{row.components_count}</td>
+                    <td className="tabular-nums">{num(row.margin_percent)}</td>
+                    <td className="whitespace-nowrap">{tr(ALU_PRICING_BASES.find((basis) => basis.value === row.pricing_basis)?.label || "")}</td>
+                    <td>{row.is_active !== false ? <AluPill tone="emerald">{tr("نعم")}</AluPill> : <AluPill tone="zinc">{tr("لا")}</AluPill>}</td>
+                    <td className="alu-cell-actions">
                       <div className="flex justify-end gap-1 opacity-60 transition group-hover:opacity-100">
                         <Button size="icon" variant="ghost" className="h-8 w-8 rounded-lg" onClick={() => void openForm(row)} title={tr("تعديل")}><Edit className="h-4 w-4" /></Button>
                         {canDelete && <Button size="icon" variant="ghost" className="h-8 w-8 rounded-lg text-rose-600" onClick={() => void removeRow(row)} title={tr("حذف")}><Trash2 className="h-4 w-4" /></Button>}
@@ -331,12 +335,12 @@ export default function AluSystems() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </AluTable>
         )}
       </div>
 
       <Dialog open={form !== null} onOpenChange={(open) => { if (!open) close() }}>
-        <DialogContent className="flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-7xl flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+        <DialogContent className={ALU_DIALOG_CLASS} dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
           <UniversalToolbar
             currentRecord={currentIndex >= 0 ? currentIndex + 1 : filtered.length + 1}
             totalRecords={filtered.length}
@@ -351,11 +355,11 @@ export default function AluSystems() {
             isFirstRecord={currentIndex === 0}
             isLastRecord={currentIndex < 0 || currentIndex === filtered.length - 1}
           />
-          <div className="flex min-h-0 flex-1 flex-col gap-2 p-3 pt-2 sm:px-4 sm:pb-4">
-            <DialogTitle className="flex min-w-0 items-center gap-2 px-1 text-base">
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-sky-600 text-white"><Layers className="h-4 w-4" /></span>
-              <span className="truncate">{form?.id ? tr("تعديل نظام") : tr("إضافة نظام")}</span>
-              {form?.id ? <span className="truncate text-xs font-normal text-muted-foreground">— {form.code} - {form.name}</span> : null}
+          <div className="alu-dialog-body flex min-h-0 flex-1 flex-col gap-3 p-3 pt-3 sm:px-4 sm:pb-4">
+            <DialogTitle asChild>
+              <div><AluDialogHead icon={Layers} title={form?.id ? (form.name || tr("تعديل نظام")) : tr("إضافة نظام")} code={form?.id ? form.code : undefined}
+                badges={form?.id ? (form.is_active ? <AluPill tone="emerald">{tr("نشط")}</AluPill> : <AluPill tone="zinc">{tr("غير نشط")}</AluPill>) : undefined}
+                meta={form?.id ? [kindLabel(form.kind), form.series].filter(Boolean).join(" · ") : undefined} /></div>
             </DialogTitle>
             <FormErrorMessages error={formError} />
             {pendingDelete && (
@@ -598,6 +602,6 @@ export default function AluSystems() {
         selectBaseProduct
         title={tr("اختيار صنف المكوّن")}
       />
-    </div>
+    </AluPage>
   )
 }

@@ -13,6 +13,8 @@ import { VoucherListHero } from "@/components/common/voucher-list-shell"
 import { useTransactionPermission } from "@/components/auth/transaction-access-gate"
 import { normalizeArabicSearch } from "@/lib/arabic-search"
 import { voucherHref } from "@/lib/voucher-links"
+import { ALU_DIALOG_CLASS, AluDialogHead, AluEmpty, AluFilterBar, AluKpis, AluNotice, AluPage, AluPill, AluSection, AluSegments, AluSteps, AluTable } from "@/components/aluminium/alu-ui"
+import { AlertOctagon, Inbox } from "lucide-react"
 
 // بلاغات صيانة الألمنيوم: «ضمن الضمان» يُحسب عند التسجيل من تاريخ البلاغ وضمان المشروع؛ البلاغ برسوم يحتاج فاتورة مبيعات
 // مرتبطة قبل الإغلاق (lib/aluminium-installation.ts).
@@ -22,18 +24,19 @@ const money = (value: unknown) => (value == null ? "—" : Number(value).toLocal
 const today = () => new Date().toISOString().slice(0, 10)
 const errorText = async (response: Response, fallback: string) => String((await response.json().catch(() => ({})))?.error || fallback)
 const STATUS: Record<string, { label: string; tone: string }> = {
-  open: { label: "مفتوح", tone: "bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-200" },
-  scheduled: { label: "مجدول", tone: "bg-indigo-100 text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200" },
-  in_progress: { label: "قيد المعالجة", tone: "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200" },
-  resolved: { label: "تم الحل", tone: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200" },
-  closed: { label: "مغلق", tone: "bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200" },
-  cancelled: { label: "ملغى", tone: "bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-200" },
+  open: { label: "مفتوح", tone: "sky" },
+  scheduled: { label: "مجدول", tone: "violet" },
+  in_progress: { label: "قيد المعالجة", tone: "amber" },
+  resolved: { label: "تم الحل", tone: "emerald" },
+  closed: { label: "مغلق", tone: "zinc" },
+  cancelled: { label: "ملغى", tone: "rose" },
 }
+const OPEN_STATUSES = ["open", "scheduled", "in_progress"]
 const TYPES: Record<string, string> = { leak: "تسريب مياه/هواء", glass: "زجاج مكسور/مشروخ", hardware: "إكسسوارات/مفصلات/أقفال", adjustment: "ضبط/تعديل", seal: "مطاط/عزل", other: "أخرى" }
 const PRIORITY: Record<string, { label: string; tone: string }> = { normal: { label: "عادي", tone: "" }, high: { label: "مرتفع", tone: "text-amber-700 font-bold" }, urgent: { label: "عاجل", tone: "text-rose-600 font-bold" } }
 function Pill({ status }: { status: string }) {
   const info = STATUS[status] || STATUS.open
-  return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ${info.tone}`}>{tr(info.label)}</span>
+  return <AluPill tone={info.tone}>{tr(info.label)}</AluPill>
 }
 const EMPTY = { id: 0, project_id: "", opening_id: "", reported_date: today(), reporter_name: "", reporter_phone: "", issue_type: "other", priority: "normal", description: "", scheduled_date: "", assigned_to: "", chargeable: false, charge_amount: "" }
 type Form = typeof EMPTY
@@ -48,7 +51,7 @@ export default function AluService() {
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
   const [search, setSearch] = useState("")
-  const [filter, setFilter] = useState("open")
+  const [filter, setFilter] = useState("active")
   const [ticket, setTicket] = useState<any>(null)
   const [form, setForm] = useState<Form | null>(null)
   const [context, setContext] = useState<{ openings: any[]; warranty: any } | null>(null)
@@ -124,9 +127,9 @@ export default function AluService() {
   const filtered = useMemo(() => {
     const needle = normalizeArabicSearch(search)
     return rows.filter((row) => {
-      if (filter === "open" && ["closed", "cancelled"].includes(row.status)) return false
+      if (filter === "active" && ["closed", "cancelled"].includes(row.status)) return false
       if (filter === "warranty" && !row.under_warranty) return false
-      if (!["open", "all", "warranty"].includes(filter) && row.status !== filter) return false
+      if (!["active", "all", "warranty"].includes(filter) && row.status !== filter) return false
       return !needle || normalizeArabicSearch(`${row.code} ${row.project_code} ${row.project_name} ${row.customer_name || ""} ${row.description || ""} ${row.assigned_to || ""}`).includes(needle)
     })
   }, [rows, search, filter])
@@ -135,52 +138,63 @@ export default function AluService() {
   const warranty = ticket?.id ? { until: ticket.warranty_until, under: ticket.under_warranty } : context?.warranty ? { until: context.warranty.until, under: !!context.warranty.until && form!.reported_date <= context.warranty.until } : null
 
   return (
-    <div dir={appDir()} className="flex h-full min-h-0 flex-col gap-3 p-2 sm:gap-4 sm:p-4">
-      {notice && <div role="status" className="fixed inset-x-0 top-4 z-[5000] mx-auto w-fit max-w-[90vw] rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-800 shadow-xl dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100">{notice}</div>}
+    <AluPage>
+      <AluNotice text={notice} />
       <VoucherListHero title={tr("صيانة وضمان الألمنيوم")} category={tr("الألمنيوم")} icon={Wrench} addLabel={tr("بلاغ صيانة جديد")}
         subtitle={tr("بلاغات العملاء، التحقق التلقائي من الضمان، الجدولة والإسناد، والحل مع ربط فاتورة الزيارات المدفوعة")}
         onNew={canCreate ? startNew : undefined}
         actions={<button type="button" onClick={() => void load()} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /><span className="max-sm:hidden">{tr("تحديث")}</span></button>} />
       {error && <FormErrorMessages error={error} />}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[220px] flex-1"><Search className="absolute start-2 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={tr("بحث بالبلاغ أو المشروع أو العميل أو الوصف أو الفني")} className="h-9 ps-8" /></div>
-        <select className="h-9 rounded-lg border bg-background px-2 text-sm" value={filter} onChange={(event) => setFilter(event.target.value)}>
-          <option value="open">{tr("المفتوحة")}</option><option value="all">{tr("الكل")}</option><option value="warranty">{tr("ضمن الضمان")}</option>
-          {Object.entries(STATUS).map(([key, info]) => <option key={key} value={key}>{tr(info.label)}</option>)}
-        </select>
-      </div>
-      <div className="min-h-0 flex-1 overflow-auto rounded-xl border">
-        <table className="w-full text-sm">
-          <thead className="sticky top-0 z-10 bg-muted/80 text-xs backdrop-blur"><tr>
-            {["البلاغ", "التاريخ", "المشروع", "العميل", "الفتحة", "النوع", "الأولوية", "الضمان", "الموعد", "الفني", "الحالة"].map((label) => <th key={label} className="px-2 py-2 text-start font-semibold">{tr(label)}</th>)}
-          </tr></thead>
-          <tbody>
-            {loading && !rows.length && <tr><td colSpan={11} className="p-6 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></td></tr>}
-            {!loading && !filtered.length && <tr><td colSpan={11} className="p-6 text-center text-muted-foreground">{tr("لا توجد بلاغات صيانة")}</td></tr>}
-            {filtered.map((row) => (
-              <tr key={row.id} onClick={() => void open(row.id)} className="cursor-pointer border-t hover:bg-muted/40">
-                <td className="px-2 py-1.5 font-mono font-bold">{row.code}</td><td className="px-2 py-1.5">{row.reported_date}</td><td className="px-2 py-1.5">{row.project_code} — {row.project_name}</td>
-                <td className="px-2 py-1.5">{row.customer_name || "—"}</td><td className="px-2 py-1.5 font-mono">{row.opening_ref || "—"}</td><td className="px-2 py-1.5">{tr(TYPES[row.issue_type] || row.issue_type)}</td>
-                <td className={`px-2 py-1.5 ${PRIORITY[row.priority]?.tone || ""}`}>{tr(PRIORITY[row.priority]?.label || row.priority)}</td>
-                <td className="px-2 py-1.5">{row.under_warranty ? <span className="text-emerald-700">{tr("ضمن الضمان")}</span> : row.chargeable ? `${tr("برسوم")} ${money(row.charge_amount)}` : "—"}</td>
-                <td className="px-2 py-1.5">{row.scheduled_date || "—"}</td><td className="px-2 py-1.5">{row.assigned_to || "—"}</td><td className="px-2 py-1.5"><Pill status={row.status} /></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <AluKpis items={[
+        { label: tr("بلاغات مفتوحة"), value: rows.filter((row) => OPEN_STATUSES.includes(row.status)).length, icon: Inbox, tone: "primary" },
+        { label: tr("عاجلة"), value: rows.filter((row) => OPEN_STATUSES.includes(row.status) && row.priority === "urgent").length, icon: AlertOctagon, tone: rows.some((row) => OPEN_STATUSES.includes(row.status) && row.priority === "urgent") ? "rose" : "slate" },
+        { label: tr("ضمن الضمان"), value: rows.filter((row) => row.under_warranty).length, icon: ShieldCheck, tone: "emerald" },
+        { label: tr("تم الحل"), value: rows.filter((row) => ["resolved", "closed"].includes(row.status)).length, icon: CheckCircle2, tone: "teal" },
+      ]} />
+      <AluFilterBar search={search} onSearch={setSearch} placeholder={tr("بحث بالبلاغ أو المشروع أو العميل أو الوصف أو الفني")}>
+        <AluSegments value={filter} onChange={setFilter} options={[["active", "المفتوحة"], ["all", "الكل"], ["warranty", "ضمن الضمان"], ...Object.entries(STATUS).map(([key, info]) => [key, info.label])].map(([key, label]) => ({
+          value: key, label: tr(label), count: key === "all" ? rows.length : key === "active" ? rows.filter((row) => !["closed", "cancelled"].includes(row.status)).length : key === "warranty" ? rows.filter((row) => row.under_warranty).length : rows.filter((row) => row.status === key).length,
+        }))} />
+      </AluFilterBar>
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto">
+        {loading && !rows.length ? <div className="grid h-40 place-items-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+          : !filtered.length ? <AluEmpty icon={Wrench} text={tr("لا توجد بلاغات صيانة")} />
+          : (
+          <AluTable className="max-h-full">
+            <table>
+              <thead><tr>
+                {["البلاغ", "المشروع", "التاريخ", "العميل", "الفتحة", "النوع", "الأولوية", "الضمان", "الموعد", "الفني", "الحالة"].map((label) => <th key={label}>{tr(label)}</th>)}
+              </tr></thead>
+              <tbody>
+                {filtered.map((row) => (
+                  <tr key={row.id} onClick={() => void open(row.id)} className="cursor-pointer">
+                    <td><span className="alu-code">{row.code}</span></td>
+                    <td><span className="font-semibold">{row.project_name}</span><span className="block text-xs text-muted-foreground" dir="ltr">{row.project_code}</span></td>
+                    <td className="whitespace-nowrap tabular-nums">{row.reported_date}</td>
+                    <td>{row.customer_name || "—"}</td><td>{row.opening_ref ? <span className="alu-code">{row.opening_ref}</span> : "—"}</td><td>{tr(TYPES[row.issue_type] || row.issue_type)}</td>
+                    <td className={PRIORITY[row.priority]?.tone || ""}>{tr(PRIORITY[row.priority]?.label || row.priority)}</td>
+                    <td>{row.under_warranty ? <AluPill tone="emerald">{tr("ضمن الضمان")}</AluPill> : row.chargeable ? `${tr("برسوم")} ${money(row.charge_amount)}` : "—"}</td>
+                    <td className="whitespace-nowrap tabular-nums">{row.scheduled_date || "—"}</td><td>{row.assigned_to || "—"}</td><td><Pill status={row.status} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </AluTable>
+          )}
       </div>
 
       <Dialog open={ticket !== null} onOpenChange={(value) => { if (!value) { setTicket(null); setForm(null) } }}>
-        <DialogContent className="flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-[1000px] flex-col gap-2 overflow-hidden rounded-2xl p-3 sm:p-4" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+        <DialogContent className={`${ALU_DIALOG_CLASS} alu-dialog-body gap-2.5 p-3 sm:h-auto sm:max-w-[1000px] sm:p-4`} dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
           {ticket && form && (
             <>
-              <div className="flex flex-wrap items-center gap-2 border-b pb-2 pe-8">
-                <DialogTitle className="text-lg font-bold">{ticket.id ? `${tr("بلاغ صيانة")} ${ticket.code}` : tr("بلاغ صيانة جديد")}</DialogTitle>
-                {ticket.id > 0 && <Pill status={ticket.status} />}
-                {warranty && (warranty.under ? <span className="flex items-center gap-1 text-xs font-bold text-emerald-700"><ShieldCheck className="h-4 w-4" />{tr("ضمن الضمان حتى")} {warranty.until}</span>
-                  : <span className="flex items-center gap-1 text-xs text-muted-foreground"><ShieldOff className="h-4 w-4" />{warranty.until ? `${tr("الضمان انتهى")} ${warranty.until}` : tr("لا يوجد ضمان مسجل للمشروع")}</span>)}
-                <div className="ms-auto flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap items-center gap-2 pe-8">
+                <DialogTitle asChild>
+                  <div className="min-w-0 flex-1"><AluDialogHead icon={Wrench} title={ticket.id ? (ticket.project_name || tr("بلاغ صيانة")) : tr("بلاغ صيانة جديد")} code={ticket.id ? ticket.code : undefined}
+                    badges={ticket.id > 0 ? <Pill status={ticket.status} /> : undefined}
+                    meta={warranty ? (warranty.under ? <span className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-300"><ShieldCheck className="h-3.5 w-3.5" />{tr("ضمن الضمان حتى")} {warranty.until}</span>
+                      : <span className="inline-flex items-center gap-1"><ShieldOff className="h-3.5 w-3.5" />{warranty.until ? `${tr("الضمان انتهى")} ${warranty.until}` : tr("لا يوجد ضمان مسجل للمشروع")}</span>) : [ticket.project_code, ticket.customer_name].filter(Boolean).join(" · ") || undefined} /></div>
+                </DialogTitle>
+                <div className="flex flex-wrap gap-1.5">
                   {editable && <Button size="sm" onClick={() => void post({ action: "save", ...form }, tr("تم حفظ البلاغ"))} disabled={!!busy}>{busy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{tr("حفظ")}</Button>}
                   {ticket.id > 0 && canUpdate && ["open", "scheduled"].includes(ticket.status) && <Button size="sm" variant="outline" onClick={() => void post({ action: "start", id: ticket.id }, tr("بدأت المعالجة"))} disabled={!!busy}><Play className="h-4 w-4" />{tr("بدء المعالجة")}</Button>}
                   {ticket.id > 0 && canPost && ["open", "scheduled", "in_progress"].includes(ticket.status) && <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setPrompt({ action: "resolve", text: "" })} disabled={!!busy}><CheckCircle2 className="h-4 w-4" />{tr("تم الحل")}</Button>}
@@ -190,6 +204,11 @@ export default function AluService() {
                   {ticket.id > 0 && canDelete && ["open", "cancelled"].includes(ticket.status) && <Button size="sm" variant="outline" className="text-rose-700" onClick={() => setPrompt({ action: "delete", text: "" })} disabled={!!busy}><Trash2 className="h-4 w-4" />{tr("حذف")}</Button>}
                 </div>
               </div>
+              {ticket.id > 0 && ticket.status !== "cancelled" && (
+                <div className="rounded-xl border bg-card px-2 py-2.5 sm:px-4">
+                  <AluSteps steps={["open", "scheduled", "in_progress", "resolved", "closed"].map((key) => ({ value: key, label: tr(STATUS[key].label) }))} current={ticket.status} />
+                </div>
+              )}
               {formError && <FormErrorMessages error={formError} />}
               {prompt && (
                 <div className={`flex flex-wrap items-end gap-2 rounded-xl border-2 p-2 ${prompt.action === "resolve" ? "border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30" : "border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/30"}`}>
@@ -200,7 +219,8 @@ export default function AluService() {
                 </div>
               )}
               <div className="min-h-0 flex-1 space-y-3 overflow-auto">
-                <div className="grid gap-2 sm:grid-cols-4">
+                <AluSection title={tr("البلاغ")}>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
                   <div className="grid gap-1 sm:col-span-2"><Label className="text-xs">{tr("المشروع *")}</Label>
                     {ticket.id ? <div className="flex h-9 items-center rounded-lg border bg-muted/40 px-2 text-sm">{ticket.project_code} — {ticket.project_name} · {ticket.customer_name}</div> : (
                       <select className="h-9 rounded-lg border bg-background px-2 text-sm" value={form.project_id} onChange={(event) => void pickProject(event.target.value)}>
@@ -218,9 +238,11 @@ export default function AluService() {
                     <select disabled={!editable} className="h-9 rounded-lg border bg-background px-2 text-sm" value={form.priority} onChange={(event) => setForm({ ...form, priority: event.target.value })}>
                       {Object.entries(PRIORITY).map(([key, info]) => <option key={key} value={key}>{tr(info.label)}</option>)}</select></div>
                 </div>
-                <div className="grid gap-1"><Label className="text-xs">{tr("وصف المشكلة *")}</Label>
+                <div className="mt-2 grid gap-1"><Label className="text-xs">{tr("وصف المشكلة *")}</Label>
                   <textarea disabled={!editable} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} rows={3} className="rounded-lg border bg-background p-2 text-sm" /></div>
-                <div className="grid gap-2 sm:grid-cols-4">
+                </AluSection>
+                <AluSection title={tr("المعالجة")}>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
                   <div className="grid gap-1"><Label className="text-xs">{tr("موعد الزيارة")}</Label><Input type="date" disabled={!editable} value={form.scheduled_date} onChange={(event) => setForm({ ...form, scheduled_date: event.target.value })} className="h-9" /></div>
                   <div className="grid gap-1"><Label className="text-xs">{tr("الفني المسؤول")}</Label><Input disabled={!editable} value={form.assigned_to} onChange={(event) => setForm({ ...form, assigned_to: event.target.value })} className="h-9" /></div>
                   {!warranty?.under && <>
@@ -228,11 +250,12 @@ export default function AluService() {
                     {form.chargeable && <div className="grid gap-1"><Label className="text-xs">{tr("الرسوم")}</Label><Input type="number" min="0" disabled={!editable} value={form.charge_amount} onChange={(event) => setForm({ ...form, charge_amount: event.target.value })} className="h-9" /></div>}
                   </>}
                 </div>
+                </AluSection>
                 {ticket.resolution && <div className="rounded-xl border border-emerald-300 bg-emerald-50/50 p-2 text-sm dark:border-emerald-800 dark:bg-emerald-950/20"><b>{tr("الحل")}:</b> {ticket.resolution}</div>}
                 {ticket.id > 0 && ticket.chargeable && (
-                  <div className="space-y-2 rounded-xl border p-2 text-sm">
-                    <div className="flex flex-wrap items-center gap-2"><b>{tr("فاتورة الزيارة")}</b>
-                      {ticket.invoice_voucher_id ? <button type="button" className="font-mono text-sky-700 underline" onClick={() => window.open(voucherHref(Number(ticket.invoice_voucher_id), 12, sessionStorage.getItem("active_company_id")), "_blank", "noopener,noreferrer")}>{ticket.invoice_code}</button>
+                  <div className="alu-section space-y-2 text-sm">
+                    <div className="flex flex-wrap items-center gap-2"><b className="alu-section-title">{tr("فاتورة الزيارة")}</b>
+                      {ticket.invoice_voucher_id ? <button type="button" className="alu-code underline" onClick={() => window.open(voucherHref(Number(ticket.invoice_voucher_id), 12, sessionStorage.getItem("active_company_id")), "_blank", "noopener,noreferrer")}>{ticket.invoice_code}</button>
                         : <span className="text-xs text-amber-700">{tr("أنشئ فاتورة مبيعات للعميل بقيمة الرسوم ثم اربطها هنا")}</span>}
                       {canUpdate && ticket.status !== "closed" && <Button size="sm" variant="outline" onClick={() => void loadInvoices()}><Link2 className="h-4 w-4" />{ticket.invoice_voucher_id ? tr("تغيير") : tr("ربط فاتورة")}</Button>}
                       {canUpdate && ticket.invoice_voucher_id && ticket.status !== "closed" && <Button size="sm" variant="ghost" className="text-rose-700" onClick={() => void post({ action: "link_invoice", id: ticket.id, invoice_voucher_id: null }, tr("تم فك الربط"))}>{tr("فك الربط")}</Button>}
@@ -249,6 +272,6 @@ export default function AluService() {
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </AluPage>
   )
 }

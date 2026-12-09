@@ -14,6 +14,8 @@ import { useTransactionPermission } from "@/components/auth/transaction-access-g
 import { confirmYesNo } from "@/components/ui/confirm-host"
 import { normalizeArabicSearch } from "@/lib/arabic-search"
 import ProductSearchPopup from "@/components/products/ProductSearchPopup"
+import { ALU_DIALOG_CLASS, AluDialogHead, AluEmpty, AluFilterBar, AluKpis, AluNotice, AluPage, AluPill, AluSection, AluSegments, AluSteps, AluTable, AluTabs } from "@/components/aluminium/alu-ui"
+import { Gauge, Layers3, Recycle } from "lucide-react"
 
 // خطط قص الألمنيوم ومخزون الفضلات: خطة لمشروع ⇐ تحسين القص لكل قطاع (فضلات ثم بارات جديدة، شفرة وتشذيب)
 // ⇐ اعتماد (حجز الفضلات) ⇐ تنفيذ (فضلات جديدة للمخزون) + ورقة قص للورشة. المنطق lib/aluminium-cutting.ts.
@@ -22,16 +24,17 @@ const str = (value: unknown) => (value === null || value === undefined ? "" : St
 const mm = (value: unknown) => Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: 1 })
 const errorText = async (response: Response, fallback: string) => String((await response.json().catch(() => ({})))?.error || fallback)
 const STATUS: Record<string, [string, string]> = {
-  draft: ["مسودة", "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200"],
-  confirmed: ["معتمدة", "bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-200"],
-  cut: ["منفَّذة", "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"],
-  cancelled: ["ملغاة", "bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-200"],
+  draft: ["مسودة", "slate"],
+  confirmed: ["معتمدة", "sky"],
+  cut: ["منفَّذة", "emerald"],
+  cancelled: ["ملغاة", "rose"],
 }
+const OFFCUT_TONES: Record<string, string> = { available: "emerald", reserved: "amber", used: "slate", scrapped: "rose" }
 const OFFCUT_STATUS: Record<string, string> = { available: "متاحة", reserved: "محجوزة", used: "مستخدمة", scrapped: "متلفة", all: "الكل" }
 const PALETTE = ["#2f80b7", "#3aa17e", "#c9822b", "#8a5cc2", "#c4495a", "#2a9aa5", "#6d7d2f", "#b8578f"]
 function Pill({ status }: { status: string }) {
   const [label, tone] = STATUS[status] || STATUS.draft
-  return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ${tone}`}>{tr(label)}</span>
+  return <AluPill tone={tone}>{tr(label)}</AluPill>
 }
 const defaultsSettings = { kerf_mm: "4", trim_mm: "10", min_offcut_mm: "500", use_offcuts: true }
 
@@ -166,31 +169,43 @@ export default function AluCutting() {
   }
 
   const summary = plan?.summary || {}
+  const kpis = useMemo(() => {
+    const done = plans.filter((row) => row.status !== "cancelled")
+    const withEff = done.filter((row) => Number(row.totals?.pieces) > 0)
+    return {
+      open: plans.filter((row) => ["draft", "confirmed"].includes(row.status)).length,
+      bars: done.reduce((sum, row) => sum + Number(row.totals?.new_bars || 0), 0),
+      efficiency: withEff.length ? withEff.reduce((sum, row) => sum + Number(row.totals?.efficiency || 0), 0) / withEff.length : 0,
+      waste: done.reduce((sum, row) => sum + Number(row.totals?.waste_mm || 0), 0),
+    }
+  }, [plans])
   const colorOf = useMemo(() => {
     const refs: string[] = []
     return (ref: string) => { if (!refs.includes(ref)) refs.push(ref); return PALETTE[refs.indexOf(ref) % PALETTE.length] }
   }, [plan]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div dir={appDir()} className="flex h-full min-h-0 flex-col gap-3 p-2 sm:gap-4 sm:p-4">
-      {notice && <div role="status" className="fixed inset-x-0 top-4 z-[5000] mx-auto w-fit max-w-[90vw] rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-800 shadow-xl dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100">{notice}</div>}
+    <AluPage>
+      <AluNotice text={notice} />
       <VoucherListHero title={tr("قص الألمنيوم والفضلات")} category={tr("الألمنيوم")} icon={Scissors} addLabel={tab === "plans" ? tr("خطة قص جديدة") : tr("إدخال فضلات")}
         subtitle={tr("تحسين قص القطاعات لكل مشروع بأقل هدر: استخدام الفضلات أولاً، سماكة الشفرة والتشذيب، ورقة قص للورشة ومخزون الفضلات")}
         onNew={tab === "plans" ? (canCreate ? () => setDraft({ project_id: "", opening_ids: [], ...defaultsSettings, notes: "" }) : undefined) : (canUpdate ? () => setNewOffcut({ product_id: "", product_label: "", length_mm: "", count: "1", location: "", notes: "" }) : undefined)}
         actions={<button type="button" onClick={() => { void load(); if (tab === "offcuts") void loadOffcuts() }} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /><span className="max-sm:hidden">{tr("تحديث")}</span></button>} />
 
-      <div className="flex gap-1 border-b">
-        {([["plans", "خطط القص"], ["offcuts", "مخزون الفضلات"]] as const).map(([key, label]) => (
-          <button key={key} type="button" onClick={() => setTab(key)} className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${tab === key ? "border-sky-600 text-sky-700 dark:text-sky-300" : "border-transparent text-muted-foreground"}`}>{tr(label)}</button>
-        ))}
-      </div>
+      <AluKpis items={[
+        { label: tr("خطط مفتوحة"), value: kpis.open, icon: Scissors, tone: "primary" },
+        { label: tr("بارات جديدة مطلوبة"), value: kpis.bars, icon: Layers3, tone: "amber" },
+        { label: tr("متوسط الكفاءة"), value: `${mm(kpis.efficiency)}%`, icon: Gauge, tone: kpis.efficiency >= 90 ? "emerald" : "teal" },
+        { label: tr("الهدر (م)"), value: mm(kpis.waste / 1000), icon: Recycle, tone: "rose" },
+      ]} />
+      <AluTabs value={tab} onChange={setTab} tabs={([["plans", "خطط القص"], ["offcuts", "مخزون الفضلات"]] as const).map(([key, label]) => ({ key, label: tr(label), icon: key === "plans" ? Scissors : Recycle, count: key === "plans" ? plans.length : undefined }))} />
       {error && <FormErrorMessages error={error} />}
 
       {tab === "plans" && (
         <>
           {draft && (
-            <div className="space-y-3 rounded-xl border-2 border-sky-300 bg-sky-50/50 p-3 dark:border-sky-800 dark:bg-sky-950/20">
-              <div className="grid gap-3 md:grid-cols-[2fr_1fr_1fr_1fr_auto]">
+            <AluSection title={tr("خطة قص جديدة")} icon={Scissors} className="space-y-3 border-2 border-primary/40">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto]">
                 <div className="grid gap-1"><Label className="text-xs">{tr("المشروع")}</Label>
                   <select className="h-9 rounded-lg border bg-background px-2 text-sm" value={draft.project_id} onChange={(event) => { const project = projects.find((row) => String(row.id) === event.target.value); setDraft({ ...draft, project_id: event.target.value, opening_ids: (project?.openings || []).map((row: any) => Number(row.id)) }) }}>
                     <option value="">{tr("اختر...")}</option>
@@ -204,13 +219,13 @@ export default function AluCutting() {
               {draftProject && (
                 <div>
                   <div className="mb-1 flex items-center gap-3 text-xs"><b>{tr("الفتحات")}</b>
-                    <button type="button" className="text-sky-700 underline" onClick={() => setDraft({ ...draft, opening_ids: draftProject.openings.map((row: any) => Number(row.id)) })}>{tr("الكل")}</button>
-                    <button type="button" className="text-sky-700 underline" onClick={() => setDraft({ ...draft, opening_ids: [] })}>{tr("لا شيء")}</button></div>
+                    <button type="button" className="text-primary underline" onClick={() => setDraft({ ...draft, opening_ids: draftProject.openings.map((row: any) => Number(row.id)) })}>{tr("الكل")}</button>
+                    <button type="button" className="text-primary underline" onClick={() => setDraft({ ...draft, opening_ids: [] })}>{tr("لا شيء")}</button></div>
                   <div className="flex flex-wrap gap-1.5">
                     {draftProject.openings.map((opening: any) => {
                       const on = draft.opening_ids.includes(Number(opening.id))
                       return <button key={opening.id} type="button" onClick={() => setDraft({ ...draft, opening_ids: on ? draft.opening_ids.filter((id) => id !== Number(opening.id)) : [...draft.opening_ids, Number(opening.id)] })}
-                        className={`rounded-lg border px-2 py-1 text-xs ${on ? "border-sky-500 bg-sky-100 font-bold text-sky-900 dark:bg-sky-900/40 dark:text-sky-100" : "bg-background text-muted-foreground"}`}>
+                        className={`rounded-lg border px-2 py-1 text-xs ${on ? "border-primary bg-primary/10 font-bold text-primary" : "bg-background text-muted-foreground"}`}>
                         <span className="font-mono">{opening.ref_code}</span> <span dir="ltr">{mm(opening.width_mm)}×{mm(opening.height_mm)}</span> ×{opening.quantity}</button>
                     })}
                   </div>
@@ -220,37 +235,34 @@ export default function AluCutting() {
                 <Button size="sm" variant="outline" onClick={() => setDraft(null)}>{tr("إلغاء")}</Button>
                 <Button size="sm" disabled={busy === "create"} onClick={() => void createPlan()}>{busy === "create" ? <Loader2 className="me-1 h-4 w-4 animate-spin" /> : <Scissors className="me-1 h-4 w-4" />}{tr("احسب خطة القص")}</Button>
               </div>
-            </div>
+            </AluSection>
           )}
-          <div className="relative w-full sm:max-w-sm">
-            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={tr("بحث...")} className="h-10 rounded-xl ps-9" />
-          </div>
-          <div className="min-h-0 flex-1 overflow-auto">
+          <AluFilterBar search={search} onSearch={setSearch} placeholder={tr("بحث بالخطة أو المشروع...")} />
+          <div className="flex min-h-0 flex-1 flex-col overflow-auto">
             {loading && !plans.length ? <div className="grid h-40 place-items-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
-              : !filteredPlans.length ? <p className="rounded-2xl border border-dashed p-10 text-center text-sm text-muted-foreground">{tr("لا توجد خطط قص بعد")}</p>
+              : !filteredPlans.length ? <AluEmpty icon={Scissors} text={tr("لا توجد خطط قص بعد")} />
               : (
-                <div className="overflow-x-auto rounded-2xl border bg-card shadow-sm">
-                  <table className="w-full text-sm">
-                    <thead className="bg-muted/70"><tr>{[tr("الخطة"), tr("المشروع"), tr("الحالة"), tr("بارات جديدة"), tr("فضلات مستخدمة"), tr("قطع"), tr("الكفاءة"), tr("هدر (مم)"), tr("تنبيهات")].map((label) => <th key={label} className="whitespace-nowrap px-4 py-3 text-start text-xs font-bold text-muted-foreground">{label}</th>)}<th className="w-12" /></tr></thead>
-                    <tbody className="divide-y">
+                <AluTable className="max-h-full">
+                  <table>
+                    <thead><tr>{[tr("الخطة"), tr("المشروع"), tr("الحالة"), tr("بارات جديدة"), tr("فضلات مستخدمة"), tr("قطع"), tr("الكفاءة"), tr("هدر (مم)"), tr("تنبيهات")].map((label) => <th key={label}>{label}</th>)}<th className="w-12" /></tr></thead>
+                    <tbody>
                       {filteredPlans.map((row) => (
-                        <tr key={row.id} className="cursor-pointer hover:bg-sky-50/60 dark:hover:bg-sky-950/20" onDoubleClick={() => void openPlan(Number(row.id))}>
-                          <td className="px-4 py-2.5 font-mono font-semibold">{row.plan_no}</td>
-                          <td className="px-4 py-2.5">{row.project_code} - {row.project_name}</td>
-                          <td className="px-4 py-2.5"><Pill status={row.status} /></td>
-                          <td className="px-4 py-2.5 tabular-nums">{row.totals?.new_bars ?? 0}</td>
-                          <td className="px-4 py-2.5 tabular-nums">{row.totals?.offcuts_used ?? 0}</td>
-                          <td className="px-4 py-2.5 tabular-nums">{row.totals?.pieces ?? 0}</td>
-                          <td className="px-4 py-2.5 tabular-nums">{row.totals?.efficiency ?? 0}%</td>
-                          <td className="px-4 py-2.5 tabular-nums">{mm(row.totals?.waste_mm)}</td>
-                          <td className="px-4 py-2.5">{Number(row.errors_count) ? <span className="font-bold text-rose-600">{row.errors_count}</span> : "—"}</td>
-                          <td className="px-2"><Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => void openPlan(Number(row.id))}><Edit className="h-4 w-4" /></Button></td>
+                        <tr key={row.id} className="cursor-pointer" onDoubleClick={() => void openPlan(Number(row.id))}>
+                          <td><span className="alu-code">{row.plan_no}</span></td>
+                          <td><span className="font-semibold">{row.project_name}</span><span className="block text-xs text-muted-foreground" dir="ltr">{row.project_code}</span></td>
+                          <td><Pill status={row.status} /></td>
+                          <td className="tabular-nums">{row.totals?.new_bars ?? 0}</td>
+                          <td className="tabular-nums">{row.totals?.offcuts_used ?? 0}</td>
+                          <td className="tabular-nums">{row.totals?.pieces ?? 0}</td>
+                          <td><div className="flex items-center gap-2 tabular-nums"><span className="h-1.5 w-14 overflow-hidden rounded-full bg-muted max-md:hidden"><span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, Number(row.totals?.efficiency || 0))}%` }} /></span>{row.totals?.efficiency ?? 0}%</div></td>
+                          <td className="tabular-nums">{mm(row.totals?.waste_mm)}</td>
+                          <td>{Number(row.errors_count) ? <span className="font-bold text-rose-600">{row.errors_count}</span> : "—"}</td>
+                          <td className="alu-cell-actions"><div className="flex justify-end"><Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => void openPlan(Number(row.id))}><Edit className="h-4 w-4" /></Button></div></td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </AluTable>
               )}
           </div>
         </>
@@ -259,7 +271,7 @@ export default function AluCutting() {
       {tab === "offcuts" && (
         <>
           {newOffcut && (
-            <div className="grid gap-2 rounded-xl border-2 border-sky-300 bg-sky-50/50 p-3 md:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto] dark:border-sky-800 dark:bg-sky-950/20">
+            <div className="grid grid-cols-1 gap-2 rounded-xl border-2 border-primary/40 bg-card p-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto]">
               <div className="grid gap-1"><Label className="text-xs">{tr("صنف القطاع")}</Label>
                 <button type="button" onClick={() => setProductPicker(true)} className="flex h-9 items-center gap-1.5 rounded-lg border bg-background px-2 text-start text-sm"><PackageSearch className="h-3.5 w-3.5 opacity-60" /><span className="truncate">{newOffcut.product_label || tr("اختر الصنف...")}</span></button></div>
               <div className="grid gap-1"><Label className="text-xs">{tr("الطول (مم)")}</Label><Input type="number" dir="ltr" value={newOffcut.length_mm} onChange={(event) => setNewOffcut({ ...newOffcut, length_mm: event.target.value })} className="h-9 font-mono" /></div>
@@ -269,50 +281,50 @@ export default function AluCutting() {
               <div className="flex items-end gap-1"><Button size="sm" className="h-9" onClick={() => void saveOffcut()}><Plus className="me-1 h-4 w-4" />{tr("إضافة")}</Button><Button size="sm" variant="ghost" className="h-9" onClick={() => setNewOffcut(null)}><X className="h-4 w-4" /></Button></div>
             </div>
           )}
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="relative w-full sm:max-w-sm"><Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={offcutSearch} onChange={(event) => setOffcutSearch(event.target.value)} placeholder={tr("بحث بالصنف أو المكان...")} className="h-10 rounded-xl ps-9" /></div>
-            <div className="flex gap-1 rounded-xl border bg-muted/40 p-1">
-              {Object.entries(OFFCUT_STATUS).map(([key, label]) => <button key={key} type="button" onClick={() => setOffcutStatus(key)} className={`rounded-lg px-2.5 py-1 text-xs font-bold ${offcutStatus === key ? "bg-background text-sky-700 shadow-sm dark:text-sky-300" : "text-muted-foreground"}`}>{tr(label)}</button>)}
-            </div>
-          </div>
+          <AluFilterBar search={offcutSearch} onSearch={setOffcutSearch} placeholder={tr("بحث بالصنف أو المكان...")}>
+            <AluSegments value={offcutStatus} onChange={setOffcutStatus} options={Object.entries(OFFCUT_STATUS).map(([key, label]) => ({ value: key, label: tr(label) }))} />
+          </AluFilterBar>
           {offcutSummary.length > 0 && (
-            <div className="flex flex-wrap gap-2">{offcutSummary.map((row) => <span key={row.label} className="rounded-lg border bg-card px-3 py-1.5 text-xs">{row.label}: <b>{row.count}</b> {tr("قطعة")} · <b>{mm(row.mm / 1000)}</b> {tr("م")}</span>)}</div>
+            <div className="flex shrink-0 flex-wrap gap-2">{offcutSummary.map((row) => <span key={row.label} className="rounded-xl border bg-card px-3 py-1.5 text-xs">{row.label}: <b>{row.count}</b> {tr("قطعة")} · <b>{mm(row.mm / 1000)}</b> {tr("م")}</span>)}</div>
           )}
-          <div className="min-h-0 flex-1 overflow-auto rounded-2xl border bg-card shadow-sm">
-            <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-muted/70"><tr>{["#", tr("الصنف"), tr("الطول (مم)"), tr("الوزن كغم"), tr("الحالة"), tr("المكان"), tr("المصدر"), tr("الخطة"), tr("ملاحظات")].map((label) => <th key={label} className="whitespace-nowrap px-3 py-2.5 text-start text-xs font-bold text-muted-foreground">{label}</th>)}<th className="w-12" /></tr></thead>
-              <tbody className="divide-y">
+          <AluTable className="min-h-0 flex-1">
+            <table>
+              <thead><tr>{["#", tr("الصنف"), tr("الطول (مم)"), tr("الوزن كغم"), tr("الحالة"), tr("المكان"), tr("المصدر"), tr("الخطة"), tr("ملاحظات")].map((label) => <th key={label}>{label}</th>)}<th className="w-12" /></tr></thead>
+              <tbody>
                 {filteredOffcuts.map((row) => (
                   <tr key={row.id}>
-                    <td className="px-3 py-2 font-mono text-xs">{row.id}</td>
+                    <td><span className="alu-code">#{row.id}</span></td>
                     <td className="px-3 py-2">{row.product_code} - {row.product_name}</td>
                     <td className="px-3 py-2 font-mono font-bold tabular-nums">{mm(row.length_mm)}</td>
                     <td className="px-3 py-2 tabular-nums">{row.alu_kg_per_m ? mm(Number(row.length_mm) / 1000 * Number(row.alu_kg_per_m)) : "—"}</td>
-                    <td className="px-3 py-2 text-xs">{tr(OFFCUT_STATUS[row.status] || row.status)}</td>
+                    <td><AluPill tone={OFFCUT_TONES[row.status]}>{tr(OFFCUT_STATUS[row.status] || row.status)}</AluPill></td>
                     <td className="px-3 py-2">{row.location || "—"}</td>
                     <td className="px-3 py-2 font-mono text-xs">{row.source_plan_no || tr("إدخال يدوي")}</td>
                     <td className="px-3 py-2 font-mono text-xs">{row.reserved_plan_no || row.used_plan_no || "—"}</td>
                     <td className="px-3 py-2 text-xs text-muted-foreground">{row.notes || ""}</td>
-                    <td className="px-2">{canUpdate && row.status === "available" && <Button size="icon" variant="ghost" className="h-8 w-8 text-rose-600" title={tr("إتلاف")} onClick={() => void scrap(row)}><Trash2 className="h-4 w-4" /></Button>}</td>
+                    <td className="alu-cell-actions">{canUpdate && row.status === "available" && <Button size="icon" variant="ghost" className="h-8 w-8 text-rose-600" title={tr("إتلاف")} onClick={() => void scrap(row)}><Trash2 className="h-4 w-4" /></Button>}</td>
                   </tr>
                 ))}
                 {!filteredOffcuts.length && <tr><td colSpan={10} className="p-8 text-center text-muted-foreground">{tr("لا توجد فضلات")}</td></tr>}
               </tbody>
             </table>
-          </div>
+          </AluTable>
         </>
       )}
 
       <Dialog open={plan !== null} onOpenChange={(open) => { if (!open) setPlan(null) }}>
-        <DialogContent className="flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-[1400px] flex-col gap-2 overflow-hidden rounded-2xl p-3 sm:p-4" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+        <DialogContent className={`${ALU_DIALOG_CLASS} alu-dialog-body gap-2.5 p-3 sm:max-w-[1400px] sm:p-4`} dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
           {plan && (
             <>
-              <DialogTitle className="flex flex-wrap items-center gap-2 pe-8 text-base">
-                <span className="grid h-7 w-7 place-items-center rounded-lg bg-sky-600 text-white"><Scissors className="h-4 w-4" /></span>
-                <span className="font-mono">{plan.plan_no}</span><Pill status={plan.status} />
-                <span className="text-sm font-normal text-muted-foreground">{plan.project_code} - {plan.project_name}</span>
+              <DialogTitle asChild>
+                <div className="pe-8"><AluDialogHead icon={Scissors} title={plan.project_name} code={plan.plan_no} badges={<Pill status={plan.status} />} meta={plan.project_code} /></div>
               </DialogTitle>
-              <div className="flex flex-wrap items-end gap-2">
+              {plan.status !== "cancelled" && (
+                <div className="rounded-xl border bg-card px-2 py-2.5 sm:px-4">
+                  <AluSteps steps={[{ value: "draft", label: tr("مسودة") }, { value: "confirmed", label: tr("معتمدة") }, { value: "cut", label: tr("منفَّذة") }]} current={plan.status} />
+                </div>
+              )}
+              <div className="flex flex-wrap items-end gap-2 rounded-xl border bg-card p-2">
                 {plan.status === "draft" && canUpdate && (
                   <>
                     {([["kerf_mm", "الشفرة"], ["trim_mm", "التشذيب"], ["min_offcut_mm", "أقل فضلة"]] as const).map(([key, label]) => (
@@ -323,7 +335,7 @@ export default function AluCutting() {
                       {busy === "recompute" ? <Loader2 className="me-1 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="me-1 h-3.5 w-3.5" />}{tr("إعادة الحساب")}</Button>
                   </>
                 )}
-                {plan.status === "draft" && canPost && <Button size="sm" className="h-8 bg-sky-600 hover:bg-sky-700" disabled={!!busy} onClick={() => void post({ action: "confirm", id: plan.id }, tr("تم اعتماد الخطة وحجز الفضلات"))}><CheckCircle2 className="me-1 h-3.5 w-3.5" />{tr("اعتماد وحجز الفضلات")}</Button>}
+                {plan.status === "draft" && canPost && <Button size="sm" className="h-8" disabled={!!busy} onClick={() => void post({ action: "confirm", id: plan.id }, tr("تم اعتماد الخطة وحجز الفضلات"))}><CheckCircle2 className="me-1 h-3.5 w-3.5" />{tr("اعتماد وحجز الفضلات")}</Button>}
                 {plan.status === "confirmed" && canPost && executeLocation === null && <Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700" disabled={!!busy} onClick={() => setExecuteLocation("")}><Scissors className="me-1 h-3.5 w-3.5" />{tr("تنفيذ القص")}</Button>}
                 {executeLocation !== null && (
                   <span className="flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs dark:bg-emerald-950/30">
@@ -348,23 +360,23 @@ export default function AluCutting() {
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
                   {[[tr("بارات جديدة"), summary.totals?.new_bars ?? 0], [tr("فضلات مستخدمة"), summary.totals?.offcuts_used ?? 0], [tr("قطع"), summary.totals?.pieces ?? 0], [tr("الكفاءة"), `${summary.totals?.efficiency ?? 0}%`],
                     [tr("هدر (مم)"), mm(summary.totals?.waste_mm)], [tr("فضلات ناتجة (مم)"), mm(summary.totals?.new_offcuts_mm)], [tr("وزن البارات الجديدة كغم"), mm(summary.totals?.weight_kg)]].map(([label, value]) => (
-                    <div key={String(label)} className="rounded-lg border bg-muted/30 px-3 py-2"><p className="text-[10px] font-semibold text-muted-foreground">{label}</p><p className="font-mono text-sm font-bold">{value}</p></div>
+                    <div key={String(label)} className="rounded-xl border bg-card px-3 py-2"><p className="truncate text-[11px] font-semibold text-muted-foreground">{label}</p><p className="text-base font-bold tabular-nums" dir="ltr">{value}</p></div>
                   ))}
                 </div>
                 {(summary.errors || []).length > 0 && <div className="space-y-1">{summary.errors.map((message: string, index: number) => <p key={index} className="flex items-center gap-2 rounded-lg bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-200"><AlertTriangle className="h-3.5 w-3.5 shrink-0" />{message}</p>)}</div>}
                 {(summary.products || []).map((product: any) => (
-                  <section key={product.product_id} className="rounded-xl border p-3">
-                    <h4 className="mb-1 text-sm font-bold text-sky-800 dark:text-sky-300">{product.product_code} — {product.product_name}</h4>
+                  <section key={product.product_id} className="alu-section">
+                    <h4 className="alu-section-title mb-1">{product.product_code} — {product.product_name}</h4>
                     <p className="mb-2 flex flex-wrap gap-x-4 text-xs text-muted-foreground">
                       <span>{tr("طول البار")}: <b>{mm(product.bar_length_mm)}</b></span><span>{tr("بارات جديدة")}: <b>{product.new_bars}</b></span><span>{tr("فضلات مستخدمة")}: <b>{product.offcuts_used}</b></span>
                       <span>{tr("الكفاءة")}: <b>{product.efficiency}%</b></span><span>{tr("هدر (مم)")}: <b>{mm(product.waste_mm)}</b></span><span>{tr("فضلات ناتجة (مم)")}: <b>{mm(product.new_offcuts_mm)}</b></span>
                     </p>
                     <div className="space-y-1.5">
                       {plan.bars.filter((bar: any) => Number(bar.product_id) === Number(product.product_id)).map((bar: any) => (
-                        <div key={bar.id} className="grid grid-cols-[2.5rem_6.5rem_1fr_6rem] items-center gap-2 text-xs">
+                        <div key={bar.id} className="grid grid-cols-[2rem_1fr_auto] items-center gap-x-2 gap-y-1 text-xs sm:grid-cols-[2.5rem_6.5rem_1fr_6rem]">
                           <b className="text-center">{bar.bar_no}</b>
                           <span className={bar.source === "offcut" ? "font-semibold text-emerald-700" : "text-muted-foreground"}>{bar.source === "offcut" ? `${tr("فضلة")} #${bar.offcut_id}` : tr("بار جديد")} <span className="font-mono">{mm(bar.stock_length_mm)}</span></span>
-                          <BarDiagram bar={bar} colorOf={colorOf} />
+                          <div className="max-sm:order-last max-sm:col-span-3"><BarDiagram bar={bar} colorOf={colorOf} /></div>
                           <span className={bar.leftover_kind === "offcut" ? "font-semibold text-emerald-700" : bar.leftover_kind === "waste" ? "text-rose-600" : "text-muted-foreground"}>
                             {bar.leftover_kind === "offcut" ? `${tr("فضلة")} ${mm(bar.remaining_mm)}${bar.produced_offcut_id ? ` #${bar.produced_offcut_id}` : ""}` : bar.leftover_kind === "waste" ? `${tr("هدر")} ${mm(bar.remaining_mm)}` : "—"}</span>
                         </div>
@@ -373,10 +385,10 @@ export default function AluCutting() {
                   </section>
                 ))}
                 {(summary.glass || []).length > 0 && (
-                  <section className="overflow-x-auto rounded-xl border">
-                    <h4 className="border-b bg-muted/40 px-3 py-2 text-sm font-bold">{tr("قائمة ألواح الزجاج / الشبك")}</h4>
-                    <table className="w-full text-xs"><thead><tr>{[tr("الصنف"), tr("العرض"), tr("الارتفاع"), tr("العدد"), tr("م²"), tr("الفتحات")].map((label) => <th key={label} className="px-3 py-2 text-start font-bold text-muted-foreground">{label}</th>)}</tr></thead>
-                      <tbody className="divide-y">{summary.glass.map((row: any, index: number) => <tr key={index}><td className="px-3 py-1.5">{row.product_code} - {row.product_name}</td><td className="px-3 py-1.5 font-mono">{mm(row.width_mm)}</td><td className="px-3 py-1.5 font-mono">{mm(row.height_mm)}</td><td className="px-3 py-1.5 font-bold">{row.count}</td><td className="px-3 py-1.5">{row.area_m2}</td><td className="px-3 py-1.5">{(row.refs || []).join("، ")}</td></tr>)}</tbody></table>
+                  <section>
+                    <h4 className="alu-section-title mb-2">{tr("قائمة ألواح الزجاج / الشبك")}</h4>
+                    <AluTable><table className="text-xs"><thead><tr>{[tr("الصنف"), tr("العرض"), tr("الارتفاع"), tr("العدد"), tr("م²"), tr("الفتحات")].map((label) => <th key={label} className="px-3 py-2 text-start font-bold text-muted-foreground">{label}</th>)}</tr></thead>
+                      <tbody className="divide-y">{summary.glass.map((row: any, index: number) => <tr key={index}><td className="px-3 py-1.5">{row.product_code} - {row.product_name}</td><td className="px-3 py-1.5 font-mono">{mm(row.width_mm)}</td><td className="px-3 py-1.5 font-mono">{mm(row.height_mm)}</td><td className="px-3 py-1.5 font-bold">{row.count}</td><td className="px-3 py-1.5">{row.area_m2}</td><td className="px-3 py-1.5">{(row.refs || []).join("، ")}</td></tr>)}</tbody></table></AluTable>
                   </section>
                 )}
               </div>
@@ -386,7 +398,7 @@ export default function AluCutting() {
       </Dialog>
 
       <ProductSearchPopup visible={productPicker} onClose={() => setProductPicker(false)} priceCategoryId={1} ShowSelect={false} searchText="" productTypes={[1]} selectBaseProduct title={tr("اختيار صنف القطاع")}
-        onSelect={(products) => { setProductPicker(false); const picked = products[0]; if (picked?.id && newOffcut) setNewOffcut({ ...newOffcut, product_id: str(picked.id), product_label: `${picked.product_code} - ${picked.product_name}` }) }} />
-    </div>
+          onSelect={(products) => { setProductPicker(false); const picked = products[0]; if (picked?.id && newOffcut) setNewOffcut({ ...newOffcut, product_id: str(picked.id), product_label: `${picked.product_code} - ${picked.product_name}` }) }} />
+    </AluPage>
   )
 }

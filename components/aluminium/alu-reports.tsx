@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { ALU_PROJECT_STATUSES } from "@/lib/aluminium-shared"
+import { AluSegments } from "@/components/aluminium/alu-ui"
 
 // تقارير الألمنيوم (app/api/aluminium/reports?view=): ربحية المشاريع، التحصيل وأعمار الدفعات، أوامر التصنيع، هدر القص
 // والفضلات، المتبقي للتركيب، وبلاغات الصيانة. كل جدول ReportGrid (ترتيب/تجميع/تصدير بالزر الأيمن).
@@ -107,10 +108,10 @@ export default function AluReports() {
     <ReportPage loading={loading}>
       <ReportHeader icon={BarChart3} category={tr("الألمنيوم")} title={tr("تقارير الألمنيوم")} description={tr(current.label)}
         actions={<Button className="bg-white text-emerald-800 hover:bg-emerald-50" onClick={(event) => void printReportFrom(event.currentTarget)} disabled={!rows.length}><Printer className="me-2 h-4 w-4" />{tr("طباعة")}</Button>} />
-      <div className="flex shrink-0 flex-wrap items-end gap-3 rounded-2xl border bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-950">
-        <div className="space-y-1.5"><Label>{tr("التقرير")}</Label>
-          <select className="h-10 rounded-xl border bg-background px-2 text-sm" value={view} onChange={(event) => { const next = event.target.value as View; setView(next); setRows([]); void load(next) }}>
-            {VIEWS.map((row) => <option key={row.key} value={row.key}>{tr(row.label)}</option>)}</select></div>
+      <div className="alu-bar shrink-0">
+        <AluSegments value={view} onChange={(next) => { setView(next); setRows([]); void load(next) }} options={VIEWS.map((row) => ({ value: row.key, label: tr(row.label) }))} />
+      </div>
+      <div className="flex shrink-0 flex-wrap items-end gap-3 rounded-xl border bg-card p-3">
         {current.dated && <>
           <div className="space-y-1.5"><Label>{tr("من تاريخ")}</Label><Input type="date" dir="ltr" value={from} onChange={(event) => setFrom(event.target.value)} className="w-44 max-w-full rounded-xl" /></div>
           <div className="space-y-1.5"><Label>{tr("إلى تاريخ")}</Label><Input type="date" dir="ltr" value={to} onChange={(event) => setTo(event.target.value)} className="w-44 max-w-full rounded-xl" /></div>

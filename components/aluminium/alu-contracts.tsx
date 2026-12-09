@@ -12,6 +12,8 @@ import { VoucherListHero } from "@/components/common/voucher-list-shell"
 import { useTransactionPermission } from "@/components/auth/transaction-access-gate"
 import { normalizeArabicSearch } from "@/lib/arabic-search"
 import { voucherHref } from "@/lib/voucher-links"
+import { ALU_DIALOG_CLASS, AluDialogHead, AluEmpty, AluFilterBar, AluKpis, AluNotice, AluPage, AluPill, AluSection, AluSegments, AluSteps, AluTable, AluTabs } from "@/components/aluminium/alu-ui"
+import { AlarmClock, Scale, Wallet } from "lucide-react"
 
 // عقود ومالية مشاريع الألمنيوم: العقد + جدول الدفعات، ربط سندات القبض والفواتير، والتكلفة الفعلية مقابل التقديرية.
 // كل الأرقام تُحسب من السندات (lib/aluminium-contracts.ts).
@@ -22,10 +24,10 @@ const pct = (value: unknown) => (value == null ? "—" : `${Number(value).toFixe
 const today = () => new Date().toISOString().slice(0, 10)
 const errorText = async (response: Response, fallback: string) => String((await response.json().catch(() => ({})))?.error || fallback)
 const CONTRACT_STATUS: Record<string, { label: string; tone: string }> = {
-  draft: { label: "مسودة", tone: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200" },
-  signed: { label: "موقّع", tone: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200" },
-  completed: { label: "منجز", tone: "bg-teal-100 text-teal-800 dark:bg-teal-950/50 dark:text-teal-200" },
-  cancelled: { label: "ملغى", tone: "bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-200" },
+  draft: { label: "مسودة", tone: "slate" },
+  signed: { label: "موقّع", tone: "emerald" },
+  completed: { label: "منجز", tone: "teal" },
+  cancelled: { label: "ملغى", tone: "rose" },
 }
 const KINDS: Record<string, string> = { advance: "دفعة مقدمة", progress: "دفعة مرحلية", delivery: "عند التوريد", installation: "عند التركيب", retention: "محتجز ضمان", other: "أخرى" }
 const STATE: Record<string, { label: string; tone: string }> = {
@@ -35,7 +37,7 @@ const STATE: Record<string, { label: string; tone: string }> = {
 function Pill({ status }: { status: string | null }) {
   if (!status) return <span className="text-xs text-muted-foreground">{tr("بلا عقد")}</span>
   const info = CONTRACT_STATUS[status] || CONTRACT_STATUS.draft
-  return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ${info.tone}`}>{tr(info.label)}</span>
+  return <AluPill tone={info.tone}>{tr(info.label)}</AluPill>
 }
 type Milestone = { id?: number; title: string; kind: string; percent: string; amount: string; due_date: string; notes: string }
 type Form = { id: number; quote_id: number | null; contract_date: string; value: string; retention_percent: string; warranty_months: string; start_date: string; end_date: string; terms: string; milestones: Milestone[] }
@@ -142,54 +144,74 @@ export default function AluContracts() {
   const s = finance?.summary
   const value = Number(form?.value) || 0
   const scheduled = (form?.milestones || []).reduce((sum, row) => sum + (row.percent !== "" ? (value * Number(row.percent)) / 100 : Number(row.amount) || 0), 0)
+  const kpis = useMemo(() => ({
+    value: rows.reduce((sum, row) => sum + Number(row.contract_value || 0), 0),
+    received: rows.reduce((sum, row) => sum + Number(row.received || 0), 0),
+    balance: rows.reduce((sum, row) => sum + Number(row.balance || 0), 0),
+    overdue: rows.filter((row) => Number(row.overdue_milestones) > 0).length,
+  }), [rows])
+  const filterCount = (key: string) => rows.filter((row) => key === "all" ? true : key === "none" ? !row.contract_id : key === "overdue" ? Number(row.overdue_milestones) > 0 : row.contract_status === key).length
   const setMilestone = (index: number, patch: Partial<Milestone>) => form && setForm({ ...form, milestones: form.milestones.map((row, i) => (i === index ? { ...row, ...patch } : row)) })
 
   return (
-    <div dir={appDir()} className="flex h-full min-h-0 flex-col gap-3 p-2 sm:gap-4 sm:p-4">
-      {notice && <div role="status" className="fixed inset-x-0 top-4 z-[5000] mx-auto w-fit max-w-[90vw] rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-800 shadow-xl dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100">{notice}</div>}
+    <AluPage>
+      <AluNotice text={notice} />
       <VoucherListHero title={tr("عقود ومالية المشاريع")} category={tr("الألمنيوم")} icon={FileSignature}
         subtitle={tr("العقد وجدول الدفعات، التحصيل والفواتير، والتكلفة الفعلية مقابل التقديرية لكل مشروع")}
         actions={<button type="button" onClick={() => void load()} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /><span className="max-sm:hidden">{tr("تحديث")}</span></button>} />
       {error && <FormErrorMessages error={error} />}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[220px] flex-1"><Search className="absolute start-2 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={tr("بحث بالمشروع أو العميل أو رقم العقد")} className="h-9 ps-8" /></div>
-        <select className="h-9 rounded-lg border bg-background px-2 text-sm" value={filter} onChange={(event) => setFilter(event.target.value)}>
-          <option value="all">{tr("الكل")}</option><option value="none">{tr("بلا عقد")}</option><option value="overdue">{tr("عليها دفعات متأخرة")}</option>
-          {["draft", "signed", "completed"].map((key) => <option key={key} value={key}>{tr(CONTRACT_STATUS[key].label)}</option>)}
-        </select>
-      </div>
-      <div className="min-h-0 flex-1 overflow-auto rounded-xl border">
-        <table className="w-full text-sm">
-          <thead className="sticky top-0 z-10 bg-muted/80 text-xs backdrop-blur"><tr>
-            {["المشروع", "العميل", "رقم العقد", "تاريخ العقد", "قيمة العقد", "المقبوض", "المتبقي", "دفعات متأخرة", "العقد"].map((label) => <th key={label} className="px-2 py-2 text-start font-semibold">{tr(label)}</th>)}
-          </tr></thead>
-          <tbody>
-            {loading && !rows.length && <tr><td colSpan={9} className="p-6 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></td></tr>}
-            {!loading && !filtered.length && <tr><td colSpan={9} className="p-6 text-center text-muted-foreground">{tr("لا توجد مشاريع")}</td></tr>}
-            {filtered.map((row) => (
-              <tr key={row.project_id} onClick={() => void open(row.project_id)} className="cursor-pointer border-t hover:bg-muted/40">
-                <td className="px-2 py-1.5"><span className="font-mono font-bold">{row.project_code}</span> {row.project_name}</td><td className="px-2 py-1.5">{row.customer_name || "—"}</td>
-                <td className="px-2 py-1.5 font-mono">{row.contract_no || "—"}</td><td className="px-2 py-1.5">{row.contract_date || "—"}</td>
-                <td className="px-2 py-1.5">{money(row.contract_value)}</td><td className="px-2 py-1.5">{money(row.received)}</td><td className="px-2 py-1.5">{money(row.balance)}</td>
-                <td className={`px-2 py-1.5 ${row.overdue_milestones > 0 ? "font-bold text-rose-600" : ""}`}>{row.contract_id ? row.overdue_milestones : "—"}</td>
-                <td className="px-2 py-1.5"><Pill status={row.contract_status} /></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <AluKpis items={[
+        { label: tr("قيمة العقود"), value: money(kpis.value), icon: FileSignature, tone: "primary" },
+        { label: tr("المقبوض"), value: money(kpis.received), icon: Wallet, tone: "emerald" },
+        { label: tr("المتبقي"), value: money(kpis.balance), icon: Scale, tone: "amber" },
+        { label: tr("مشاريع عليها دفعات متأخرة"), value: kpis.overdue, icon: AlarmClock, tone: kpis.overdue ? "rose" : "emerald" },
+      ]} />
+      <AluFilterBar search={search} onSearch={setSearch} placeholder={tr("بحث بالمشروع أو العميل أو رقم العقد")}>
+        <AluSegments value={filter} onChange={setFilter} options={[["all", "الكل"], ["none", "بلا عقد"], ["overdue", "عليها دفعات متأخرة"], ...["draft", "signed", "completed"].map((key) => [key, CONTRACT_STATUS[key].label])].map(([key, label]) => ({ value: key, label: tr(label), count: filterCount(key) }))} />
+      </AluFilterBar>
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto">
+        {loading && !rows.length ? <div className="grid h-40 place-items-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+          : !filtered.length ? <AluEmpty icon={FileSignature} text={tr("لا توجد مشاريع")} />
+          : (
+          <AluTable className="max-h-full" footer={<><span>{tr("{0} من {1} مشروع", filtered.length, rows.length)}</span><span>{tr("المتبقي")}: <b>{money(filtered.reduce((sum, row) => sum + Number(row.balance || 0), 0))}</b></span></>}>
+            <table>
+              <thead><tr>
+                {["رقم العقد", "المشروع", "العميل", "تاريخ العقد", "قيمة العقد", "المقبوض", "المتبقي", "دفعات متأخرة", "العقد"].map((label) => <th key={label}>{tr(label)}</th>)}
+              </tr></thead>
+              <tbody>
+                {filtered.map((row) => {
+                  const paidPct = Number(row.contract_value) > 0 ? Math.min(100, Number(row.received || 0) / Number(row.contract_value) * 100) : 0
+                  return (
+                    <tr key={row.project_id} onClick={() => void open(row.project_id)} className="cursor-pointer">
+                      <td>{row.contract_no ? <span className="alu-code">{row.contract_no}</span> : <span className="text-muted-foreground">—</span>}</td>
+                      <td><span className="font-semibold">{row.project_name}</span><span className="block text-xs text-muted-foreground" dir="ltr">{row.project_code}</span></td>
+                      <td>{row.customer_name || "—"}</td>
+                      <td className="whitespace-nowrap tabular-nums">{row.contract_date || "—"}</td>
+                      <td className="tabular-nums">{money(row.contract_value)}</td>
+                      <td><div className="flex items-center gap-2 tabular-nums"><span className="h-1.5 w-12 overflow-hidden rounded-full bg-muted max-md:hidden"><span className="block h-full rounded-full bg-emerald-600" style={{ width: `${paidPct}%` }} /></span>{money(row.received)}</div></td>
+                      <td className="font-semibold tabular-nums">{money(row.balance)}</td>
+                      <td className={row.overdue_milestones > 0 ? "font-bold text-rose-600" : ""}>{row.contract_id ? row.overdue_milestones : "—"}</td>
+                      <td><Pill status={row.contract_status} /></td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </AluTable>
+          )}
       </div>
 
       <Dialog open={finance !== null} onOpenChange={(value) => { if (!value) { setFinance(null); setForm(null) } }}>
-        <DialogContent className="flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-[1400px] flex-col gap-2 overflow-hidden rounded-2xl p-3 sm:p-4" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+        <DialogContent className={`${ALU_DIALOG_CLASS} alu-dialog-body gap-2.5 p-3 sm:max-w-[1400px] sm:p-4`} dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
           {finance && form && s && (
             <>
-              <div className="flex flex-wrap items-center gap-2 border-b pb-2 pe-8">
-                <DialogTitle className="text-lg font-bold">{finance.project.code} — {finance.project.name}</DialogTitle>
-                <span className="text-sm text-muted-foreground">{finance.project.customer_name}</span>
-                {contract && <><span className="font-mono text-sm">{contract.contract_no}</span><Pill status={contract.status} /></>}
-                {contract?.status_reason && <span className="text-xs text-rose-600">{tr("السبب")}: {contract.status_reason}</span>}
-                <div className="ms-auto flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap items-center gap-2 pe-8">
+                <DialogTitle asChild>
+                  <div className="min-w-0 flex-1"><AluDialogHead icon={FileSignature} title={finance.project.name} code={contract?.contract_no || finance.project.code}
+                    badges={contract ? <Pill status={contract.status} /> : <AluPill tone="slate">{tr("بلا عقد")}</AluPill>}
+                    meta={[finance.project.code, finance.project.customer_name, contract?.status_reason ? `${tr("السبب")}: ${contract.status_reason}` : ""].filter(Boolean).join(" · ")} /></div>
+                </DialogTitle>
+                <div className="flex flex-wrap gap-1.5">
                   {editable && <Button size="sm" onClick={() => void post({ action: "save", ...form }, tr("تم حفظ العقد"))} disabled={!!busy}>{busy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{contract ? tr("حفظ") : tr("إنشاء العقد")}</Button>}
                   {contract && canPost && contract.status === "draft" && <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => void post({ action: "sign", id: contract.id }, tr("تم توقيع العقد"))} disabled={!!busy}><FileSignature className="h-4 w-4" />{tr("توقيع")}</Button>}
                   {contract && canPost && contract.status === "signed" && <Button size="sm" variant="outline" onClick={() => void post({ action: "complete", id: contract.id }, tr("تم إنجاز العقد"))} disabled={!!busy}><CheckCircle2 className="h-4 w-4" />{tr("إنجاز العقد")}</Button>}
@@ -207,38 +229,42 @@ export default function AluContracts() {
                   <Button size="sm" variant="outline" onClick={() => setPrompt(null)}>{tr("تراجع")}</Button>
                 </div>
               )}
-              <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
+              {contract && contract.status !== "cancelled" && (
+                <div className="rounded-xl border bg-card px-2 py-2.5 sm:px-4">
+                  <AluSteps steps={["draft", "signed", "completed"].map((key) => ({ value: key, label: tr(CONTRACT_STATUS[key].label) }))} current={contract.status} />
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
                 {[["قيمة العقد", money(s.contract_value)], ["المفوتر", money(s.invoiced)], ["المقبوض", money(s.received)], ["متأخر الدفعات", money(s.overdue)],
                   ["التكلفة التقديرية", money(s.estimated_cost)], ["التكلفة الفعلية", money(s.actual_cost)]].map(([label, val]) => (
-                  <div key={label} className="rounded-xl border p-2"><div className="text-xs text-muted-foreground">{tr(label)}</div><div className="text-base font-bold">{val}</div></div>
+                  <div key={label} className={`rounded-xl border bg-card px-3 py-2 ${label === "متأخر الدفعات" && Number(s.overdue) > 0 ? "border-rose-300 bg-rose-50 dark:bg-rose-950/30" : ""}`}><div className="truncate text-[11px] font-semibold text-muted-foreground">{tr(label)}</div><div className="text-base font-bold tabular-nums" dir="ltr">{val}</div></div>
                 ))}
               </div>
-              <div className="flex gap-1 overflow-x-auto border-b">
-                {([["contract", "العقد وجدول الدفعات"], ["receipts", `التحصيل (${finance.receipts.length})`], ["invoices", `الفواتير (${finance.invoices.length})`], ["cost", "التكلفة والربحية"]] as const).map(([key, label]) => (
-                  <button key={key} type="button" onClick={() => { setTab(key); setCandidates(null) }} className={`whitespace-nowrap rounded-t-lg px-3 py-1.5 text-sm ${tab === key ? "border-b-2 border-primary font-bold text-primary" : "text-muted-foreground"}`}>{tr(label)}</button>
-                ))}
-              </div>
+              <AluTabs value={tab} onChange={(key) => { setTab(key); setCandidates(null) }} tabs={([["contract", "العقد وجدول الدفعات", undefined], ["receipts", "التحصيل", finance.receipts.length], ["invoices", "الفواتير", finance.invoices.length], ["cost", "التكلفة والربحية", undefined]] as const).map(([key, label, count]) => ({ key, label: tr(label), count }))} />
               <div className="min-h-0 flex-1 overflow-auto">
                 {tab === "contract" && (
-                  <div className="space-y-3">
+                  <div className="space-y-3 pt-1">
                     {!finance.quote && !contract && <p className="text-sm text-amber-700">{tr("لا يوجد عرض سعر معتمد للمشروع — أدخل قيمة العقد يدوياً")}</p>}
                     {finance.quote && <p className="text-xs text-muted-foreground">{tr("العرض المعتمد")}: {finance.quote.quote_no} · {tr("الإجمالي")} {money(finance.quote.grand_total)} · {tr("التكلفة")} {money(finance.quote.cost_total)}{finance.quote.sales_order_number ? ` · ${tr("طلبية المبيعات")} ${finance.quote.sales_order_number}` : ""}</p>}
-                    <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
+                    <AluSection title={tr("بيانات العقد")}>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-6">
                       {([["contract_date", "تاريخ العقد", "date"], ["value", "قيمة العقد", "number"], ["retention_percent", "محتجز الضمان %", "number"], ["warranty_months", "مدة الضمان (شهر)", "number"], ["start_date", "تاريخ البدء", "date"], ["end_date", "تاريخ الانتهاء", "date"]] as const).map(([key, label, type]) => (
                         <div key={key} className="grid gap-1"><Label className="text-xs">{tr(label)}</Label>
                           <Input type={type} disabled={!editable} value={(form as any)[key]} onChange={(event) => setForm({ ...form, [key]: event.target.value })} className="h-9" /></div>
                       ))}
                     </div>
-                    <div className="grid gap-1"><Label className="text-xs">{tr("شروط العقد")}</Label>
+                    <div className="mt-2 grid gap-1"><Label className="text-xs">{tr("شروط العقد")}</Label>
                       <textarea disabled={!editable} value={form.terms} onChange={(event) => setForm({ ...form, terms: event.target.value })} rows={3} className="rounded-lg border bg-background p-2 text-sm" /></div>
+                    </AluSection>
                     <div className="flex flex-wrap items-center gap-2">
-                      <b className="text-sm">{tr("جدول الدفعات")}</b>
+                      <b className="alu-section-title">{tr("جدول الدفعات")}</b>
                       <span className={`text-xs ${scheduled > value + 0.01 ? "font-bold text-rose-600" : "text-muted-foreground"}`}>{tr("المجدول")} {money(scheduled)} / {money(value)}</span>
                       {editable && <Button size="sm" variant="outline" onClick={() => void suggest()}><Sparkles className="h-4 w-4" />{tr("اقتراح جدول")}</Button>}
                       {editable && <Button size="sm" variant="outline" onClick={() => setForm({ ...form, milestones: [...form.milestones, { title: "", kind: "progress", percent: "", amount: "", due_date: "", notes: "" }] })}><Plus className="h-4 w-4" />{tr("دفعة")}</Button>}
                     </div>
-                    <table className="w-full text-sm">
-                      <thead className="bg-muted/60 text-xs"><tr>{["الوصف", "النوع", "النسبة %", "المبلغ", "الاستحقاق", "المسدد", "الحالة", ""].map((label, index) => <th key={index} className="px-2 py-1.5 text-start">{tr(label)}</th>)}</tr></thead>
+                    <AluTable>
+                    <table>
+                      <thead><tr>{["الوصف", "النوع", "النسبة %", "المبلغ", "الاستحقاق", "المسدد", "الحالة", ""].map((label, index) => <th key={index}>{tr(label)}</th>)}</tr></thead>
                       <tbody>
                         {!form.milestones.length && <tr><td colSpan={8} className="p-4 text-center text-muted-foreground">{tr("لا توجد دفعات — اضغط «اقتراح جدول»")}</td></tr>}
                         {form.milestones.map((row, index) => {
@@ -253,24 +279,26 @@ export default function AluContracts() {
                               <td className="px-1 py-1"><Input type="date" disabled={!editable} value={row.due_date} onChange={(event) => setMilestone(index, { due_date: event.target.value })} className="h-8" /></td>
                               <td className="px-2 py-1">{saved ? money(saved.paid) : "—"}</td>
                               <td className={`px-2 py-1 text-xs ${saved ? STATE[saved.state]?.tone : ""}`}>{saved ? tr(STATE[saved.state]?.label || "") : "—"}</td>
-                              <td className="px-1 py-1">{editable && <button type="button" title={tr("حذف")} className="text-rose-600" onClick={() => setForm({ ...form, milestones: form.milestones.filter((_, i) => i !== index) })}><Trash2 className="h-4 w-4" /></button>}</td>
+                              <td className="alu-cell-actions px-1 py-1">{editable && <button type="button" title={tr("حذف")} className="text-rose-600" onClick={() => setForm({ ...form, milestones: form.milestones.filter((_, i) => i !== index) })}><Trash2 className="h-4 w-4" /></button>}</td>
                             </tr>
                           )
                         })}
                       </tbody>
                     </table>
+                    </AluTable>
                     {s.warranty_until && <p className="text-sm">{tr("الضمان ساري حتى")}: <b>{s.warranty_until}</b> · {tr("المحتجز")}: {money(s.retention)}</p>}
                   </div>
                 )}
 
                 {(tab === "receipts" || tab === "invoices") && (
-                  <div className="space-y-3">
-                    <table className="w-full text-sm">
-                      <thead className="bg-muted/60 text-xs"><tr>{(tab === "receipts" ? ["السند", "التاريخ", "مبلغ السند", "المخصص للمشروع", "الدفعة", ""] : ["الفاتورة", "التاريخ", "المبلغ", "المصدر", ""]).map((label, index) => <th key={index} className="px-2 py-1.5 text-start">{tr(label)}</th>)}</tr></thead>
+                  <div className="space-y-3 pt-1">
+                    <AluTable>
+                    <table>
+                      <thead><tr>{(tab === "receipts" ? ["السند", "التاريخ", "مبلغ السند", "المخصص للمشروع", "الدفعة", ""] : ["الفاتورة", "التاريخ", "المبلغ", "المصدر", ""]).map((label, index) => <th key={index}>{tr(label)}</th>)}</tr></thead>
                       <tbody>
                         {tab === "receipts" && finance.receipts.map((row: any) => (
                           <tr key={row.link_id} className={`border-t ${Number(row.status) === 3 ? "line-through opacity-50" : ""}`}>
-                            <td className="px-2 py-1"><button type="button" className="font-mono text-sky-700 underline" onClick={() => openVoucher(row.voucher_id, row.vch_type)}>{row.vch_code}</button></td>
+                            <td className="px-2 py-1"><button type="button" className="alu-code underline" onClick={() => openVoucher(row.voucher_id, row.vch_type)}>{row.vch_code}</button></td>
                             <td className="px-2 py-1">{row.vch_date}</td><td className="px-2 py-1">{money(row.amount)}</td><td className="px-2 py-1 font-bold">{money(row.allocated)}</td>
                             <td className="px-2 py-1">{finance.milestones.find((m: any) => Number(m.id) === Number(row.milestone_id))?.title || tr("غير مخصص لدفعة")}</td>
                             <td className="px-2 py-1">{canUpdate && <button type="button" title={tr("فك الربط")} className="text-rose-600" onClick={() => void post({ action: "unlink", link_id: row.link_id }, tr("تم فك الربط"))}><Unlink className="h-4 w-4" /></button>}</td>
@@ -280,7 +308,7 @@ export default function AluContracts() {
                           const link = row.manual ? (finance.invoice_links || []).find((item: any) => Number(item.voucher_id) === Number(row.id)) : null
                           return (
                             <tr key={row.id} className="border-t">
-                              <td className="px-2 py-1"><button type="button" className="font-mono text-sky-700 underline" onClick={() => openVoucher(row.id, row.vch_type)}>{row.vch_code}</button></td>
+                              <td className="px-2 py-1"><button type="button" className="alu-code underline" onClick={() => openVoucher(row.id, row.vch_type)}>{row.vch_code}</button></td>
                               <td className="px-2 py-1">{row.vch_date}</td><td className="px-2 py-1">{money(row.amount)}</td>
                               <td className="px-2 py-1 text-xs">{row.manual ? tr("ربط يدوي") : tr("من طلبية المبيعات")}</td>
                               <td className="px-2 py-1">{canUpdate && link && <button type="button" title={tr("فك الربط")} className="text-rose-600" onClick={() => void post({ action: "unlink", link_id: link.link_id }, tr("تم فك الربط"))}><Unlink className="h-4 w-4" /></button>}</td>
@@ -293,8 +321,9 @@ export default function AluContracts() {
                         {((tab === "receipts" && !finance.receipts.length) || (tab === "invoices" && !finance.invoices.length)) && <tr><td colSpan={6} className="p-4 text-center text-muted-foreground">{tr("لا توجد")}</td></tr>}
                       </tbody>
                     </table>
+                    </AluTable>
                     {canUpdate && (
-                      <div className="space-y-2 rounded-xl border-2 border-dashed p-2">
+                      <div className="space-y-2 rounded-xl border-2 border-dashed bg-card p-3">
                         <div className="flex flex-wrap gap-2">
                           <Input value={candidateSearch} onChange={(event) => setCandidateSearch(event.target.value)} placeholder={tr("بحث برقم السند أو البيان")} className="h-9 max-w-sm"
                             onKeyDown={(event) => { if (event.key === "Enter") { const kind = tab === "invoices" ? "invoice" : "receipt"; setCandidateKind(kind); void findCandidates(kind) } }} />
@@ -323,20 +352,20 @@ export default function AluContracts() {
                 )}
 
                 {tab === "cost" && (
-                  <div className="space-y-3">
-                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="space-y-3 pt-1">
+                    <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
                       {[["هامش تقديري", `${money(s.estimated_margin)} (${pct(s.estimated_margin_pct)})`], ["تكلفة الإنتاج الفعلية", money(s.production_cost)], ["مصاريف مباشرة (مركز التكلفة)", money(s.expense_cost)],
                         ["انحراف التكلفة", s.cost_variance == null ? "—" : `${money(s.cost_variance)} (${pct(s.cost_variance_pct)})`], ["الهامش الفعلي", s.actual_margin == null ? "—" : `${money(s.actual_margin)} (${pct(s.actual_margin_pct)})`],
                         ["غير مفوتر من العقد", money(s.uninvoiced)], ["ذمم المشروع (مفوتر − مقبوض)", money(s.receivable)], ["المحتجز", money(s.retention)]].map(([label, val]) => (
-                        <div key={label} className="rounded-xl border p-2"><div className="text-xs text-muted-foreground">{tr(label)}</div><div className={`text-base font-bold ${label === "انحراف التكلفة" && Number(s.cost_variance) > 0 ? "text-rose-600" : ""}`}>{val}</div></div>
+                        <div key={label} className="rounded-xl border bg-card px-3 py-2"><div className="text-[11px] font-semibold text-muted-foreground">{tr(label)}</div><div className={`text-base font-bold tabular-nums ${label === "انحراف التكلفة" && Number(s.cost_variance) > 0 ? "text-rose-600" : ""}`}>{val}</div></div>
                       ))}
                     </div>
                     <div className="grid gap-3 lg:grid-cols-2">
-                      <div className="rounded-xl border p-2"><b className="text-sm">{tr("سندات الإنتاج المرحّلة (أوامر التصنيع)")}</b>
+                      <div className="alu-section"><b className="alu-section-title mb-2">{tr("سندات الإنتاج المرحّلة (أوامر التصنيع)")}</b>
                         {!finance.production.length && <p className="p-2 text-xs text-muted-foreground">{tr("لا توجد")}</p>}
                         {finance.production.map((row: any) => <div key={row.id} className="flex gap-2 border-t py-1 text-sm"><span className="font-mono">{row.code}</span><span className="text-xs text-muted-foreground">{row.vch_date} · {row.wo_no}</span><span className="ms-auto">{money(row.cost)}</span></div>)}
                       </div>
-                      <div className="rounded-xl border p-2"><b className="text-sm">{tr("المصاريف حسب الحساب")}</b>
+                      <div className="alu-section"><b className="alu-section-title mb-2">{tr("المصاريف حسب الحساب")}</b>
                         {!finance.project.cost_center_id && <p className="p-2 text-xs text-amber-700">{tr("لا يوجد مركز تكلفة للمشروع — حدده في بطاقة المشروع وسجّل المصاريف عليه لتظهر هنا")}</p>}
                         {finance.project.cost_center_id && <p className="text-xs text-muted-foreground">{tr("مركز التكلفة")}: {finance.project.cost_center_name || finance.project.cost_center_id}</p>}
                         {finance.project.cost_center_id && !finance.expenses.length && <p className="p-2 text-xs text-muted-foreground">{tr("لا توجد مصاريف على مركز التكلفة")}</p>}
@@ -351,6 +380,6 @@ export default function AluContracts() {
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </AluPage>
   )
 }

@@ -18,6 +18,8 @@ import ProductSearchPopup from "@/components/products/ProductSearchPopup"
 import { ALU_OPEN_QUOTE_KEY, ALU_PRICING_BASES } from "@/lib/aluminium-shared"
 import { priceLine, quoteTotals } from "@/lib/alu-quote-calc"
 import { openingSvg } from "@/lib/alu-drawing"
+import { ALU_DIALOG_CLASS, AluDialogHead, AluEmpty, AluFilterBar, AluKpis, AluKv, AluNotice, AluPage, AluPill, AluSection, AluSegments, AluSteps, AluTable } from "@/components/aluminium/alu-ui"
+import { BadgeCheck, Hourglass, Wallet } from "lucide-react"
 
 // عروض أسعار الألمنيوم: عرض من فتحات مشروع (تكلفة من معادلات الأنظمة) ⇐ تسعير بهامش أو بسعر للمتر/القطعة/الكغم
 // ⇐ نقل/خصم/ضريبة ⇐ إرسال ⇐ اعتماد ⇐ طلبية مبيعات. المنطق في lib/aluminium-quotes.ts، والحساب الفوري lib/alu-quote-calc.ts.
@@ -37,18 +39,20 @@ let keySeq = 0
 const newKey = () => `l${Date.now()}_${++keySeq}`
 
 const STATUS: Record<string, [string, string]> = {
-  draft: ["مسودة", "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200"],
-  sent: ["مُرسل", "bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-200"],
-  approved: ["معتمد", "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"],
-  rejected: ["مرفوض", "bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-200"],
-  converting: ["قيد التحويل", "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200"],
-  converted: ["محوَّل لطلبية", "bg-teal-100 text-teal-800 dark:bg-teal-950/50 dark:text-teal-200"],
-  superseded: ["مستبدل", "bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"],
+  draft: ["مسودة", "slate"],
+  sent: ["مُرسل", "sky"],
+  approved: ["معتمد", "emerald"],
+  rejected: ["مرفوض", "rose"],
+  converting: ["قيد التحويل", "amber"],
+  converted: ["محوَّل لطلبية", "teal"],
+  superseded: ["مستبدل", "zinc"],
 }
 function StatusPill({ status }: { status: string }) {
   const [label, tone] = STATUS[status] || STATUS.draft
-  return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ${tone}`}>{tr(label)}</span>
+  return <AluPill tone={tone}>{tr(label)}</AluPill>
 }
+const QUOTE_STEPS = [{ value: "draft", label: "مسودة" }, { value: "sent", label: "مُرسل" }, { value: "approved", label: "معتمد" }, { value: "converted", label: "محوَّل لطلبية" }]
+const isExpired = (row: any) => Boolean(row.valid_until) && dateOnly(row.valid_until) < new Date().toISOString().slice(0, 10) && ["draft", "sent"].includes(row.status)
 const quoteRef = (quote: any) => `${quote.quote_no}${Number(quote.revision) > 1 ? ` R${quote.revision}` : ""}`
 const toHeader = (quote: any): Header => ({
   id: Number(quote.id), quote_date: dateOnly(quote.quote_date), valid_until: dateOnly(quote.valid_until), transport_amount: str(Number(quote.transport_amount)),
@@ -108,6 +112,12 @@ export default function AluQuotes() {
     return rows.filter((row) => (statusFilter === "all" || (statusFilter === "open" ? !["superseded", "rejected"].includes(row.status) : row.status === statusFilter))
       && (!term || [row.quote_no, row.project_code, row.project_name, row.customer_name, row.sales_order_number].some((value) => normalizeArabicSearch(str(value)).includes(term))))
   }, [rows, search, statusFilter])
+  const kpis = useMemo(() => {
+    const open = rows.filter((row) => ["draft", "sent"].includes(row.status))
+    const won = rows.filter((row) => ["approved", "converting", "converted"].includes(row.status))
+    return { open: open.length, openValue: open.reduce((sum, row) => sum + Number(row.grand_total || 0), 0), won: won.length, expired: rows.filter(isExpired).length }
+  }, [rows])
+  const listTotal = useMemo(() => filtered.reduce((sum, row) => sum + Number(row.grand_total || 0), 0), [filtered])
 
   const editable = Boolean(quote?.editable) && canUpdate
   const dirty = header !== null && JSON.stringify(payloadOf(header, lines)) !== initialRef.current
@@ -211,15 +221,15 @@ export default function AluQuotes() {
   const inputClass = "h-8 rounded-md px-2 font-mono text-xs"
 
   return (
-    <div dir={appDir()} className="flex h-full min-h-0 flex-col gap-3 p-2 sm:gap-4 sm:p-4">
-      {notice && <div role="status" className="fixed inset-x-0 top-4 z-[5000] mx-auto w-fit max-w-[90vw] rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-800 shadow-xl dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100">{notice}</div>}
+    <AluPage>
+      <AluNotice text={notice} />
       <VoucherListHero title={tr("عروض أسعار الألمنيوم")} category={tr("الألمنيوم")} icon={FileSignature} addLabel={tr("عرض سعر جديد")}
         subtitle={tr("عروض من فتحات المشاريع: التكلفة من معادلات الأنظمة، التسعير بهامش أو بسعر للمتر، الاعتماد والتحويل لطلبية مبيعات")}
         onNew={canCreate ? () => setNewFor("") : undefined}
         actions={<button type="button" onClick={() => void load()} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /><span className="max-sm:hidden">{tr("تحديث")}</span></button>} />
 
       {newFor !== null && (
-        <div className="flex flex-wrap items-end gap-2 rounded-xl border-2 border-sky-300 bg-sky-50/60 p-3 dark:border-sky-800 dark:bg-sky-950/20">
+        <div className="flex flex-wrap items-end gap-2 rounded-xl border-2 border-primary/40 bg-card p-3">
           <div className="grid min-w-64 flex-1 gap-1">
             <Label className="text-xs font-semibold">{tr("المشروع (يُنشأ العرض من كل فتحاته)")}</Label>
             <select className="h-9 rounded-lg border bg-background px-2 text-sm" value={newFor} onChange={(event) => setNewFor(event.target.value)}>
@@ -232,56 +242,54 @@ export default function AluQuotes() {
         </div>
       )}
 
-      <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-        <div className="relative w-full lg:max-w-sm">
-          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={tr("بحث بالرقم أو المشروع أو العميل...")} className="h-10 rounded-xl ps-9 pe-9" />
-          {search && <button type="button" onClick={() => setSearch("")} className="absolute end-2 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted" aria-label={tr("مسح")}><X className="h-3.5 w-3.5" /></button>}
-        </div>
-        <div className="flex flex-wrap gap-1 rounded-xl border bg-muted/40 p-1">
-          {[["open", "الحالية"], ["all", "الكل"], ...Object.entries(STATUS).filter(([key]) => key !== "converting").map(([key, [label]]) => [key, label])].map(([key, label]) => (
-            <button key={key} type="button" onClick={() => setStatusFilter(key)} className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${statusFilter === key ? "bg-background text-sky-700 shadow-sm dark:text-sky-300" : "text-muted-foreground hover:text-foreground"}`}>{tr(label)}</button>
-          ))}
-        </div>
-      </div>
+      <AluKpis items={[
+        { label: tr("عروض مفتوحة"), value: kpis.open, icon: FileSignature, tone: "primary" },
+        { label: tr("قيمة العروض المفتوحة"), value: money(kpis.openValue), icon: Wallet, tone: "teal" },
+        { label: tr("عروض معتمدة"), value: kpis.won, icon: BadgeCheck, tone: "emerald" },
+        { label: tr("منتهية الصلاحية"), value: kpis.expired, icon: Hourglass, tone: kpis.expired ? "rose" : "slate" },
+      ]} />
+
+      <AluFilterBar search={search} onSearch={setSearch} placeholder={tr("بحث بالرقم أو المشروع أو العميل...")}>
+        <AluSegments value={statusFilter} onChange={setStatusFilter}
+          options={[["open", "الحالية"], ["all", "الكل"], ...Object.entries(STATUS).filter(([key]) => key !== "converting").map(([key, [label]]) => [key, label])].map(([key, label]) => ({
+            value: key, label: tr(label), count: key === "all" ? rows.length : key === "open" ? rows.filter((row) => !["superseded", "rejected"].includes(row.status)).length : rows.filter((row) => row.status === key).length,
+          }))} />
+      </AluFilterBar>
       {error && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-200">{error}</p>}
 
-      <div className="min-h-0 flex-1 overflow-auto">
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto">
         {loading && !rows.length ? <div className="grid h-40 place-items-center text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" /></div>
           : !filtered.length ? (
-            <div className="flex h-48 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed bg-card/50 text-center">
-              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300"><FileSignature className="h-6 w-6" /></span>
-              <p className="text-sm text-muted-foreground">{rows.length ? tr("لا توجد نتائج") : tr("لا توجد عروض أسعار بعد")}</p>
-            </div>
+            <AluEmpty icon={FileSignature} text={rows.length ? tr("لا توجد نتائج") : tr("لا توجد عروض أسعار بعد")} />
           ) : (
-            <div className="overflow-x-auto rounded-2xl border bg-card shadow-sm">
-              <table className="w-full text-sm">
-                <thead className="sticky top-0 z-10 bg-muted/70 backdrop-blur">
-                  <tr>{[tr("رقم العرض"), tr("المشروع"), tr("العميل"), tr("التاريخ"), tr("صالح حتى"), tr("الحالة"), tr("الإجمالي"), tr("الربح"), tr("طلبية المبيعات")].map((label) => <th key={label} className="whitespace-nowrap px-4 py-3 text-start text-xs font-bold text-muted-foreground">{label}</th>)}<th className="w-14" /></tr>
+            <AluTable className="max-h-full" footer={<><span>{tr("{0} من {1} عرض", filtered.length, rows.length)}</span><span>{tr("الإجمالي")}: <b>{money(listTotal)}</b></span></>}>
+              <table>
+                <thead>
+                  <tr>{[tr("رقم العرض"), tr("المشروع"), tr("العميل"), tr("التاريخ"), tr("صالح حتى"), tr("الحالة"), tr("الإجمالي"), tr("الربح"), tr("طلبية المبيعات")].map((label) => <th key={label}>{label}</th>)}<th className="w-14" /></tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody>
                   {filtered.map((row) => (
-                    <tr key={row.id} className="group cursor-pointer transition hover:bg-sky-50/60 dark:hover:bg-sky-950/20" onDoubleClick={() => void openQuote(Number(row.id))}>
-                      <td className="whitespace-nowrap px-4 py-2.5 font-mono font-semibold">{quoteRef(row)}</td>
-                      <td className="px-4 py-2.5">{row.project_code} - {row.project_name}</td>
-                      <td className="whitespace-nowrap px-4 py-2.5">{row.customer_name || "—"}</td>
-                      <td className="whitespace-nowrap px-4 py-2.5 tabular-nums">{dateOnly(row.quote_date)}</td>
-                      <td className={`whitespace-nowrap px-4 py-2.5 tabular-nums ${row.valid_until && dateOnly(row.valid_until) < new Date().toISOString().slice(0, 10) && ["draft", "sent"].includes(row.status) ? "font-bold text-rose-600" : ""}`}>{dateOnly(row.valid_until) || "—"}</td>
-                      <td className="px-4 py-2.5"><StatusPill status={row.status} /></td>
-                      <td className="whitespace-nowrap px-4 py-2.5 font-semibold tabular-nums">{money(row.grand_total)} {row.currency_code}</td>
-                      <td className="whitespace-nowrap px-4 py-2.5 tabular-nums">{money(Number(row.taxable_total) - Number(row.cost_total))}</td>
-                      <td className="whitespace-nowrap px-4 py-2.5 font-mono">{row.sales_order_number || "—"}</td>
-                      <td className="px-2"><Button size="icon" variant="ghost" className="h-8 w-8 opacity-60 group-hover:opacity-100" onClick={() => void openQuote(Number(row.id))} title={tr("فتح")}><Edit className="h-4 w-4" /></Button></td>
+                    <tr key={row.id} className="group cursor-pointer" onDoubleClick={() => void openQuote(Number(row.id))}>
+                      <td className="whitespace-nowrap"><span className="alu-code">{quoteRef(row)}</span></td>
+                      <td><span className="font-semibold">{row.project_name}</span><span className="block text-xs text-muted-foreground" dir="ltr">{row.project_code}</span></td>
+                      <td className="whitespace-nowrap">{row.customer_name || "—"}</td>
+                      <td className="whitespace-nowrap tabular-nums">{dateOnly(row.quote_date)}</td>
+                      <td className={`whitespace-nowrap tabular-nums ${isExpired(row) ? "font-bold text-rose-600" : ""}`} title={isExpired(row) ? tr("منتهية الصلاحية") : undefined}>{dateOnly(row.valid_until) || "—"}</td>
+                      <td><StatusPill status={row.status} /></td>
+                      <td className="whitespace-nowrap font-semibold tabular-nums">{money(row.grand_total)} {row.currency_code}</td>
+                      <td className="whitespace-nowrap tabular-nums">{money(Number(row.taxable_total) - Number(row.cost_total))}</td>
+                      <td className="whitespace-nowrap">{row.sales_order_number ? <span className="alu-code">{row.sales_order_number}</span> : "—"}</td>
+                      <td className="alu-cell-actions"><div className="flex justify-end"><Button size="icon" variant="ghost" className="h-8 w-8 opacity-60 group-hover:opacity-100" onClick={() => void openQuote(Number(row.id))} title={tr("فتح")}><Edit className="h-4 w-4" /></Button></div></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+            </AluTable>
           )}
       </div>
 
       <Dialog open={quote !== null} onOpenChange={(open) => { if (!open) guarded(closeNow) }}>
-        <DialogContent className="flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-[1400px] flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+        <DialogContent className={`${ALU_DIALOG_CLASS} sm:max-w-[1400px]`} dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
           <UniversalToolbar
             currentRecord={currentIndex >= 0 ? currentIndex + 1 : filtered.length}
             totalRecords={filtered.length}
@@ -296,16 +304,22 @@ export default function AluQuotes() {
             isLastRecord={currentIndex < 0 || currentIndex === filtered.length - 1}
           />
           {quote && header && (
-            <div className="flex min-h-0 flex-1 flex-col gap-2 p-3 pt-2 sm:px-4 sm:pb-4">
-              <DialogTitle className="flex min-w-0 flex-wrap items-center gap-2 px-1 text-base">
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-sky-600 text-white"><FileSignature className="h-4 w-4" /></span>
-                <span className="font-mono">{quoteRef(quote)}</span><StatusPill status={quote.status} />
-                <span className="truncate text-sm font-normal text-muted-foreground">{quote.project_code} - {quote.project_name} · {quote.customer_name}</span>
-                {quote.sales_order_number && <span className="rounded-full bg-teal-100 px-2 py-0.5 text-xs font-bold text-teal-800">{tr("طلبية")} {quote.sales_order_number}</span>}
+            <div className="alu-dialog-body flex min-h-0 flex-1 flex-col gap-2.5 p-3 pt-3 sm:px-4 sm:pb-4">
+              <DialogTitle asChild>
+                <div>
+                  <AluDialogHead icon={FileSignature} title={quote.project_name} code={quoteRef(quote)}
+                    badges={<><StatusPill status={quote.status} />{quote.sales_order_number && <AluPill tone="teal">{tr("طلبية")} {quote.sales_order_number}</AluPill>}</>}
+                    meta={[quote.project_code, quote.customer_name].filter(Boolean).join(" · ")} />
+                </div>
               </DialogTitle>
+              {!["rejected", "superseded"].includes(str(quote.status)) && (
+                <div className="rounded-xl border bg-card px-2 py-2.5 sm:px-4">
+                  <AluSteps steps={QUOTE_STEPS.map((step) => ({ value: step.value, label: tr(step.label) }))} current={quote.status === "converting" ? "approved" : str(quote.status)} />
+                </div>
+              )}
 
               {/* أزرار دورة العرض */}
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-1.5 rounded-xl border bg-card p-2">
                 {editable && quote.status === "draft" && <Button size="sm" variant="outline" className="h-8" disabled={!!busy} onClick={() => void save(true)}><Send className="me-1 h-3.5 w-3.5" />{tr("حفظ وتعليم «مُرسل»")}</Button>}
                 {editable && <Button size="sm" variant="outline" className="h-8" disabled={!!busy} onClick={() => void action("recalc")} title={tr("تحديث المقاسات والتكلفة من فتحات المشروع ومعادلات الأنظمة وأسعار الشراء الحالية — يبقى التسعير")}>{busy === "recalc" ? <Loader2 className="me-1 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="me-1 h-3.5 w-3.5" />}{tr("إعادة الحساب من الفتحات")}</Button>}
                 {canApprove && ["draft", "sent"].includes(quote.status) && <Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700" disabled={!!busy} onClick={() => setPrompt({ kind: "approve", reason: "", warehouse_id: "" })}><CheckCircle2 className="me-1 h-3.5 w-3.5" />{tr("اعتماد")}</Button>}
@@ -355,16 +369,13 @@ export default function AluQuotes() {
               {quote.lines.some((line: any) => line.opening_changed) && editable && <p className="flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"><AlertTriangle className="h-4 w-4" />{tr("بعض فتحات المشروع تغيّرت أو حُذفت بعد إنشاء العرض — اضغط «إعادة الحساب من الفتحات»")}</p>}
 
               <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-0.5">
-                <div className="overflow-x-auto rounded-xl border">
-                  <div className="flex items-center justify-between border-b bg-muted/40 px-3 py-1.5">
-                    <h4 className="text-sm font-bold">{tr("بنود العرض")}</h4>
-                    {editable && <div className="flex gap-1">
+                <AluSection title={tr("بنود العرض")} className="!p-3" actions={editable ? <div className="flex flex-wrap gap-1">
                       <span className="flex items-center gap-1"><Input type="number" dir="ltr" value={marginAll} onChange={(event) => setMarginAll(event.target.value)} placeholder="%" className="h-7 w-16 text-xs" title={tr("نسبة الربح % لكل أسطر الفتحات (تلغي السعر المحدد)")} /><Button size="sm" variant="ghost" className="h-7 text-xs" disabled={marginAll.trim() === ""} onClick={applyMarginAll}>{tr("هامش موحّد")}</Button></span>
                       <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setLines((current) => [...current, { key: newKey(), line_type: "extra", description: "", quantity: "1", rate: "0", margin_percent: "0", cost_total: "0", pricing_basis: "unit", sale_product_id: "", sale_label: "" }])}><Plus className="me-1 h-3.5 w-3.5" />{tr("بند إضافي")}</Button>
-                    </div>}
-                  </div>
-                  <table className="w-full min-w-[1250px] text-xs">
-                    <thead className="bg-muted/30">
+                    </div> : undefined}>
+                  <AluTable>
+                  <table className="min-w-[1250px] text-xs">
+                    <thead>
                       <tr>{[tr("الفتحة"), "", tr("الوصف"), tr("المقاس"), tr("الكمية"), tr("م²"), tr("التكلفة"), tr("التسعير"), tr("ربح %"), tr("السعر"), tr("سعر الوحدة"), tr("الإجمالي"), tr("الهامش الفعلي"), tr("صنف البيع"), ""].map((label, index) => <th key={index} className="whitespace-nowrap px-2 py-2 text-start font-bold text-muted-foreground">{label}</th>)}</tr>
                     </thead>
                     <tbody className="divide-y align-middle">
@@ -374,7 +385,7 @@ export default function AluQuotes() {
                         const hasErrors = Number(line.calc_errors) > 0
                         return (
                           <tr key={line.key} className={hasErrors ? "bg-rose-50/70 dark:bg-rose-950/20" : line.opening_changed ? "bg-amber-50/60 dark:bg-amber-950/20" : ""}>
-                            <td className="px-2 py-1.5 font-mono font-bold">{extra ? <span className="font-sans text-[10px] font-semibold text-muted-foreground">{tr("إضافي")}</span> : line.ref_code}
+                            <td className="px-2 py-1.5 font-bold">{extra ? <span className="font-sans text-[10px] font-semibold text-muted-foreground">{tr("إضافي")}</span> : line.ref_code}
                               {hasErrors && <span className="block font-sans text-[10px] font-semibold text-rose-600" title={(line.breakdown?.errors || []).join("\n")}>{tr("خطأ حساب")}</span>}
                               {line.opening_changed && <span className="block font-sans text-[10px] font-semibold text-amber-700">{tr("الفتحة تغيّرت")}</span>}
                             </td>
@@ -406,10 +417,12 @@ export default function AluQuotes() {
                       })}
                     </tbody>
                   </table>
-                </div>
+                  </AluTable>
+                </AluSection>
 
                 <div className="grid gap-3 xl:grid-cols-[1fr_360px]">
-                  <div className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-xl border p-3 md:grid-cols-4">
+                  <AluSection title={tr("الشروط والإضافات")}>
+                  <div className="grid grid-cols-1 gap-x-3 gap-y-2 sm:grid-cols-2 md:grid-cols-4">
                     <div className="grid gap-1"><Label className="text-xs text-muted-foreground">{tr("تاريخ العرض")}</Label><Input type="date" value={header.quote_date} disabled={!editable} onChange={(event) => setH({ quote_date: event.target.value })} className="h-9" /></div>
                     <div className="grid gap-1"><Label className="text-xs text-muted-foreground">{tr("صالح حتى")}</Label><Input type="date" value={header.valid_until} disabled={!editable} onChange={(event) => setH({ valid_until: event.target.value })} className="h-9" /></div>
                     <div className="grid gap-1"><Label className="text-xs text-muted-foreground">{tr("النقل")}</Label><Input type="number" dir="ltr" min={0} value={header.transport_amount} disabled={!editable} onChange={(event) => setH({ transport_amount: event.target.value })} className="h-9 font-mono" /></div>
@@ -418,15 +431,16 @@ export default function AluQuotes() {
                     <div className="grid gap-1"><Label className="text-xs text-muted-foreground">{tr("مصاريف أخرى — المبلغ")}</Label><Input type="number" dir="ltr" min={0} value={header.other_amount} disabled={!editable} onChange={(event) => setH({ other_amount: event.target.value })} className="h-9 font-mono" /></div>
                     <div className="grid gap-1"><Label className="text-xs text-muted-foreground">{tr("خصم %")}</Label><Input type="number" dir="ltr" min={0} max={100} value={header.discount_percent} disabled={!editable} onChange={(event) => setH({ discount_percent: event.target.value })} className="h-9 font-mono" /></div>
                     <div className="grid gap-1"><Label className="text-xs text-muted-foreground">{tr("خصم مبلغ")}</Label><Input type="number" dir="ltr" min={0} value={header.discount_amount} disabled={!editable} onChange={(event) => setH({ discount_amount: event.target.value })} className="h-9 font-mono" /></div>
-                    <div className="col-span-2 grid gap-1"><Label className="text-xs text-muted-foreground">{tr("الشروط (تظهر في الطباعة)")}</Label><Textarea rows={3} value={header.terms} disabled={!editable} onChange={(event) => setH({ terms: event.target.value })} /></div>
-                    <div className="col-span-2 grid gap-1"><Label className="text-xs text-muted-foreground">{tr("ملاحظات")}</Label><Textarea rows={3} value={header.notes} disabled={!editable} onChange={(event) => setH({ notes: event.target.value })} /></div>
+                    <div className="grid gap-1 sm:col-span-2"><Label className="text-xs text-muted-foreground">{tr("الشروط (تظهر في الطباعة)")}</Label><Textarea rows={3} value={header.terms} disabled={!editable} onChange={(event) => setH({ terms: event.target.value })} /></div>
+                    <div className="grid gap-1 sm:col-span-2"><Label className="text-xs text-muted-foreground">{tr("ملاحظات")}</Label><Textarea rows={3} value={header.notes} disabled={!editable} onChange={(event) => setH({ notes: event.target.value })} /></div>
                   </div>
+                  </AluSection>
                   {totals && (
-                    <div className="rounded-xl border p-3 text-sm">
+                    <AluSection title={tr("ملخص العرض")} className="text-sm">
                       {[[tr("مجموع البنود"), totals.lines_total], [tr("النقل"), header.transport_amount], [header.other_label || tr("مصاريف أخرى"), header.other_amount], [tr("الخصم"), -totals.discount_total], [tr("الصافي قبل الضريبة"), totals.taxable_total], [tr("الضريبة"), totals.vat_amount]].map(([label, value]) => (
-                        <div key={String(label)} className="flex justify-between py-1"><span className="text-muted-foreground">{label}</span><span className="font-mono tabular-nums">{money(value)}</span></div>
+                        <AluKv key={String(label)} label={label}>{money(value)}</AluKv>
                       ))}
-                      <div className="mt-1 flex justify-between border-t-2 pt-2 text-lg font-extrabold text-sky-700 dark:text-sky-300"><span>{tr("الإجمالي")}</span><span className="font-mono tabular-nums">{money(totals.grand_total)} {quote.currency_code}</span></div>
+                      <div className="mt-1 flex justify-between border-t-2 pt-2 text-lg font-extrabold text-primary"><span>{tr("الإجمالي")}</span><span className="font-mono tabular-nums">{money(totals.grand_total)} {quote.currency_code}</span></div>
                       {canUpdate && (
                         <div className="mt-3 grid grid-cols-3 gap-1 rounded-lg bg-muted/50 p-2 text-center text-[11px]">
                           <div><p className="text-muted-foreground">{tr("التكلفة")}</p><p className="font-mono font-bold">{money(totals.cost_total)}</p></div>
@@ -435,7 +449,7 @@ export default function AluQuotes() {
                         </div>
                       )}
                       {quote.approved_at && <p className="mt-2 text-[11px] text-muted-foreground">{tr("اعتمده")} {quote.approved_by_name || ""} · {str(quote.approved_at).replace("T", " ").slice(0, 16)}</p>}
-                    </div>
+                    </AluSection>
                   )}
                 </div>
               </div>
@@ -455,6 +469,6 @@ export default function AluQuotes() {
         selectBaseProduct
         title={tr("اختيار صنف البيع")}
       />
-    </div>
+    </AluPage>
   )
 }
