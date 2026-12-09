@@ -77,13 +77,16 @@ export function PosOnlineOrdersButton({ pointId, onLoad, activeOrderId, variant 
   }
   const run = async (id: number, task: () => Promise<void>) => {
     setWorking(id); setError("")
-    try { await task(); await load() } catch (err) { setError(err instanceof Error ? err.message : String(err)) } finally { setWorking(0) }
+    try { await task(); await load() } catch (err) { setError(err instanceof Error ? err.message : String(err)); void load() } finally { setWorking(0) }
   }
 
   const loadIntoCart = (order: OnlineOrder) => run(order.id, async () => {
     if (order.status === "pending") await post({ action: "accept", id: order.id })
     if (await onLoad(order)) setOpen(false)
   })
+
+  const [refreshing, setRefreshing] = useState(false)
+  const refresh = async () => { setRefreshing(true); setError(""); try { await load() } finally { setRefreshing(false) } }
 
   const pendingCount = orders.filter((row) => row.status === "pending").length
   if (!pointId) return null
@@ -102,7 +105,8 @@ export function PosOnlineOrdersButton({ pointId, onLoad, activeOrderId, variant 
             <ShoppingBag className="h-5 w-5 text-emerald-700" />
             <DialogTitle className="text-base font-bold">{tr("طلبات الزبائن")}</DialogTitle>
             <DialogDescription className="sr-only">{tr("الطلب أونلاين من المتجر")}</DialogDescription>
-            <div className="ms-auto me-8 flex rounded-lg bg-slate-100 p-0.5 text-sm">
+            <button type="button" title={tr("تحديث")} disabled={refreshing} onClick={() => void refresh()} className="ms-auto inline-flex h-8 items-center gap-1 rounded-lg border border-emerald-200 bg-white px-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-60"><RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />{tr("تحديث")}</button>
+            <div className="me-8 flex rounded-lg bg-slate-100 p-0.5 text-sm">
               {([["orders", tr("الطلبات"), ShoppingBag], ["share", tr("رابط وQR المتجر"), QrCode]] as const).map(([key, label, Icon]) => (
                 <button key={key} type="button" onClick={() => setTab(key)} className={`flex items-center gap-1 rounded-md px-3 py-1.5 font-semibold ${tab === key ? "bg-white text-emerald-800 shadow-sm" : "text-slate-500"}`}><Icon className="h-4 w-4" />{label}</button>
               ))}
