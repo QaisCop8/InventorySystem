@@ -68,9 +68,12 @@ import {
   X,
   PanelRightClose,
   PanelRightOpen,
+  PanelTop,
+  PanelRight,
   LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Check, Container, Medal, Hammer } from "lucide-react"
 import { useMenuTheme, isDarkColor } from "@/contexts/menu-theme-context"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useSavingLock } from "@/lib/saving-lock"
 import { PoweredBy } from "@/components/brand/powered-by"
 
@@ -767,6 +770,99 @@ function findAncestorKeys(items: MenuItem[], section: string, trail: string[] = 
 const countLeaves = (items: MenuItem[]): number =>
   items.reduce((total, item) => total + (item.submenu ? countLeaves(item.submenu) : 1), 0)
 
+/** لون القائمة: أي لون يختاره المستخدم — لون الخط يتبع سطوع الخلفية (contexts/menu-theme-context.tsx). مشترك بين القائمة الجانبية والأفقية. */
+function MenuColorPicker() {
+  const { menuColor, setMenuColor } = useMenuTheme()
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          title={tr("لون القائمة")}
+          aria-label={tr("لون القائمة")}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+        >
+          <Palette className="h-[18px] w-[18px]" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-64 p-3" dir={appDir()}>
+        <p className="mb-2 text-sm font-bold">{tr("لون القائمة")}</p>
+        <div className="grid grid-cols-6 gap-2">
+          {MENU_SWATCHES.map((color) => {
+            const selected = menuColor === color
+            return (
+              <button
+                key={color || "default"}
+                type="button"
+                onClick={() => setMenuColor(color)}
+                title={color || tr("الافتراضي (أبيض)")}
+                className={cn(
+                  "flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 shadow-sm transition-transform hover:scale-110",
+                  selected && "ring-2 ring-emerald-500 ring-offset-1",
+                )}
+                style={{ backgroundColor: color || "#ffffff" }}
+              >
+                {selected && <Check className={cn("h-4 w-4", isDarkColor(color) ? "text-white" : "text-slate-800")} />}
+              </button>
+            )
+          })}
+        </div>
+        <label className="mt-3 flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-2 py-1.5 text-sm hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5">
+          <input
+            type="color"
+            value={menuColor || "#ffffff"}
+            onChange={(event) => setMenuColor(event.target.value)}
+            className="h-7 w-9 cursor-pointer rounded border-0 bg-transparent p-0"
+          />
+          <span className="flex-1">{tr("لون مخصص")}</span>
+          <span className="font-mono text-xs text-slate-500" dir="ltr">{menuColor || "#ffffff"}</span>
+        </label>
+        <button
+          type="button"
+          onClick={() => setMenuColor("")}
+          className="mt-2 w-full rounded-lg px-2 py-1.5 text-sm text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10"
+        >
+          {tr("استعادة اللون الافتراضي")}
+        </button>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+/** شعار الشركة واسمها من إعدادات النظام — يتحدّث عند حفظ الإعدادات */
+function useCompanyBrand() {
+  const [companyLogo, setCompanyLogo] = useState("")
+  const [companyName, setCompanyName] = useState("Noon ERP")
+  useEffect(() => {
+    const loadCompanyBrand = async () => {
+      try {
+        const response = await fetch("/api/settings/system")
+        if (!response.ok) return
+        const data = await response.json()
+        const settings = data?.settings ?? data
+        setCompanyLogo(typeof settings?.company_logo === "string" ? settings.company_logo : "")
+        setCompanyName(String(settings?.company_name || "Noon ERP"))
+      } catch (error) {
+        console.error("Failed to load company branding", error)
+      }
+    }
+    void loadCompanyBrand()
+    window.addEventListener("system-settings-updated", loadCompanyBrand)
+    return () => window.removeEventListener("system-settings-updated", loadCompanyBrand)
+  }, [])
+  return { companyLogo, companyName }
+}
+
+/** عناصر القائمة المسموحة لهذا المستخدم/الشركة (التقارير، الملفات، الحركات، الوحدات الإضافية) */
+function useVisibleMenuItems() {
+  const canOpenReport = useReportAccess()
+  const canOpenFile = useFileSectionAccess()
+  const canOpenTransaction = useTransactionSectionAccess()
+  // شاشات الوحدات الإضافية (ترحيل البيانات...) تظهر فقط إن فعّلتها إدارة المنصة للشركة
+  const canOpenModule = useCompanyModuleAccess()
+  return useMemo(() => filterReportItems(menuItems, section => canOpenModule(section) && canOpenReport(section) && canOpenFile(section) && canOpenTransaction(section)), [canOpenModule, canOpenReport, canOpenFile, canOpenTransaction])
+}
+
 export function Sidebar({
   isOpen,
   onToggle,
@@ -774,17 +870,11 @@ export function Sidebar({
   onSectionChange,
   isMobile = false,
 }: SidebarProps) {
-  const canOpenReport = useReportAccess()
-  const canOpenFile = useFileSectionAccess()
-  const canOpenTransaction = useTransactionSectionAccess()
-  // شاشات الوحدات الإضافية (ترحيل البيانات...) تظهر فقط إن فعّلتها إدارة المنصة للشركة
-  const canOpenModule = useCompanyModuleAccess()
-  const visibleMenuItems = useMemo(() => filterReportItems(menuItems, section => canOpenModule(section) && canOpenReport(section) && canOpenFile(section) && canOpenTransaction(section)), [canOpenModule, canOpenReport, canOpenFile, canOpenTransaction])
+  const visibleMenuItems = useVisibleMenuItems()
   const [expandedMenus, setExpandedMenus] = useState<string[]>([])
   const [query, setQuery] = useState("")
-  const [companyLogo, setCompanyLogo] = useState("")
-  const [companyName, setCompanyName] = useState("Noon ERP")
-  const { menuDarkMode, menuColor, setMenuColor } = useMenuTheme()
+  const { companyLogo, companyName } = useCompanyBrand()
+  const { menuDarkMode, menuColor, setMenuLayout } = useMenuTheme()
   // أثناء حفظ أي سند لا يُسمح بفتح صفحة أخرى
   const savingLocked = useSavingLock()
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -805,24 +895,6 @@ export function Sidebar({
       return Array.from(new Set([...kept, ...activeTrail]))
     })
   }, [activeTrail, visibleMenuItems])
-
-  useEffect(() => {
-    const loadCompanyBrand = async () => {
-      try {
-        const response = await fetch("/api/settings/system")
-        if (!response.ok) return
-        const data = await response.json()
-        const settings = data?.settings ?? data
-        setCompanyLogo(typeof settings?.company_logo === "string" ? settings.company_logo : "")
-        setCompanyName(String(settings?.company_name || "Noon ERP"))
-      } catch (error) {
-        console.error("Failed to load company branding", error)
-      }
-    }
-    void loadCompanyBrand()
-    window.addEventListener("system-settings-updated", loadCompanyBrand)
-    return () => window.removeEventListener("system-settings-updated", loadCompanyBrand)
-  }, [])
 
   const isTopLevel = (key: string) => visibleMenuItems.some((item) => itemKey(item) === key)
 
@@ -968,59 +1040,18 @@ export function Sidebar({
               </p>
             </div>
           )}
-          {/* لون القائمة: أي لون يختاره المستخدم — لون الخط يتبع سطوع الخلفية (contexts/menu-theme-context.tsx) */}
-          <Popover>
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                title={tr("لون القائمة")}
-                aria-label={tr("لون القائمة")}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
-              >
-                <Palette className="h-[18px] w-[18px]" />
-              </button>
-            </PopoverTrigger>
-            <PopoverContent align="start" className="w-64 p-3" dir={appDir()}>
-              <p className="mb-2 text-sm font-bold">{tr("لون القائمة")}</p>
-              <div className="grid grid-cols-6 gap-2">
-                {MENU_SWATCHES.map((color) => {
-                  const selected = menuColor === color
-                  return (
-                    <button
-                      key={color || "default"}
-                      type="button"
-                      onClick={() => setMenuColor(color)}
-                      title={color || tr("الافتراضي (أبيض)")}
-                      className={cn(
-                        "flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 shadow-sm transition-transform hover:scale-110",
-                        selected && "ring-2 ring-emerald-500 ring-offset-1",
-                      )}
-                      style={{ backgroundColor: color || "#ffffff" }}
-                    >
-                      {selected && <Check className={cn("h-4 w-4", isDarkColor(color) ? "text-white" : "text-slate-800")} />}
-                    </button>
-                  )
-                })}
-              </div>
-              <label className="mt-3 flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-2 py-1.5 text-sm hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5">
-                <input
-                  type="color"
-                  value={menuColor || "#ffffff"}
-                  onChange={(event) => setMenuColor(event.target.value)}
-                  className="h-7 w-9 cursor-pointer rounded border-0 bg-transparent p-0"
-                />
-                <span className="flex-1">{tr("لون مخصص")}</span>
-                <span className="font-mono text-xs text-slate-500" dir="ltr">{menuColor || "#ffffff"}</span>
-              </label>
-              <button
-                type="button"
-                onClick={() => setMenuColor("")}
-                className="mt-2 w-full rounded-lg px-2 py-1.5 text-sm text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10"
-              >
-                {tr("استعادة اللون الافتراضي")}
-              </button>
-            </PopoverContent>
-          </Popover>
+          <MenuColorPicker />
+          {!isMobile && (
+            <button
+              type="button"
+              onClick={() => setMenuLayout("horizontal")}
+              title={tr("قائمة أفقية")}
+              aria-label={tr("قائمة أفقية")}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+            >
+              <PanelTop className="h-[18px] w-[18px]" />
+            </button>
+          )}
           <button
             type="button"
             onClick={onToggle}
@@ -1178,6 +1209,131 @@ export function Sidebar({
           <div className={cn("mt-1.5 flex", isOpen ? "justify-start" : "justify-center")}><PoweredBy compact={!isOpen} /></div>
         </div>
       </aside>
+    </div>
+  )
+}
+
+// ── القائمة الأفقية (2026-12-09) ──
+// شريط أعلى الشاشة بدل القائمة الجانبية، يختاره كل مستخدم (useMenuTheme().menuLayout، محفوظ في user_settings.menu_layout).
+// سطح المكتب فقط — الجوال يبقى درجاً جانبياً (ERPLayout). نفس العناصر والصلاحيات واللون والروابط الحقيقية (فتح بتبويب جديد).
+interface HorizontalMenuProps {
+  activeSection: string
+  onSectionChange: (section: string) => void
+}
+
+export function HorizontalMenu({ activeSection, onSectionChange }: HorizontalMenuProps) {
+  const visibleMenuItems = useVisibleMenuItems()
+  const { companyLogo, companyName } = useCompanyBrand()
+  const { menuDarkMode, menuColor, setMenuLayout } = useMenuTheme()
+  const savingLocked = useSavingLock()
+  const activeTrail = useMemo(() => findAncestorKeys(visibleMenuItems, activeSection) ?? [], [visibleMenuItems, activeSection])
+
+  const sectionUrl = (section: string) => (section === "dashboard" || section === "home-dashboard" ? "/" : `/?section=${section}`)
+  const openLink = (event: React.MouseEvent<HTMLAnchorElement>, section?: string) => {
+    if (savingLocked) { event.preventDefault(); return }
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return
+    event.preventDefault()
+    if (section) onSectionChange(section)
+  }
+
+  const renderLeaf = (item: MenuItem, accent: Accent, label?: string) => {
+    const Icon = item.icon
+    const active = activeSection === item.section
+    return (
+      <DropdownMenuItem key={`leaf-${itemKey(item)}`} asChild className={cn("cursor-pointer gap-2.5 py-2", active && cn(accent.soft, "font-bold"))}>
+        <a href={sectionUrl(item.section || "")} onClick={(event) => openLink(event, item.section)} aria-current={active ? "page" : undefined}>
+          <Icon className="h-4 w-4 shrink-0 opacity-70" />
+          <span className="min-w-0 flex-1 truncate">{label ?? item.title}</span>
+        </a>
+      </DropdownMenuItem>
+    )
+  }
+
+  const renderEntries = (items: MenuItem[], accent: Accent): React.ReactNode =>
+    items.map((item) => {
+      if (!item.submenu?.length) return renderLeaf(item, accent)
+      const Icon = item.icon
+      const inTrail = activeTrail.includes(itemKey(item))
+      return (
+        <DropdownMenuSub key={itemKey(item)}>
+          <DropdownMenuSubTrigger className={cn("cursor-pointer gap-2.5 py-2", inTrail && "font-bold")}>
+            <Icon className="h-4 w-4 shrink-0 opacity-70" />
+            <span className="min-w-0 flex-1 truncate">{item.title}</span>
+            <span className="rounded bg-slate-100 px-1 text-[10px] font-bold tabular-nums text-slate-500 dark:bg-white/10">{countLeaves(item.submenu)}</span>
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="max-h-[75vh] min-w-[15rem] overflow-y-auto">
+            {item.section && <>{renderLeaf(item, accent, item.title)}<DropdownMenuSeparator /></>}
+            {renderEntries(item.submenu, accent)}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+      )
+    })
+
+  return (
+    <div className={`user-typography ${menuDarkMode ? "dark" : ""}`}>
+      <nav
+        className={cn(
+          "flex shrink-0 items-center gap-2 border-b border-slate-200/80 bg-white px-3 py-1.5 text-slate-800 dark:border-white/10 dark:bg-[#102131] dark:text-slate-100",
+          savingLocked && "pointer-events-none opacity-60",
+        )}
+        style={menuColor ? { backgroundColor: menuColor } : undefined}
+        dir={appDir()}
+        aria-label={tr("القائمة الرئيسية")}
+        aria-busy={savingLocked}
+        title={savingLocked ? tr("جارٍ حفظ السند، يرجى الانتظار") : undefined}
+      >
+        <div className="flex shrink-0 items-center gap-2 pe-2" title={companyName}>
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600">
+            {companyLogo ? <img src={companyLogo} alt={companyName} className="h-full w-full bg-white object-contain p-0.5" /> : <NoonMark className="h-full w-full" />}
+          </div>
+        </div>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+          {visibleMenuItems.map((item) => {
+            const key = itemKey(item)
+            const Icon = item.icon
+            const accent = getAccent(item.id)
+            const active = activeSection === item.section || activeTrail[0] === key
+            const buttonClass = cn(
+              "group flex h-9 items-center gap-1.5 rounded-lg px-2 text-[0.84rem] font-semibold transition-colors",
+              active ? cn(accent.soft, "font-extrabold") : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.08]",
+            )
+            const iconTile = <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-md ring-1", accent.tile)}><Icon className="h-3.5 w-3.5" /></span>
+            if (!item.submenu?.length) {
+              return (
+                <a key={key} href={sectionUrl(item.section || "")} onClick={(event) => openLink(event, item.section)} className={buttonClass} aria-current={activeSection === item.section ? "page" : undefined}>
+                  {iconTile}<span className="whitespace-nowrap">{item.title}</span>
+                </a>
+              )
+            }
+            return (
+              <DropdownMenu key={key} dir={appDir()} modal={false}>
+                <DropdownMenuTrigger asChild>
+                  <button type="button" className={buttonClass}>
+                    {iconTile}<span className="whitespace-nowrap">{item.title}</span>
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="max-h-[75vh] min-w-[15rem] overflow-y-auto">
+                  {item.section && <>{renderLeaf(item, accent, item.title)}<DropdownMenuSeparator /></>}
+                  {renderEntries(item.submenu, accent)}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )
+          })}
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <MenuColorPicker />
+          <button
+            type="button"
+            onClick={() => setMenuLayout("vertical")}
+            title={tr("قائمة جانبية")}
+            aria-label={tr("قائمة جانبية")}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+          >
+            <PanelRight className="h-[18px] w-[18px]" />
+          </button>
+        </div>
+      </nav>
     </div>
   )
 }

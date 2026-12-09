@@ -15,11 +15,18 @@ interface MenuThemeContextType {
   menuColor: string
   setMenuColor: (color: string) => void
   toggleMenuDarkMode: () => void
+  /** اتجاه القائمة لكل مستخدم (2026-12-09): جانبية أو شريط أفقي أعلى الشاشة (سطح المكتب فقط) */
+  menuLayout: MenuLayout
+  setMenuLayout: (layout: MenuLayout) => void
 }
+
+export type MenuLayout = "vertical" | "horizontal"
 
 // القائمة البيضاء هي الافتراضي (طلب المستخدم 2026-12-08)؛ اللون لكل مستخدم (2026-12-09)
 const COLOR_KEY = "menu_bg_color"
 const LAST_USER_KEY = "menu_bg_color_last_user"
+const LAYOUT_KEY = "menu_layout"
+const cleanLayout = (value: unknown): MenuLayout => (value === "horizontal" ? "horizontal" : "vertical")
 export const MENU_DARK_COLOR = "#102131"
 
 function normalizeHex(value: string): string {
@@ -53,6 +60,7 @@ export function useMenuTheme() {
 
 export function MenuThemeProvider({ children }: { children: ReactNode }) {
   const [menuColor, setMenuColorState] = useState("")
+  const [menuLayout, setMenuLayoutState] = useState<MenuLayout>("vertical")
   const userIdRef = useRef<string>("")
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -61,7 +69,10 @@ export function MenuThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (typeof window === "undefined") return
     const lastUser = window.localStorage.getItem(LAST_USER_KEY) || ""
-    if (lastUser) setMenuColorState(normalizeHex(window.localStorage.getItem(`${COLOR_KEY}:${lastUser}`) || ""))
+    if (lastUser) {
+      setMenuColorState(normalizeHex(window.localStorage.getItem(`${COLOR_KEY}:${lastUser}`) || ""))
+      setMenuLayoutState(cleanLayout(window.localStorage.getItem(`${LAYOUT_KEY}:${lastUser}`)))
+    }
     let cancelled = false
     void (async () => {
       try {
@@ -71,10 +82,13 @@ export function MenuThemeProvider({ children }: { children: ReactNode }) {
         const userId = String(data?.user_id ?? "")
         const color = normalizeHex(data?.color || "")
         userIdRef.current = userId
+        const layout = cleanLayout(data?.layout)
         setMenuColorState(color)
+        setMenuLayoutState(layout)
         if (userId) {
           window.localStorage.setItem(LAST_USER_KEY, userId)
           window.localStorage.setItem(`${COLOR_KEY}:${userId}`, color)
+          window.localStorage.setItem(`${LAYOUT_KEY}:${userId}`, layout)
         }
       } catch (error) {
         console.error("Failed to load menu color", error)
@@ -99,11 +113,23 @@ export function MenuThemeProvider({ children }: { children: ReactNode }) {
     }, 400)
   }
 
+  const setMenuLayout = (layout: MenuLayout) => {
+    const next = cleanLayout(layout)
+    setMenuLayoutState(next)
+    if (typeof window === "undefined") return
+    if (userIdRef.current) window.localStorage.setItem(`${LAYOUT_KEY}:${userIdRef.current}`, next)
+    void fetch("/api/settings/menu-color", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ layout: next }),
+    }).catch((error) => console.error("Failed to save menu layout", error))
+  }
+
   const menuDarkMode = isDarkColor(menuColor)
   const toggleMenuDarkMode = () => setMenuColor(menuDarkMode ? "" : MENU_DARK_COLOR)
 
   return (
-    <MenuThemeContext.Provider value={{ menuDarkMode, menuColor, setMenuColor, toggleMenuDarkMode }}>
+    <MenuThemeContext.Provider value={{ menuDarkMode, menuColor, setMenuColor, toggleMenuDarkMode, menuLayout, setMenuLayout }}>
       {children}
     </MenuThemeContext.Provider>
   )

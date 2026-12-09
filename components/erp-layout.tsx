@@ -3,9 +3,9 @@
 import { appDir } from "@/lib/i18n"
 import React, { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
-import { Sidebar, SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_WIDTH } from "./sidebar";
+import { HorizontalMenu, Sidebar, SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_WIDTH } from "./sidebar";
 import { Header } from "./header";
-import { MenuThemeProvider } from "@/contexts/menu-theme-context";
+import { MenuThemeProvider, useMenuTheme } from "@/contexts/menu-theme-context";
 
 const ChatWidget = dynamic(() => import("./chat/chat-widget").then((module) => module.ChatWidget), { ssr: false });
 
@@ -15,7 +15,17 @@ interface ERPLayoutProps {
   onSectionChange: (section: string) => void;
 }
 
-export function ERPLayout({ children, activeSection, onSectionChange }: ERPLayoutProps) {
+export function ERPLayout(props: ERPLayoutProps) {
+  return (
+    <MenuThemeProvider>
+      <ERPLayoutInner {...props} />
+    </MenuThemeProvider>
+  );
+}
+
+function ERPLayoutInner({ children, activeSection, onSectionChange }: ERPLayoutProps) {
+  // القائمة الأفقية (اختيار كل مستخدم) لسطح المكتب فقط — الجوال/اللوحي يبقى درجاً جانبياً
+  const { menuLayout } = useMenuTheme();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [deferredToolsReady, setDeferredToolsReady] = useState(false);
@@ -34,6 +44,17 @@ export function ERPLayout({ children, activeSection, onSectionChange }: ERPLayou
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
+  // المحتوى يمرّر داخل <main> وحده: أي فيض بسيط (عناصر مخفية/منبثقة) كان يُظهر شريط تمرير المتصفح للصفحة كلها
+  // بجانب القائمة (مربع رمادي أعلى الزاوية). يُعاد كما كان عند مغادرة الواجهة (تسجيل الدخول، البوابات...).
+  useEffect(() => {
+    const root = document.documentElement;
+    const previousRoot = root.style.overflow;
+    const previousBody = document.body.style.overflow;
+    root.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    return () => { root.style.overflow = previousRoot; document.body.style.overflow = previousBody; };
+  }, []);
+
   useEffect(() => {
     const activate = () => setDeferredToolsReady(true);
     const idleCallback = (window as any).requestIdleCallback?.(activate, { timeout: 1200 });
@@ -49,9 +70,9 @@ export function ERPLayout({ children, activeSection, onSectionChange }: ERPLayou
 
   const handleProfileClick = () => onSectionChange("user-profile");
   const handleSettingsClick = () => onSectionChange("user-settings");
-  const sidebarOffset = isMobile ? 0 : sidebarOpen ? SIDEBAR_WIDTH : SIDEBAR_COLLAPSED_WIDTH;
+  const horizontal = menuLayout === "horizontal" && !isMobile;
+  const sidebarOffset = isMobile || horizontal ? 0 : sidebarOpen ? SIDEBAR_WIDTH : SIDEBAR_COLLAPSED_WIDTH;
   return (
-    <MenuThemeProvider>
       <div className="flex h-screen bg-background" dir={appDir()}>
         {/* Mobile overlay */}
         {isMobile && sidebarOpen && (
@@ -63,7 +84,7 @@ export function ERPLayout({ children, activeSection, onSectionChange }: ERPLayou
         )}
 
         {/* Sidebar */}
-        <div
+        {!horizontal && <div
           className={`${
             isMobile
               ? "fixed start-0 top-0 h-full z-50 transform transition-transform duration-300 ease-in-out"
@@ -80,7 +101,7 @@ export function ERPLayout({ children, activeSection, onSectionChange }: ERPLayou
             }}
             isMobile={isMobile}
           />
-        </div>
+        </div>}
 
         {/* Main content */}
         <div
@@ -94,6 +115,7 @@ export function ERPLayout({ children, activeSection, onSectionChange }: ERPLayou
             onSettingsClick={handleSettingsClick}
             onSectionChange={onSectionChange}
           />
+          {horizontal && <HorizontalMenu activeSection={activeSection} onSectionChange={onSectionChange} />}
 
           <main className="flex min-h-0 flex-1 flex-col overflow-hidden erp-main-content mobile-safe-area">
             <div className="flex min-h-0 flex-1 flex-col overflow-auto p-3 md:p-6 mobile-scroll-container">{children}</div>
@@ -102,6 +124,5 @@ export function ERPLayout({ children, activeSection, onSectionChange }: ERPLayou
 
         {deferredToolsReady && <ChatWidget />}
       </div>
-    </MenuThemeProvider>
   );
 }
