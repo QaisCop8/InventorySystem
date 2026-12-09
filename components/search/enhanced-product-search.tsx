@@ -114,7 +114,7 @@ const EnhancedProductSearch = ({
       filtered = filtered.filter((product) => product.status === filters.status)
     }
     if (filters.warehouse !== "all") {
-      filtered = filtered.filter((product) => product.warehouse === filters.warehouse)
+      filtered = filtered.filter((product) => (product as any).warehouse === filters.warehouse)
     }
 
     return filtered.slice(0, 50) // Limit results for performance
@@ -202,7 +202,7 @@ const EnhancedProductSearch = ({
                   <SelectContent>
                     <SelectItem value="all">{tr("جميع المجموعات")}</SelectItem>
                     {categories.map((category) => (
-                      <SelectItem key={category} value={category}>
+                      <SelectItem key={category} value={category as string}>
                         {category}
                       </SelectItem>
                     ))}

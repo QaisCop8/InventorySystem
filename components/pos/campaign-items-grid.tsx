@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { campaignAmounts, editCampaignItem } from "@/lib/campaign-items"
 import type { CampaignItem } from "./unified-campaigns"
 
-const DataGridView = dynamic(() => import("@/components/common/DataGridView"), { ssr: false })
+const DataGridView = dynamic<any>(() => import("@/components/common/DataGridView"), { ssr: false })
 const ProductSearchPopup = dynamic(() => import("@/components/products/ProductSearchPopup"), { ssr: false })
 export type CampaignProduct = { id: number; code?: string; name: string; sale_price?: number; unit_id?: number; unit_name?: string }
 

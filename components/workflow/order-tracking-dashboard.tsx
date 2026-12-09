@@ -584,7 +584,7 @@ export function OrderTrackingDashboard() {
                           cx="50%"
                           cy="50%"
                           labelLine={false}
-                          label={({ stage_name, order_count }) => `${stage_name}: ${order_count}`}
+                          label={({ stage_name, order_count }: any) => `${stage_name}: ${order_count}`}
                           outerRadius={80}
                           fill="#8884d8"
                           dataKey="order_count"

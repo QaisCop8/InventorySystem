@@ -628,7 +628,8 @@ export async function POST(req: NextRequest) {
     console.log(`Starting migration of ${orders.length} orders...`);
     console.log("Connecting to Pervasive database...");
     const odbcModule = await loadOdbcModule();
-    connection = await odbcModule.connect(ODBC_CONNECTION_STRING);
+    const db: OdbcConnection = await odbcModule.connect(ODBC_CONNECTION_STRING);
+    connection = db;
 
 
     const results: {
@@ -657,7 +658,7 @@ export async function POST(req: NextRequest) {
      1️⃣ Check if manual voucher exists
   =============================== */
         if (order.reference_number !== "") {
-          const existingVoucherId = await checkManualExists(connection, order.reference_number);
+          const existingVoucherId = await checkManualExists(db, order.reference_number);
 
           if (existingVoucherId) {
             results.push({
@@ -682,7 +683,7 @@ export async function POST(req: NextRequest) {
         for (const item of items) {
           // 1️⃣ Check if item exists in stock
           console.log("Checking stock for item:", item.product_code);
-          const exists = await checkStockExists(connection, item.product_code);
+          const exists = await checkStockExists(db, item.product_code);
           console.log("Stock exists:", exists);
           if (!exists) missingItems.push(item.product_code);
 
@@ -691,9 +692,9 @@ export async function POST(req: NextRequest) {
           if (exists == true) {
             console.log("Checking account for item:", item.product_code);
             if (order.order_type_id === 1) {
-              itemAccount = await getItemAccount_sales(connection, item.product_code);
+              itemAccount = await getItemAccount_sales(db, item.product_code);
             } else {
-              itemAccount = await getItemAccount_purchase(connection, item.product_code);
+              itemAccount = await getItemAccount_purchase(db, item.product_code);
             }
             console.log("Item account:", itemAccount);
             if (!itemAccount) missingAccounts.push(item.product_code);
@@ -716,7 +717,7 @@ export async function POST(req: NextRequest) {
           });
           continue; // skip this order
         }
-        await connection.beginTransaction();
+        await db.beginTransaction();
         log(`Transaction started for order ${order.order_number}`);
 
         /* ===============================
@@ -724,7 +725,7 @@ export async function POST(req: NextRequest) {
         =============================== */
         console.log(`Before getNextVoucherID...`);
         const voucherId = await getNextVoucherID(
-          connection,
+          db,
           order.order_number,
           order.order_type_id
         );
@@ -740,7 +741,7 @@ export async function POST(req: NextRequest) {
         let total_amount = 0;
         for (const item of items) {
           const lineAmount = await insertStrans(
-            connection,
+            db,
             voucherId,
             order,
             item,
@@ -751,7 +752,7 @@ export async function POST(req: NextRequest) {
           total_amount += lineAmount;
           Amounts.push(total_amount)
           await updateSitems(
-            connection,
+            db,
             order,
             item,
             order.order_type_id
@@ -763,7 +764,7 @@ export async function POST(req: NextRequest) {
            2️⃣ Insert cpage
         =============================== */
         console.log(`Before insertCPage...`);
-        await insertCPage(connection, voucherId, order, 1, 0, total_amount);
+        await insertCPage(db, voucherId, order, 1, 0, total_amount);
         console.log(`After insertCPage...`);
 
 
@@ -774,7 +775,7 @@ export async function POST(req: NextRequest) {
 
         // Customer
         await insertCtrans(
-          connection,
+          db,
           voucherId,
           order,
           total_amount,
@@ -785,11 +786,11 @@ export async function POST(req: NextRequest) {
         );
         Accounts.push(order.customer_code);
         // VAT
-        const vatAccount = await getVatAccount(connection, order.order_type_id);
+        const vatAccount = await getVatAccount(db, order.order_type_id);
         const vat = Math.max(order.vat_amount || 0, 0);
         if (vat > 0) {
           await insertCtrans(
-            connection,
+            db,
             voucherId,
             order,
             vat,
@@ -807,14 +808,14 @@ export async function POST(req: NextRequest) {
 
           const itemAccount =
             order.order_type_id === 1
-              ? await getItemAccount_sales(connection, item.product_code)
-              : await getItemAccount_purchase(connection, item.product_code);
+              ? await getItemAccount_sales(db, item.product_code)
+              : await getItemAccount_purchase(db, item.product_code);
 
           const amount =
             item.quantity * item.price - (item.discount || 0);
 
           await insertCtrans(
-            connection,
+            db,
             voucherId,
             order,
             Amounts[accPos - 2],
@@ -829,9 +830,9 @@ export async function POST(req: NextRequest) {
         /* ===============================
            5️⃣ Insert spage
         =============================== */
-        await insertSPage(connection, voucherId, order, 1, total_amount);
-        await recalcualateAccounts(connection, Accounts);
-        await connection.commit();
+        await insertSPage(db, voucherId, order, 1, total_amount);
+        await recalcualateAccounts(db, Accounts);
+        await db.commit();
         const client = await pool.connect();
         try {
           await client.query(
@@ -850,7 +851,7 @@ export async function POST(req: NextRequest) {
           voucherId,
         });
       } catch (orderError: any) {
-        await connection.rollback();
+        await db.rollback();
         log(`Transaction rolled back for order ${order.order_number}`);
 
         results.push({

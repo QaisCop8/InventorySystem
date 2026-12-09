@@ -12,7 +12,7 @@ interface MenuThemeContextType {
   toggleMenuDarkMode: () => void
 }
 
-// القائمة الداكنة (كحلي) هي الافتراضي منذ مظهر «خيار A» (2026-12-07): غير المحفوظ ⇐ داكنة، و"0" المحفوظ ⇐ فاتحة
+// القائمة البيضاء هي الافتراضي (طلب المستخدم 2026-12-08): غير المحفوظ ⇐ فاتحة، و"1" المحفوظ ⇐ داكنة (زر أعلى القائمة)
 const STORAGE_KEY = "menu_dark_mode"
 
 const MenuThemeContext = createContext<MenuThemeContextType | undefined>(undefined)
@@ -26,11 +26,11 @@ export function useMenuTheme() {
 }
 
 export function MenuThemeProvider({ children }: { children: ReactNode }) {
-  const [menuDarkMode, setMenuDarkMode] = useState(true)
+  const [menuDarkMode, setMenuDarkMode] = useState(false)
 
   useEffect(() => {
     if (typeof window === "undefined") return
-    setMenuDarkMode(window.localStorage.getItem(STORAGE_KEY) !== "0")
+    setMenuDarkMode(window.localStorage.getItem(STORAGE_KEY) === "1")
   }, [])
 
   const toggleMenuDarkMode = () => {

@@ -53,7 +53,7 @@ interface Product {
   expiry_tracking: boolean
   batch_tracking: boolean
   serial_tracking: boolean
-  status: string
+  status: string | number
   supplier_id?: number
   supplier_name?: string
   supplier_code?: string
@@ -300,7 +300,7 @@ export function Services() {
         expiry_tracking: product.expiry_tracking || false,
         batch_tracking: product.batch_tracking || false,
         serial_tracking: product.serial_tracking || false,
-        status: product.status || "نشط",
+        status: (product.status || "نشط") as string,
         supplier_id: product.supplier_id?.toString() || "",
         supplier_name: product.supplier_name || "",
         supplier_code: product.supplier_code || "",

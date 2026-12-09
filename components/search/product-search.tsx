@@ -196,7 +196,7 @@ const ProductSearch = ({ onSelect, onClose, isModal = false }: ProductSearchProp
                   <SelectContent>
                     <SelectItem value="all">{tr("جميع المجموعات")}</SelectItem>
                     {categories.map((category) => (
-                      <SelectItem key={category} value={category}>
+                      <SelectItem key={category} value={category as string}>
                         {category}
                       </SelectItem>
                     ))}

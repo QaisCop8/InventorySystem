@@ -130,7 +130,7 @@ export function SearchModal({
         <UnifiedCustomerSupplierSearch
           onSelectCustomer={handleCustomerSelect}
           onSelectSupplier={handleSupplierSelect}
-          searchType={type === "both" ? "both" : type}
+          searchType={(type === "both" ? "both" : type) as "customers" | "suppliers" | "both"}
           defaultTab={type === "suppliers" ? "suppliers" : "customers"}
         />
       )

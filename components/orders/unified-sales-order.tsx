@@ -2,7 +2,7 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import { roundAmount } from "@/lib/decimals"
-import { showAlert } from "@/components/ui/confirm-host"
+import { showAlert as showAlertDialog } from "@/components/ui/confirm-host"
 import { useState, useEffect, useMemo, useRef } from "react"
 import { useCustomerDefaultSalesman } from "@/lib/use-customer-default-salesman"
 import { computeVoucherTax } from "@/lib/item-vat"
@@ -171,7 +171,7 @@ interface UnifiedSalesOrderProps {
   order?: any // Assuming 'order' is the data for an existing order
   allOrders?: SalesOrder[] // إضافة prop جديد لجميع الطلبيات
   onOrderSaved?: (data: any) => void
-  onCancel: () => void
+  onCancel?: () => void
   setEditingOrder?: (order: any | null) => void
   open?: boolean
   onOpenChange?: (open: boolean) => void
@@ -200,6 +200,8 @@ interface Unit {
 interface Product {
   id: number
   product_code: string
+  product_name?: string
+  barcode?: string
   name: string
   transaction_notes?: string
   main_unit: string
@@ -383,6 +385,8 @@ function UnifiedSalesOrder({
     totalRecords: allOrders?.length || 0,
     isSaving: false,
     isDeleting: false,
+    // أسطر النموذج القديم (قبل جدول DataGridView) — ما زالت تقرؤها دوال الدفعات/الأصناف القديمة
+    orderItems: [] as any[],
   })
   const isSaving = useRef(false)
   const isHandlingSave = useRef(false)
@@ -399,7 +403,7 @@ function UnifiedSalesOrder({
     amountVatAdjustmentRef.current.clear()
   }, [state.formData.id, state.formData.vch_code])
   const toast = useRef<Toast | null>(null);
-  const message = useRef(Messages);
+  const message = useRef<any>(null);
   // صلاحيات تسعير الطلبية (VOUCHER_PRICING_ACTIONS): تعديل السعر/المبلغ، خصم الصنف، الخصم العام، نسبة الضريبة
   const canPricing = useVoucherPricingPermission(Number(vch_type) || 1)
   const denyPricing = (action: VoucherPricingAction) => Util.showErrorMessage(message, tr("لا توجد لديك صلاحية {0}", voucherPricingPermissionLabel(Number(vch_type) || 1, action)))
@@ -421,7 +425,7 @@ function UnifiedSalesOrder({
   const definitionsRef = useRef({
     categories: [] as Array<{ id: number; group_name: string }>,
     suppliers: [] as Array<{ id: number; name: string; code?: string }>,
-    warehouses: [] as Array<{ id: number; code: String, warehouse_name: string }>,
+    warehouses: [] as Array<{ id: number; code: string, warehouse_name: string }>,
     units: [] as Array<{ id: number; unit_name: string }>,
     currencies: [] as Array<{ currency_id: number; currency_name: string }>,
     price_category: [] as Array<{ id: number; name: string }>,
@@ -450,7 +454,8 @@ function UnifiedSalesOrder({
   const [showStoresSearch, setStoresSearch] = useState(false)
   const [showCustomerSearch, setShowCustomerSearch] = useState(false);
   const [showOrderSearch, setShowOrderSearch] = useState(false);
-  const gridRef = useRef<wjGrid.FlexGrid | null>(null);
+  // مرجع DataGridView (يكشف .flex = FlexGrid)
+  const gridRef = useRef<any>(null);
   const fromBlurRef = useRef(false);
   const orderdateRef = useRef<HTMLInputElement>(null);
   const orderNumberRef = useRef<HTMLInputElement>(null);
@@ -507,7 +512,7 @@ function UnifiedSalesOrder({
     count: null,
   }]);
   const [CollectionView] = useState(() => {
-    const view = new wjcCore.CollectionView(data)
+    const view = new wjcCore.CollectionView<any>(data)
     try {
       view.refreshOnEdit = false
     } catch {
@@ -708,7 +713,7 @@ function UnifiedSalesOrder({
             const prefilledItems = order.items.map((item: any, index: number) => ({ ser: index + 1, id: Number(item.product_id), product_id: Number(item.product_id), code: item.product_code || "", name: item.product_name || "", product_name: item.product_name || "", barcode: item.barcode || "", qnty: Number(item.qnty ?? item.quantity ?? 0), bonus: 0, price: Number(item.unit_price || 0), price_incl_tax: Number(item.unit_price || 0), amount: Number(item.qnty ?? item.quantity ?? 0) * Number(item.unit_price || 0), unit_id: item.unit_id || 0, unit_name: item.unit_name || item.unit || "", units: [], store_id: Number(item.store_id || 0), store_name: item.store_name || "", item_status: 1, measurment_id: Number(item.measurment_id || 1), length: item.length == null ? null : Number(item.length), width: item.width == null ? null : Number(item.width), height: item.height == null ? null : Number(item.height), count: item.count == null ? null : Number(item.count), selected_attributes: item.selected_attributes || item.features || {}, attribute_summary: Object.values(item.selected_attributes || item.features || {}).join("، "), specifications: item.specifications || { product: item.features || {}, reviewed: true } }))
             CollectionView.sourceCollection.splice(0, CollectionView.sourceCollection.length, ...prefilledItems)
             CollectionView.refresh()
-            setState((prev) => ({ ...prev, formData: { ...prev.formData, customer_id: Number(order.customer_id) || prev.formData.customer_id, customer_name: order.customer_name || prev.formData.customer_name, general_notes: order.general_notes || prev.formData.general_notes }, activeTab: "items" }))
+            setState((prev) => ({ ...prev, formData: { ...prev.formData, customer_id: Number(order.customer_id) || prev.formData.customer_id, customer_name: order.customer_name || prev.formData.customer_name, general_notes: order.general_notes || prev.formData.general_notes, reference_number: order.reference_number || prev.formData.reference_number }, activeTab: "items" }))
           }
         }
       } catch (error) {
@@ -1039,7 +1044,7 @@ function UnifiedSalesOrder({
 
     setTimeout(async () => {
       const lastRowIndex = CollectionView.items.length - 1;
-      const itemNoColIndex = grid.columns.findIndex((col: { binding: string }) => col.binding === 'code');
+      const itemNoColIndex = grid.columns.findIndex((col: wjGrid.Column) => col.binding === 'code');
       if (lastRowIndex >= 0 && itemNoColIndex >= 0) {
         grid.select(new wjGrid.CellRange(lastRowIndex, itemNoColIndex));
       }
@@ -1114,7 +1119,7 @@ function UnifiedSalesOrder({
       }
       console.log("ii ", ii)
       const index = selectedIndexL + i; // new row index
-      let item = CollectionView.items[index];
+      let item: any = CollectionView.items[index];
 
       const response = await fetch(`/api/products/${ii.id}/units`);
       if (!response.ok) throw new Error("Failed to fetch units");
@@ -1234,12 +1239,12 @@ function UnifiedSalesOrder({
       //await recalculate_invoice(false);
       let lastRowIndex = selectedIndexL
       if (items.length > 1) lastRowIndex = CollectionView.items.length - 1;
-      let itemNoColIndex = grid.columns.findIndex((col: { binding: string }) => col.binding === 'name');
+      let itemNoColIndex = grid.columns.findIndex((col: wjGrid.Column) => col.binding === 'name');
       if (itemNoColIndex < 0) {
-        itemNoColIndex = grid.columns.findIndex((col: { binding: string }) => col.binding === 'store_name');
+        itemNoColIndex = grid.columns.findIndex((col: wjGrid.Column) => col.binding === 'store_name');
       }
       if (itemNoColIndex < 0) {
-        itemNoColIndex = grid.columns.findIndex((col: { binding: string }) => col.binding === 'qnty');
+        itemNoColIndex = grid.columns.findIndex((col: wjGrid.Column) => col.binding === 'qnty');
       }
       if (lastRowIndex >= 0 && itemNoColIndex >= 0) {
         grid.focus()
@@ -1258,7 +1263,7 @@ function UnifiedSalesOrder({
 
 
 
-  const validateAddNewRow = (currentRow: number, grid: { focus: () => { (): any; new(): any; select: { (arg0: number, arg1: string): void; new(): any } } } | undefined) => {
+  const validateAddNewRow = (currentRow: number, grid: any) => {
     console.log("currentRow ", currentRow)
     if (currentRow >= 0) {
       const item = CollectionView.items[currentRow];
@@ -1646,7 +1651,7 @@ function UnifiedSalesOrder({
         } else {
           if (grid) grid.focus();
           if (colName === 'amount') {
-            if (validateAddNewRow(col)) {
+            if (validateAddNewRow(row, grid)) {
               grid.select(row + 1, 'barcode');
             }
             else {
@@ -1888,10 +1893,10 @@ function UnifiedSalesOrder({
     return scheme;
   }
 
-  const updateOrderItem = (id: string, field: keyof OrderItem, value: any) => {
+  const updateOrderItem = (id: string, field: string, value: any) => {
     setState((prev) => ({
       ...prev,
-      orderItems: prev.orderItems.map((item: { id: string }) => {
+      orderItems: prev.orderItems.map((item: any) => {
         if (item.id === id) {
           const updatedItem = { ...item, [field]: value }
 
@@ -2590,7 +2595,7 @@ function UnifiedSalesOrder({
         if (onOpenChange) {
           onOpenChange(false)
         } else {
-          onCancel()
+          onCancel?.()
         }
       } else {
         // If it was an existing record, we might want to keep the dialog open or refresh data.
@@ -2598,7 +2603,7 @@ function UnifiedSalesOrder({
       }*/
     } catch (err: any) {
       console.error("Error saving sales order:", err)
-      showAlert(err.message || tr("حدث خطأ أثناء حفظ البيانات"))
+      showAlertDialog(err.message || tr("حدث خطأ أثناء حفظ البيانات"))
       return false
     } finally {
       setState((prev) => ({ ...prev, isSaving: false }))
@@ -2625,17 +2630,17 @@ function UnifiedSalesOrder({
       // The deleteRecord from useRecordNavigation hook handles the deletion logic
       // It expects the currentRecord to be passed or it uses the internally tracked current record.
       await deleteRecord()
-      showAlert(tr("تم حذف الطلبية بنجاح"))
+      showAlertDialog(tr("تم حذف الطلبية بنجاح"))
 
       // Close the dialog after deletion
       if (onOpenChange) {
         onOpenChange(false)
       } else {
-        onCancel()
+        onCancel?.()
       }
     } catch (err: any) {
       console.error("Error deleting sales order:", err)
-      showAlert(err.message || tr("حدث خطأ أثناء حذف البيانات"))
+      showAlertDialog(err.message || tr("حدث خطأ أثناء حذف البيانات"))
     } finally {
       setState((prev) => ({ ...prev, isDeleting: false }))
     }
@@ -2755,14 +2760,14 @@ function UnifiedSalesOrder({
         if (index !== -1) {
           const next = focusable[index + 1] || focusable[0]; // 🔁 loop
           next.focus();
-          next.select?.(); // auto-select text if input
+          (next as HTMLInputElement).select?.(); // auto-select text if input
         }
         return;
       }
       // F3 حفظ / F9 حذف / F4 نسخ: UniversalToolbar (lib/hotkeys.ts)
       if (e.key === "ESC") {
         e.preventDefault();
-        onCancel();
+        onCancel?.();
       }
       if (e.key === "F12" && e.ctrlKey) {
 
@@ -3213,7 +3218,7 @@ function UnifiedSalesOrder({
     if (!grid) return;
     setTimeout(() => {
       const lastRowIndex = CollectionView.items.length - 1;
-      const itemNoColIndex = grid.columns.findIndex((col: { binding: string }) => col.binding === 'code');
+      const itemNoColIndex = grid.columns.findIndex((col: wjGrid.Column) => col.binding === 'code');
       if (lastRowIndex >= 0 && itemNoColIndex >= 0) {
         grid.select(new wjGrid.CellRange(lastRowIndex, itemNoColIndex));
       }
@@ -3231,7 +3236,7 @@ function UnifiedSalesOrder({
     if (onOpenChange) {
       onOpenChange(false)
     } else {
-      onCancel()
+      onCancel?.()
     }
   }
 
@@ -3268,7 +3273,7 @@ function UnifiedSalesOrder({
       // Store lot allocation data for later use
       setState((prev) => ({
         ...prev,
-        orderItems: prev.orderItems.map((item: { id: string }) =>
+        orderItems: prev.orderItems.map((item: any) =>
           item.id === itemId ? { ...item, lotAllocations: selectedLots } : item,
         ),
       }))

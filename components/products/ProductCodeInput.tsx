@@ -136,7 +136,7 @@ const ProductCodeInput = ({
             <ProductSearchPopup
                 visible={showDialog}
                 onClose={() => setShowDialog(false)}
-                onSelect={handleSelectProduct}
+                onSelect={handleSelectProduct as any}
                 priceCategoryId={priceCategoryId}
                 ShowSelect={false}
                 // The compact form's current/generated product code is not a product name.

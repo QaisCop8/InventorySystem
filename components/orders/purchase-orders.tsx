@@ -204,9 +204,9 @@ export function PurchaseOrders() {
       const bValue = b[state.sortBy as keyof PurchaseOrder]
 
       if (state.sortOrder === "asc") {
-        return aValue > bValue ? 1 : -1
+        return (aValue as any) > (bValue as any) ? 1 : -1
       } else {
-        return aValue < bValue ? 1 : -1
+        return (aValue as any) < (bValue as any) ? 1 : -1
       }
     })
 
@@ -1043,7 +1043,7 @@ export function PurchaseOrders() {
           }
         }}
         order={currentRecord || state.selectedOrder}
-        allOrders={state.purchaseOrders}
+        allOrders={state.purchaseOrders as any}
         onOrderSaved={() => {
           fetchPurchaseOrders()
         }}

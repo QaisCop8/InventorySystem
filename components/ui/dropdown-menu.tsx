@@ -111,7 +111,7 @@ function DropdownMenuRadioItem({
     >
       <span className="pointer-events-none absolute end-2 flex size-3.5 items-center justify-center">
         <DropdownMenuPrimitive.ItemIndicator>
-          <Icons.Circle className="size-2 fill-current" />
+          <Icons.Circle />
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
       {children}
@@ -179,7 +179,7 @@ function DropdownMenuSubTrigger({
       {...props}
     >
       {children}
-      <Icons.ChevronRight className="me-auto size-4" />
+      <Icons.ChevronRight />
     </DropdownMenuPrimitive.SubTrigger>
   )
 }

@@ -152,7 +152,7 @@ export function WarehouseInventoryTable({ productId, onDataChange, readOnly = fa
         buttonBody: "button",
         iconType: "trash",
         width: 100,
-        onClick: (item: any, rowIndex: number) => deleteRow(rowIndex)
+        onClick: (item: any) => deleteRow(inventoryData.indexOf(item))
       }
     ]
   });

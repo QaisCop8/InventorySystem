@@ -401,7 +401,7 @@ export default function UnifiedAccounts() {
                         value={accountCode}
                         onChange={(e) => setAccountCode(e.target.value)}
                         placeholder={tr("مثال: 1000")}
-                        disabled={!editMode && currentAccount}
+                        disabled={!editMode && !!currentAccount}
                       />
                     </div>
                     <div>
@@ -410,7 +410,7 @@ export default function UnifiedAccounts() {
                         value={accountName}
                         onChange={(e) => setAccountName(e.target.value)}
                         placeholder={tr("اسم الحساب")}
-                        disabled={!editMode && currentAccount}
+                        disabled={!editMode && !!currentAccount}
                       />
                     </div>
                   </div>
@@ -418,7 +418,7 @@ export default function UnifiedAccounts() {
                   <div className="grid gap-4 md:grid-cols-2">
                     <div>
                       <Label className="mb-2 block">{tr("نوع الحساب")}</Label>
-                      <Select value={classificationTypeId} onValueChange={setClassificationTypeId} disabled={!editMode && currentAccount}>
+                      <Select value={classificationTypeId} onValueChange={setClassificationTypeId} disabled={!editMode && !!currentAccount}>
                         <SelectTrigger>
                           <SelectValue placeholder={tr("اختر النوع")} />
                         </SelectTrigger>
@@ -433,7 +433,7 @@ export default function UnifiedAccounts() {
                     </div>
                     <div>
                       <Label className="mb-2 block">{tr("طبيعة الحساب")}</Label>
-                      <Select value={accountNature} onValueChange={setAccountNature} disabled={!editMode && currentAccount}>
+                      <Select value={accountNature} onValueChange={setAccountNature} disabled={!editMode && !!currentAccount}>
                         <SelectTrigger>
                           <SelectValue placeholder={tr("اختر الطبيعة")} />
                         </SelectTrigger>
@@ -448,7 +448,7 @@ export default function UnifiedAccounts() {
 
                   <div>
                     <Label className="mb-2 block">{tr("الحالة")}</Label>
-                    <Select value={status} onValueChange={setStatus} disabled={!editMode && currentAccount}>
+                    <Select value={status} onValueChange={setStatus} disabled={!editMode && !!currentAccount}>
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
@@ -465,7 +465,7 @@ export default function UnifiedAccounts() {
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
                       placeholder={tr("أضف ملاحظات")}
-                      disabled={!editMode && currentAccount}
+                      disabled={!editMode && !!currentAccount}
                       className="h-20"
                     />
                   </div>
@@ -475,7 +475,7 @@ export default function UnifiedAccounts() {
                   <div className="grid gap-4 md:grid-cols-2">
                     <div>
                       <Label className="mb-2 block">{tr("الحساب الرئيسي")}</Label>
-                      <Select value={parentAccountId} onValueChange={setParentAccountId} disabled={!editMode && currentAccount}>
+                      <Select value={parentAccountId} onValueChange={setParentAccountId} disabled={!editMode && !!currentAccount}>
                         <SelectTrigger>
                           <SelectValue placeholder={tr("اختر حساباً رئيسياً")} />
                         </SelectTrigger>
@@ -496,7 +496,7 @@ export default function UnifiedAccounts() {
                         value={openingBalance}
                         onChange={(e) => setOpeningBalance(e.target.value)}
                         placeholder="0"
-                        disabled={!editMode && currentAccount}
+                        disabled={!editMode && !!currentAccount}
                       />
                     </div>
                   </div>
@@ -509,7 +509,7 @@ export default function UnifiedAccounts() {
                         value={allowedRatio}
                         onChange={(e) => setAllowedRatio(e.target.value)}
                         placeholder="0"
-                        disabled={!editMode && currentAccount}
+                        disabled={!editMode && !!currentAccount}
                       />
                     </div>
                     <div>

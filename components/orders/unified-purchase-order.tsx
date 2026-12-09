@@ -319,10 +319,9 @@ function UnifiedPurchaseOrder({
     suppliers: [] as Supplier[],
     products: [] as Product[],
     formData: order ? { ...initialFormData, ...order } : initialFormData,
-    orderItems:
-      order && order.items
+    orderItems: (order && order.items
         ? order.items.map((item: any) => ({ ...initialOrderItem, ...item, id: item.id || Date.now().toString() }))
-        : [{ ...initialOrderItem, id: "1" }],
+        : [{ ...initialOrderItem, id: "1" }]) as OrderItem[],
     supplierSearch: "",
     productSearch: "",
     showSupplierDropdown: false,
@@ -936,7 +935,8 @@ function UnifiedPurchaseOrder({
         notes: state.formData.notes,
       }
 
-      await saveRecord(currentOrderForNavigation, isNewRecord)
+      void currentOrderForNavigation
+      await saveRecord() // الخطاف يحفظ سجله الحالي بحالته (جديد/قائم) — لا يأخذ معاملات
       showAlert(tr("تم حفظ الطلبية بنجاح"))
 
       if (isNewRecord) {

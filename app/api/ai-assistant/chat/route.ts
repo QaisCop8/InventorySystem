@@ -7,7 +7,10 @@ import { aiCallOptions, geminiModels, isTemporaryAiError } from "@/lib/ai-model"
 import { getSessionUser } from "@/lib/tenant-auth"
 import { hasNamedPermission } from "@/lib/permissions"
 import { filterAccessibleAccounts } from "@/lib/account-access"
-import { ACCOUNT_BALANCE_VIEW_PERMISSION, CREDIT_LIMIT_PERMISSION_CATEGORY } from "@/lib/transaction-permission-definitions"
+import { ACCOUNT_BALANCE_VIEW_PERMISSION, CREDIT_LIMIT_PERMISSION_CATEGORY, type TransactionFamily } from "@/lib/transaction-permission-definitions"
+import { authorizeTransaction } from "@/lib/transaction-permissions"
+import { moduleDeniedResponse } from "@/lib/company-modules"
+import { aluAiAlerts, aluAiOverview, aluAiProject } from "@/lib/aluminium-ai"
 
 // المحادثة الحرة للمساعد الذكي (الأسئلة والاستعلامات). إنشاء المستندات يتم قبلها في receipt-draft/order-draft.
 // الأدوات تقرأ الجداول الفعلية للنظام: voucher_header_tbl/voucher_items_tbl (المبيعات والمشتريات)،
@@ -97,6 +100,11 @@ export async function POST(request: NextRequest) {
     const branchName = String(body?.branch_name || "").slice(0, 80)
     const today = new Date().toISOString().slice(0, 10)
     const weekday = new Date().toLocaleDateString("ar", { weekday: "long" })
+    // أدوات الألمنيوم: الوحدة مفعّلة + صلاحية الاستعلام للمستخدم (نفس فحص شاشاتها) — وإلا تُرجع الأداة رسالة رفض
+    const aluAllowed = async (family: TransactionFamily) => {
+      if (await moduleDeniedResponse("aluminium")) return false
+      return (await authorizeTransaction(request, family, "view")).ok
+    }
     const canSeeBalances = () => user ? hasNamedPermission(String(user.user_id), ACCOUNT_BALANCE_VIEW_PERMISSION, CREDIT_LIMIT_PERMISSION_CATEGORY, branchId) : Promise.resolve(false)
 
     const conversation = {
@@ -113,6 +121,8 @@ export async function POST(request: NextRequest) {
 - المبيعات الفعلية = فواتير المبيعات (تشمل نقاط البيع) ناقص المرتجعات ⇐ getSalesSummary. المشتريات ⇐ getPurchasesSummary.
 - رصيد زبون/مورد/أي حساب ⇐ getAccountBalance. أكبر الذمم المدينة ⇐ getTopReceivables.
 - رصيد صنف أو البحث عن صنف ⇐ getProductStock. الأصناف التي ستنفد ⇐ getStockRisk.
+- الألمنيوم (مشاريع، عروض، تصنيع، تركيب، صيانة، عقود): نظرة عامة ⇐ getAluOverview، مشروع محدد ⇐ getAluProject، ما يحتاج متابعة الآن ⇐ getAluAlerts.
+  هذه الأدوات للقراءة فقط؛ إن أعادت رفضاً للصلاحية فأخبر المستخدم بذلك ولا تخمّن الأرقام.
 
 إنشاء المستندات (سند قبض، سند صرف، مسودة طلبية مبيعات):
 - أنت لا تحفظ ولا تسجّل أي مستند بنفسك. لا تقل أبداً "تم تسجيل" أو "تم حفظ" أو "تم إنشاء" مستند.
@@ -317,6 +327,48 @@ export async function POST(request: NextRequest) {
             } catch (error) {
               console.error("[ai] stock risk failed:", error)
               return { error: "فشل في جلب الأصناف المهددة بالنفاد" }
+            }
+          },
+        }),
+
+        getAluOverview: tool({
+          description: "لوحة الألمنيوم: المشاريع النشطة حسب المرحلة، العروض المفتوحة ونسبة الفوز، أوامر التصنيع والمتأخر منها، التركيب، بلاغات الصيانة، الدفعات المتأخرة، هدر القص والفضلات",
+          inputSchema: z.object({}),
+          execute: async () => {
+            try {
+              if (!(await aluAllowed("alu_reports"))) return { error: "لا تملك صلاحية تقارير ولوحة الألمنيوم أو وحدة الألمنيوم غير مفعّلة" }
+              return await aluAiOverview()
+            } catch (error) {
+              console.error("[ai] alu overview failed:", error)
+              return { error: "فشل في جلب لوحة الألمنيوم" }
+            }
+          },
+        }),
+
+        getAluProject: tool({
+          description: "تفاصيل مشروع ألمنيوم بالرمز أو الاسم أو اسم العميل: المرحلة، آخر عرض سعر، أوامر التصنيع ونسبة الإنجاز، التركيب، بلاغات الصيانة المفتوحة، والعقد والتحصيل والتكلفة الفعلية مقابل التقديرية",
+          inputSchema: z.object({ searchTerm: z.string().describe("رمز المشروع أو اسمه أو اسم العميل") }),
+          execute: async ({ searchTerm }) => {
+            try {
+              if (!(await aluAllowed("alu_project"))) return { error: "لا تملك صلاحية مشاريع الألمنيوم أو وحدة الألمنيوم غير مفعّلة" }
+              return await aluAiProject(String(searchTerm || "").slice(0, 80), await aluAllowed("alu_contract"))
+            } catch (error) {
+              console.error("[ai] alu project failed:", error)
+              return { error: "فشل في جلب بيانات المشروع" }
+            }
+          },
+        }),
+
+        getAluAlerts: tool({
+          description: "ما يحتاج متابعة في الألمنيوم الآن: أوامر تصنيع متأخرة، دفعات عقود متأخرة، بلاغات صيانة عاجلة، وزيارات تركيب فات موعدها",
+          inputSchema: z.object({}),
+          execute: async () => {
+            try {
+              if (!(await aluAllowed("alu_reports"))) return { error: "لا تملك صلاحية تقارير ولوحة الألمنيوم أو وحدة الألمنيوم غير مفعّلة" }
+              return await aluAiAlerts(await aluAllowed("alu_contract"))
+            } catch (error) {
+              console.error("[ai] alu alerts failed:", error)
+              return { error: "فشل في جلب تنبيهات الألمنيوم" }
             }
           },
         }),

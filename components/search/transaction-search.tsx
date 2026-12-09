@@ -635,7 +635,7 @@ const TransactionSearch = ({
 
       {/* Tabs for different transaction types */}
       {searchType === "all" ? (
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as typeof activeTab)} className="w-full">
           <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="sales">{tr("طلبات البيع")}</TabsTrigger>
             <TabsTrigger value="purchases">{tr("طلبات الشراء")}</TabsTrigger>

@@ -73,7 +73,7 @@ export function applyPosCampaigns(
   now = new Date(),
   campaignUsage: PosCampaignUsage = {},
 ): PosCampaignResult {
-  const items = sourceItems.map(item => ({ ...item, campaign_discount: 0, campaign_id: null }))
+  const items = sourceItems.map(item => ({ ...item, campaign_discount: 0, campaign_id: null as number | null }))
   const active = campaigns.filter(campaign => {
     const branches = campaign.branch_ids || []
     const warehouses = campaign.warehouse_ids || []

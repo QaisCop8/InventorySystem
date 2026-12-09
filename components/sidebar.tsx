@@ -68,7 +68,7 @@ import {
   X,
   PanelRightClose,
   PanelRightOpen,
-  LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown } from "lucide-react"
+  LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Moon, Sun, Container, Medal, Hammer } from "lucide-react"
 import { useMenuTheme } from "@/contexts/menu-theme-context"
 import { useSavingLock } from "@/lib/saving-lock"
 import { PoweredBy } from "@/components/brand/powered-by"
@@ -277,12 +277,15 @@ export const menuItems: MenuItem[] = [
     title: tr("المشتريات"),
     icon: ShoppingCart,
     submenu: [
+      { title: tr("طلبات الشراء وعروض الموردين"), section: "purchase-requests", icon: ClipboardCheck },
       { title: tr("طلبية مشتريات"), section: "purchase-orders", icon: ClipboardList },
       { title: tr("إرسالية مشتريات"), section: "delivery-pay", icon: ArrowDownCircle },
       { title: tr("فاتورة مشتريات"), section: "purchase-invoices", icon: ShoppingCart },
       { title: tr("مرتجع مشتريات"), section: "return-purchase", icon: FileMinus2 },
       { title: tr("تخطيط المشتريات الذكي"), section: "purchase-planning", icon: TrendingUp },
       { title: tr("تحميل تكاليف الشحن والجمارك"), section: "landed-costs", icon: Ship },
+      { title: tr("ملفات الاستيراد"), section: "import-files", icon: Container },
+      { title: tr("تقييم الموردين"), section: "supplier-evaluation", icon: Medal },
     ],
   },
   {
@@ -476,6 +479,24 @@ export const menuItems: MenuItem[] = [
           { title: tr("تقرير المحروقات تفصيلي"), section: "fuel-detailed-report", icon: BarChart3 },
         ],
       },
+    ],
+  },
+  {
+    // الألمنيوم (أنظمة، مشاريع، تسعير، قص، تصنيع) — وحدة الشركة aluminium (lib/aluminium*.ts)
+    id: "aluminium",
+    title: tr("الألمنيوم"),
+    icon: Layers,
+    submenu: [
+      { title: tr("مشاريع الألمنيوم"), section: "alu-projects", icon: FolderKanban },
+      { title: tr("عروض أسعار الألمنيوم"), section: "alu-quotes", icon: FileSignature },
+      { title: tr("خطط القص والفضلات"), section: "alu-cutting", icon: Scissors },
+      { title: tr("أوامر تصنيع الألمنيوم"), section: "alu-production", icon: Factory },
+      { title: tr("عقود ومالية المشاريع"), section: "alu-contracts", icon: FileSignature },
+      { title: tr("تركيب الألمنيوم"), section: "alu-installations", icon: Hammer },
+      { title: tr("صيانة وضمان الألمنيوم"), section: "alu-service", icon: Wrench },
+      { title: tr("لوحة الألمنيوم"), section: "alu-dashboard", icon: TrendingUp },
+      { title: tr("تقارير الألمنيوم"), section: "alu-reports", icon: BarChart3 },
+      { title: tr("أنظمة الألمنيوم"), section: "alu-systems", icon: Layers },
     ],
   },
   {
@@ -756,7 +777,7 @@ export function Sidebar({
   const [query, setQuery] = useState("")
   const [companyLogo, setCompanyLogo] = useState("")
   const [companyName, setCompanyName] = useState("Noon ERP")
-  const { menuDarkMode } = useMenuTheme()
+  const { menuDarkMode, toggleMenuDarkMode } = useMenuTheme()
   // أثناء حفظ أي سند لا يُسمح بفتح صفحة أخرى
   const savingLocked = useSavingLock()
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -940,6 +961,16 @@ export function Sidebar({
               </p>
             </div>
           )}
+          {/* لون القائمة: أبيض (الافتراضي) / داكن — تفضيل هذا الجهاز (contexts/menu-theme-context.tsx) */}
+          <button
+            type="button"
+            onClick={toggleMenuDarkMode}
+            title={menuDarkMode ? tr("قائمة فاتحة") : tr("قائمة داكنة")}
+            aria-label={menuDarkMode ? tr("قائمة فاتحة") : tr("قائمة داكنة")}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+          >
+            {menuDarkMode ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
+          </button>
           <button
             type="button"
             onClick={onToggle}

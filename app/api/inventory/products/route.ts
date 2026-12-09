@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
+import { ensureAluminiumColumns, persistAluminiumFields } from "@/lib/aluminium"
 import sql, { getTenantPool, resolveCurrentDbName } from "@/lib/database"
 import { isScaleProduct, validateScaleProductBarcodes } from "@/lib/scale-barcode"
 import { validateProductPriceCurrencies } from "@/lib/product-price-currencies"
@@ -978,6 +979,7 @@ export async function POST(request: NextRequest) {
         await client.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS restaurant_extras JSONB NOT NULL DEFAULT '[]'::jsonb`)
         await client.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS restaurant_extras_mode VARCHAR(10) NOT NULL DEFAULT 'toggle'`)
         await client.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS restaurant_followup_group_id INTEGER`)
+        await ensureAluminiumColumns()
         // تقييد ظهور الصنف بفروع معيّنة (اختياري) — بلا أي صف هنا لهذا الصنف يبقى ظاهراً لكل الفروع
         // (السلوك الحالي دون تغيير)؛ بصف واحد أو أكثر يظهر فقط لمستخدم فرعه أحد هذه الصفوف (انظر تصفية
         // GET أدناه عبر هيدر x-branch-id). نفس نمط product_warehouses تماماً (جدول علاقة بسيط).
@@ -1623,6 +1625,8 @@ export async function POST(request: NextRequest) {
     await client.query(`UPDATE products SET pos_sold_using_scale=$1 WHERE id=$2`, [isScaleProduct(productData.pos_sold_using_scale), productId])
     if (productData.default_printer !== undefined) await client.query(`UPDATE products SET default_printer=$1 WHERE id=$2`, [String(productData.default_printer || "").trim().slice(0, 150) || null, productId])
     if (productData.is_tobacco !== undefined) await client.query(`UPDATE products SET is_tobacco=$1 WHERE id=$2`, [productData.is_tobacco === true || productData.is_tobacco === "true", productId])
+    // بروفيل الألمنيوم (lib/aluminium.ts): بيانات البروفيل + وزن الوحدة الرئيسية
+    await persistAluminiumFields(client, productId, productData)
     await persistProductBrands(client, productId, productData.product_brands)
     await persistProductNumbers(client, productId, productData.original_numbers, productData.factory_numbers)
 

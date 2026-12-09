@@ -39,8 +39,8 @@ export function ModalWindow({ window, children }: ModalWindowProps) {
   React.useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
       if (isDragging && !window.isMaximized) {
-        const newX = Math.max(0, Math.min(e.clientX - dragOffset.x, window.innerWidth - 200))
-        const newY = Math.max(0, Math.min(e.clientY - dragOffset.y, window.innerHeight - 100))
+        const newX = Math.max(0, Math.min(e.clientX - dragOffset.x, globalThis.innerWidth - 200))
+        const newY = Math.max(0, Math.min(e.clientY - dragOffset.y, globalThis.innerHeight - 100))
 
         updateWindowPosition(window.id, { x: newX, y: newY })
       }

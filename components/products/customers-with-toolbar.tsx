@@ -257,7 +257,7 @@ function CustomersWithToolbar() {
 
       {/* Universal Toolbar */}
       <UniversalToolbar
-        currentIndex={currentIndex}
+        currentRecord={currentIndex + 1}
         totalRecords={totalRecords}
         onFirst={goToFirst}
         onPrevious={goToPrevious}

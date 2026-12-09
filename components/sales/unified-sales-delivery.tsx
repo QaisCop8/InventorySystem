@@ -1,5 +1,6 @@
 "use client"
 
+import { useItemWeights, totalWeightKg } from "@/hooks/use-item-weights"
 import { tr, appDir } from "@/lib/i18n"
 import { roundAmount, amountDecimals } from "@/lib/decimals"
 import { useVoucherPricingPermission, voucherPricingPermissionLabel } from "@/components/auth/transaction-access-gate"
@@ -1769,6 +1770,12 @@ export default function UnifiedSalesDelivery({
   }
 
   const quantityTotal = items.reduce((sum, row) => sum + Number(row.quantity || 0), 0)
+  // الوزن الإجمالي (كغم) من وزن الوحدة الرئيسية للصنف (بروفيل الألمنيوم أو وزن يدوي) — يظهر فقط إن وُجد وزن
+  const itemWeights = useItemWeights(items.map((row) => row.product_id))
+  const weightTotal = totalWeightKg(items.map((row) => ({
+    product_id: row.product_id, quantity: row.quantity, bonus_quantity: row.bonus_quantity,
+    toMain: row.units?.find((unit) => (row.unit_id ? Number(unit.unit_id) === Number(row.unit_id) : unit.unit_name === row.unit))?.to_main_qnty ?? 1,
+  })), itemWeights)
 
   // نفس معادلة totals في unified-sales-order.tsx بالضبط (بلا تكلفة شحن/رسوم أخرى): المجموع الفرعي من
   // الأصناف، ثم خصم بمستوى السند كاملاً (نسبة أو مبلغ ثابت)، ثم ضريبة على الصافي بعد الخصم.
@@ -4187,6 +4194,12 @@ export default function UnifiedSalesDelivery({
                   <span className="text-muted-foreground">{tr("مجموع الكميات:")}</span>
                   <span className="font-semibold">{Util.formatNumber(quantityTotal, Util.getSystemSetting(17))}</span>
                 </div>
+                {weightTotal > 0 && (
+                  <div className="flex items-center justify-between py-1">
+                    <span className="text-muted-foreground">{tr("الوزن الإجمالي:")}</span>
+                    <span className="font-semibold" dir="ltr">{weightTotal.toLocaleString("en-US", { maximumFractionDigits: 2 })} kg{weightTotal >= 1000 ? ` (${(weightTotal / 1000).toLocaleString("en-US", { maximumFractionDigits: 3 })} t)` : ""}</span>
+                  </div>
+                )}
                 <div className="flex items-center justify-between py-1">
                   <span className="text-muted-foreground">{tr("المجموع الفرعي:")}</span>
                   <span className="font-semibold">{Util.formatNumber(totals.subtotal, Util.getSystemSetting(17))}</span>

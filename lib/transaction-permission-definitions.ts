@@ -86,6 +86,20 @@ export const TRANSACTION_FAMILIES = {
   fuel_sale: "مبيعات المحروقات (ذمم / نقدي / فحص عداد)",
   fuel_posting: "ترحيل قراءات المحروقات وإصدار الفواتير",
   fuel_shift: "شفتات المحروقات (فتح / إغلاق)",
+  // الألمنيوم (lib/aluminium-systems.ts)
+  alu_system: "أنظمة الألمنيوم",
+  alu_project: "مشاريع الألمنيوم",
+  alu_quote: "عروض أسعار الألمنيوم",
+  alu_cutting: "خطط قص الألمنيوم والفضلات",
+  alu_production: "أوامر تصنيع الألمنيوم",
+  alu_contract: "عقود ومالية مشاريع الألمنيوم",
+  alu_installation: "تركيب الألمنيوم",
+  alu_service: "صيانة وضمان الألمنيوم",
+  alu_reports: "تقارير ولوحة الألمنيوم",
+  purchase_request: "طلبات الشراء",
+  supplier_quote: "عروض أسعار الموردين",
+  supplier_evaluation: "تقييم الموردين",
+  import_file: "ملفات الاستيراد",
 } as const
 
 export const HR_TRANSACTION_FAMILIES = (Object.keys(TRANSACTION_FAMILIES) as (keyof typeof TRANSACTION_FAMILIES)[])
@@ -352,6 +366,19 @@ export const TRANSACTION_FAMILY_ACTIONS: Partial<Record<TransactionFamily, Trans
   fuel_sale: ["access", "view", "create", "update", "delete"],
   fuel_posting: ["access", "view", "post"],
   fuel_shift: ["access", "view", "create", "post", "delete"],
+  alu_system: ["access", "view", "create", "update", "delete"],
+  alu_project: ["access", "view", "create", "update", "delete"],
+  alu_quote: ["access", "view", "create", "update", "delete", "post"],
+  alu_cutting: ["access", "view", "create", "update", "delete", "post"],
+  alu_production: ["access", "view", "create", "update", "delete", "post"],
+  alu_contract: ["access", "view", "create", "update", "delete", "post"],
+  alu_installation: ["access", "view", "create", "update", "delete", "post"],
+  alu_service: ["access", "view", "create", "update", "delete", "post"],
+  alu_reports: ["access", "view"],
+  purchase_request: ["access", "view", "create", "update", "delete", "post"],
+  supplier_quote: ["access", "view", "create", "update", "delete", "post"],
+  supplier_evaluation: ["access", "view", "create", "delete"],
+  import_file: ["access", "view", "create", "update", "delete", "post"],
 }
 
 /** أسماء أوضح لبعض الصلاحيات بدل "{الإجراء} {الحركة}" (مثل "تعديل تعديل الأصناف"). يجب أن تبقى فريدة في access_list. */
@@ -381,6 +408,16 @@ export const TRANSACTION_PERMISSION_NAME_OVERRIDES: Partial<Record<TransactionFa
   hr_attendance_editor: { view: "استعلام سجلات الدوام", update: "تعديل سجلات الدوام يدوياً", delete: "حذف سجلات الدوام" },
   hr_attendance_transactions: { post: "اعتماد حركات الدوام (إضافي وخصومات)" },
   hr_salary_journal: { post: "تنفيذ إغلاق الرواتب وقيد الراتب" },
+  alu_cutting: { post: "اعتماد خطط قص الألمنيوم وتنفيذها", update: "إعادة حساب خطط القص وإدارة الفضلات" },
+  alu_production: { post: "استلام إنتاج الألمنيوم للمخزون وإغلاق أوامر التصنيع", update: "تسجيل مراحل تصنيع الألمنيوم وإلغاء الأوامر" },
+  alu_contract: { post: "توقيع وإنجاز وإلغاء عقود الألمنيوم", update: "تعديل عقود الألمنيوم وربط سندات القبض والفواتير بالمشاريع" },
+  alu_installation: { post: "إنجاز زيارات التركيب وتوقيع العميل وإعادة فتحها", update: "تعديل زيارات التركيب وبدؤها وإلغاؤها ورفع الصور" },
+  alu_service: { post: "حل وإغلاق بلاغات الصيانة وإعادة فتحها", update: "تعديل بلاغات الصيانة وجدولتها وربط فواتيرها" },
+  alu_quote: { post: "اعتماد ورفض عروض أسعار الألمنيوم وتحويلها لطلبية مبيعات" },
+  purchase_request: { post: "اعتماد ورفض طلبات الشراء" },
+  supplier_quote: { post: "ترسية عروض الموردين وإنشاء طلبيات المشتريات منها" },
+  supplier_evaluation: { view: "استعلام تقييم الموردين", create: "إضافة تقييم مورد", delete: "حذف تقييم مورد" },
+  import_file: { post: "تغيير حالة ملفات الاستيراد (شحن/وصول/تخليص/إغلاق)" },
   fuel_posting: { post: "ترحيل وإلغاء ترحيل قراءات المحروقات" },
   fuel_shift: { create: "فتح شفت محروقات", post: "إغلاق شفت المحروقات وترحيله / إعادة فتحه", delete: "حذف شفت محروقات مفتوح" },
 }
@@ -505,6 +542,19 @@ const TRANSACTION_SECTIONS: Record<string, TransactionFamily> = {
   "fuel-sales": "fuel_sale",
   "fuel-posting": "fuel_posting",
   "fuel-shifts": "fuel_shift",
+  "alu-systems": "alu_system",
+  "alu-projects": "alu_project",
+  "alu-quotes": "alu_quote",
+  "alu-cutting": "alu_cutting",
+  "alu-production": "alu_production",
+  "alu-contracts": "alu_contract",
+  "alu-installations": "alu_installation",
+  "alu-service": "alu_service",
+  "alu-dashboard": "alu_reports",
+  "alu-reports": "alu_reports",
+  "purchase-requests": "purchase_request",
+  "supplier-evaluation": "supplier_evaluation",
+  "import-files": "import_file",
 }
 
 export function transactionFamilyForSection(section: string | null | undefined): TransactionFamily | null {

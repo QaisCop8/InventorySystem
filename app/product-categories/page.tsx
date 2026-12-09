@@ -324,7 +324,7 @@ export default function ProductCategoriesPage() {
                   {tr("قائمة التصنيفات")}
                 </CardTitle>
                 <UniversalToolbar
-                  currentIndex={currentIndex}
+                  currentRecord={currentIndex + 1}
                   totalRecords={filteredCategories.length}
                   onFirst={() => setCurrentIndex(0)}
                   onPrevious={() => setCurrentIndex(Math.max(0, currentIndex - 1))}

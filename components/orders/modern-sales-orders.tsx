@@ -50,7 +50,7 @@ export function ModernSalesOrders() {
   const [state, setState] = useState({
     salesOrders: [] as SalesOrder[],
     loading: true,
-    error: null,
+    error: null as string | null,
     showNewOrderDialog: false,
     currentView: "cards" as "cards" | "list" | "analytics",
     filters: {

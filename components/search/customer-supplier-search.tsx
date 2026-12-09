@@ -473,7 +473,7 @@ function CustomerSupplierSearch({
       )}
 
       {/* Tabs for Customers and Suppliers */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+      <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as typeof activeTab)} className="w-full">
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="customers">{tr("العملاء")}</TabsTrigger>
           <TabsTrigger value="suppliers">{tr("الموردين")}</TabsTrigger>

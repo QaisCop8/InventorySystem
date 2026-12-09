@@ -86,7 +86,7 @@ export function SaleInvoices({ isPurchase }: OrdersProps) {
   }
 
   const [state, setState] = useState<{
-    fromSearch: boolean | undefined
+    fromSearch?: boolean
     salesOrders: SalesOrder[];
     loading: boolean;
     error: string | null;
@@ -984,7 +984,7 @@ export function SaleInvoices({ isPurchase }: OrdersProps) {
           order={state.selectedOrder}
           fromSearch={state.fromSearch}
           allOrders={[]}
-          onOrderSaved={null}
+          onOrderSaved={undefined}
           vch_type={isPurchase ? 2 : 5}
           onCancel={() => {
             setState((prev) => ({

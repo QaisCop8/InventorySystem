@@ -29,7 +29,6 @@ import {
   Archive,
   BarChart3,
 } from "lucide-react"
-import { UniversalToolbar } from "@/components/ui/universal-toolbar"
 import { ReportGrid, type ReportGridColumn } from "@/components/reports/report-grid"
 
 const inventorySummary = [
@@ -365,16 +364,6 @@ export function ProductReports() {
             </CardContent>
           </Card>
 
-          <UniversalToolbar
-            currentPage={1}
-            totalPages={1}
-            totalItems={productMovement.length}
-            onPageChange={() => {}}
-            onFirst={() => {}}
-            onPrevious={() => {}}
-            onNext={() => {}}
-            onLast={() => {}}
-          />
         </TabsContent>
 
         <TabsContent value="balance" className="space-y-4">
@@ -402,16 +391,6 @@ export function ProductReports() {
             </CardContent>
           </Card>
 
-          <UniversalToolbar
-            currentPage={1}
-            totalPages={1}
-            totalItems={productBalance.length}
-            onPageChange={() => {}}
-            onFirst={() => {}}
-            onPrevious={() => {}}
-            onNext={() => {}}
-            onLast={() => {}}
-          />
         </TabsContent>
 
         <TabsContent value="batch" className="space-y-4">

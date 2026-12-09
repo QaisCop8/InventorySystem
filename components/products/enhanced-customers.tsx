@@ -64,8 +64,8 @@ export function EnhancedCustomers() {
   const [state, setState] = useState({
     customers: [] as Customer[],
     loading: true,
-    error: null,
-    selectedCustomer: null,
+    error: null as string | null,
+    selectedCustomer: null as any,
     currentView: "cards", // cards, list, analytics
     filters: {
       search: "",

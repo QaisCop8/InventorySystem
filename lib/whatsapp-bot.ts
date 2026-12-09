@@ -204,7 +204,7 @@ async function getCustomerOrders(phone: string, customerName?: string): Promise<
 
 📦 *طلبياتك الأخيرة:*\n\n`
 
-    orders.forEach((order, index) => {
+    orders.forEach((order: any, index: number) => {
       const orderDate = new Date(order.order_date).toLocaleDateString("en-GB")
       const amount = Number(order.total_amount).toLocaleString("ar-SA-u-nu-latn", {
         style: "currency",
@@ -336,7 +336,7 @@ async function getProductsList(customerName?: string): Promise<string> {
 
     let response = `🛍️ *المنتجات المتوفرة:*\n\n`
 
-    products.forEach((product, index) => {
+    products.forEach((product: any, index: number) => {
       const price = Number(product.unit_price).toLocaleString("ar-SA-u-nu-latn", {
         style: "currency",
         currency: "SAR",
@@ -420,7 +420,7 @@ async function getContactInfo(customerName?: string): Promise<string> {
     `
 
     const settingsMap = settings.reduce(
-      (acc, s) => {
+      (acc: Record<string, any>, s: any) => {
         acc[s.setting_key] = s.setting_value
         return acc
       },

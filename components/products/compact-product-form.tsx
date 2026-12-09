@@ -16,7 +16,7 @@ import { notifyProductsChanged } from "@/lib/products-changed"
 import { isScaleProduct, validateScaleProductBarcodes } from "@/lib/scale-barcode"
 import { Separator } from "@/components/ui/separator"
 import { UniversalToolbar } from "@/components/ui/universal-toolbar"
-import { Package, Save, X, Barcode, DollarSign, Warehouse, Truck, Info, Settings, Package2, Plus, Currency, SlidersHorizontal, Copy, FileSpreadsheet, Boxes, Tag, Landmark, Sparkles, BadgeCheck, Ruler, Calculator, Network, StickyNote, Paperclip, Link2, Factory, UtensilsCrossed } from "lucide-react"
+import { Package, Save, X, Barcode, DollarSign, Warehouse, Truck, Info, Settings, Package2, Plus, Currency, SlidersHorizontal, Copy, FileSpreadsheet, Boxes, Tag, Landmark, Sparkles, BadgeCheck, Ruler, Calculator, Network, StickyNote, Paperclip, Link2, Factory, UtensilsCrossed, Layers } from "lucide-react"
 import { WarehouseInventoryTable } from "./warehouse-inventory-table"
 import { BatchTrackingTable } from "./batch-tracking-table"
 import { UNITS } from "@/lib/constants"
@@ -47,6 +47,7 @@ import { ImageUploadField } from "@/components/common/ImageUploadField"
 import { attachEnterAsTab } from "@/components/common/enterAsTab"
 import { useWorkspaceTabActive } from "@/contexts/workspace-tab-context"
 import { useNavigationGuard } from "@/lib/navigation-guard"
+import { ALUMINIUM_MAIN_KINDS, ALUMINIUM_MATERIAL_TYPES, GLASS_KINDS, aluminiumMainKind, aluminiumMainUnitWeight, aluminiumMaterialType, aluminiumUnitFactors, barWeightKg, glassKgPerM2, type AluminiumMainKind } from "@/lib/aluminium-shared"
 import { ManufacturingComponentsImportDialog, type ImportedComponentLine } from "@/components/import/manufacturing-components-import"
 
 // ارتفاع موحَّد لكل شبكات DataGridView في هذه الشاشة (الوحدات/الأسعار/المستودعات/مراكز التكلفة) —
@@ -269,6 +270,18 @@ interface ProductFormData {
   default_printer?: string | null
   // صنف دخان (عهدة الدخان في الكاشير)
   is_tobacco: boolean
+  // بروفيل ألمنيوم (lib/aluminium.ts): وزن المتر وطول البار ⇐ تحويل البار/الكيلو/المتر ووزن الوحدة الرئيسية
+  alu_enabled?: boolean
+  alu_series?: string | null
+  alu_die_no?: string | null
+  alu_kg_per_m?: number | string | null
+  alu_bar_length_m?: number | string | null
+  alu_thickness_mm?: number | string | null
+  alu_main_kind?: string | null
+  alu_material_type?: string | null
+  alu_color?: string | null
+  alu_glass_kind?: string | null
+  weight?: number | string | null
   barcode?: string
 
   currency_id: number
@@ -377,6 +390,17 @@ export const initialFormData: ProductFormData = {
   related_items_mode: 1,
   pos_sold_using_scale: false,
   is_tobacco: false,
+  alu_enabled: false,
+  alu_series: "",
+  alu_die_no: "",
+  alu_kg_per_m: "",
+  alu_bar_length_m: "",
+  alu_thickness_mm: "",
+  alu_main_kind: "bar",
+  alu_material_type: "",
+  alu_color: "",
+  alu_glass_kind: "",
+  weight: "",
 
   currency_id: 0,
   tax_rate: 15,
@@ -1160,6 +1184,17 @@ export function CompactProductForm({
       pos_sold_using_scale: isScaleProduct(product.pos_sold_using_scale),
       default_printer: product.default_printer || "",
       is_tobacco: product.is_tobacco === true || product.is_tobacco === "true",
+      alu_enabled: product.alu_enabled === true || product.alu_enabled === "true",
+      alu_series: product.alu_series || "",
+      alu_die_no: product.alu_die_no || "",
+      alu_kg_per_m: product.alu_kg_per_m != null ? Number(product.alu_kg_per_m) : "",
+      alu_bar_length_m: product.alu_bar_length_m != null ? Number(product.alu_bar_length_m) : "",
+      alu_thickness_mm: product.alu_thickness_mm != null ? Number(product.alu_thickness_mm) : "",
+      alu_main_kind: aluminiumMainKind(product.alu_main_kind),
+      alu_material_type: aluminiumMaterialType(product.alu_material_type) || (product.alu_enabled === true ? "profile" : ""),
+      alu_color: product.alu_color || "",
+      alu_glass_kind: product.alu_glass_kind || "",
+      weight: product.weight != null ? Number(product.weight) : "",
       restaurant_extras: Array.isArray(product.restaurant_extras) ? product.restaurant_extras.map((extra: any) => ({
         name: String(extra?.name || ""), price: Number(extra?.price || 0), mode: extra?.mode === "multi" ? "multi" as const : "toggle" as const,
         options: (Array.isArray(extra?.options) ? extra.options : []).map((option: any) => ({ name: String(option?.name || ""), price: Number(option?.price || 0) })),
@@ -1815,6 +1850,83 @@ export function CompactProductForm({
     minHeight: '30vh',
     transition: 'all 0.3s ease-in-out',
   };
+  // بروفيل الألمنيوم: يولّد وحدات البار/الكيلو/المتر بعلاقاتها المحسوبة من وزن المتر وطول البار
+  const [aluBusy, setAluBusy] = useState(false)
+  // بدائل الصنف (/api/aluminium/alternatives) — خارج formData فلا تؤثر على «تغييرات غير محفوظة»
+  const [alternatives, setAlternatives] = useState<Array<{ id: number; product_code: string; product_name: string }>>([])
+  const [alternativesBusy, setAlternativesBusy] = useState(false)
+  const [alternativeSearchOpen, setAlternativeSearchOpen] = useState(false)
+  useEffect(() => {
+    const id = Number(formData.id)
+    setAlternatives([])
+    if (!(id > 0)) return
+    let cancelled = false
+    fetch(`/api/aluminium/alternatives?product_id=${id}`, { cache: "no-store" }).then((response) => response.ok ? response.json() : null)
+      .then((body) => { if (!cancelled && Array.isArray(body?.alternatives)) setAlternatives(body.alternatives) }).catch(() => {})
+    return () => { cancelled = true }
+  }, [formData.id])
+  const saveAlternativeIds = async (ids: number[]) => {
+    setAlternativesBusy(true)
+    try {
+      const response = await fetch("/api/aluminium/alternatives", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ product_id: Number(formData.id), alternative_ids: ids }) })
+      const body = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(body?.error || tr("تعذر حفظ البدائل"))
+      setAlternatives(body.alternatives || [])
+    } catch (error) {
+      toast.current?.show({ severity: "error", summary: tr("خطأ"), detail: error instanceof Error ? error.message : tr("تعذر حفظ البدائل"), life: 3000 })
+    } finally {
+      setAlternativesBusy(false)
+    }
+  }
+  const generateAluminiumUnits = async () => {
+    const factors = aluminiumUnitFactors(formData)
+    if (!factors) {
+      toast.current?.show({ severity: "warn", summary: tr("تنبيه"), detail: tr("أدخل وزن المتر وطول البار أولاً"), life: 3000 })
+      return
+    }
+    setAluBusy(true)
+    try {
+      const response = await fetch("/api/aluminium/units", { method: "POST" })
+      const body = await response.json().catch(() => ({}))
+      if (!response.ok || !body?.units) throw new Error(body?.error || tr("تعذر تجهيز وحدات الألمنيوم"))
+      const units = body.units as Record<AluminiumMainKind, { id: number; unit_name: string }>
+      // وحدات أُنشئت للتو ⇐ تحديث تعريف الوحدات في الشاشة (قائمة الوحدات في الجدول)
+      if (Object.values(units).some((unit) => !definitionsRef.current.units.some((row: any) => Number(row.id) === unit.id))) {
+        const refreshed = await fetch("/api/units").then((r) => r.ok ? r.json() : null).catch(() => null)
+        if (Array.isArray(refreshed)) { definitionsRef.current.units = refreshed; setDefinitions((prev) => ({ ...prev, units: refreshed })) }
+      }
+      const main = aluminiumMainKind(formData.alu_main_kind)
+      const current = [...(formData.units || [])].sort((a, b) => Number(a.ser || 0) - Number(b.ser || 0))
+      // صنف محفوظ: تغيير الوحدة الرئيسية يُفسد كميات حركاته السابقة ⇐ ممنوع من هنا
+      if (Number(formData.id) > 0 && current[0] && Number(current[0].unit_id) > 0 && Number(current[0].unit_id) !== units[main].id) {
+        toast.current?.show({ severity: "error", summary: tr("خطأ"), detail: tr("الوحدة الرئيسية لصنف محفوظ هي «{0}» — اختر نوع الوحدة الرئيسية المطابق لها", current[0].unit_name || ""), life: 5000 })
+        return
+      }
+      const kinds: AluminiumMainKind[] = [main, ...(["bar", "kg", "meter"] as AluminiumMainKind[]).filter((kind) => kind !== main)]
+      setFormData((prev) => {
+        const existing = prev.units || []
+        const rows = kinds.map((kind, index) => {
+          const unit = units[kind]
+          const old = existing.find((row) => Number(row.unit_id) === unit.id)
+          return {
+            ...(old || { id: 0, barcode_list: [] }),
+            unit_id: unit.id, unit_name: unit.unit_name, to_main_qnty: factors[kind], ser: index + 1,
+            // الشراء بالكيلو غالباً، والجرد والتقارير بالوحدة الرئيسية
+            is_stock_count_unit: kind === main, is_purchase_unit: kind === "kg", is_report_unit: kind === main,
+          } as UnitItem
+        })
+        const others = existing.filter((row) => Number(row.unit_id) > 0 && !rows.some((item) => item.unit_id === Number(row.unit_id)))
+          .map((row, index) => ({ ...row, ser: rows.length + index + 1, is_stock_count_unit: false, is_purchase_unit: false, is_report_unit: false }))
+        return { ...prev, units: [...rows, ...others] }
+      })
+      toast.current?.show({ severity: "success", summary: tr("نجاح"), detail: tr("تم توليد وحدات البار والكيلو والمتر — راجعها في تبويب الوحدات ثم احفظ"), life: 3500 })
+    } catch (error) {
+      toast.current?.show({ severity: "error", summary: tr("خطأ"), detail: error instanceof Error ? error.message : tr("تعذر تجهيز وحدات الألمنيوم"), life: 3000 })
+    } finally {
+      setAluBusy(false)
+    }
+  }
+
   const handleAddUnit = async () => {
     setFormData(prev => {
       const units = prev.units || [];
@@ -3230,6 +3342,7 @@ export function CompactProductForm({
                       { value: "pricing", label: "سعر الشراء والضريبة", icon: Calculator },
                       { value: "stores", label: "تفاصيل المستودعات", icon: Warehouse },
                       { value: "measurements", label: "القياسات", icon: Ruler },
+                      { value: "aluminium", label: "بروفيل ألمنيوم", icon: Layers },
                     ] },
                     { group: "إضافي", items: [
                       { value: "attributes", label: "المتغيرات والخصائص", icon: Sparkles },
@@ -3498,6 +3611,101 @@ export function CompactProductForm({
                             dontConvertToCards={true}
                           />
                         </div>
+                      </CardContent>
+                    </Card>
+                  </TabsContent>
+
+                  <TabsContent value="aluminium">
+                    <Card>
+                      <CardHeader className="pb-3">
+                        <CardTitle className="flex items-center gap-2 text-lg">
+                          <Layers className="h-5 w-5 text-primary" />
+                          {tr("بروفيل ألمنيوم")}
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        {(() => {
+                          const material = aluminiumMaterialType(formData.alu_material_type)
+                          const isProfile = material === "profile"
+                          const setAlu = (patch: Partial<ProductFormData>) => setFormData((prev) => ({ ...prev, ...patch }))
+                          const fmt = (value: number, digits = 3) => value.toLocaleString("en-US", { maximumFractionDigits: digits })
+                          return <>
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                              <div>
+                                <Label htmlFor="alu_material_type">{tr("نوع مادة الألمنيوم")}</Label>
+                                <select id="alu_material_type" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={material}
+                                  onChange={(event) => { const value = aluminiumMaterialType(event.target.value); setAlu({ alu_material_type: value, alu_enabled: value === "profile", alu_main_kind: formData.alu_main_kind || "bar" }) }}>
+                                  <option value="">{tr("ليس من مواد الألمنيوم")}</option>
+                                  {ALUMINIUM_MATERIAL_TYPES.map((type) => <option key={type.value} value={type.value}>{tr(type.label)}</option>)}
+                                </select>
+                              </div>
+                              {material && <>
+                                <div><Label htmlFor="alu_series">{tr("السلسلة / النظام")}</Label><Input id="alu_series" maxLength={80} value={formData.alu_series || ""} onChange={(event) => setAlu({ alu_series: event.target.value })} placeholder={tr("مثال: 4500")} /></div>
+                                <div><Label htmlFor="alu_color">{tr("اللون / التشطيب")}</Label><Input id="alu_color" maxLength={60} value={formData.alu_color || ""} onChange={(event) => setAlu({ alu_color: event.target.value })} placeholder={tr("مثال: أبيض، أنودايز، خشبي")} /></div>
+                                <div><Label htmlFor="alu_thickness_mm">{tr(isProfile ? "سماكة الجدار (مم)" : "السماكة (مم)")}</Label><Input id="alu_thickness_mm" type="number" step="0.01" min={0} dir="ltr" value={formData.alu_thickness_mm ?? ""} onChange={(event) => setAlu({ alu_thickness_mm: event.target.value })} /></div>
+                              </>}
+                              {material === "glass" && (
+                                <div>
+                                  <Label htmlFor="alu_glass_kind">{tr("نوع الزجاج")}</Label>
+                                  <select id="alu_glass_kind" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={formData.alu_glass_kind || ""} onChange={(event) => setAlu({ alu_glass_kind: event.target.value })}>
+                                    <option value="">{tr("اختر")}</option>
+                                    {GLASS_KINDS.map((kind) => <option key={kind.value} value={kind.value}>{tr(kind.label)}</option>)}
+                                  </select>
+                                </div>
+                              )}
+                              {isProfile && <>
+                                <div><Label htmlFor="alu_die_no">{tr("رقم القالب")}</Label><Input id="alu_die_no" dir="ltr" maxLength={80} value={formData.alu_die_no || ""} onChange={(event) => setAlu({ alu_die_no: event.target.value })} /></div>
+                                <div><Label htmlFor="alu_kg_per_m">{tr("وزن المتر (كغم/م)")} <span className="text-red-500">*</span></Label><Input id="alu_kg_per_m" type="number" step="0.0001" min={0} dir="ltr" value={formData.alu_kg_per_m ?? ""} onChange={(event) => setAlu({ alu_kg_per_m: event.target.value })} /></div>
+                                <div><Label htmlFor="alu_bar_length_m">{tr("طول البار (م)")} <span className="text-red-500">*</span></Label><Input id="alu_bar_length_m" type="number" step="0.01" min={0} dir="ltr" value={formData.alu_bar_length_m ?? ""} onChange={(event) => setAlu({ alu_bar_length_m: event.target.value })} placeholder="6" /></div>
+                                <div>
+                                  <Label htmlFor="alu_main_kind">{tr("الوحدة الرئيسية للمخزون")}</Label>
+                                  <select id="alu_main_kind" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={aluminiumMainKind(formData.alu_main_kind)} onChange={(event) => setAlu({ alu_main_kind: event.target.value })}>
+                                    {ALUMINIUM_MAIN_KINDS.map((kind) => <option key={kind.value} value={kind.value}>{tr(kind.label)}</option>)}
+                                  </select>
+                                </div>
+                              </>}
+                              {!isProfile && (
+                                <div><Label htmlFor="product_weight">{tr("وزن الوحدة الرئيسية (كغم)")}</Label><Input id="product_weight" type="number" step="0.0001" min={0} dir="ltr" value={formData.weight ?? ""} onChange={(event) => setAlu({ weight: event.target.value })} />
+                                  {material === "glass" && Number(formData.alu_thickness_mm) > 0 && <p className="mt-1 text-xs text-slate-500">{tr("وزن تقريبي للمتر المربع: {0} كغم", fmt(glassKgPerM2(formData.alu_thickness_mm)))}</p>}
+                                </div>
+                              )}
+                            </div>
+                            {isProfile && (() => {
+                              const factors = aluminiumUnitFactors(formData)
+                              const barKg = barWeightKg(formData.alu_kg_per_m, formData.alu_bar_length_m)
+                              const mainWeight = aluminiumMainUnitWeight(formData)
+                              return (
+                                <div className="grid gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-sm sm:grid-cols-3">
+                                  <div><span className="block text-xs text-slate-500">{tr("وزن البار")}</span><b dir="ltr">{barKg ? `${fmt(barKg)} kg` : "—"}</b></div>
+                                  <div><span className="block text-xs text-slate-500">{tr("عدد البارات في الطن")}</span><b dir="ltr">{barKg ? fmt(1000 / barKg, 1) : "—"}</b></div>
+                                  <div><span className="block text-xs text-slate-500">{tr("وزن الوحدة الرئيسية (يُحفظ تلقائياً)")}</span><b dir="ltr">{mainWeight ? `${fmt(mainWeight)} kg` : "—"}</b></div>
+                                  <div className="flex flex-wrap items-center gap-3 border-t border-emerald-200 pt-3 sm:col-span-3">
+                                    <span className="text-xs text-slate-600">{factors ? tr("العلاقات: بار = {0} · كغم = {1} · متر = {2} (من الوحدة الرئيسية)", fmt(factors.bar, 6), fmt(factors.kg, 6), fmt(factors.meter, 6)) : tr("أدخل وزن المتر وطول البار لحساب العلاقات بين الوحدات")}</span>
+                                    <Button type="button" size="sm" className="ms-auto bg-emerald-600 text-white hover:bg-emerald-700" disabled={aluBusy} onClick={() => void generateAluminiumUnits()}>{tr("توليد وحدات البار / الكيلو / المتر")}</Button>
+                                  </div>
+                                </div>
+                              )
+                            })()}
+                            {material && <p className="text-xs text-slate-500">{tr("الشركة المصنعة: من تبويب «العلامة التجارية». الصور من بطاقة الصنف، والحد الأدنى للمخزون من «تفاصيل المستودعات».")}</p>}
+                            {/* بدائل الصنف — تُحفظ فوراً (في الاتجاهين) */}
+                            <div className="rounded-xl border border-slate-200 p-3">
+                              <div className="mb-2 flex items-center justify-between gap-2">
+                                <b className="text-sm">{tr("بدائل الصنف")}</b>
+                                <Button type="button" size="sm" variant="outline" disabled={!(Number(formData.id) > 0) || alternativesBusy || !canUpdate} onClick={() => setAlternativeSearchOpen(true)}><Plus className="me-1 h-4 w-4" />{tr("إضافة بديل")}</Button>
+                              </div>
+                              {!(Number(formData.id) > 0)
+                                ? <p className="text-xs text-slate-500">{tr("احفظ الصنف أولاً لإضافة بدائله")}</p>
+                                : alternatives.length === 0
+                                  ? <p className="text-xs text-slate-500">{tr("لا توجد بدائل")}</p>
+                                  : <ul className="flex flex-wrap gap-2">{alternatives.map((row) => (
+                                    <li key={row.id} className="flex items-center gap-2 rounded-full bg-slate-100 py-1 pe-1 ps-3 text-sm">
+                                      <span className="font-mono text-xs text-slate-500">{row.product_code}</span>{row.product_name}
+                                      {canUpdate && <button type="button" aria-label={tr("حذف")} disabled={alternativesBusy} onClick={() => void saveAlternativeIds(alternatives.filter((item) => item.id !== row.id).map((item) => item.id))} className="grid h-6 w-6 place-items-center rounded-full text-slate-500 hover:bg-rose-100 hover:text-rose-600"><X className="h-3.5 w-3.5" /></button>}
+                                    </li>
+                                  ))}</ul>}
+                            </div>
+                          </>
+                        })()}
                       </CardContent>
                     </Card>
                   </TabsContent>
@@ -4119,6 +4327,17 @@ export function CompactProductForm({
       </Dialog>
       {formData.id > 0 && <ManufacturingComponentsImportDialog open={relatedImportOpen && canUpdate} onOpenChange={setRelatedImportOpen} productId={Number(formData.id)} onLines={importRelatedProducts} labels={RELATED_IMPORT_LABELS} />}
       {formData.id > 0 && <ManufacturingComponentsImportDialog open={manufacturingComponentsImportOpen && canUpdate} onOpenChange={setManufacturingComponentsImportOpen} productId={Number(formData.id)} onLines={importManufacturingComponents} />}
+      <ProductSearchPopup
+        visible={alternativeSearchOpen && canView && canUpdate}
+        onClose={() => setAlternativeSearchOpen(false)}
+        onSelect={(products) => { setAlternativeSearchOpen(false); const picked = Number(products[0]?.id); if (picked > 0 && picked !== Number(formData.id)) void saveAlternativeIds([...alternatives.map((row) => row.id), picked]) }}
+        priceCategoryId={1}
+        ShowSelect={false}
+        searchText=""
+        productTypes={[1]}
+        selectBaseProduct
+        title={tr("اختيار صنف بديل")}
+      />
       <ProductSearchPopup
         visible={manufacturingComponentSearchOpen && canView && canUpdate}
         onClose={() => setManufacturingComponentSearchOpen(false)}

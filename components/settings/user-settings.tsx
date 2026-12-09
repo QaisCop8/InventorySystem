@@ -231,7 +231,7 @@ export function UserSettings() {
     },
   ]
 
-  const getStatusBadge = (isActive) => {
+  const getStatusBadge = (isActive: boolean) => {
     return isActive ? (
       <Badge variant="default" className="bg-green-100 text-green-800">
         {tr("نشط")}
@@ -245,7 +245,7 @@ export function UserSettings() {
 
   const getAvailableScreens = (_userRole?: unknown) => defaultScreens
 
-  const handleViewUser = (user) => {
+  const handleViewUser = (user: any) => {
     setSelectedUser(user)
     const matchedDept = activeDepartments.find((d) => d.department_name === user.department)
     setEditDepartment(matchedDept ? matchedDept.department_name : activeDepartments[0]?.department_name ?? "")
@@ -256,7 +256,7 @@ export function UserSettings() {
     setShowUserDialog(true)
   }
 
-  const handleEditPermissions = (user) => {
+  const handleEditPermissions = (user: any) => {
     setSelectedUser(user)
     // جسر تنقّل بين مكوّنات الأقسام الشقيقة (لا قناة props مباشرة، انظر app/page.tsx's OPEN_SECTION
     // handler) — يفتح شاشة "الصلاحيات" مباشرة على هذا المستخدم بدل تنبيه بديل كان يعرضه فقط سابقاً.
@@ -293,7 +293,7 @@ export function UserSettings() {
     }
   }
 
-  const saveUser = async (userData, isNew = false) => {
+  const saveUser = async (userData: any, isNew = false) => {
 
     try {
       if (isNew) {
@@ -357,7 +357,7 @@ export function UserSettings() {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            user_id: Number(selectedUser.user_id) || selectedUser.id,
+            user_id: Number(selectedUser?.user_id) || selectedUser?.id,
             username: userData.username,
             email: userData.email,
             full_name: userData.full_name,
@@ -385,7 +385,7 @@ export function UserSettings() {
           return;
         }
 
-        setUsers(users.map((u) => (u.id === selectedUser.id ? { ...u, ...userData } : u)))
+        setUsers(users.map((u) => (u.id === selectedUser?.id ? { ...u, ...userData } : u)))
         setShowUserDialog(false)
       }
     } catch (error: any) {

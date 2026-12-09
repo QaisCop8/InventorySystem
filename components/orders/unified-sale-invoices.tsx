@@ -1,7 +1,7 @@
 "use client"
 
 import { tr, appDir } from "@/lib/i18n"
-import { showAlert } from "@/components/ui/confirm-host"
+import { showAlert as showAlertDialog } from "@/components/ui/confirm-host"
 import { useState, useEffect, useMemo, useRef } from "react"
 import { useCustomerDefaultSalesman } from "@/lib/use-customer-default-salesman"
 import {
@@ -285,6 +285,8 @@ interface Unit {
 interface Product {
   id: number
   product_code: string
+  product_name?: string
+  barcode?: string
   name: string
   main_unit: string
   last_purchase_price: number
@@ -494,6 +496,8 @@ function UnifiedSaleInvoices({
     totalRecords: allOrders?.length || 0,
     isSaving: false,
     isDeleting: false,
+    // أسطر النموذج القديم (قبل جدول DataGridView) — ما زالت تقرؤها دوال الدفعات/الأصناف القديمة
+    orderItems: [] as any[],
   })
   const isSaving = useRef(false)
   const isHandlingSave = useRef(false)
@@ -507,7 +511,7 @@ function UnifiedSaleInvoices({
     amountVatAdjustmentRef.current.clear()
   }, [state.formData.id, state.formData.vch_code])
   const toast = useRef<Toast | null>(null);
-  const message = useRef(Messages);
+  const message = useRef<any>(null);
   const [loading, setLoading] = useState(false);
   const [voucherBookLocked, setVoucherBookLocked] = useState(false)
   const setFromExcelRef = useRef(false);
@@ -524,7 +528,7 @@ function UnifiedSaleInvoices({
   const definitionsRef = useRef({
     categories: [] as Array<{ id: number; group_name: string }>,
     suppliers: [] as Array<{ id: number; name: string; code?: string }>,
-    warehouses: [] as Array<{ id: number; code: String, warehouse_name: string }>,
+    warehouses: [] as Array<{ id: number; code: string, warehouse_name: string }>,
     units: [] as Array<{ id: number; unit_name: string }>,
     currencies: [] as Array<{ currency_id: number; currency_name: string }>,
     price_category: [] as Array<{ id: number; name: string }>,
@@ -555,7 +559,8 @@ function UnifiedSaleInvoices({
   const [selectedCustomerAccount, setSelectedCustomerAccount] = useState<any | null>(null)
   const [costCenterAccountCode, setCostCenterAccountCode] = useState("")
   const [costCenterAccount, setCostCenterAccount] = useState<AccountItem | null>(null)
-  const gridRef = useRef<wjGrid.FlexGrid | null>(null);
+  // مرجع DataGridView (يكشف .flex = FlexGrid)
+  const gridRef = useRef<any>(null);
   const fromBlurRef = useRef(false);
   const orderNumberRef = useRef<HTMLInputElement>(null);
   const customerNameRef = useRef<HTMLInputElement>(null);
@@ -623,7 +628,7 @@ function UnifiedSaleInvoices({
     ser: 1, unit_id: 0, unit_name: '', units: [], name: '', discount: 0, batch: '', expiry_date: '1900-01-01', item_status: 1,
     barcode: '', id: 0, code: '', price: 0, qnty: 0, bonus: 0, amount: 0, to_main_unit_qty: 0, store_id: 0, store_name: ''
   }]);
-  const [CollectionView] = useState(() => new wjcCore.CollectionView(data));
+  const [CollectionView] = useState(() => new wjcCore.CollectionView<any>(data));
   const invoiceLineBaselineRef = useRef(invoiceLineFingerprint(CollectionView.items as any[]));
   const sourceDeliveryNumbers = Array.from(new Set(
     ((CollectionView?.items as any[]) ?? [])
@@ -1092,7 +1097,7 @@ function UnifiedSaleInvoices({
 
     setTimeout(async () => {
       const lastRowIndex = CollectionView.items.length - 1;
-      const itemNoColIndex = grid.columns.findIndex((col: { binding: string }) => col.binding === 'code');
+      const itemNoColIndex = grid.columns.findIndex((col: wjGrid.Column) => col.binding === 'code');
       if (lastRowIndex >= 0 && itemNoColIndex >= 0) {
         grid.select(new wjGrid.CellRange(lastRowIndex, itemNoColIndex));
       }
@@ -1133,7 +1138,7 @@ function UnifiedSaleInvoices({
       const ii = items[i];
       console.log("ii ", ii)
       const index = selectedIndexL + i; // new row index
-      let item = CollectionView.items[index];
+      let item: any = CollectionView.items[index];
 
       const response = await fetch(`/api/products/${ii.id}/units`);
       if (!response.ok) throw new Error("Failed to fetch units");
@@ -1225,12 +1230,12 @@ function UnifiedSaleInvoices({
       //await recalculate_invoice(false);
       let lastRowIndex = selectedIndexL
       if (items.length > 1) lastRowIndex = CollectionView.items.length - 1;
-      let itemNoColIndex = grid.columns.findIndex((col: { binding: string }) => col.binding === 'name');
+      let itemNoColIndex = grid.columns.findIndex((col: wjGrid.Column) => col.binding === 'name');
       if (itemNoColIndex < 0) {
-        itemNoColIndex = grid.columns.findIndex((col: { binding: string }) => col.binding === 'store_name');
+        itemNoColIndex = grid.columns.findIndex((col: wjGrid.Column) => col.binding === 'store_name');
       }
       if (itemNoColIndex < 0) {
-        itemNoColIndex = grid.columns.findIndex((col: { binding: string }) => col.binding === 'qnty');
+        itemNoColIndex = grid.columns.findIndex((col: wjGrid.Column) => col.binding === 'qnty');
       }
       if (lastRowIndex >= 0 && itemNoColIndex >= 0) {
         grid.focus()
@@ -1249,7 +1254,7 @@ function UnifiedSaleInvoices({
 
 
 
-  const validateAddNewRow = (currentRow: number, grid: { focus: () => { (): any; new(): any; select: { (arg0: number, arg1: string): void; new(): any } } } | undefined) => {
+  const validateAddNewRow = (currentRow: number, grid: any) => {
     console.log("currentRow ", currentRow)
     if (currentRow >= 0) {
       const item = CollectionView.items[currentRow];
@@ -1564,7 +1569,7 @@ function UnifiedSaleInvoices({
         } else {
           if (grid) grid.focus();
           if (colName === 'amount') {
-            if (validateAddNewRow(col)) {
+            if (validateAddNewRow(row, grid)) {
               grid.select(row + 1, 'barcode');
             }
             else {
@@ -1740,10 +1745,10 @@ function UnifiedSaleInvoices({
     return scheme;
   }
 
-  const updateOrderItem = (id: string, field: keyof OrderItem, value: any) => {
+  const updateOrderItem = (id: string, field: string, value: any) => {
     setState((prev) => ({
       ...prev,
-      orderItems: prev.orderItems.map((item: { id: string }) => {
+      orderItems: prev.orderItems.map((item: any) => {
         if (item.id === id) {
           const updatedItem = { ...item, [field]: value }
 
@@ -2502,7 +2507,7 @@ function UnifiedSaleInvoices({
       }*/
     } catch (err: any) {
       console.error("Error saving sales order:", err)
-      showAlert(err.message || tr("حدث خطأ أثناء حفظ البيانات"))
+      showAlertDialog(err.message || tr("حدث خطأ أثناء حفظ البيانات"))
       return false;
     } finally {
       setState((prev) => ({ ...prev, isSaving: false }))
@@ -2524,7 +2529,7 @@ function UnifiedSaleInvoices({
       // The deleteRecord from useRecordNavigation hook handles the deletion logic
       // It expects the currentRecord to be passed or it uses the internally tracked current record.
       await deleteRecord()
-      showAlert(tr("تم حذف الفاتورة بنجاح"))
+      showAlertDialog(tr("تم حذف الفاتورة بنجاح"))
 
       // Close the dialog after deletion
       if (onOpenChange) {
@@ -2534,7 +2539,7 @@ function UnifiedSaleInvoices({
       }
     } catch (err: any) {
       console.error("Error deleting sales order:", err)
-      showAlert(err.message || tr("حدث خطأ أثناء حذف البيانات"))
+      showAlertDialog(err.message || tr("حدث خطأ أثناء حذف البيانات"))
     } finally {
       setState((prev) => ({ ...prev, isDeleting: false }))
     }
@@ -2683,7 +2688,7 @@ function UnifiedSaleInvoices({
         if (index !== -1) {
           const next = focusable[index + 1] || focusable[0]; // 🔁 loop
           next.focus();
-          next.select?.(); // auto-select text if input
+          (next as HTMLInputElement).select?.(); // auto-select text if input
         }
         return;
       }
@@ -2992,7 +2997,7 @@ function UnifiedSaleInvoices({
     if (!grid) return;
     setTimeout(() => {
       const lastRowIndex = CollectionView.items.length - 1;
-      const itemNoColIndex = grid.columns.findIndex((col: { binding: string }) => col.binding === 'code');
+      const itemNoColIndex = grid.columns.findIndex((col: wjGrid.Column) => col.binding === 'code');
       if (lastRowIndex >= 0 && itemNoColIndex >= 0) {
         grid.select(new wjGrid.CellRange(lastRowIndex, itemNoColIndex));
       }
@@ -3077,7 +3082,7 @@ function UnifiedSaleInvoices({
       // Store lot allocation data for later use
       setState((prev) => ({
         ...prev,
-        orderItems: prev.orderItems.map((item: { id: string }) =>
+        orderItems: prev.orderItems.map((item: any) =>
           item.id === itemId ? { ...item, lotAllocations: selectedLots } : item,
         ),
       }))
@@ -3530,7 +3535,6 @@ function UnifiedSaleInvoices({
                         className="invoice-currency-dropdown h-11"
                         panelClassName="invoice-currency-dropdown-panel"
                         appendTo="self"
-                        baseZIndex={10000}
                         panelStyle={{ zIndex: 10000 }}
                         onChange={(e: any) => handleInvoiceSourceTypeChange(String(e.value || "normal"))}
                         onHide={() => refocusDropdownInput("invoice_source_type")}
@@ -3563,7 +3567,6 @@ function UnifiedSaleInvoices({
                         className="invoice-currency-dropdown"
                         panelClassName="invoice-currency-dropdown-panel"
                         appendTo="self"
-                        baseZIndex={10000}
                         panelStyle={{ zIndex: 10000 }}
                         filterInputAutoFocus={true}
                         onShow={() => {
@@ -3778,7 +3781,6 @@ function UnifiedSaleInvoices({
                             className="invoice-currency-dropdown"
                             panelClassName="invoice-currency-dropdown-panel"
                             appendTo="self"
-                            baseZIndex={10000}
                             panelStyle={{ zIndex: 10000 }}
                             onChange={(e: any) =>
                               setState((prev) => ({
@@ -3805,7 +3807,6 @@ function UnifiedSaleInvoices({
                             className="invoice-currency-dropdown"
                             panelClassName="invoice-currency-dropdown-panel"
                             appendTo="self"
-                            baseZIndex={10000}
                             panelStyle={{ zIndex: 10000 }}
                             onChange={(e: any) =>
                               setState((prev) => ({
@@ -3828,7 +3829,6 @@ function UnifiedSaleInvoices({
                             className="invoice-currency-dropdown"
                             panelClassName="invoice-currency-dropdown-panel"
                             appendTo="self"
-                            baseZIndex={10000}
                             panelStyle={{ zIndex: 10000 }}
                             onChange={(e: any) =>
                               setState((prev) => ({
@@ -3896,7 +3896,6 @@ function UnifiedSaleInvoices({
                             className="invoice-currency-dropdown"
                             panelClassName="invoice-currency-dropdown-panel"
                             appendTo="self"
-                            baseZIndex={10000}
                             panelStyle={{ zIndex: 10000 }}
                             onChange={(e: any) =>
                               setState((prev) => ({

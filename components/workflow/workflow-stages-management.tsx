@@ -82,7 +82,7 @@ export function WorkflowStagesManagement() {
     stage_name: "",
     stage_name_en: "",
     description: "",
-    stage_type: "normal" as const,
+    stage_type: "normal" as WorkflowStage["stage_type"],
     stage_color: "#3B82F6",
     icon_name: "Clock",
     requires_approval: false,
@@ -232,7 +232,7 @@ export function WorkflowStagesManagement() {
 
       {/* شريط الأدوات */}
       <UniversalToolbar
-        currentIndex={currentStageIndex}
+        currentRecord={currentStageIndex + 1}
         totalRecords={stages.length}
         onFirst={() => setCurrentStageIndex(0)}
         onPrevious={() => setCurrentStageIndex(Math.max(0, currentStageIndex - 1))}

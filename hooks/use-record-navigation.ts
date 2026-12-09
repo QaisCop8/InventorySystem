@@ -4,7 +4,7 @@ import { useState, useCallback, useEffect, useRef } from "react"
 
 interface UseRecordNavigationProps<T> {
   data: T[]
-  onSave?: (record: T, isNew: boolean) => Promise<void>
+  onSave?: (record: T, isNew: boolean) => Promise<unknown>
   onDelete?: (record: T) => Promise<void>
   createNewRecord: () => T
 }

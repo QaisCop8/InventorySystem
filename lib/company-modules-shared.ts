@@ -4,6 +4,8 @@
 
 export const COMPANY_MODULES = {
   data_migration: { label: "ترحيل البيانات من البرامج الأخرى", sections: ["data-migration"] },
+  // نظام الألمنيوم (~/.claude/plans/aluminium-profiles.md) — تبويب «بروفيل ألمنيوم» في الصنف متاح دائماً
+  aluminium: { label: "الألمنيوم (أنظمة، مشاريع، تسعير، قص، تصنيع، عقود، تركيب وصيانة، تقارير)", sections: ["alu-systems", "alu-projects", "alu-quotes", "alu-cutting", "alu-production", "alu-contracts", "alu-installations", "alu-service", "alu-dashboard", "alu-reports"] },
 } as const
 
 export type CompanyModule = keyof typeof COMPANY_MODULES

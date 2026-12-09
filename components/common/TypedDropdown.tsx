@@ -97,7 +97,7 @@ export default class TypedDropdown extends React.Component<TypedDropdownProps, T
     }
 
     if ("current" in innerRef) {
-      innerRef.current = el
+      ;(innerRef as React.MutableRefObject<any>).current = el
     }
   }
 
@@ -282,7 +282,7 @@ export default class TypedDropdown extends React.Component<TypedDropdownProps, T
         tooltipOptions={{ position: "top", style: { direction: appDir() } }}
         placeholder={placeholder}
         appendTo={appendTo}
-        optionLabelLang2={optionLabelLang2 || optionLabel}
+        {...({ optionLabelLang2: optionLabelLang2 || optionLabel } as Record<string, unknown>)}
         itemTemplate={this.optionsTemplate}
         valueTemplate={this.selectedOptionTemplate}
         resetFilterOnHide

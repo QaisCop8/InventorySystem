@@ -89,7 +89,7 @@ export class ComponentValidator {
 
     // Check for missing props validation
     if (content.includes("interface") && content.includes("Props")) {
-      const propsMatch = content.match(/interface\s+\w*Props\s*{([^}]*)}/s)
+      const propsMatch = content.match(/interface\s+\w*Props\s*{([^}]*)}/)
       if (propsMatch) {
         const propsContent = propsMatch[1]
         const requiredProps = propsContent.match(/^\s*(\w+)(?!\?)/gm)

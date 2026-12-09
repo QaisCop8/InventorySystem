@@ -119,6 +119,11 @@ interface Customer {
   payment_terms?: string
   discount_percentage?: string,
   job_title?: string
+  father_id?: number | string | null
+  finanical_list_id?: number | string | null
+  currency_id?: number | string | null
+  allow_trans_with_diff_curr?: boolean | number | string | null
+  iscalc_curr_diff_rates?: boolean | number | string | null
   region?: string
   sales_commission?: string
   collection_commission?: string
@@ -679,6 +684,10 @@ export default function Customers({ isSupplier, isSubscriber, isSalesman }: Cust
     credit_limit: "",
     payment_terms: "نقدي",
     discount_percentage: "",
+    job_title: "",
+    region: "",
+    sales_commission: "0",
+    collection_commission: "0",
     pricecategory: pricecategory?.[0]?.id || 0,
     account_id: null,
     father_id: defaultParentAccountRef.current || undefined,

@@ -502,7 +502,7 @@ export function BatchReports() {
                         <YAxis />
                         <Tooltip
                           labelFormatter={(value) => getExpiryStatusDisplay(value)}
-                          formatter={(value: any, name: string) => [
+                          formatter={(value: any, name: any) => [
                             value.toLocaleString("en-US"),
                             name === "lot_count" ? "عدد الدفعات" : "القيمة الإجمالية",
                           ]}
@@ -550,7 +550,7 @@ export function BatchReports() {
                         <YAxis />
                         <Tooltip
                           labelFormatter={(value) => getMovementTypeDisplay(value)}
-                          formatter={(value: any, name: string) => [
+                          formatter={(value: any, name: any) => [
                             value.toLocaleString("en-US"),
                             name === "movement_count" ? "عدد الحركات" : "إجمالي الكمية",
                           ]}

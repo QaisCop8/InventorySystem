@@ -224,7 +224,7 @@ function DashboardContent() {
               {stats?.pendingSalesOrders.length === 0 ? (
                 <p className="text-muted-foreground text-center py-4">{tr("لا توجد طلبيات معلقة")}</p>
               ) : (
-                stats?.pendingSalesOrders.map((order, index) => (
+                stats?.pendingSalesOrders.map((order: any, index: number) => (
                   <div key={index} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
                     <div>
                       <div className="font-medium">{order.order_number}</div>
@@ -266,7 +266,7 @@ function DashboardContent() {
               {stats?.pendingPurchaseOrders.length === 0 ? (
                 <p className="text-muted-foreground text-center py-4">{tr("لا توجد طلبيات معلقة")}</p>
               ) : (
-                stats?.pendingPurchaseOrders.map((order, index) => (
+                stats?.pendingPurchaseOrders.map((order: any, index: number) => (
                   <div key={index} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
                     <div>
                       <div className="font-medium">{order.order_number}</div>

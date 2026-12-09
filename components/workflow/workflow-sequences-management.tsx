@@ -193,7 +193,7 @@ export function WorkflowSequencesManagement() {
 
       {/* شريط الأدوات */}
       <UniversalToolbar
-        currentIndex={currentSequenceIndex}
+        currentRecord={currentSequenceIndex + 1}
         totalRecords={sequences.length}
         onFirst={() => setCurrentSequenceIndex(0)}
         onPrevious={() => setCurrentSequenceIndex(Math.max(0, currentSequenceIndex - 1))}

@@ -23,3 +23,1061 @@ Open shift
 Open a shift
 Close and post shift
 Delete shift {0}?
+Prices of “{0}”
+Define the item prices (price categories) in the Prices tab first
+Item price
+Price {0} — {1}
+The actual item price when this value is chosen in the cashier and restaurant, per price category.
+Value prices for all price categories
+Prices of {0}
+Category {0}
+Add options to extra {0} (single choice)
+Enter the option name in extra {0} or delete it
+Option {0} is longer than 50 characters
+Option {0} price must be between 0 and 1000
+Option {0} is duplicated in extra {1}
+You do not have permission to add an item 
+Could not save the alternatives
+Enter the weight per metre and bar length first
+Could not prepare the aluminium units
+The main unit of this saved item is “{0}” — choose the matching main unit type
+Bar, kg and metre units generated — review them in the Units tab, then save
+Quantity, unit and options
+Hide in restaurant invoices
+Linked item quantity must be greater than zero
+Waste %
+e.g. Sauce
+Choice mode
+With / without
+Single choice
+Delete extra
+{0} options
+Extra
+e.g. Ketchup
+Option name
+Option price
+Delete option
+Add option
+When the item is added in the restaurant screen, a wizard shows one step per extra according to its “Choice mode”: “With / without” or “Single choice” from the extra's options. The choice is printed under the item on the kitchen slip, and the prices are summed in an “Extras” line on the location's “restaurant extras service”.
+Aluminium profile
+Aluminium material type
+Not an aluminium material
+Series / system
+e.g. 4500
+Colour / finish
+e.g. White, anodized, wood
+Glass type
+Die number
+Weight per metre (kg/m)
+Bar length (m)
+Main stock unit
+Main unit weight (kg)
+Approximate weight per m²: {0} kg
+Bar weight
+Bars per ton
+Main unit weight (saved automatically)
+Factors: bar = {0} · kg = {1} · metre = {2} (of the main unit)
+Enter the weight per metre and bar length to calculate the unit factors
+Generate bar / kg / metre units
+Manufacturer: from the “Brand” tab. Images from the item card, minimum stock from “Warehouse details”.
+Item alternatives
+Add alternative
+Save the item first to add its alternatives
+No alternatives
+Item counting unit 
+The waste % is added to the component quantity issued in the production voucher.
+Standard production costs per produced unit
+Costs are added automatically (× produced quantity) to the extra costs of the production voucher and enter the product cost; the shelf life fills the product expiry date automatically.
+Not added to the table order or printed in the kitchen; added to the sales invoice at payment at zero price
+Choose an alternative item
+Show the group's linked items after selection
+Choose the group (e.g. Drinks)
+Total weight:
+ (subscription expired)
+ (not ready)
+Today's profit
+Switching to company - 
+ - please wait ...
+ · all day
+Cost 
+Accumulated 
+Book value 
+From purchase invoice line no. 
+Estimated monthly depreciation: 
+ — yearly: 
+ months
+System code is required
+System name is required
+Component {0}: choose the item
+Component {0}: {1}
+Could not save the system
+System saved
+Could not delete the system
+System deleted
+Could not calculate the opening
+m²
+Aluminium systems
+Aluminium
+Add system
+Window, door and façade systems: each system's components, cutting and quantity formulas, costs and margin
+No systems defined yet
+Series
+Sashes
+Components
+Margin %
+Pricing
+Edit system
+System details
+System name *
+System type
+Series / supplier
+e.g. series 4500, 7000, Schüco...
+Default sashes (S)
+Min width (mm)
+Max width (mm)
+Min height (mm)
+Max height (mm)
+Costs and pricing
+Material cost uses each item's last purchase price; manufacturing, labour and installation costs are added, then the margin
+General waste %
+Applies to components without their own waste %
+Manufacturing cost per m²
+Labour cost per m²
+Labour cost per unit
+Installation cost per m²
+Pricing basis
+System components and cutting formulas
+Per component: count per opening, and piece length (profiles, gaskets) or panel width and height (glass, mesh) — in millimetres
+Allowed: + - * / ^ and brackets, and the functions min max round ceil floor abs sqrt if(condition, yes, no). Examples:
+No components — add profiles, glass and accessories with the buttons above
+Count per opening
+Piece length / panel width × height
+Cut angle
+Waste %
+Empty = the item's main unit (profiles convert from metres by bar length and kg/m)
+e.g. horizontal frame
+Count only
+Move up
+Move down
+Test calculation
+Calculate a test opening with the current components (without saving) to check formulas and cost
+Width W (mm)
+Height H (mm)
+Sashes S
+Openings
+Calculate
+Component
+Size (mm)
+In unit
+Weight kg
+Area m²
+Perimeter lm
+Materials
+Manufacturing + labour + installation
+Suggested price
+Unit price by pricing basis
+Choose component item
+Height (mm)
+Sashes
+Default sashes must be between 1 and 20
+Too many components
+Waste %
+Some component items do not exist or are deleted
+System not found
+Enter the opening width and height in millimetres
+Negative count
+Piece length is zero or negative
+No metre unit set for the component — the main unit was taken as metres
+Panel size is zero or negative
+No m² unit set for the component — the main unit was taken as m²
+The item has no purchase price — cost is zero
+Formula error
+The formula is empty
+The formula is incomplete
+Division by zero
+Invalid formula
+The formula result is not a number
+Could not load aluminium systems
+Bar
+Kilogram
+Metre
+Aluminium profile
+Accessory (hinges/handles/locks)
+Glass
+Rubber / gaskets
+Silicone and sealants
+Mesh (fly screen)
+Screws and consumables
+Fabrication and finishing materials
+Packaging
+Single glass
+Double glazing
+Tempered glass
+Laminated glass
+Reflective glass
+Frosted glass
+Sliding window
+Casement window
+Tilt & turn
+Fixed window
+Sliding door
+Hinged door
+Folding door
+Curtain wall
+Shopfront
+Shower cabin
+Aluminium kitchen
+Aluminium partitions
+Roller shutter
+Profile
+Rubber / gasket
+Mesh
+Accessory
+Silicone / sealant
+Consumables
+Per m²
+Per linear metre
+Per unit
+By weight (kg)
+Fuel station management
+Project number is required
+Project name is required
+The due date is before the start date
+Could not save the project
+Project saved and cost center “{0}” created
+Project saved
+Could not delete the project
+Project deleted
+Opening code is required (e.g. W1)
+Choose the opening's system
+Quantity must be between 1 and 10000
+The project is approved — enter a reason for the change
+Could not save the opening
+Opening {0} saved
+The project is approved — enter a reason for deleting
+Could not delete the opening
+Opening deleted
+Could not calculate the project estimate
+File “{0}” is larger than 10 MB
+Files uploaded
+Could not delete the file
+Project details
+Openings and measurements
+Estimate and bill of materials
+Change history
+Aluminium projects
+New project
+Customer projects: site, status and measured openings, material and cost estimates from system formulas, and a cost center per project
+Search by number, name or customer...
+No projects yet
+Project
+Openings
+Delete project {0} with its openings, attachments and history? (Refused if its cost center is used in any transaction)
+Save the project first
+Project number *
+Project name *
+Project site / address
+Contact person
+Responsible / engineer
+Start date
+Reason for change (saved in the change history)
+On save, a cost center named after the project is created under “Aluminium projects” to track its revenue and expenses; then add the openings
+The project is “{0}” — any opening change or deletion needs a reason and is logged in the change history
+Add opening
+No aluminium systems defined — define them in “Aluminium systems” first
+Edit opening {0}
+New opening
+Location
+e.g. bedroom
+System *
+Width (mm) *
+Height (mm) *
+e.g. white, wood
+Glass (optional — replaces the system glass)
+System glass
+Save and add another
+Save opening
+Delete opening {0}?
+Reason for deleting *
+Width × height (mm)
+Glass
+Revision
+No openings — add the project's openings with their measurements
+Calculated from the openings' system formulas and each item's last purchase price — review before quoting and ordering materials
+Recalculate
+Suggested price per m²
+Consolidated bill of materials
+Net quantity
+With waste
+No materials — add openings using systems that have components
+By opening
+Opening
+Description (optional)
+e.g. first-floor plan
+Upload files
+Images, PDF, DWG/DXF drawings — up to 10 MB per file
+Open / download
+No history
+Choose glass item
+Lead
+Measuring
+Quoted
+In production
+Installing
+Completed
+Project number
+Project name
+Opening code
+Size
+Opening
+Project not found
+The project is cancelled — its openings cannot be changed
+Opening size is not realistic (in millimetres)
+Sashes must be between 1 and 20
+Glass item not found
+The system is inactive — choose an active system
+Opening not found
+The file is larger than 10 MB
+File type not allowed — images, PDF or DWG/DXF drawings
+File not found
+Could not load projects
+Could not download the file
+Choose a file
+10 files at most at a time
+Calculation error
+Could not save the quote
+Quote {0} created
+The validity date is before the quote date
+Extra line {0}: enter the description
+Line {0}: the price cannot be negative
+Discount % must be between 0 and 100
+Quote saved and marked “Sent”
+Save your changes first
+Sales order {0} created
+Revision {0} created
+Could not delete the quote
+Quote deleted
+Aluminium quotes
+New quote
+Quotes from project openings: cost from system formulas, pricing by margin or rate per metre, approval and conversion to a sales order
+Project (the quote is built from all its openings)
+Create quote
+Search by number, project or customer...
+No quotes yet
+Valid until
+Save and mark “Sent”
+Refresh sizes and costs from the project openings, system formulas and current purchase prices — pricing is kept
+Recalculate from openings
+Back to draft
+Convert to sales order
+A new copy with a higher revision number (draft) — the current one becomes “Superseded”
+New revision
+Print for customer
+Internal copy with cost
+Approve quote {0} totalling {1}? After approval the quote is locked and the project becomes “Approved”.
+Reason for rejecting the quote:
+Return the quote to draft for editing?
+Permanently delete quote {0}?
+Create a sales order from the quote — one line per opening with its sale item and unit price. Warehouse:
+Reason (optional)
+Status note
+Some project openings changed or were deleted after the quote was created — press “Recalculate from openings”
+Quote lines
+Margin % for all opening lines (clears any set rate)
+Uniform margin
+Extra line
+Margin %
+Actual margin
+Sale item
+Calc error
+Opening changed
+Materials {0} + manufacturing {1} + labour {2} + installation {3}
+Clear the rate to price by margin
+Unit price
+Rate {0} — empty = by margin
+Quote date
+Transport
+VAT %
+Other charges — description
+e.g. crane
+Other charges — amount
+Discount amount
+Terms (shown on the printout)
+Lines total
+Other charges
+Net before VAT
+Margin
+Approved by
+Choose sale item
+Create quote
+Sale item (for the sales order)
+The item this system is sold as when a quote is converted to an order, e.g. “Sliding window 4500” (service/manufactured item)
+Sent
+Converting
+Converted to order
+Superseded
+Current
+Quote
+Recalculated (openings count)
+Could not load quotes
+The project has no openings — add openings first
+The project is cancelled
+The quote is locked (approved/rejected/converted/superseded) — create a new revision to edit
+VAT % must be between 0 and 100
+The sale item of some lines does not exist
+The quote was converted to an order — it cannot be revised
+A newer revision of this quote exists — open it
+Only “Draft” or “Sent” quotes can be approved
+The quote has lines with calculation errors — fix the system formulas or openings, then recalculate
+The quote has no priced lines
+The quote cannot be rejected in its current status
+Enter the reason for rejecting
+The quote cannot return to draft in its current status
+Only “Draft” or “Rejected” quotes can be deleted
+The quote was already converted to an order
+Only an approved quote can be converted
+Could not prepare the printout
+The price cannot be negative
+The sale item does not exist or is deleted
+Approve and reject aluminium quotes and convert them to sales orders
+Could not load offcuts
+Cutting done — {0} offcuts added to stock
+Choose the project
+Choose at least one opening
+Cutting plan created
+Could not delete the cutting plan
+Cutting plan deleted
+Choose the profile item
+Enter the offcut length in mm
+Count must be between 1 and 500
+Could not add offcuts
+{0} offcuts added
+Scrap the {0} mm offcut of {1}?
+Scrapped manually
+Could not scrap the offcut
+Aluminium cutting & offcuts
+New cutting plan
+Add offcuts
+Optimize profile cutting per project with minimum waste: offcuts first, blade kerf and trim, a workshop cutting sheet and offcut stock
+Blade kerf (mm)
+Trim per end (mm)
+Minimum offcut length (mm)
+Use offcuts
+Calculate cutting plan
+No cutting plans yet
+Plan
+New bars
+Offcuts used
+Pieces
+Efficiency
+Waste (mm)
+Warnings
+Profile item
+e.g. Shelf 3
+Search by item or location...
+Scrap
+No offcuts
+Offcuts
+Recalculated
+Plan confirmed and offcuts reserved
+Confirm & reserve offcuts
+Execute cutting
+Storage location for produced offcuts:
+Confirm execution
+Plan cancelled
+Cancel plan
+Delete cutting plan {0}?
+Cutting sheet
+Produced offcuts (mm)
+New bars weight (kg)
+Bar length
+Offcut
+New bar
+Waste
+Glass / mesh panel list
+Choose profile item
+Cutting plans & offcuts
+Blade kerf must be between 0 and 20 mm
+Trim must be between 0 and 200 mm
+Minimum offcut must be between 0 and 6000 mm
+No openings to cut — choose at least one opening
+The selected openings have no profile pieces — check the system components («profile» role with a length formula)
+Could not calculate the cutting
+Cutting plan not found
+A plan can only be recalculated while it is a draft
+Only a draft plan can be confirmed
+The plan has errors (pieces longer than the bar or missing bar lengths) — fix them and recalculate
+Some planned offcuts are no longer available (used by another plan) — recalculate the plan
+Only a confirmed plan can be executed
+An executed plan cannot be cancelled
+Only a draft or cancelled plan can be deleted
+The offcut is longer than the bar
+The offcut is not available (reserved or used)
+Executed
+Could not load cutting plans
+Could not prepare the cutting sheet
+Aluminium cutting plans & offcuts
+Confirm and execute aluminium cutting plans
+Recalculate cutting plans and manage offcuts
+Production voucher {0} was saved but could not be posted: {1}
+Received into stock with production voucher {0} (posted)
+Production voucher {0} saved (not posted)
+Choose the raw materials warehouse and the finished goods warehouse
+Work order created
+No quantities are waiting for this stage
+{0} stage recorded as done
+Enter a done or rejected quantity
+Only {0} available for this stage
+Recorded
+Enter a received quantity for at least one line
+Enter the reason
+Could not delete the work order
+Work order deleted
+Work order closed
+Work order cancelled
+Aluminium work orders
+New work order
+From approved quote to stock: material reservation, workshop stages with rejection and remake, and receipt by production voucher
+No projects have an approved quote — approve the quote first in the quotes screen
+Project (approved quote)
+Finished goods warehouse
+Required delivery date
+Quote openings
+In another work order
+Cutting plan
+Create work order
+No work orders
+Order
+Received into stock
+Required delivery
+Quote
+Not converted yet
+Raw
+Finished
+Start
+Close (partial production)
+Cancel order
+Close the order for good? Remaining material reservations are released and no more quantities can be received.
+Cancel the work order?
+Delete work order {0}?
+Ready (passed all stages)
+Rejected (remade)
+Material shortages
+Each cell shows what is done at the stage, with what is waiting below it. Click a cell with a waiting quantity to record done or rejected — rejected units go back to cutting (remake).
+Complete all
+Waiting
+Rejected
+Rejection reason
+Record
+Requirements come from the system formulas including waste, in the main unit. Reserved = the part not yet received; shortage = reserved + reserved by other orders − raw warehouse balance.
+Order requirement
+Reserved (remaining)
+Raw balance
+Reserved by other orders
+Shortage
+No materials
+Receive production into stock
+A production voucher is created: materials (per unit × quantity) are issued from the raw warehouse and the sale item is received into the finished warehouse at automatic cost plus manufacturing and labor costs.
+Post the voucher immediately
+Receive into stock
+Linked production vouchers
+Production voucher
+Quantities
+Being created
+Nothing received yet
+Delivery to customer (from the sales order)
+Convert the approved quote to a sales order in the quotes screen; delivery is made with a sales delivery from the order.
+In this order
+Order quantity
+Delivered
+Stage
+Undo the entry (input mistake)
+Entry undone
+{0} materials are short — check the materials tab
+Work order not found
+The project is cancelled or completed
+The project has no approved quote — approve the quote first
+The warehouse does not exist or is inactive
+Some quote openings were deleted from the project — review the quote
+The cutting plan is not valid for this project
+A completed or cancelled order cannot be edited
+The order is completed or cancelled
+No quantities to record
+Order line not found
+Unknown stage
+Quantity cannot be negative
+A closing reason is required
+A receipt is in progress — wait for it to finish
+Quantities were received into stock with production vouchers — delete/cancel those vouchers or close the order instead of cancelling it
+An order with entries cannot be deleted — cancel or close it
+Cutting
+Drilling & milling
+Assembly
+Glazing
+Packing
+The ready quantity is less than what was received into stock
+Could not load work orders
+Saved (not posted)
+Posted
+Open
+Materials & reservation
+Receipt & delivery
+Receive aluminium production into stock and close work orders
+Record aluminium production stages and cancel orders
+Work order
+Light menu
+Dark menu
+Could not load purchase requests
+Could not open the request
+Purchase request saved
+Request submitted for approval
+Could not delete the purchase request
+Purchase request deleted
+Request rejected
+Supplier quote saved
+Award updated
+The purchase order opens in a new window — save it there
+New purchase request
+Request ⇐ approval ⇐ supplier quotes ⇐ comparison and award ⇐ a purchase order per supplier
+Search by request number, warehouse or requester
+No purchase requests
+Needed by
+Quotes
+Awarded
+Submitted for approval
+Ordered
+Aluminium work order
+Purchase planning
+Purchase request
+Save and submit for approval
+Request approved
+Request returned to draft
+Delete the purchase request permanently?
+Delete the supplier quote?
+Receiving warehouse
+Requested items
+Comparison and award
+Add items
+Add the items to purchase
+Supplier quotes are recorded after the request is approved
+Add supplier quote
+Supplier quote no.
+Lead time (days)
+Offered qty
+Lead time
+Not priced
+Priced lines
+No supplier quotes yet
+Each line awarded to the lowest price
+Award best prices
+Remove award
+Award this line to the supplier
+Quote total / best-price count
+Green = lowest price, purple = awarded. Click a price to award or un-award it. ▲▼ compares with the last actual purchase price.
+Awarded lines
+After saving the order in the new window, press “Refresh” or reopen the request to see its number; the request becomes “Ordered” once every awarded supplier has an order.
+Choose items
+Could not load import files
+Could not open the file
+Linked
+Could not upload the attachment
+Attachment uploaded
+Could not delete the import file
+Import file deleted
+Import files
+New import file
+Letter of credit, bill of lading, containers and clearance, with shipment cost per kg from invoices and shipping and customs costs
+Search by file, B/L, L/C, vessel or supplier
+Active
+No import files
+File no.
+Letter of credit
+B/L
+Vessel
+ETA
+Containers
+Arrived
+Cleared
+Letter of credit
+Bill of lading
+Supplier invoice
+Packing list
+Certificate of origin
+Customs declaration
+Import file
+Import file saved
+Status changed
+Delete the import file with its containers and attachments?
+Orders and invoices
+File date
+Country of origin
+Incoterm (FOB/CIF...)
+L/C no.
+Opening date
+Shipping and B/L
+B/L no.
+Shipping line
+Port of loading
+Port of discharge
+ETD
+Actual arrival date
+Customs
+Customs declaration no.
+Declaration date
+Clearing agent
+Add container
+Container no.
+Seal no.
+Packages
+Gross weight (kg)
+Net weight (kg)
+No containers
+Containers are saved with the “Save” button above.
+Unlinked
+Purchase invoices and deliveries
+Search by order/invoice number or supplier (limited to the file's supplier if set)
+Link
+No unlinked orders
+No unlinked invoices
+Upload attachment (up to 10 MB)
+Attachment deleted
+Goods value
+Total cost
+Costs to goods ratio
+Weight (kg)
+Cost per kg
+Amounts in base currency, from the file's non-cancelled linked invoices. Weight
+container net weights
+item weights on the invoices (no container weights)
+Shipping costs per kg
+Landed cost documents
+None — create a landed cost document on the file's invoice to load it onto item costs (allocation by weight is available there).
+By weight
+By quantity
+By value
+Open landed costs
+Could not load supplier evaluation
+Could not save the rating
+Could not delete the rating
+Supplier evaluation
+Rate a supplier
+On-time delivery, return rate, quote wins and manual rating — a score out of 100
+Quality
+Delivery
+Service
+Search by supplier name
+Return rate
+On time
+Avg. delay (days)
+Quotes / won
+Manual rating
+Score
+No supplier activity in the period
+Choose a supplier to see details and ratings
+Purchase invoices
+Return vouchers
+Last purchase
+Measurable orders
+Score = average of: on-time %, (100 − return % × 5) and manual rating ÷ 5 × 100 — only for what is available.
+Manual ratings
+Purchase requests & supplier quotes
+Supplier quotes
+Approve and reject purchase requests
+Award supplier quotes and create purchase orders from them
+View supplier evaluation
+Add supplier rating
+Delete supplier rating
+Change import file status (shipped/arrived/cleared/closed)
+Needed-by date is before the request date
+The request can only be edited while Draft or Submitted
+Supplier quotes can only be recorded on an approved request
+The request has awarded lines — remove the awards first
+This supplier already has a quote on the request — edit it instead of adding a new one
+The quote has awarded lines — remove the awards before editing it
+The quote has awarded lines — remove the awards before deleting it
+Enter a price for at least one line
+A purchase order was already issued to this supplier from this request
+No lines are awarded to this supplier
+The request can only be deleted while Draft, Rejected or Cancelled
+Container number {0} is invalid — 4 letters then 7 digits (e.g. MSCU1234567)
+Enter the customs declaration number before “Cleared”
+Link a purchase invoice or delivery to the file before closing it
+The file can only be deleted while Open or Cancelled
+The import file is closed or cancelled — reopen it first
+The attachment is larger than 10 MB
+Ratings are from 1 to 5
+Rate at least one criterion
+You have no permission on this record's branch
+Purchase request for shortages
+Work order shortage
+Material shortages of work order
+Could not create the purchase request
+Purchase request {0} created
+An open purchase request exists for the same source: {0}
+No contract
+Could not load project contracts
+Could not open the project
+Could not suggest milestones
+Could not delete the contract
+Contract deleted
+Contract status changed
+Project contracts & finance
+Contract and payment schedule, collections and invoices, and actual vs estimated cost per project
+Search by project, customer or contract no.
+With overdue milestones
+No projects
+Contract saved
+Create contract
+Contract signed
+Sign
+Contract completed
+Complete contract
+Cancel contract
+Delete the contract and its payment schedule?
+Reopen reason
+The project has no approved quote — enter the contract value manually
+Approved quote
+Contract terms
+Payment schedule
+Suggest schedule
+No milestones — press “Suggest schedule”
+Warranty valid until
+Retention
+Not allocated to a milestone
+Manual link
+From the sales order
+Search by voucher no. or note
+Customer's unlinked invoices
+Customer receipts
+No available vouchers for the project's customer
+Posted production vouchers (work orders)
+Expenses by account
+The project has no cost center — set it on the project card and post expenses to it to see them here
+No expenses on the cost center
+Estimated = approved quote cost. Actual = product cost in posted production vouchers + debit entries on income-statement accounts with the project's cost center (excluding sales invoices and returns). Amounts in base currency.
+Signed
+Advance payment
+Progress payment
+On delivery
+On installation
+Warranty retention
+Paid
+Partial
+Contract no.
+Contract date
+Contract value
+Received
+Overdue milestones
+Contract
+Overdue amount
+Actual cost
+Contract & schedule
+Cost & profitability
+Retention %
+Warranty (months)
+Paid
+Allocated to project
+Estimated margin
+Actual production cost
+Direct expenses (cost center)
+Cost variance
+Uninvoiced contract
+Project receivable (invoiced − received)
+Could not load installation visits
+Could not open the visit
+Could not load the project lines
+Installation visit saved
+Could not delete the installation visit
+Installation visit deleted
+Installation completed
+Could not upload the photo
+Photo uploaded
+Aluminium installation
+New installation visit
+Schedule installation teams on what was received from work orders, customer sign-off, before/after photos, and warranty start
+Search by visit, project, customer or team
+No installation visits
+Installation visit
+Installation started
+Start installation
+Complete & customer sign-off
+Received by (customer) *
+Completion date
+Hand-over notes
+Delete the installation visit?
+Installation date
+Team
+Received by
+Project warranty
+No lines — only what was received into stock from work orders can be installed
+Installation photos
+No photos
+Photo deleted
+Scheduled
+In progress
+Completed
+Visit
+Completion date
+Order qty
+Received into stock
+In other visits
+This visit's qty
+Work order
+Could not load service tickets
+Could not open the ticket
+Could not delete the ticket
+Ticket deleted
+Ticket status changed
+Aluminium service & warranty
+New service ticket
+Customer tickets, automatic warranty check, scheduling and assignment, and resolution with the invoice linked for paid visits
+Search by ticket, project, customer, description or technician
+Under warranty
+No service tickets
+Chargeable
+Service ticket
+Under warranty until
+Warranty ended
+No warranty recorded for the project
+Ticket saved
+Work started
+Start work
+Resolved
+Ticket closed
+Delete the ticket?
+What was done to fix the problem?
+Project *
+Whole project
+Report date
+Reported by
+Issue type
+Problem description *
+Visit date
+Assigned technician
+Chargeable visit
+Charge
+Resolution
+Visit invoice
+Create a sales invoice for the customer for the charge, then link it here
+Link invoice
+No sales invoices for the project's customer
+Water/air leak
+Broken/cracked glass
+Hardware/hinges/locks
+Adjustment
+Gaskets/sealing
+Ticket
+Warranty
+Date
+Technician
+Could not load the aluminium dashboard
+Aluminium dashboard
+From quote to warranty: sales pipeline, workshop, installation, service and collections
+Active projects
+Not completed or cancelled
+Open quotes
+90-day win rate
+Active work orders
+late past due date
+No delays
+Open installation visits
+Scheduled or in progress
+Open service tickets
+Cutting waste (90 days)
+Saw kerf + leftovers shorter than the minimum
+Offcut stock
+pieces available
+Approved quote value and project collections (bars) and quantity received from the workshop (line)
+Approved quotes
+Collected
+Received from workshop
+Projects by stage
+Projects
+Overdue milestone aging
+Remaining on signed-contract milestones past their due date
+Up to 30 days
+31–60 days
+61–90 days
+Over 90 days
+Aluminium reports
+Project profitability
+Collections & milestone aging
+Work orders
+Cutting waste & offcuts
+Remaining to install
+Service tickets
+Period by project creation date
+Period by work order creation date
+Period by cutting date
+Period by report date
+Remaining on contract
+Production cost
+Direct expenses
+Actual margin
+Not due
+Progress
+Rejected
+Reject rate
+Profile code
+Profile
+Offcuts used
+Length consumed (m)
+Actual cuts (m)
+Waste (m)
+Offcuts produced (m)
+Yield %
+Waste (kg)
+Offcuts available (pcs)
+Offcuts available (m)
+Ordered qty
+Installed
+Awaiting scheduling
+Installed %
+Last installation
+Next visit
+Tickets
+Warranty share
+Avg. days to resolve
+Aluminium project contracts & finance
+Aluminium reports & dashboard
+Sign, complete and cancel aluminium contracts
+Edit aluminium contracts and link receipts and invoices to projects
+Complete installation visits with customer sign-off and reopen them
+Edit, start and cancel installation visits and upload photos
+Resolve, close and reopen service tickets
+Edit and schedule service tickets and link their invoices
+Contract value must be greater than zero
+Retention must be between 0 and 50
+Warranty must be between 0 and 240 months
+End date is before start date
+The quote does not belong to the project
+The contract can only be edited while Draft — reopen it first
+The project already has contract {0}
+Only a draft contract can be signed
+Add the payment schedule before signing the contract
+Only a signed contract can be completed
+Only a signed or completed contract can be reopened
+A reopen reason is required
+The contract's milestones have receipts — unlink or move them before cancelling
+The contract can only be deleted while Draft or Cancelled
+Only a receipt or a sales invoice can be linked
+The voucher is not for the project's customer
+No amount is available on the voucher
+The invoice is already linked
+The milestone does not belong to the project's contract
+Enter a quantity for at least one line
+The customer's receiver name is required
+The completion date is in the future
+Only a scheduled or in-progress visit can be edited
+Only a scheduled or cancelled visit can be deleted
+A problem description is required
+Describe what was done to fix the problem
+The ticket can be closed only after it is resolved
+The ticket is chargeable — link the sales invoice before closing
+The invoice does not exist or is not for the project's customer
+Only an open or cancelled ticket can be deleted
+The opening does not belong to the project
+Unknown report
+Installation complete
+Contract
+Service ticket

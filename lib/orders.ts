@@ -154,6 +154,18 @@ export interface OrderItem {
   updated_at: Date;
 }
 
+/** أسطر الجداول القديمة (purchase_order_items / sales_order_items) — الحقول بأسمائها القديمة */
+export type LegacyOrderItem = Partial<OrderItem> & {
+  product_code?: string; unit_price?: number; discount_percentage?: number; notes?: string | null
+  unit?: string; warehouse?: string; bonus_quantity?: number; item_status?: number | string
+}
+/** حقول جدول sales_orders القديم (updateSalesOrder) */
+export type LegacySalesOrderUpdate = Omit<Partial<SalesOrder>, "order_status"> & {
+  order_status?: number | string; salesman?: string; currency_code?: string; currency_name?: string; financial_status?: string
+  delivery_datetime?: string | Date | null; manual_document?: string | null; notes?: string | null; invoice_number?: string | null
+  barcode?: string | null; attachments?: string | null; workflow_sequence_id?: number | null
+}
+
 export interface OrderFilters {
   search?: string
   status?: string
@@ -846,7 +858,7 @@ export async function createOrder(
     client.release();
   }
 }
-export async function createPurchaseOrder(orderData: Partial<PurchaseOrder>, items: Partial<OrderItem>[]) {
+export async function createPurchaseOrder(orderData: Partial<PurchaseOrder>, items: LegacyOrderItem[]) {
   try {
     await sql`ALTER TABLE purchase_orders ADD COLUMN IF NOT EXISTS branch_id INTEGER`
     // Generate order number if not provided
@@ -1031,7 +1043,7 @@ export async function getSuppliers() {
   }
 }
 
-export async function updateSalesOrder(orderId: number, orderData: Partial<SalesOrder>, items: Partial<OrderItem>[]) {
+export async function updateSalesOrder(orderId: number, orderData: LegacySalesOrderUpdate, items: LegacyOrderItem[]) {
   try {
     console.log("[v0] Updating sales order:", orderId, orderData)
 

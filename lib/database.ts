@@ -457,7 +457,7 @@ export async function getCustomers() {
     return { success: true, data: result }
   } catch (error) {
     console.error("Database query error:", error)
-    return { success: false, error: error.message }
+    return { success: false, error: error instanceof Error ? error.message : String(error) }
   }
 }
 
@@ -500,7 +500,7 @@ export async function getSuppliers() {
     return { success: true, data: result }
   } catch (error) {
     console.error("Database query error:", error)
-    return { success: false, error: error.message }
+    return { success: false, error: error instanceof Error ? error.message : String(error) }
   }
 }
 
@@ -549,7 +549,7 @@ export async function getProducts() {
     return { success: true, data: result }
   } catch (error) {
     console.error("Database query error:", error)
-    return { success: false, error: error.message }
+    return { success: false, error: error instanceof Error ? error.message : String(error) }
   }
 }
 
@@ -602,7 +602,7 @@ export async function getSalesOrders() {
     return { success: true, data: result }
   } catch (error) {
     console.error("Database query error:", error)
-    return { success: false, error: error.message }
+    return { success: false, error: error instanceof Error ? error.message : String(error) }
   }
 }
 
@@ -650,7 +650,7 @@ export async function getPurchaseOrders() {
     return { success: true, data: result }
   } catch (error) {
     console.error("Database query error:", error)
-    return { success: false, error: error.message }
+    return { success: false, error: error instanceof Error ? error.message : String(error) }
   }
 }
 
@@ -695,7 +695,7 @@ export async function getExchangeRates() {
     return { success: true, data: result }
   } catch (error) {
     console.error("Database query error:", error)
-    return { success: false, error: error.message }
+    return { success: false, error: error instanceof Error ? error.message : String(error) }
   }
 }
 
@@ -734,7 +734,7 @@ export async function getCurrenciesWithLatestRate() {
     return { success: true, data: result }
   } catch (error: any) {
     console.error("Database query error:", error)
-    return { success: false, error: error.message }
+    return { success: false, error: error instanceof Error ? error.message : String(error) }
   }
 }
 
@@ -791,7 +791,7 @@ export async function getOrCreateRatesForDate(date: string) {
     return { success: true, data: result }
   } catch (error: any) {
     console.error("Database query error:", error)
-    return { success: false, error: error.message }
+    return { success: false, error: error instanceof Error ? error.message : String(error) }
   }
 }
 
@@ -885,7 +885,7 @@ export async function updateExchangeRate(id: number, rates: any) {
     }
   } catch (error: any) {
     console.error("Database query error:", error)
-    return { success: false, error: error.message }
+    return { success: false, error: error instanceof Error ? error.message : String(error) }
   }
 }
 
@@ -903,7 +903,7 @@ export async function getOrderItems(orderType: string, orderId: number) {
     return { success: true, data: result }
   } catch (error) {
     console.error("Database query error:", error)
-    return { success: false, error: error.message }
+    return { success: false, error: error instanceof Error ? error.message : String(error) }
   }
 }
 
@@ -943,7 +943,7 @@ export async function getWarehouses() {
     return { success: true, data: result }
   } catch (error) {
     console.error("Database query error:", error)
-    return { success: false, error: error.message }
+    return { success: false, error: error instanceof Error ? error.message : String(error) }
   }
 }
 
@@ -954,7 +954,7 @@ export async function getProductCategories() {
     return { success: true, data: result }
   } catch (error) {
     console.error("Database query error:", error)
-    return { success: false, error: error.message }
+    return { success: false, error: error instanceof Error ? error.message : String(error) }
   }
 }
 
@@ -981,6 +981,6 @@ export async function getDashboardStats() {
     }
   } catch (error) {
     console.error("Database query error:", error)
-    return { success: false, error: error.message }
+    return { success: false, error: error instanceof Error ? error.message : String(error) }
   }
 }

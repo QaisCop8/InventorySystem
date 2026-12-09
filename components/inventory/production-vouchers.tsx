@@ -25,6 +25,7 @@ import { VoucherSearchButton as CodeSearchButton } from "@/components/common/vou
 import { useSectionIntent } from "@/lib/section-intents"
 
 /** «تنفيذ» من شاشة أوامر الانتاج: سند جديد مرتبط بالأمر بالكميات المتبقية (components/inventory/production-orders.tsx) */
+export type ProductionOpenIntent = { open_id: number }
 export type ProductionOrderIntent = {
   order_id: number; order_code: string; branch_id: number | null
   finished_store_id: number | null; raw_store_id: number | null
@@ -395,7 +396,10 @@ export default function ProductionVouchers() {
   }
 
   // تنفيذ أمر انتاج: سند جديد بمستودعات الأمر ومنتجاته بكمياتها المتبقية (مكوناتها وتكاليف وصفتها تُضاف تلقائياً)
-  useSectionIntent<ProductionOrderIntent>("production-vouchers", (intent) => {
+  useSectionIntent<ProductionOrderIntent | { open_id: number }>("production-vouchers", (raw) => {
+    // فتح سند قائم (من أوامر تصنيع الألمنيوم — قائمة الاستلامات)
+    if ("open_id" in raw) { if (Number(raw.open_id) > 0) void guarded(() => openRow(Number(raw.open_id))); return }
+    const intent = raw
     void guarded(() => {
       const base = newForm(intent.branch_id ?? activeBranchId ?? null)
       begin({

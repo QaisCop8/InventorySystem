@@ -68,8 +68,8 @@ export function EnhancedSalesOrders() {
   const [state, setState] = useState({
     salesOrders: [] as SalesOrder[],
     loading: true,
-    error: null,
-    selectedOrder: null,
+    error: null as string | null,
+    selectedOrder: null as SalesOrder | null,
     currentView: "grid", // grid, list, kanban
     showNewOrderDialog: false,
     filters: {
@@ -122,9 +122,9 @@ export function EnhancedSalesOrders() {
       const bValue = b[state.sortBy as keyof SalesOrder]
 
       if (state.sortOrder === "asc") {
-        return aValue > bValue ? 1 : -1
+        return (aValue as any) > (bValue as any) ? 1 : -1
       } else {
-        return aValue < bValue ? 1 : -1
+        return (aValue as any) < (bValue as any) ? 1 : -1
       }
     })
 
