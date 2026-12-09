@@ -73,7 +73,6 @@ import {
   LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Check, Container, Medal, Hammer } from "lucide-react"
 import { useMenuTheme, isDarkColor } from "@/contexts/menu-theme-context"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useSavingLock } from "@/lib/saving-lock"
 import { PoweredBy } from "@/components/brand/powered-by"
 
@@ -1227,47 +1226,80 @@ export function HorizontalMenu({ activeSection, onSectionChange }: HorizontalMen
   const { menuDarkMode, menuColor, setMenuLayout } = useMenuTheme()
   const savingLocked = useSavingLock()
   const activeTrail = useMemo(() => findAncestorKeys(visibleMenuItems, activeSection) ?? [], [visibleMenuItems, activeSection])
+  // قسم واحد مفتوح في كل مرة؛ يُغلق عند اختيار شاشة
+  const [openKey, setOpenKey] = useState<string | null>(null)
 
   const sectionUrl = (section: string) => (section === "dashboard" || section === "home-dashboard" ? "/" : `/?section=${section}`)
   const openLink = (event: React.MouseEvent<HTMLAnchorElement>, section?: string) => {
     if (savingLocked) { event.preventDefault(); return }
     if (event.ctrlKey || event.metaKey || event.shiftKey) return
     event.preventDefault()
+    setOpenKey(null)
     if (section) onSectionChange(section)
   }
 
-  const renderLeaf = (item: MenuItem, accent: Accent, label?: string) => {
-    const Icon = item.icon
+  // رابط شاشة داخل اللوحة؛ depth للمستويات الأعمق (مسافة بادئة)
+  const renderLink = (item: MenuItem, accent: Accent, depth = 0) => {
     const active = activeSection === item.section
     return (
-      <DropdownMenuItem key={`leaf-${itemKey(item)}`} asChild className={cn("cursor-pointer gap-2.5 py-2", active && cn(accent.soft, "font-bold"))}>
-        <a href={sectionUrl(item.section || "")} onClick={(event) => openLink(event, item.section)} aria-current={active ? "page" : undefined}>
-          <Icon className="h-4 w-4 shrink-0 opacity-70" />
-          <span className="min-w-0 flex-1 truncate">{label ?? item.title}</span>
-        </a>
-      </DropdownMenuItem>
+      <a
+        key={`l-${itemKey(item)}`}
+        href={sectionUrl(item.section || "")}
+        onClick={(event) => openLink(event, item.section)}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "flex items-center gap-2 rounded-md px-2 py-1.5 text-[0.84rem] transition-colors",
+          depth > 0 && "ms-3",
+          active ? cn(accent.soft, "font-bold") : "text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-200 dark:hover:bg-white/10",
+        )}
+      >
+        <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", active ? accent.bar : "bg-slate-300 dark:bg-slate-600")} />
+        <span className="min-w-0 flex-1">{item.title}</span>
+      </a>
     )
   }
+  // مجموعة فرعية بعمق أكبر: عنوان صغير ثم روابطها (تُسطَّح بلا قوائم منبثقة متداخلة)
+  const renderNested = (items: MenuItem[], accent: Accent, depth: number): React.ReactNode =>
+    items.map((item) =>
+      item.submenu?.length ? (
+        <div key={`g-${itemKey(item)}`} className={cn("mt-1", depth > 0 && "ms-3")}>
+          <p className="px-2 pb-0.5 pt-1 text-[11px] font-bold text-slate-400">{item.title}</p>
+          {item.section && renderLink(item, accent, depth + 1)}
+          {renderNested(item.submenu, accent, depth + 1)}
+        </div>
+      ) : renderLink(item, accent, depth),
+    )
 
-  const renderEntries = (items: MenuItem[], accent: Accent): React.ReactNode =>
-    items.map((item) => {
-      if (!item.submenu?.length) return renderLeaf(item, accent)
-      const Icon = item.icon
-      const inTrail = activeTrail.includes(itemKey(item))
-      return (
-        <DropdownMenuSub key={itemKey(item)}>
-          <DropdownMenuSubTrigger className={cn("cursor-pointer gap-2.5 py-2", inTrail && "font-bold")}>
-            <Icon className="h-4 w-4 shrink-0 opacity-70" />
-            <span className="min-w-0 flex-1 truncate">{item.title}</span>
-            <span className="rounded bg-slate-100 px-1 text-[10px] font-bold tabular-nums text-slate-500 dark:bg-white/10">{countLeaves(item.submenu)}</span>
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="max-h-[75vh] min-w-[15rem] overflow-y-auto">
-            {item.section && <>{renderLeaf(item, accent, item.title)}<DropdownMenuSeparator /></>}
-            {renderEntries(item.submenu, accent)}
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-      )
-    })
+  // لوحة القسم: الشاشات المباشرة عموداً أول، وكل مجموعة فرعية عموداً بعنوان وأيقونة
+  const renderPanel = (item: MenuItem, accent: Accent) => {
+    const children = item.submenu || []
+    const leaves = children.filter((child) => !child.submenu?.length)
+    const groups = children.filter((child) => child.submenu?.length)
+    const columns = (leaves.length ? 1 : 0) + groups.length
+    return (
+      <div className={cn("grid gap-x-4 gap-y-3", columns >= 4 ? "grid-cols-4" : columns === 3 ? "grid-cols-3" : columns === 2 ? "grid-cols-2" : "grid-cols-1")}>
+        {(leaves.length > 0 || item.section) && (
+          <div className="min-w-[13rem]">
+            <p className="mb-1 flex items-center gap-2 border-b border-slate-100 px-2 pb-1.5 text-[13px] font-extrabold text-slate-900 dark:border-white/10 dark:text-white">{item.title}</p>
+            {item.section && renderLink(item, accent)}
+            {leaves.map((leaf) => renderLink(leaf, accent))}
+          </div>
+        )}
+        {groups.map((group) => {
+          const GroupIcon = group.icon
+          return (
+            <div key={itemKey(group)} className="min-w-[13rem]">
+              <p className="mb-1 flex items-center gap-2 border-b border-slate-100 px-2 pb-1.5 text-[13px] font-extrabold text-slate-900 dark:border-white/10 dark:text-white">
+                <GroupIcon className="h-4 w-4 text-slate-400" />{group.title}
+              </p>
+              {group.section && renderLink(group, accent)}
+              {renderNested(group.submenu!, accent, 0)}
+            </div>
+          )
+        })}
+      </div>
+    )
+  }
 
   return (
     <div className={`user-typography ${menuDarkMode ? "dark" : ""}`}>
@@ -1293,9 +1325,10 @@ export function HorizontalMenu({ activeSection, onSectionChange }: HorizontalMen
             const Icon = item.icon
             const accent = getAccent(item.id)
             const active = activeSection === item.section || activeTrail[0] === key
+            const open = openKey === key
             const buttonClass = cn(
               "group flex h-9 items-center gap-1.5 rounded-lg px-2 text-[0.84rem] font-semibold transition-colors",
-              active ? cn(accent.soft, "font-extrabold") : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.08]",
+              active || open ? cn(accent.soft, "font-extrabold") : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.08]",
             )
             const iconTile = <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-md ring-1", accent.tile)}><Icon className="h-3.5 w-3.5" /></span>
             if (!item.submenu?.length) {
@@ -1306,18 +1339,22 @@ export function HorizontalMenu({ activeSection, onSectionChange }: HorizontalMen
               )
             }
             return (
-              <DropdownMenu key={key} dir={appDir()} modal={false}>
-                <DropdownMenuTrigger asChild>
-                  <button type="button" className={buttonClass}>
+              <Popover key={key} open={open} onOpenChange={(next) => setOpenKey(next ? key : null)}>
+                <PopoverTrigger asChild>
+                  <button type="button" className={buttonClass} aria-expanded={open}>
                     {iconTile}<span className="whitespace-nowrap">{item.title}</span>
-                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    <ChevronDown className={cn("h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform", open && "rotate-180")} />
                   </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="max-h-[75vh] min-w-[15rem] overflow-y-auto">
-                  {item.section && <>{renderLeaf(item, accent, item.title)}<DropdownMenuSeparator /></>}
-                  {renderEntries(item.submenu, accent)}
-                </DropdownMenuContent>
-              </DropdownMenu>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  dir={appDir()}
+                  collisionPadding={12}
+                  className="w-auto max-w-[min(94vw,72rem)] max-h-[min(75vh,var(--radix-popover-content-available-height))] overflow-y-auto rounded-xl p-3 shadow-xl"
+                >
+                  {renderPanel(item, accent)}
+                </PopoverContent>
+              </Popover>
             )
           })}
         </div>
