@@ -73,7 +73,7 @@ function ERPLayoutInner({ children, activeSection, onSectionChange }: ERPLayoutP
   const horizontal = menuLayout === "horizontal" && !isMobile;
   const sidebarOffset = isMobile || horizontal ? 0 : sidebarOpen ? SIDEBAR_WIDTH : SIDEBAR_COLLAPSED_WIDTH;
   return (
-      <div className="flex h-screen bg-background" dir={appDir()}>
+      <div className="fixed inset-0 flex overflow-hidden bg-background" dir={appDir()}>
         {/* Mobile overlay */}
         {isMobile && sidebarOpen && (
           <div
@@ -108,13 +108,16 @@ function ERPLayoutInner({ children, activeSection, onSectionChange }: ERPLayoutP
           className="min-w-0 flex-1 flex flex-col overflow-hidden transition-all duration-300"
           style={{ marginInlineStart: sidebarOffset }}
         >
-          <Header
-            onMenuClick={handleSidebarToggle}
-            activeSection={activeSection}
-            onProfileClick={handleProfileClick}
-            onSettingsClick={handleSettingsClick}
-            onSectionChange={onSectionChange}
-          />
+          {/* shrink-0: الشريط العلوي لا يُعصَر أبداً (القائمة الأفقية تضيف صفاً تحته) */}
+          <div className="shrink-0">
+            <Header
+              onMenuClick={handleSidebarToggle}
+              activeSection={activeSection}
+              onProfileClick={handleProfileClick}
+              onSettingsClick={handleSettingsClick}
+              onSectionChange={onSectionChange}
+            />
+          </div>
           {horizontal && <HorizontalMenu activeSection={activeSection} onSectionChange={onSectionChange} />}
 
           <main className="flex min-h-0 flex-1 flex-col overflow-hidden erp-main-content mobile-safe-area">

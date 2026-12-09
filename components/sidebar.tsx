@@ -1313,7 +1313,7 @@ export function HorizontalMenu({ activeSection, onSectionChange }: HorizontalMen
   }
 
   return (
-    <div className={`user-typography ${menuDarkMode ? "dark" : ""}`}>
+    <div className={`user-typography shrink-0 ${menuDarkMode ? "dark" : ""}`}>
       <nav
         className={cn(
           "flex shrink-0 items-center gap-2 border-b border-slate-200/80 bg-white px-3 py-1.5 text-slate-800 dark:border-white/10 dark:bg-[#102131] dark:text-slate-100",
