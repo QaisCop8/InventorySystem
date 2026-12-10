@@ -1,7 +1,7 @@
 "use client"
 
 import type { CompanyInfo } from "./document"
-import { logoSource } from "./html"
+import { blankPageMarginBoxes, logoSource } from "./html"
 import { normalizeReportSettings, reportPaper, type ReportPrintSettings } from "./report-settings"
 import { logReportAudit } from "@/lib/audit-client"
 import { collectReportFilters, reportContextOf } from "@/lib/report-filters-capture"
@@ -72,11 +72,14 @@ export function renderReportHtml(input: ReportPrintInput, settings: ReportPrintS
     settings.footer_text ? `@bottom-right{content:${cssString(settings.footer_text)};font:8pt ${settings.font_family},Tahoma,sans-serif;color:#475569}` : "",
     meta ? `@bottom-left{content:${cssString(meta)};font:8pt ${settings.font_family},Tahoma,sans-serif;color:#475569}` : "",
   ].join("") : ""
+  // 2026-12-10: باقي المربعات فارغة ⇐ لا يطبع المتصفح ترويسته وتذييله (التاريخ/العنوان/الرابط)
+  const usedBoxes = footerOn && !options.preview ? [settings.show_page_numbers && "bottom-center", settings.footer_text && "bottom-right", meta && "bottom-left"].filter(Boolean) as string[] : []
+  const blankBoxes = blankPageMarginBoxes(usedBoxes)
   const previewFooter = footerOn && options.preview ? `<footer class="preview-foot"><span>${escapeHtml(settings.footer_text)}</span><span>${settings.show_page_numbers ? "صفحة 1 من 1" : ""}</span><span>${escapeHtml(meta)}</span></footer>` : ""
   const pad = settings.cell_padding_mm
 
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${escapeHtml(input.title)}</title><style>
-@page{size:${paper.widthMm}mm ${paper.receipt ? "auto" : `${paper.heightMm}mm`};margin:${settings.margin_top_mm}mm ${settings.margin_right_mm}mm ${settings.margin_bottom_mm}mm ${settings.margin_left_mm}mm;${marginBoxes}}
+@page{size:${paper.widthMm}mm ${paper.receipt ? "auto" : `${paper.heightMm}mm`};margin:${settings.margin_top_mm}mm ${settings.margin_right_mm}mm ${settings.margin_bottom_mm}mm ${settings.margin_left_mm}mm;${marginBoxes}${blankBoxes}}
 *{box-sizing:border-box;margin:0;padding:0}
 html{background:${options.preview ? "#e2e8f0" : "#fff"}}
 ${options.preview && options.previewScale ? `html{zoom:${options.previewScale.toFixed(3)}}` : ""}

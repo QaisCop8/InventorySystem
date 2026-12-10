@@ -91,7 +91,7 @@ function kitchenHtml(document: PrintDocument, settings: VoucherPrintSettings, co
   </div>`).join("")
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${escapeHtml(slip.station)} ${escapeHtml(document.code)}</title>
 <style>
-@page{size:${paper.widthMm}mm auto;margin:${settings.margin_top_mm}mm ${settings.margin_right_mm}mm ${settings.margin_bottom_mm}mm ${settings.margin_left_mm}mm}
+@page{size:${paper.widthMm}mm auto;margin:${settings.margin_top_mm}mm ${settings.margin_right_mm}mm ${settings.margin_bottom_mm}mm ${settings.margin_left_mm}mm;${blankPageMarginBoxes()}}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:${options.preview ? "#e2e8f0" : "#fff"}}
 body{font-family:"${settings.font_family}",Tahoma,Arial,sans-serif;color:#000;font-size:13px;line-height:1.4;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -134,6 +134,8 @@ export function renderPrintHtml(document: PrintDocument, settings: VoucherPrintS
   const compact = paper.widthMm < 120
   const pageSize = paper.receipt ? `${paper.widthMm}mm auto` : `${paper.widthMm}mm ${paper.heightMm}mm`
   const pageNumbers = settings.show_page_numbers && !paper.receipt ? `@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font:9px ${settings.font_family},Arial,sans-serif;color:#64748b}` : ""
+  // 2026-12-10: مربعات هوامش فارغة ⇐ لا يطبع المتصفح ترويسته وتذييله (التاريخ/عنوان الصفحة/الرابط) فوق السند
+  const blankBoxes = blankPageMarginBoxes(pageNumbers ? ["bottom-center"] : [])
   const templateCss = settings.template === "classic"
     ? `.head{border:2px solid #111;border-radius:0;padding:3mm}.lines th{background:#e5e7eb;color:#111}.lines th,.lines td{border:1px solid #111}.totals{border-radius:0;border-color:#111}`
     : settings.template === "minimal"
@@ -157,7 +159,7 @@ export function renderPrintHtml(document: PrintDocument, settings: VoucherPrintS
 
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${escapeHtml(document.title)} ${escapeHtml(document.code)}</title>${pdfFontLink}
 <style>
-@page{size:${pageSize};margin:${settings.margin_top_mm}mm ${settings.margin_right_mm}mm ${settings.margin_bottom_mm}mm ${settings.margin_left_mm}mm;${pageNumbers}}
+@page{size:${pageSize};margin:${settings.margin_top_mm}mm ${settings.margin_right_mm}mm ${settings.margin_bottom_mm}mm ${settings.margin_left_mm}mm;${pageNumbers}${blankBoxes}}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:${options.preview ? "#e2e8f0" : "#fff"}}
 ${options.preview && options.previewScale ? `html{zoom:${options.previewScale.toFixed(3)}}` : ""}
@@ -211,4 +213,11 @@ ${options.preview ? `.copy{width:${paper.widthMm}mm;min-height:${paper.receipt ?
 ${templateCss}
 ${pdfExportCss}
 </style></head><body${options.pdfExport ? ' class="pdf-export"' : ""}>${body}</body></html>`
+}
+
+/** مربعات هوامش @page فارغة: وجودها يمنع Chrome من طباعة ترويسة/تذييل المتصفح (التاريخ، العنوان، الرابط، رقم الصفحة).
+ *  `used`: مربعات يملؤها القالب نفسه (مثل bottom-center لترقيم الصفحات) فلا تُفرَّغ. */
+export function blankPageMarginBoxes(used: string[] = []) {
+  return ["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"]
+    .filter((box) => !used.includes(box)).map((box) => `@${box}{content:""}`).join("")
 }
