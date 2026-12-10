@@ -15,7 +15,7 @@ export interface ManagementUser {
 const SESSION_DURATION_MS = 4 * 24 * 60 * 60 * 1000 // 4 days
 const SESSION_COOKIE = "mgmt_session"
 const PLATFORM_ADMIN_EMAIL = "sabbahsoft2026@gmail.com"
-
+const PLATFORM_ADMIN_PASSWORD = ""
 function isPlatformAdmin(user: { email: string; is_platform_admin: boolean }): boolean {
   return Boolean(user.is_platform_admin) || user.email.trim().toLowerCase() === PLATFORM_ADMIN_EMAIL
 }
