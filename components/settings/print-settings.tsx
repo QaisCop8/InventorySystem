@@ -367,6 +367,7 @@ export default function PrintSettings() {
             <div className="grid gap-2 sm:grid-cols-2">
               <Toggle label={tr("شعار الشركة")} checked={form.show_logo} onChange={value => update({ show_logo: value })} />
               <Toggle label={tr("الشعار بعرض الصفحة (ترويسة)")} checked={form.logo_banner} onChange={value => update({ logo_banner: value })} />
+              {form.logo_banner && <Field label={tr("ارتفاع الشعار بعرض الصفحة (مم)")} htmlFor="print-banner-height"><NumberInput id="print-banner-height" value={form.logo_banner_height_mm} min={10} max={120} onChange={value => update({ logo_banner_height_mm: value })} /></Field>}
               <Toggle label={tr("بيانات الشركة")} hint={tr("العنوان، الهاتف، الرقم الضريبي")} checked={form.show_company_info} onChange={value => update({ show_company_info: value })} />
             </div>
             <Field label={tr("نص أسفل الترويسة")} htmlFor="print-header-text"><Textarea id="print-header-text" rows={2} value={form.header_text} onChange={event => update({ header_text: event.target.value })} /></Field>

@@ -25,6 +25,8 @@ export type VoucherPrintSettings = {
   show_logo: boolean
   // الشعار كترويسة بعرض الصفحة أعلى السند (2026-12-10) — للشعارات العريضة/الورق الرسمي؛ لا يُطبَّق على ورق الإيصالات
   logo_banner: boolean
+  // ارتفاع شريط الشعار (مم): الصورة تُمدّ بعرض الصندوق كاملاً وبهذا الارتفاع (طلب المستخدم: تغيير الحجم لا القص)
+  logo_banner_height_mm: number
   show_company_info: boolean
   header_text: string
   show_fields: boolean
@@ -84,6 +86,7 @@ export const DEFAULT_PRINT_SETTINGS: VoucherPrintSettings = {
   accent_color: "#0f766e",
   show_logo: true,
   logo_banner: true,
+  logo_banner_height_mm: 35,
   show_company_info: true,
   header_text: "",
   show_fields: true,
@@ -179,6 +182,7 @@ export function normalizePrintSettings(raw: Partial<VoucherPrintSettings> | null
     signatures: String(merged.signatures ?? DEFAULT_PRINT_SETTINGS.signatures),
     show_logo: bool("show_logo"),
     logo_banner: bool("logo_banner"),
+    logo_banner_height_mm: clampNumber(merged.logo_banner_height_mm, 35, 10, 120),
     show_company_info: bool("show_company_info"),
     show_fields: bool("show_fields"),
     show_shipping_details: bool("show_shipping_details"),
