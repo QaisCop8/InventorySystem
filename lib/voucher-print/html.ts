@@ -180,8 +180,9 @@ ${options.preview ? `.copy{width:${paper.widthMm}mm;min-height:${paper.receipt ?
 .doc-title{padding:1mm 4mm;border-radius:999px;color:#fff;background:${accent};font-weight:800;font-size:${base * 1.15}px}
 /* الشعار كترويسة داخل صندوق الرأس: شريط بارتفاع محدود، وتحته صف اسم الشركة وبيانات السند */
 .head.has-banner{flex-direction:column;align-items:stretch;gap:2.5mm}
-.banner{display:flex;justify-content:center;padding-bottom:2.5mm;border-bottom:1px dashed ${accent}33}
-.banner img{display:block;max-width:100%;height:auto;max-height:${compact ? 14 : 22}mm;object-fit:contain}
+.banner{display:block;margin:-1mm -2mm 0;padding-bottom:2.5mm;border-bottom:1px dashed ${accent}33}
+/* 2026-12-10: بعرض الصندوق كاملاً وبنسبة الصورة الأصلية (بلا تمطيط ولا قص) — لارتفاع أقل تُرفع صورة ترويسة عريضة */
+.banner img{display:block;width:100%;height:auto;object-fit:contain}
 .head-row{display:flex;align-items:center;justify-content:space-between;gap:3mm}
 .doc-title{display:inline-block;line-height:1.6}
 .copy-label{display:inline-block;padding:0.3mm 2.5mm;border:1px solid ${accent}55;border-radius:999px;font-size:${base * 0.8}px;font-weight:700;line-height:1.5;color:${accent};background:${accent}0d}

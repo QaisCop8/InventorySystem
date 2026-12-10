@@ -127,7 +127,9 @@ async function withOriginalSnapshot(document: PrintDocument, bundle: SettingsBun
   if (document.noAudit || !document.code || !document.voucherTypeId) return bundle
   const action = printActionForCopyLabel(document.copyLabel)
   if (action !== "print_original" && action !== "print_copy") return bundle
-  const query = `vch_type=${encodeURIComponent(String(document.voucherTypeId))}&vch_code=${encodeURIComponent(String(document.code))}`
+  // المفتاح معرّف السند (الخادم يحدده بالنوع والرقم إن لم يُرسل) — لا رقمه وحده (رقم سند محذوف قد يُعاد استخدامه)
+  const voucherId = Number(document.auditVoucherId) > 0 ? Number(document.auditVoucherId) : null
+  const query = `vch_type=${encodeURIComponent(String(document.voucherTypeId))}&vch_code=${encodeURIComponent(String(document.code))}${voucherId ? `&voucher_id=${voucherId}` : ""}`
   let snapshot: any = null
   try {
     const data = await fetch(`/api/voucher-print-snapshots?${query}`, { cache: "no-store" }).then((response) => (response.ok ? response.json() : null))
@@ -144,7 +146,7 @@ async function withOriginalSnapshot(document: PrintDocument, bundle: SettingsBun
     // ولا تُحفظ أبداً ⇐ النسخ تُطبع بالإعداد الحالي. تُنتظر قبل الطباعة لتكون جاهزة لأي نسخة تالية.
     await fetch("/api/voucher-print-snapshots", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ vch_type: document.voucherTypeId, vch_code: document.code, settings: bundle.settings, company: bundle.company }),
+      body: JSON.stringify({ voucher_id: voucherId, vch_type: document.voucherTypeId, vch_code: document.code, settings: bundle.settings, company: bundle.company }),
     }).catch(() => undefined)
   }
   return bundle
