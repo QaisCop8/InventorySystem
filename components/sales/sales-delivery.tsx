@@ -1040,10 +1040,11 @@ export default function SalesDelivery({ voucherType }: SalesDeliveryProps) {
         isSaving={isSaving}
         isLoading={isLoading}
         // الترقيم والأول/السابق حسب ترتيب السندات (id تصاعدياً) — نفس ترتيب أزرار التنقل في الخادم؛ القائمة نفسها مرتبة من الأحدث
-        currentIndex={Math.max(0, [...filteredVouchers].sort((a, b) => a.id - b.id).findIndex((row) => row.id === form.id))}
-        totalRecords={filteredVouchers.length}
-        isFirstRecord={form.id > 0 && !filteredVouchers.some((row) => row.id < form.id)}
-        isLastRecord={form.id > 0 && !filteredVouchers.some((row) => row.id > form.id)}
+        // كل سندات النوع (لا قائمة البحث المفلترة بالسنة الحالية افتراضياً) — 2026-12-10: سندات الشامل القديمة كانت خارج العدّ وتعطّل «الأول/السابق»
+        currentIndex={Math.max(0, [...vouchers].sort((a, b) => a.id - b.id).findIndex((row) => row.id === form.id))}
+        totalRecords={vouchers.length}
+        isFirstRecord={form.id > 0 && !vouchers.some((row) => row.id < form.id)}
+        isLastRecord={form.id > 0 && !vouchers.some((row) => row.id > form.id)}
         onNew={openNewDialog}
         onSave={saveVoucher}
         onDerivedFormChange={onDerivedFormChange}
