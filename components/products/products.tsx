@@ -198,7 +198,7 @@ interface ProductsProps {
 
 interface ProductsState {
   products: Product[]
-  categories: Array<{ id: number; name: string }>
+  categories: Array<{ id: number; name?: string; group_name?: string; group_code?: string }>
   units: Array<{ id: number; unit_name: string; unit_code: string }>
   warehouses: Array<{ id: number; warehouse_name: string }>
   suppliers: Array<{ id: number; name: string }>
@@ -215,7 +215,7 @@ interface ProductsState {
     search: string
     category: string
     status: string
-    stockLevel: string
+    group: string
   }
   formData: ProductFormData
   successMessage: string | null
@@ -233,7 +233,7 @@ export function Products({ entityType = "products" }: ProductsProps) {
   const canViewProducts = can("view"), canCreate = can("create"), canUpdate = can("update"), canDelete = can("delete")
   const [state, setState] = useState<ProductsState>({
     products: [] as Product[],
-    categories: [] as Array<{ id: number; name: string }>,
+    categories: [] as Array<{ id: number; name?: string; group_name?: string; group_code?: string }>,
     units: [] as Array<{ id: number; unit_name: string; unit_code: string }>, // Added units from API
     warehouses: [] as Array<{ id: number; warehouse_name: string }>,
     suppliers: [] as Array<{ id: number; name: string }>,
@@ -250,7 +250,7 @@ export function Products({ entityType = "products" }: ProductsProps) {
       search: "",
       category: "all",
       status: "all",
-      stockLevel: "all",
+      group: "all",
     },
     formData: initialFormData,
     successMessage: null as string | null,
@@ -298,13 +298,9 @@ export function Products({ entityType = "products" }: ProductsProps) {
       if (state.filters.status !== "all" && product.status !== state.filters.status) {
         return false
       }
-      if (state.filters.stockLevel !== "all") {
-        if (state.filters.stockLevel === "low" && product.current_stock > (product.min_stock_level || 0)) {
-          return false
-        }
-        if (state.filters.stockLevel === "out" && product.current_stock > 0) {
-          return false
-        }
+      // مجموعة الصنف (products.main_stock_id → item_groups)
+      if (state.filters.group !== "all" && String((product as any).main_stock_id || "") !== state.filters.group) {
+        return false
       }
       return true
     })
@@ -316,6 +312,12 @@ export function Products({ entityType = "products" }: ProductsProps) {
   }, [filteredProducts, state.currentPage, state.itemsPerPage])
 
   const totalPages = Math.ceil(filteredProducts.length / state.itemsPerPage)
+
+  const groupNameById = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const group of state.categories) map.set(String(group.id), group.group_name || group.name || "")
+    return map
+  }, [state.categories])
 
   const statistics = useMemo(() => {
     const totalProducts = state.products.length
@@ -844,8 +846,8 @@ export function Products({ entityType = "products" }: ProductsProps) {
                 <SelectContent>
                   <SelectItem value="all">{tr("جميع الفئات")}</SelectItem>
                   {state.categories.map((category) => (
-                    <SelectItem key={category.id} value={category.name}>
-                      {category.name}
+                    <SelectItem key={category.id} value={category.name || category.group_name || String(category.id)}>
+                      {category.name || category.group_name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -875,13 +877,13 @@ export function Products({ entityType = "products" }: ProductsProps) {
               </Select>
             </div>
             <div>
-              <Label>{tr("مستوى المخزون")}</Label>
+              <Label>{tr("مجموعة الصنف")}</Label>
               <Select
-                value={state.filters.stockLevel}
+                value={state.filters.group}
                 onValueChange={(value) =>
                   setState((prev) => ({
                     ...prev,
-                    filters: { ...prev.filters, stockLevel: value },
+                    filters: { ...prev.filters, group: value },
                     currentPage: 1,
                   }))
                 }
@@ -890,9 +892,12 @@ export function Products({ entityType = "products" }: ProductsProps) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">{tr("جميع المستويات")}</SelectItem>
-                  <SelectItem value="low">{tr("مخزون منخفض")}</SelectItem>
-                  <SelectItem value="out">{tr("نفد المخزون")}</SelectItem>
+                  <SelectItem value="all">{tr("جميع المجموعات")}</SelectItem>
+                  {state.categories.map((group) => (
+                    <SelectItem key={group.id} value={String(group.id)}>
+                      {group.group_name || group.name}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -902,7 +907,7 @@ export function Products({ entityType = "products" }: ProductsProps) {
                 onClick={() =>
                   setState((prev) => ({
                     ...prev,
-                    filters: { search: "", category: "all", status: "all", stockLevel: "all" },
+                    filters: { search: "", category: "all", status: "all", group: "all" },
                     currentPage: 1,
                   }))
                 }
@@ -966,7 +971,7 @@ export function Products({ entityType = "products" }: ProductsProps) {
                       <TableHead className="text-start">{tr("الوحدة")}</TableHead>
                       <TableHead className="text-start">{tr("المستودع الافتراضي")}</TableHead>
                       <TableHead className="text-start">{tr("المخزون الحالي")}</TableHead>
-                      <TableHead className="text-start">{tr("نقطة إعادة الطلب")}</TableHead>
+                      <TableHead className="text-start">{tr("مجموعة الصنف")}</TableHead>
                       <TableHead className="text-start">{tr("آخر سعر شراء")}</TableHead>
                       <TableHead className="text-start">{tr("الحالة")}</TableHead>
                       <TableHead className="text-start">{tr("حالة المخزون")}</TableHead>
@@ -1003,14 +1008,7 @@ export function Products({ entityType = "products" }: ProductsProps) {
                         <TableCell>{(product as any).first_unit || product.main_unit || "—"}</TableCell>
                         <TableCell>{product.default_store_name || tr("بلا تحديد")}</TableCell>
                         <TableCell className="font-medium">{product.current_stock}</TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium">{product.reorder_point || product.min_stock_level || 0}</span>
-                            {product.current_stock <= (product.reorder_point || product.min_stock_level || 0) && (
-                              <AlertTriangle className="h-4 w-4 text-orange-600" />
-                            )}
-                          </div>
-                        </TableCell>
+                        <TableCell>{groupNameById.get(String((product as any).main_stock_id || "")) || "—"}</TableCell>
                         <TableCell>
                           {/* بعملة الشراء (عملة سند آخر شراء)؛ **** لمن لا يملك صلاحية مشاهدة أسعار الشراء */}
                           {(product as any).purchase_price_hidden

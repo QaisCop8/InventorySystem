@@ -354,7 +354,7 @@ function cleanRestaurantExtras(input: any) {
 // حقول نافذة بحث الأصناف (lite=1)
 // قائمة الأصناف (?list=1، شاشة الأصناف/الخدمات): حقول العرض والفلترة فقط — النموذج يحمّل الصنف كاملاً بمعرّفه عند فتحه.
 // كانت القائمة تنقل كل أعمدة كل الأصناف (~28MB لـ16,600 صنف) فيطول "جاري تحميل الأصناف".
-const LIST_PRODUCT_FIELDS = ["id", "ser", "product_code", "product_name", "barcode", "type", "product_type", "category", "category_id", "status", "current_stock", "available_stock", "min_stock_level", "reorder_point", "main_unit", "first_unit", "unit_id", "default_store_name", "image_url", "product_image", "last_purchase_price", "purchase_price_hidden", "currency_name", "last_purchase_currency_code"] as const
+const LIST_PRODUCT_FIELDS = ["id", "ser", "product_code", "product_name", "barcode", "type", "product_type", "category", "category_id", "main_stock_id", "status", "current_stock", "available_stock", "min_stock_level", "reorder_point", "main_unit", "first_unit", "unit_id", "default_store_name", "image_url", "product_image", "last_purchase_price", "purchase_price_hidden", "currency_name", "last_purchase_currency_code"] as const
 const LITE_PRODUCT_FIELDS = ["id", "product_code", "product_name", "base_product_name", "type", "product_type", "first_unit", "unit_id", "first_barcode", "barcode", "first_price", "first_price_name", "currency_name", "last_purchase_price", "product_image", "image_url", "current_stock", "available_stock", "has_colors"] as const
 
 async function ensureProductsGetSchema() { return runSchemaOnce("app/api/inventory/products/route.ts#ensureProductsGetSchema", async () => {

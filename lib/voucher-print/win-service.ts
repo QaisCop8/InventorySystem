@@ -373,7 +373,9 @@ function layoutKitchen(document: PrintDocument, settings: VoucherPrintSettings, 
   }
   const centered = (value: string, x: number, yy: number, w: number, size: number, bold = false, brush = BLACK) => {
     const boldFactor = bold ? 1.12 : 1
-    const estimated = Math.min(w, value.length * kChar(size) * boldFactor + 14)
+    // مستطيل الرسم يجب أن يتّسع للنص كله وإلا قصّت الطابعة آخره: «سفري» عريض بخط كبير كان يُطبع «سفر» (ي النهائية أعرض
+    // من تقدير kChar). تقدير أسخى + هامش بحجم الخط — النص يبقى في المنتصف تقريباً (انزياح ≤ ~2مم).
+    const estimated = Math.min(w, value.length * size * 0.65 * boldFactor + size * 1.5)
     text(value, x + (w - estimated) / 2, yy, estimated, kLh(size) * kLines(value, estimated, size), size, RTL, bold, brush)
   }
   const line = (x1: number, y1: number, x2: number, y2: number, brush = GRAY) => commands.push({ type: 5, x: Math.round(x1), y: Math.round(y1), width: Math.round(x2), height: Math.round(y2), brush })
