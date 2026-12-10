@@ -2384,7 +2384,7 @@ export default function UnifiedStockVoucher({
     <div className="flex flex-wrap items-end gap-2">
       <div className="grid flex-1 gap-1.5 invoice-currency-dropdown-wrap">
         <Label>{tr("فئة السعر")}</Label>
-        <PrimeDropdown
+        <NativeSelect
           value={priceCategoryId}
           options={combinedPriceCategories}
           optionLabel="name"
