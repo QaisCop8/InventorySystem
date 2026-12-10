@@ -659,7 +659,7 @@ export default function PersonalAssistantWizard() {
         if (!Number.isFinite(sellingPrice) || sellingPrice < 0 || sellingPrice > 10000000) throw new Error(tr("سعر البيع يجب أن يكون بين 0 و 10000000"))
         if (product.barcode.trim().length > 30) throw new Error(tr("الباركود يجب ألا يتجاوز 30 حرف"))
         const selectedUnit = productDefinitions.units.find((item) => String(item.id) === product.unitId)
-        const productResult = await post("/api/import/products", { data: [{ product_code: product.code, product_name: product.name.trim(), main_unit: selectedUnit?.unit_name || "قطعة", unit_id: Number(product.unitId), price_category_id: Number(productDefinitions.priceCategories[0].id), currency_id: Number(savedCurrencies[0]?.currency_id ?? savedCurrencies[0]?.id ?? 1), selling_price: sellingPrice, barcode: product.barcode.trim() }] })
+        const productResult = await post("/api/import/products", { data: [{ product_code: product.code, product_name: product.name.trim(), main_unit: selectedUnit?.unit_name || "حبة", unit_id: Number(product.unitId), price_category_id: Number(productDefinitions.priceCategories[0].id), currency_id: Number(savedCurrencies[0]?.currency_id ?? savedCurrencies[0]?.id ?? 1), selling_price: sellingPrice, barcode: product.barcode.trim() }] })
         if (Number(productResult?.failed || 0) > 0 || Number(productResult?.duplicates || 0) > 0) throw new Error(productResult?.errors?.[0] || tr("تعذر إضافة الصنف"))
         setProduct({ code: "", name: "", unitId: "", sellingPrice: "", barcode: "" })
         await refreshSavedProducts()

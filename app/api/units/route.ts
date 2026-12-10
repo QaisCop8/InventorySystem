@@ -17,24 +17,9 @@ export async function GET() {
       const existingUnits = await sql`SELECT COUNT(*) as count FROM units`
 
       if (Number(existingUnits[0]?.count || 0) === 0) {
-        // الأكثر استخداماً أولاً: قطعة ثم كرتونة ثم علبة ثم ربطة، ثم البقية
+        // 2026-12-10: الشركة الجديدة تبدأ بوحدة واحدة فقط «حبة» (طلب المستخدم) — باقي الوحدات يعرّفها المستخدم
         const defaultUnits = [
-          { code: "PCS", name: "قطعة", name_en: "Piece" },
-          { code: "CTN", name: "كرتونة", name_en: "Carton" },
-          { code: "CAN", name: "علبة", name_en: "Can" },
-          { code: "BNDL", name: "ربطة", name_en: "Bundle" },
-          { code: "KG", name: "كيلو", name_en: "Kilogram" },
-          { code: "G", name: "جرام", name_en: "Gram" },
-          { code: "L", name: "لتر", name_en: "Liter" },
-          { code: "M", name: "متر", name_en: "Meter" },
-          { code: "BOX", name: "صندوق", name_en: "Box" },
-          { code: "BTL", name: "زجاجة", name_en: "Bottle" },
-          { code: "BAG", name: "كيس", name_en: "Bag" },
-          { code: "PKT", name: "باكيت", name_en: "Packet" },
-          { code: "SET", name: "طقم", name_en: "Set" },
-          { code: "ROLL", name: "لفة", name_en: "Roll" },
-          { code: "SHEET", name: "ورقة", name_en: "Sheet" },
-          { code: "PAIR", name: "زوج", name_en: "Pair" },
+          { code: "PCS", name: "حبة", name_en: "Piece" },
         ]
 
         for (const unit of defaultUnits) {

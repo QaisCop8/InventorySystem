@@ -690,7 +690,7 @@ export async function processItems(rows: Row[], ctx: StepContext) {
     for (let pos = 1; pos <= 6; pos++) {
       const unitName = text(r[`unit${pos}_name`])
       if (!unitName && pos > 1) continue
-      const unitId = await unitIdByName(unitName || "قطعة")
+      const unitId = await unitIdByName(unitName || "حبة")
       if (units.some((unit) => unit.unitId === unitId)) continue
       const factor = pos === 1 ? 1 : num(r[`unit${pos}_relation`]) || 1
       const first = units.length === 0

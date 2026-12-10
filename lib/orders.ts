@@ -1101,7 +1101,7 @@ export async function updateSalesOrder(orderId: number, orderData: LegacySalesOr
             ${item.total_price || item.quantity * item.unit_price}, 
             ${item.notes || null},
             ${item.barcode || null},
-            ${item.unit || "قطعة"},
+            ${item.unit || "حبة"},
             ${item.warehouse || "المستودع الرئيسي"},
             ${item.bonus_quantity || 0},
             ${item.delivered_quantity || 0},

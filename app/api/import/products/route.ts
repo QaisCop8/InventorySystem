@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
           ["product_name", item.product_name],
           ["description", item.description || ""],
           ["category", item.category || "عام"],
-          ["main_unit", item.main_unit || "قطعة"],
+          ["main_unit", item.main_unit || "حبة"],
           ["secondary_unit", item.secondary_unit || ""],
           ["conversion_factor", item.conversion_factor || 1],
           ["barcode", item.barcode || ""],
