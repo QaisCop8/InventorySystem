@@ -19,6 +19,7 @@ type Row = {
   id: number; doc_type: ManagerAttachmentType; supplier_id: number; supplier_code: string | null; supplier_name: string | null; note: string | null
   file_name: string; mime_type: string; file_size: number; branch_name: string | null; sender_name: string | null
   read_at: string | null; processed_at: string | null; processed_by_name: string | null; created_at: string
+  reading_date?: string | null; reading_time?: string | null; salesman_id?: number | null; salesman_name?: string | null
 }
 
 const sizeText = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`)
@@ -83,7 +84,7 @@ export default function ManagerInbox() {
   const visible = useMemo(() => {
     const term = search.trim().toLowerCase()
     if (!term) return rows
-    return rows.filter((row) => [row.supplier_name, row.supplier_code, row.file_name, row.note, row.sender_name, row.branch_name]
+    return rows.filter((row) => [row.supplier_name, row.supplier_code, row.salesman_name, row.file_name, row.note, row.sender_name, row.branch_name]
       .some((value) => String(value || "").toLowerCase().includes(term)))
   }, [rows, search])
 
@@ -193,6 +194,14 @@ export default function ManagerInbox() {
   const processRow = async (row: Row) => {
     setBusyId(row.id)
     try {
+      // قراءات العدادات: المساعد يقرأ العدادات من الصورة ثم يفتح «قراءات العدادات» معبّأة للمراجعة (بلا حفظ)
+      if (row.doc_type === "fuel_reading") {
+        const hint = [tr("قراءات العدادات"), row.reading_date ? `التاريخ: ${row.reading_date}` : "", row.reading_time ? `الوقت: ${row.reading_time}` : "", row.salesman_name ? `البائع: ${row.salesman_name}` : "", row.note || ""].filter(Boolean).join(" — ")
+        openSectionInNewTab("ai-assistant", { ai_process_attachment: JSON.stringify({ attachmentId: row.id, name: row.file_name, hint, documentType: "fuel_reading" }) })
+        await fetch(`/api/manager-attachments/${row.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "processed" }) })
+        setRows((current) => current.map((item) => item.id === row.id ? { ...item, processed_at: new Date().toISOString(), read_at: item.read_at || new Date().toISOString() } : item))
+        return
+      }
       // receipt_voucher (يُعرض «سند صرف») يعني مستند دفعٍ يجب صرفه ⇐ يُعالَج كسند صرف (لا قبض)
       const documentType = row.doc_type === "receipt_voucher" ? "payment" : "purchase_invoice"
       const typeLabel = documentType === "payment" ? tr("سند صرف") : MANAGER_ATTACHMENT_TYPES[row.doc_type]
@@ -298,7 +307,15 @@ export default function ManagerInbox() {
                   <tr key={row.id} className={`border-t align-middle ${selected.has(row.id) ? "bg-blue-50/60 dark:bg-blue-950/20" : !row.read_at ? "font-semibold" : ""}`}>
                     <td className="p-2 text-center"><Checkbox checked={selected.has(row.id)} onCheckedChange={(value) => toggle(row.id, value === true)} aria-label={tr("تحديد {0}", row.file_name)} /></td>
                     <td className="p-2">{MANAGER_ATTACHMENT_TYPES[row.doc_type] || row.doc_type}</td>
-                    <td className="p-2">{row.supplier_name || "—"}{row.supplier_code && <div className="font-mono text-[11px] font-normal text-muted-foreground">{row.supplier_code}</div>}</td>
+                    <td className="p-2">
+                      {row.supplier_name || (row.doc_type === "fuel_reading" ? "" : "—")}{row.supplier_code && <div className="font-mono text-[11px] font-normal text-muted-foreground">{row.supplier_code}</div>}
+                      {row.doc_type === "fuel_reading" && (
+                        <div className="text-[11px] font-normal text-muted-foreground">
+                          {row.salesman_name && <div>{tr("البائع")}: {row.salesman_name}</div>}
+                          <div dir="ltr" className="text-end">{row.reading_date || ""} {row.reading_time || ""}</div>
+                        </div>
+                      )}
+                    </td>
                     <td className="p-2">
                       <button type="button" onClick={() => void preview(row)} className="flex max-w-[14rem] items-center gap-1.5 text-start text-blue-700 hover:underline dark:text-blue-400" title={tr("عرض")}>
                         {isImage ? <ImageIcon className="h-4 w-4 shrink-0" /> : <FileText className="h-4 w-4 shrink-0" />}

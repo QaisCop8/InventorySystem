@@ -5,14 +5,20 @@ import { useEffect, useRef, useState } from "react"
 import { FileText, ImagePlus, Loader2, Paperclip, Send, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
+import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import Messages from "@/components/common/Messages"
 import AutoCompleteAccount from "@/components/customer/auto-complete-account"
-import { MANAGER_ATTACHMENT_TYPES, MAX_MANAGER_ATTACHMENT_FILES, type ManagerAttachmentType } from "@/lib/manager-attachments-shared"
+import { SearchableSelect } from "@/components/common/searchable-select"
+import { MANAGER_ATTACHMENT_TYPES, MAX_MANAGER_ATTACHMENT_FILES, attachmentAccountRequired, type ManagerAttachmentType } from "@/lib/manager-attachments-shared"
 
 // أدوات ⇐ التواصل مع الإدارة: صورة فاتورة مشتريات أو سند صرف + الحساب: مورد/عميل/مشترك (إلزاميان) ⇐ تصل إلى "بريد رسائل الموظفين".
+// قراءات العدادات: الحساب اختياري، والمرفق وتاريخ القراءة ووقتها والبائع إلزامية.
 
-type Sent = { id: number; doc_type: string; supplier_name: string | null; file_name: string; created_at: string; processed_at: string | null }
+type Sent = { id: number; doc_type: string; supplier_name: string | null; salesman_name?: string | null; file_name: string; created_at: string; processed_at: string | null }
+
+const localDate = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` }
+const localTime = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` }
 
 /** الصور الكبيرة تُصغَّر قبل الرفع (أطول ضلع 2000px، JPEG) — يقلل حجم قاعدة البيانات دون فقد وضوح القراءة */
 async function shrinkImage(file: File): Promise<File> {
@@ -37,6 +43,12 @@ const sizeText = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1
 export default function ManagerAttachments() {
   const [docType, setDocType] = useState<ManagerAttachmentType>("purchase_invoice")
   const [supplierId, setSupplierId] = useState("")
+  const [readingDate, setReadingDate] = useState(localDate)
+  const [readingTime, setReadingTime] = useState(localTime)
+  const [salesmanId, setSalesmanId] = useState<number | null>(null)
+  const [salesmen, setSalesmen] = useState<{ id: number; label: string }[]>([])
+  const isFuel = docType === "fuel_reading"
+  const accountRequired = attachmentAccountRequired(docType)
   const [note, setNote] = useState("")
   const [files, setFiles] = useState<{ file: File; preview: string | null }[]>([])
   const [sending, setSending] = useState(false)
@@ -51,6 +63,14 @@ export default function ManagerAttachments() {
 
   const loadSent = () => fetch("/api/manager-attachments?mine=1", { cache: "no-store" }).then((response) => (response.ok ? response.json() : [])).then((rows) => setSent(Array.isArray(rows) ? rows : [])).catch(() => undefined)
   useEffect(() => { void loadSent() }, [])
+  // البائعون يُحمَّلون عند اختيار «قراءات العدادات» أول مرة
+  useEffect(() => {
+    if (!isFuel || salesmen.length) return
+    fetch("/api/manager-attachments?salesmen=1", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : []))
+      .then((rows) => setSalesmen((Array.isArray(rows) ? rows : []).map((row: any) => ({ id: Number(row.id), label: `${row.code ? `${row.code} - ` : ""}${row.name}` }))))
+      .catch(() => undefined)
+  }, [isFuel, salesmen.length])
   useEffect(() => () => files.forEach((entry) => entry.preview && URL.revokeObjectURL(entry.preview)), []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const addFiles = async (list: FileList | null) => {
@@ -68,13 +88,21 @@ export default function ManagerAttachments() {
   })
 
   const send = async () => {
-    if (!supplierId) return show("error", tr("الحساب مطلوب"))
+    if (!supplierId && accountRequired) return show("error", tr("الحساب مطلوب"))
+    if (isFuel && !readingDate) return show("error", tr("تاريخ القراءة مطلوب"))
+    if (isFuel && !readingTime) return show("error", tr("وقت القراءة مطلوب"))
+    if (isFuel && !salesmanId) return show("error", tr("البائع مطلوب"))
     if (!files.length) return show("error", tr("المرفق مطلوب — أرفق صورة المستند"))
     setSending(true)
     try {
       const body = new FormData()
       body.append("doc_type", docType)
       body.append("supplier_id", supplierId)
+      if (isFuel) {
+        body.append("reading_date", readingDate)
+        body.append("reading_time", readingTime)
+        body.append("salesman_id", String(salesmanId))
+      }
       body.append("note", note)
       for (const entry of files) body.append("files", entry.file)
       const response = await fetch("/api/manager-attachments", { method: "POST", body })
@@ -104,7 +132,7 @@ export default function ManagerAttachments() {
           <div>
             <p className="text-xs font-semibold text-emerald-50/90">{tr("أدوات")}</p>
             <h1 className="truncate text-2xl font-black text-white drop-shadow-sm sm:text-3xl">{tr("التواصل مع الإدارة")}</h1>
-            <p className="mt-1 text-sm text-emerald-50/85">{tr("أرسل صورة فاتورة مشتريات أو سند صرف مع الحساب (مورد، عميل أو مشترك) — تصل إلى بريد رسائل الموظفين للمراجعة والمعالجة")}</p>
+            <p className="mt-1 text-sm text-emerald-50/85">{tr("أرسل صورة فاتورة مشتريات أو سند صرف أو قراءات العدادات — تصل إلى بريد رسائل الموظفين للمراجعة والمعالجة")}</p>
           </div>
         </div>
       </header>
@@ -122,8 +150,19 @@ export default function ManagerAttachments() {
             </div>
           </div>
 
+          {isFuel && (
+            <div className="grid gap-3 sm:grid-cols-[10rem_8rem_minmax(0,1fr)]">
+              <div className="grid gap-1.5"><Label>{tr("تاريخ القراءة *")}</Label><Input type="date" dir="ltr" value={readingDate} onChange={(event) => setReadingDate(event.target.value)} /></div>
+              <div className="grid gap-1.5"><Label>{tr("الوقت *")}</Label><Input type="time" dir="ltr" value={readingTime} onChange={(event) => setReadingTime(event.target.value)} /></div>
+              <div className="grid gap-1.5">
+                <Label>{tr("البائع *")}</Label>
+                <SearchableSelect value={salesmanId} options={salesmen} optionLabel="label" optionValue="id" placeholder={tr("اختر البائع")} onChange={(value) => setSalesmanId(Number(value) || null)} />
+              </div>
+            </div>
+          )}
+
           <AutoCompleteAccount
-            label={tr("الحساب (مورد / عميل / مشترك) *")}
+            label={accountRequired ? tr("الحساب (مورد / عميل / مشترك) *") : tr("الحساب (مورد / عميل / مشترك) — اختياري")}
             valueMode="id"
             value={supplierId}
             onValueChange={setSupplierId}
@@ -183,7 +222,7 @@ export default function ManagerAttachments() {
                       <span className="font-semibold">{MANAGER_ATTACHMENT_TYPES[row.doc_type as ManagerAttachmentType] || row.doc_type}</span>
                       <span className={`rounded-full px-2 py-0.5 ${row.processed_at ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300" : "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"}`}>{row.processed_at ? tr("تمت المعالجة") : tr("بانتظار المعالجة")}</span>
                     </div>
-                    <div className="mt-1 text-muted-foreground">{row.supplier_name || "—"} · {String(row.created_at).replace("T", " ").slice(0, 16)}</div>
+                    <div className="mt-1 text-muted-foreground">{row.supplier_name || row.salesman_name || "—"} ·{String(row.created_at).replace("T", " ").slice(0, 16)}</div>
                     <div className="truncate text-muted-foreground" title={row.file_name}>{row.file_name}</div>
                   </li>
                 ))}

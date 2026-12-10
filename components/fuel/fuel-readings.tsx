@@ -85,15 +85,26 @@ export default function FuelReadings() {
   })
   const openWith = (value: Reading) => { initialRef.current = JSON.stringify(value); setFormError(""); setForm(value) }
 
-  const prepare = async (stationId: number, date: string, base?: Partial<Reading>) => {
+  // readings: قراءات حالية مقروءة من مرفق (المساعد الذكي) تُوضع على العدادات — النموذج يبقى «غير محفوظ» للمراجعة
+  const prepare = async (stationId: number, date: string, base?: Partial<Reading>, readings?: Map<number, number>) => {
     setPreparing(true); setFormError("")
     try {
       const response = await fetch(`/api/fuel/readings?new=1&station_id=${stationId}&date=${date}`, { cache: "no-store" })
       if (!response.ok) throw new Error(await errorText(response, tr("تعذر تحميل عدادات المحطة")))
       const data = await response.json()
       const value: Reading = { code: data.code, station_id: stationId, salesman_id: null, reading_date: date, period: data.period, from_time: "", to_time: "", note: "", ...base, lines: withCurrentDefaults(data.lines || []) }
-      setForm((current) => (current && current.id ? current : value))
-      if (!base?.id) initialRef.current = JSON.stringify(value)
+      const filled: Reading = readings?.size ? {
+        ...value,
+        lines: value.lines.map((line) => {
+          if (!readings.has(Number(line.counter_id))) return line
+          const next = { ...line, current_reading: readings.get(Number(line.counter_id))!, rolled_over: false }
+          const quantity = lineQuantity(next)
+          return { ...next, quantity, amount: Math.round(quantity * next.price * 10000) / 10000 }
+        }),
+      } : value
+      setForm((current) => (current && current.id ? current : filled))
+      // الأساس بلا القراءات المقروءة ⇐ تبقى «تغييرات غير محفوظة» حتى يراجعها المستخدم ويحفظ
+      if (!base?.id) initialRef.current = JSON.stringify(readings?.size ? { ...value, salesman_id: null, from_time: "", to_time: "" } : value)
     } catch (reason) { setFormError(reason instanceof Error ? reason.message : tr("تعذر التحميل")) } finally { setPreparing(false) }
   }
 
@@ -103,6 +114,31 @@ export default function FuelReadings() {
     if (stationId) void prepare(stationId, todayIso())
     focusDate()
   }
+  // بريد رسائل الموظفين ⇐ معالجة ⇐ المساعد الذكي يقرأ صورة العدادات ⇐ تبويب جديد بـ fuel_reading_prefill (مرة واحدة)
+  const [pendingPrefill, setPendingPrefill] = useState<any | null>(null)
+  useEffect(() => {
+    const stored = sessionStorage.getItem("fuel_reading_prefill")
+    if (!stored) return
+    const companyParam = new URLSearchParams(window.location.search).get("company")
+    if (companyParam && sessionStorage.getItem("active_company_id") !== companyParam) return
+    sessionStorage.removeItem("fuel_reading_prefill")
+    try { setPendingPrefill(JSON.parse(stored)) } catch { /* ignore */ }
+  }, [])
+  useEffect(() => {
+    if (!pendingPrefill || (!pendingPrefill.station_id && !meta.stations.length)) return
+    const prefill = pendingPrefill
+    setPendingPrefill(null)
+    const stationId = Number(prefill.station_id) || (meta.stations.length === 1 ? Number(meta.stations[0].id) : null)
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(prefill.reading_date || "")) ? String(prefill.reading_date) : todayIso()
+    const base = { salesman_id: Number(prefill.salesman_id) || null, reading_date: date, to_time: String(prefill.reading_time || ""), note: tr("من صورة العدادات (بريد رسائل الموظفين)") }
+    openWith({ code: "", station_id: stationId, period: 1, from_time: "", lines: [], ...base })
+    const readings = new Map<number, number>((prefill.lines || []).map((line: any) => [Number(line.counter_id), Number(line.current_reading)]))
+    const warnUnmatched = () => { if (prefill.unmatched?.length) setFormError(tr("عدادات في الصورة لم تُطابق: {0}", prefill.unmatched.join("، "))) }
+    // prepare يمسح رسالة الخطأ عند بدئه ⇐ التنبيه بعده
+    if (stationId) void prepare(stationId, date, base, readings).then(warnUnmatched)
+    else warnUnmatched()
+  }, [pendingPrefill, meta.stations]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const openExisting = async (row: any) => {
     const response = await fetch(`/api/fuel/readings?id=${row.id}`, { cache: "no-store" })
     if (!response.ok) { setError(await errorText(response, tr("تعذر تحميل القراءة"))); return }

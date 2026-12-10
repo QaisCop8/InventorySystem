@@ -7,6 +7,7 @@ import { getSessionUser } from "@/lib/tenant-auth"
 import { aiCallOptions, aiFailureMessage, isTemporaryAiError, runWithAiRetry } from "@/lib/ai-model"
 import { authorizeTransaction } from "@/lib/transaction-permissions"
 import { ensureManagerAttachmentsTable } from "@/lib/manager-attachments"
+import { ensureFuelTables } from "@/lib/fuel"
 
 // إعادة المحاولة التلقائية عند انشغال الخدمة قد تتجاوز مهلة المسار الافتراضية
 export const maxDuration = 150
@@ -110,6 +111,126 @@ const itemScore = (productName: string, lineName: string) => {
   return best
 }
 
+// ── قراءات العدادات ───────────────────────────────────────────────────────────
+const fuelSchema = z.object({
+  station_name: z.string().nullish(),
+  date: z.string().nullish(),
+  time: z.string().nullish(),
+  counters: z.array(z.object({
+    label: z.string().nullish(),
+    pump_no: z.string().nullish(),
+    nozzle_no: z.string().nullish(),
+    product: z.string().nullish(),
+    reading: z.coerce.number().nullish(),
+  })).default([]),
+})
+
+const fuelInstructions = `أنت تقرأ صورة عدادات مضخات محطة وقود أو ورقة قراءات عدادات مكتوبة، وتستخرج القراءات فقط دون اختراع.
+- counters: لكل عداد ظاهر: label (رقم/رمز/اسم العداد كما هو مكتوب)، pump_no (رقم المضخة/الماكينة إن ظهر)، nozzle_no (رقم المسدس/الخرطوم إن ظهر)، product (بنزين/سولار/ديزل... إن ظهر)، reading (القراءة الإجمالية التراكمية للعداد كرقم — لا المبلغ ولا لترات العملية الحالية).
+- station_name: اسم المحطة إن ظهر. date بصيغة YYYY-MM-DD و time بصيغة HH:MM إن ظهرا.
+- أي حقل غير واضح اتركه فارغاً (null). لا تضف عداداً غير ظاهر.`
+
+async function extractFuelReading(
+  file: { type: string; bytes: Uint8Array },
+  hint: string,
+  meta: { reading_date: string | null; reading_time: string | null; salesman_id: number | null } | null,
+) {
+  let attempt = 0
+  let extracted: z.infer<typeof fuelSchema>
+  try {
+    extracted = await runWithAiRetry(async (modelName, remainingMs) => {
+      const thinking = attempt++ === 0 ? "low" as const : "minimal" as const
+      const callOptions = () => aiCallOptions(modelName, { timeoutMs: Math.min(thinking === "low" ? 75_000 : 50_000, remainingMs), thinking })
+      const messages = [{
+        role: "user" as const,
+        content: [
+          { type: "text" as const, text: `استخرج قراءات العدادات.${hint ? ` ملاحظة المستخدم: ${hint}` : ""}` },
+          { type: "file" as const, data: file.bytes, mediaType: file.type },
+        ],
+      }]
+      try {
+        const { output } = await generateText({ ...callOptions(), model: google(modelName), output: Output.object({ schema: fuelSchema }), system: fuelInstructions, messages })
+        return fuelSchema.parse(output)
+      } catch (structuredError) {
+        if (isTemporaryAiError(structuredError)) throw structuredError
+        const generated = await generateText({ ...callOptions(), model: google(modelName), system: `${fuelInstructions}\nأعد JSON فقط بالحقول: station_name, date, time, counters.`, messages })
+        const clean = String(generated.text || "").replace(/```(?:json)?/gi, "").trim()
+        return fuelSchema.parse(JSON.parse(clean.slice(clean.indexOf("{"), clean.lastIndexOf("}") + 1)))
+      }
+    }, { deadlineMs: 130_000 })
+  } catch (error) {
+    console.error("[ai-assistant] fuel reading extract failed", error)
+    throw new Error(aiFailureMessage(error, "تعذر قراءة صورة العدادات"))
+  }
+
+  await ensureFuelTables()
+  const counters = (await sql`
+    SELECT c.id, c.code, c.name, c.station_id, c.pump_no, c.nozzle_no, s.name AS station_name, p.product_name
+    FROM fuel_counters_tbl c
+    JOIN fuel_stations_tbl s ON s.id = c.station_id
+    LEFT JOIN products p ON p.id = c.product_id
+    WHERE c.is_active AND COALESCE(s.is_active, true)
+  `) as any[]
+  const digits = (value: unknown) => String(value ?? "").replace(/\D/g, "").replace(/^0+/, "")
+  const read = extracted.counters.filter((line) => line.reading !== null && line.reading !== undefined && Number.isFinite(Number(line.reading)))
+  // مطابقة سطر مقروء بعداد: الرمز ⇐ المضخة+المسدس ⇐ الاسم
+  const matchIn = (pool: any[], line: z.infer<typeof fuelSchema>["counters"][number]) => {
+    const label = String(line.label || "").trim()
+    if (label) {
+      const byCode = pool.find((counter) => normalize(counter.code) === normalize(label) || (digits(label) && digits(counter.code) === digits(label) && digits(label).length >= 3))
+      if (byCode) return byCode
+    }
+    if (line.pump_no && line.nozzle_no) {
+      const byPump = pool.find((counter) => digits(counter.pump_no) === digits(line.pump_no) && digits(counter.nozzle_no) === digits(line.nozzle_no))
+      if (byPump) return byPump
+    }
+    const wanted = label || [line.product, line.pump_no].filter(Boolean).join(" ")
+    if (wanted) {
+      let best: any = null, bestScore = 0
+      for (const counter of pool) { const score = nameScore(counter.name, wanted); if (score > bestScore) { best = counter; bestScore = score } }
+      if (best && bestScore >= 70) return best
+    }
+    return null
+  }
+  // المحطة: صاحبة أكثر عدادات مطابقة، وإلا بالاسم، وإلا المحطة الوحيدة
+  const stationIds = [...new Set(counters.map((counter) => Number(counter.station_id)))]
+  let stationId: number | null = null, bestHits = 0
+  for (const id of stationIds) {
+    const pool = counters.filter((counter) => Number(counter.station_id) === id)
+    const hits = read.filter((line) => matchIn(pool, line)).length + (extracted.station_name && nameScore(pool[0]?.station_name, extracted.station_name) >= 70 ? 0.5 : 0)
+    if (hits > bestHits) { bestHits = hits; stationId = id }
+  }
+  if (!stationId && stationIds.length === 1) stationId = stationIds[0]
+  const pool = stationId ? counters.filter((counter) => Number(counter.station_id) === stationId) : []
+  const used = new Set<number>()
+  const lines: { counter_id: number; counter_code: string; counter_name: string; current_reading: number }[] = []
+  const unmatched: string[] = []
+  for (const line of read) {
+    const counter = matchIn(pool.filter((item) => !used.has(Number(item.id))), line)
+    if (counter) {
+      used.add(Number(counter.id))
+      lines.push({ counter_id: Number(counter.id), counter_code: String(counter.code), counter_name: String(counter.name), current_reading: Number(line.reading) })
+    } else {
+      unmatched.push(`${line.label || [line.pump_no, line.nozzle_no].filter(Boolean).join("/") || line.product || "?"}: ${line.reading}`)
+    }
+  }
+  const validDate = (value: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(value || "")) ? String(value) : null)
+  const validTime = (value: unknown) => (/^\d{2}:\d{2}$/.test(String(value || "")) ? String(value) : null)
+  return {
+    document_type: "fuel_reading",
+    fuel_reading: {
+      station_id: stationId,
+      station_name: stationId ? String(pool[0]?.station_name || "") : extracted.station_name || null,
+      // التاريخ والوقت والبائع كما أدخلها المرسل لها الأولوية على ما قرأه النموذج
+      reading_date: meta?.reading_date || validDate(extracted.date),
+      reading_time: meta?.reading_time || validTime(extracted.time),
+      salesman_id: meta?.salesman_id || null,
+      lines,
+      unmatched,
+    },
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     const user = await getSessionUser(request)
@@ -124,15 +245,17 @@ export async function POST(request: NextRequest) {
     // attachment_id: مرفق من "بريد الرسائل" يُقرأ من قاعدة البيانات مباشرة (بلا تنزيله للمتصفح ثم رفعه مجدداً)
     const attachmentId = Number(form.get("attachment_id") || 0)
     let file: { type: string; size: number; bytes: Uint8Array }
+    let attachmentMeta: { doc_type: string; reading_date: string | null; reading_time: string | null; salesman_id: number | null } | null = null
     if (attachmentId > 0) {
       await ensureManagerAttachmentsTable()
-      const row = (await sql`SELECT branch_id, mime_type, file_data FROM manager_attachments_tbl WHERE id = ${attachmentId} LIMIT 1`)[0] as any
+      const row = (await sql`SELECT branch_id, mime_type, file_data, doc_type, to_char(reading_date, 'YYYY-MM-DD') AS reading_date, reading_time, salesman_id FROM manager_attachments_tbl WHERE id = ${attachmentId} LIMIT 1`)[0] as any
       if (!row) return NextResponse.json({ error: "المرفق غير موجود (ربما حُذف)" }, { status: 404 })
       const auth = await authorizeTransaction(request, "manager_inbox", "view", row.branch_id)
       if (!auth.ok) return auth.response
       const bytes = new Uint8Array(row.file_data as Buffer)
       // نوع "image/jpg" غير القياسي يُصحَّح حتى يقبله النموذج
       file = { type: String(row.mime_type || "").replace(/^image\/jpg$/i, "image/jpeg"), size: bytes.byteLength, bytes }
+      attachmentMeta = { doc_type: String(row.doc_type || ""), reading_date: row.reading_date || null, reading_time: row.reading_time || null, salesman_id: Number(row.salesman_id) || null }
     } else {
       const upload = form.get("file")
       if (!(upload instanceof File)) return NextResponse.json({ error: "أرفق ملف صورة أو PDF" }, { status: 400 })
@@ -142,6 +265,11 @@ export async function POST(request: NextRequest) {
     if (file.size > MAX_BYTES) return NextResponse.json({ error: "حجم الملف أكبر من 10MB" }, { status: 400 })
     if (!file.size) return NextResponse.json({ error: "الملف فارغ" }, { status: 400 })
     const bytes = file.bytes
+
+    // قراءات العدادات (بريد رسائل الموظفين): مسار مستقل — يُقرأ كل عداد وقراءته ثم تُطابَق مع عدادات المحطات
+    if (String(form.get("document_type") || "") === "fuel_reading" || attachmentMeta?.doc_type === "fuel_reading") {
+      return NextResponse.json(await extractFuelReading(file, hint, attachmentMeta))
+    }
 
     let extracted: z.infer<typeof schema> | null = null
     let lastError: unknown = null

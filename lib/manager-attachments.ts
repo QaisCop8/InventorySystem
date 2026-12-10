@@ -7,7 +7,7 @@ import { runSchemaOnce } from "@/lib/schema-once"
  * (المساعد الذكي يقرأ المرفق وينشئ السند) أو الحذف. الملف محفوظ في نفس السطر (file_data) — الحذف يحذف السطر
  * كاملاً فيُحرَّر حجمه من قاعدة البيانات، وقوائم البريد لا تقرأ file_data أبداً.
  */
-export { MANAGER_ATTACHMENT_TYPES, MAX_MANAGER_ATTACHMENT_BYTES, MAX_MANAGER_ATTACHMENT_FILES, isAllowedAttachmentMime, type ManagerAttachmentType } from "@/lib/manager-attachments-shared"
+export { MANAGER_ATTACHMENT_TYPES, attachmentAccountRequired, MAX_MANAGER_ATTACHMENT_BYTES, MAX_MANAGER_ATTACHMENT_FILES, isAllowedAttachmentMime, type ManagerAttachmentType } from "@/lib/manager-attachments-shared"
 
 export function ensureManagerAttachmentsTable() {
   return runSchemaOnce("lib/manager-attachments.ts#ensureManagerAttachmentsTable", async () => {
@@ -30,6 +30,11 @@ export function ensureManagerAttachmentsTable() {
         created_at TIMESTAMP NOT NULL DEFAULT NOW()
       )
     `
+    // قراءات العدادات: الحساب اختياري، مع تاريخ ووقت القراءة والبائع (salesmen)
+    await sql`ALTER TABLE manager_attachments_tbl ALTER COLUMN supplier_id DROP NOT NULL`
+    await sql`ALTER TABLE manager_attachments_tbl ADD COLUMN IF NOT EXISTS reading_date DATE`
+    await sql`ALTER TABLE manager_attachments_tbl ADD COLUMN IF NOT EXISTS reading_time VARCHAR(5)`
+    await sql`ALTER TABLE manager_attachments_tbl ADD COLUMN IF NOT EXISTS salesman_id INTEGER`
     await sql`CREATE INDEX IF NOT EXISTS idx_manager_attachments_created ON manager_attachments_tbl (created_at DESC)`
     await sql`CREATE INDEX IF NOT EXISTS idx_manager_attachments_branch ON manager_attachments_tbl (branch_id)`
   })
@@ -48,8 +53,10 @@ export async function listManagerAttachments(filter: { branchIds?: number[]; sen
   return sql`
     SELECT m.id, m.doc_type, m.supplier_id, a.code AS supplier_code, a.name AS supplier_name, m.note,
       m.file_name, m.mime_type, m.file_size, m.branch_id, b.branch_name, m.sender_user_id, sender.full_name AS sender_name,
-      m.read_at, m.processed_at, processor.full_name AS processed_by_name, m.created_at
+      m.read_at, m.processed_at, processor.full_name AS processed_by_name, m.created_at,
+      to_char(m.reading_date, 'YYYY-MM-DD') AS reading_date, m.reading_time, m.salesman_id, sm.name AS salesman_name
     FROM manager_attachments_tbl m
+    LEFT JOIN salesmen sm ON sm.id = m.salesman_id
     LEFT JOIN account_tbl a ON a.id = m.supplier_id
     LEFT JOIN branches b ON b.id = m.branch_id
     LEFT JOIN user_settings sender ON sender.user_id::text = m.sender_user_id

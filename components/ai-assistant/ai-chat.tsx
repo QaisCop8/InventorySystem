@@ -136,9 +136,21 @@ interface Message {
   documentLink?: { section: string; code: string; id?: number }
   /** فاتورة مقروءة من مرفق: زر فتح شاشة الفاتورة معبّأة للمراجعة */
   invoicePrefill?: VoucherPrefill
+  /** قراءات عدادات مقروءة من مرفق: زر فتح «قراءات العدادات» معبّأة للمراجعة (بلا حفظ) */
+  fuelReadingPrefill?: FuelReadingPrefill
   at?: number
   /** زر "تأكيد" استُخدم لهذا الرد */
   confirmed?: boolean
+}
+
+interface FuelReadingPrefill {
+  station_id: number | null
+  station_name?: string | null
+  reading_date: string | null
+  reading_time: string | null
+  salesman_id: number | null
+  lines: { counter_id: number; counter_code: string; counter_name: string; current_reading: number }[]
+  unmatched?: string[]
 }
 
 interface PendingCustomerVoucher {
@@ -325,7 +337,23 @@ export function AIChat() {
       const response = await fetch("/api/ai-assistant/document-extract", { method: "POST", body, signal: AbortSignal.timeout(145_000) })
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data.error || tr("تعذر قراءة المرفق"))
-      if ((data.document_type === "receipt" || data.document_type === "payment") && data.receipt_command) {
+      if (data.document_type === "fuel_reading" && data.fuel_reading) {
+        const prefill = data.fuel_reading as FuelReadingPrefill
+        const found = prefill.lines?.length || 0
+        pushAssistant({
+          kind: found ? "success" : "error",
+          content: found ? tr("قرأت قراءات العدادات من المرفق — راجعها في «قراءات العدادات» ثم احفظها") : tr("لم أطابق أي عداد من الصورة مع عدادات المحطات — افتح الشاشة وأدخل القراءات يدوياً"),
+          details: [
+            { label: tr("المحطة"), value: prefill.station_name || tr("غير محددة — اخترها في الشاشة") },
+            ...(prefill.reading_date ? [{ label: tr("التاريخ"), value: `${prefill.reading_date}${prefill.reading_time ? ` ${prefill.reading_time}` : ""}` }] : []),
+            { label: tr("العدادات"), value: prefill.lines.map((line) => `${line.counter_name}: ${line.current_reading}`).join("، ") || "—" },
+            ...(prefill.unmatched?.length ? [{ label: tr("غير مطابقة"), value: prefill.unmatched.slice(0, 6).join("، ") }] : []),
+          ],
+          fuelReadingPrefill: prefill,
+        })
+        // يُفتح مباشرة إن سمح المتصفح (وإلا فزر «فتح قراءات العدادات» في الرد)
+        openFuelReadingPrefill(prefill)
+      } else if ((data.document_type === "receipt" || data.document_type === "payment") && data.receipt_command) {
         pushAssistant({ content: tr("قرأت {0} من المرفق:\n{1}", data.document_type === "receipt" ? "سند قبض" : "سند صرف", data.receipt_command) })
         continueWith = data.receipt_command
       } else if (data.document_type === "journal_voucher") {
@@ -434,6 +462,10 @@ export function AIChat() {
       if (Number(data.attachmentId) > 0) void handleAttachRef.current({ attachmentId: Number(data.attachmentId), name: String(data.name || "مرفق"), documentType: data.documentType }, data.hint || "")
     } catch { /* ignore */ }
   }, [])
+
+  // قراءات العدادات المعبّأة ⇐ تبويب جديد لشاشة «قراءات العدادات» (تقرأ fuel_reading_prefill وتفتح قراءة جديدة غير محفوظة)
+  const openFuelReadingPrefill = (prefill: FuelReadingPrefill) =>
+    openSectionInNewTab("fuel-readings", { fuel_reading_prefill: JSON.stringify(prefill) })
 
   // الفاتورة المعبّأة تُفتح في تبويب متصفح جديد (تبقى المحادثة كما هي) — شاشة الفاتورة تقرأ المعبّأ عند فتحها
   const openInvoicePrefill = (prefill: VoucherPrefill) =>
@@ -855,6 +887,13 @@ export function AIChat() {
                               )}
                               <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5 rounded-lg border-emerald-200 text-emerald-700 hover:bg-emerald-50" onClick={() => openInvoicePrefill(message.invoicePrefill!)}>
                                 <FileSearch className="h-3.5 w-3.5" />{tr("فتح الفاتورة للمراجعة")}
+                              </Button>
+                            </div>
+                          )}
+                          {message.fuelReadingPrefill && (
+                            <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 px-3 py-2 dark:border-white/10">
+                              <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5 rounded-lg border-emerald-200 text-emerald-700 hover:bg-emerald-50" onClick={() => openFuelReadingPrefill(message.fuelReadingPrefill!)}>
+                                <FileSearch className="h-3.5 w-3.5" />{tr("فتح قراءات العدادات للمراجعة")}
                               </Button>
                             </div>
                           )}
