@@ -475,6 +475,24 @@ function UnifiedSalesOrder({
   const [warehousePrinting, setWarehousePrinting] = useState(false)
   const [showWarehouseReprintConfirm, setShowWarehouseReprintConfirm] = useState(false)
   const [showDuplicateRefConfirm, setShowDuplicateRefConfirm] = useState(false);
+  // تغيير العملة وفي الشبكة أصناف: يُسأل أولاً إن كان يجب إعادة احتساب الأسعار بسعر الصرف الجديد (كفاتورة المبيعات وسندات المخزون)
+  const [pendingCurrencyChange, setPendingCurrencyChange] = useState<{ currency_id: number; currency_name: string; rate: number; oldRate: number } | null>(null);
+  const applyOrderCurrencyChange = (change: { currency_id: number; currency_name: string; rate: number; oldRate: number }, recalcPrices: boolean) => {
+    if (recalcPrices && change.rate && change.rate !== change.oldRate) {
+      CollectionView.sourceCollection.forEach((row: any) => {
+        if (!row?.product_id && !row?.id) return
+        const price = Math.round(((Number(row.price) || 0) * change.oldRate / change.rate) * 1e6) / 1e6
+        row.price = price
+        row.price_incl_tax = calculateInclusivePrice(price, state.formData.vat_percent ?? 0)
+        row.amount = price * Number(row.qnty || 0)
+      })
+      CollectionView.refresh()
+    }
+    setState((prev) => ({
+      ...prev,
+      formData: { ...prev.formData, currency_id: change.currency_id, currency_name: change.currency_name, exchange_rate: change.rate },
+    }))
+  };
   const [measurementDialogOpen, setMeasurementDialogOpen] = useState(false)
   const [measurementDialogRow, setMeasurementDialogRow] = useState<number | null>(null)
   const measurementConfirmedRef = useRef(false)
@@ -3661,6 +3679,14 @@ function UnifiedSalesOrder({
               message={tr("تمت طباعة السند مسبقا هل تريد الطباعة مرة أخرى؟")}
             />
             <ConfirmDialogYesNo
+              visible={pendingCurrencyChange !== null}
+              useAppDialog
+              title={tr("تأكيد تغيير العملة")}
+              message={tr("تم تغيير عملة السند، هل تريد اعادة احتساب اسعار الاصناف؟")}
+              onConfirm={() => { const change = pendingCurrencyChange; setPendingCurrencyChange(null); popupHasClosed(); if (change) applyOrderCurrencyChange(change, true) }}
+              onCancel={() => { const change = pendingCurrencyChange; setPendingCurrencyChange(null); popupHasClosed(); if (change) applyOrderCurrencyChange(change, false) }}
+            />
+            <ConfirmDialogYesNo
               visible={showDuplicateRefConfirm}
               useAppDialog
               title={tr("رقم سند يدوي مكرر")}
@@ -3923,15 +3949,13 @@ function UnifiedSalesOrder({
                             rate = await getCurrencyRate(selected.currency_id, state.formData.order_date);
                           }
 
-                          setState((prev) => ({
-                            ...prev,
-                            formData: {
-                              ...prev.formData,
-                              currency_id: selected.currency_id,
-                              currency_name: selected.currency_name,
-                              exchange_rate: rate,
-                            },
-                          }));
+                          const change = { currency_id: selected.currency_id, currency_name: selected.currency_name, rate, oldRate: Number(state.formData.exchange_rate) || 1 };
+                          const hasItems = CollectionView.sourceCollection.some((row: any) => row?.product_id || row?.id);
+                          if (hasItems && selected.currency_id !== state.formData.currency_id) {
+                            setPendingCurrencyChange(change);
+                            return;
+                          }
+                          applyOrderCurrencyChange(change, false);
                         }}
                       />
                     </div>

@@ -4554,6 +4554,7 @@ export default function UnifiedSalesDelivery({
         </AlertDialog>
 
         <ConfirmDialogYesNo
+          useAppDialog
           visible={showCurrencyRecalcConfirm}
           message={tr("تم تغيير عملة السند، هل تريد اعادة احتساب اسعار الاصناف؟")}
           onConfirm={async () => {
