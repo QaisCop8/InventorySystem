@@ -1,6 +1,7 @@
 "use client"
 
 import { tr, appDir } from "@/lib/i18n"
+import NativeSelect from "@/components/common/native-select"
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { BookOpen, Building2, CalendarClock, ChevronDown, Hash, Landmark, Loader2, Percent, Search, Settings, Wand2, type LucideIcon } from "lucide-react"
 import BankAccountsAutoSettings from "@/components/admin/bank-accounts-auto-settings"
@@ -450,7 +451,7 @@ export default function UnifiedBankAccounts({
                   </div>
                   <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                     <Label>{tr("العملة *")}</Label>
-                    <PrimeDropdown
+                    <NativeSelect
                       value={form.currency_id}
                       options={currencyOptions}
                       optionLabel="label"

@@ -1,6 +1,7 @@
 "use client"
 
 import { tr, appDir } from "@/lib/i18n"
+import NativeSelect from "@/components/common/native-select"
 import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -2575,7 +2576,7 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
                   </div>
                   <div>
                     <Label className="mb-2 block text-sm font-medium">{tr("العملة")}</Label>
-                    <PrimeDropdown
+                    <NativeSelect
                       inputId="currency_id"
                       value={formData.currency_id ? Number(formData.currency_id) : null}
                       options={(() => {
@@ -2583,15 +2584,6 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
                           label: c.currency_name || c.name || c.currency_code || tr("غير محدد"),
                           value: c.currency_id ?? c.id,
                         }))
-                        // Sort options: selected currency first
-                        if (formData.currency_id) {
-                          const selectedId = Number(formData.currency_id)
-                          options.sort((a, b) => {
-                            if (a.value === selectedId) return -1
-                            if (b.value === selectedId) return 1
-                            return 0
-                          })
-                        }
                         return options
                       })()}
                       optionLabel="label"

@@ -1,6 +1,7 @@
 "use client"
 
 import { tr, appDir } from "@/lib/i18n"
+import NativeSelect from "@/components/common/native-select"
 import { Button } from "@/components/ui/button"
 import Messages from "../common/Messages"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -1465,7 +1466,7 @@ export default function UnifiedCustomers({
                 </div>
                 <div>
                   <Label className="mb-2 block text-sm font-medium">{tr("العملة")}</Label>
-                  <PrimeDropdown
+                  <NativeSelect
                     inputId="currency_id"
                     value={formData.currency_id ? Number(formData.currency_id) : null}
                     options={currencies.map((currency: any) => ({
