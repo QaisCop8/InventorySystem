@@ -105,7 +105,7 @@ export function salesVoucherDocument(record: SalesRecord, options: {
     ],
     shippingFields: options.shippingFields,
     columns: [
-      { key: "item_code", label: "رقم الصنف", weight: 0.9 },
+      { key: "item_code", label: "رقم الصنف", weight: 1.35 },
       { key: "item_name", label: "اسم الصنف", weight: 2.4 },
       { key: "unit", label: "الوحدة", weight: 0.7, align: "center" },
       { key: "quantity", label: "الكمية", numeric: true, weight: 0.7 },

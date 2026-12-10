@@ -37,7 +37,7 @@ export function stockVoucherDocument(data: StockVoucherPrintData, voucherTypeId:
     date: data.vch_date,
     fields: [{ label: tr("سند يدوي"), value: data.manual_voucher }],
     columns: [
-      { key: "item_code", label: tr("رقم الصنف"), weight: 0.9 },
+      { key: "item_code", label: tr("رقم الصنف"), weight: 1.35 },
       { key: "item_name", label: tr("اسم الصنف"), weight: 2.2 },
       { key: "warehouse", label: tr("المستودع"), weight: 1 },
       { key: "unit", label: tr("الوحدة"), weight: 0.7, align: "center" },

@@ -52,7 +52,7 @@ export function samplePrintDocument(voucherTypeId: number, title: string, family
     ...common,
     fields: [{ label: "العميل", value: "شركة الأمل للتجارة" }, { label: "المستودع", value: "المستودع الرئيسي" }, { label: "العملة", value: "شيكل" }, { label: "المندوب", value: "أحمد خالد" }, { label: "الفرع", value: "الفرع الرئيسي" }, { label: "طريقة الدفع", value: "آجل" }],
     columns: [
-      { key: "item_code", label: "رقم الصنف", weight: 0.9 },
+      { key: "item_code", label: "رقم الصنف", weight: 1.35 },
       { key: "item_name", label: "اسم الصنف", weight: 2.2 },
       { key: "unit", label: "الوحدة", weight: 0.7, align: "center" },
       { key: "warehouse", label: "المستودع", weight: 1 },

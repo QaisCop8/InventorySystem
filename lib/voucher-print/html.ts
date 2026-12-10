@@ -33,7 +33,7 @@ function tableHtml(columns: PrintColumn[], rows: Record<string, PrintCell>[], sh
   const weights = columns.reduce((sum, column) => sum + (column.weight || 1), 0) + (showRowNumbers ? 0.45 : 0)
   return `${title ? `<h3 class="section-title">${escapeHtml(title)}</h3>` : ""}<table class="lines"><colgroup>${showRowNumbers ? `<col style="width:${(0.45 / weights) * 100}%">` : ""}${columns.map(column => `<col style="width:${((column.weight || 1) / weights) * 100}%">`).join("")}</colgroup>
     <thead><tr>${showRowNumbers ? "<th>#</th>" : ""}${columns.map(column => `<th>${escapeHtml(column.label)}</th>`).join("")}</tr></thead>
-    <tbody>${rows.map((row, index) => `<tr>${showRowNumbers ? `<td class="num">${index + 1}</td>` : ""}${columns.map(column => `<td class="${column.numeric ? "num" : column.align === "center" ? "center" : ""}"${column.numeric ? ' dir="ltr"' : ""}>${column.key === "item_image" ? (safeImage(String(row.item_image || "")) ? `<img src="${safeImage(String(row.item_image || ""))}" style="width:72px;height:72px;object-fit:contain;display:block;margin:0 auto" />` : "") : escapeHtml(cellText(column, row[column.key]))}</td>`).join("")}</tr>`).join("")}</tbody>
+    <tbody>${rows.map((row, index) => `<tr>${showRowNumbers ? `<td class="num">${index + 1}</td>` : ""}${columns.map(column => `<td class="${column.numeric ? "num" : column.align === "center" ? "center" : ""}${column.key === "item_code" ? " code" : ""}"${column.numeric ? ' dir="ltr"' : ""}>${column.key === "item_image" ? (safeImage(String(row.item_image || "")) ? `<img src="${safeImage(String(row.item_image || ""))}" style="width:72px;height:72px;object-fit:contain;display:block;margin:0 auto" />` : "") : escapeHtml(cellText(column, row[column.key]))}</td>`).join("")}</tr>`).join("")}</tbody>
   </table>`
 }
 
@@ -180,6 +180,7 @@ ${options.preview ? `.copy{width:${paper.widthMm}mm;min-height:${paper.receipt ?
 .doc-title{padding:1mm 4mm;border-radius:999px;color:#fff;background:${accent};font-weight:800;font-size:${base * 1.15}px}
 /* الشعار كترويسة داخل صندوق الرأس: شريط بارتفاع محدود، وتحته صف اسم الشركة وبيانات السند */
 .head.has-banner{flex-direction:column;align-items:stretch;gap:2.5mm}
+td.code{white-space:nowrap;font-variant-numeric:tabular-nums}
 .banner{display:block;margin:-1mm -2mm 0;padding-bottom:2.5mm;border-bottom:1px dashed ${accent}33}
 /* 2026-12-10: بعرض الصندوق كاملاً وبارتفاع ثابت من الإعدادات (logo_banner_height_mm) — الصورة يُعاد تحجيمها لتملأ الشريط */
 .banner img{display:block;width:100%;height:${settings.logo_banner_height_mm}mm;object-fit:fill}
