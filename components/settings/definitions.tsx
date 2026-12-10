@@ -14,7 +14,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import PrimeDropdown from "@/components/common/FocusDropdown"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Plus, Edit, Building, MapPin, Package, Package2, Users, CreditCard, Settings, Trash2, Currency, Warehouse as WarehouseIcon, Ruler, Network, ShieldCheck } from "lucide-react"
 import "./definitions-theme.css"
 import { BranchUsersDialog } from "./branch-users-dialog"
@@ -195,9 +194,6 @@ const customerCategories_initial = [
 ]
 const colors = ["#10B981", "#6B7280", "#3B82F6", "#F59E0B", "#EF4444"];
 
-const getStatusBadgeVariant = (status?: number) =>
-  status === 1 ? "default" : status === 2 ? "secondary" : "destructive"
-
 const getStatusLabel = (status?: number) =>
   status === 1 ? tr("نشط") : status === 2 ? tr("مجمّد") : tr("محذوف")
 
@@ -205,6 +201,11 @@ const getToggleStatusLabel = (status?: number) =>
   status === 2 ? tr("إلغاء التجميد") : tr("تجميد")
 
 const getToggledStatus = (status?: number) => (status === 2 ? 1 : 2)
+
+// 2026-12-10: شارة حالة ناعمة (بدل Badge الداكنة) — تُنسَّق عبر .defs-status في definitions-theme.css
+const StatusPill = ({ status }: { status?: number }) => (
+  <span className={`defs-status ${status === 1 ? "is-active" : status === 2 ? "is-frozen" : "is-deleted"}`}>{getStatusLabel(status)}</span>
+)
 
 const supplierCategories_initial = [
   {
@@ -2498,33 +2499,26 @@ function Definitions() {
 
   return (
     <div className="defs-page min-h-full space-y-5 p-3 sm:p-5" dir={appDir()}>
-      {/* رأس الصفحة بنفس تصميم رأس الرئيسية (page-hero) مع ملخص سريع للتعريفات */}
-      <header className="page-hero relative overflow-hidden rounded-2xl px-5 py-5 sm:px-7">
-        <div className="pointer-events-none absolute -end-16 -top-24 h-64 w-64 rounded-full bg-white/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-28 start-1/3 h-56 w-56 rounded-full bg-teal-300/25 blur-3xl" />
-        <div className="pointer-events-none absolute inset-0 opacity-[0.12] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:18px_18px]" />
-        <div className="relative flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur"><Settings className="h-7 w-7 text-white" /></span>
-            <div>
-              <p className="text-xs font-semibold text-emerald-50/90">{tr("إدارة شاملة للنظام")}</p>
-              <h1 className="text-2xl font-black text-white drop-shadow-sm sm:text-3xl">{tr("الملفات والتعريفات")}</h1>
-              <p className="mt-1 text-sm text-emerald-50/85">{tr("المدن والمستودعات والوحدات والتصنيفات والتعريفات المالية والفروع في مكان واحد")}</p>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {/* 2026-12-10: ترويسة «خط الأفق» الموحّدة (كباقي الشاشات) مع ملخص سريع للتعريفات كشرائح */}
+      <header className="horizon-hero relative shrink-0">
+        <div className="horizon-top">
+          <span className="horizon-icon"><Settings className="h-6 w-6" /></span>
+          <h1 className="horizon-title">{tr("الملفات والتعريفات")}</h1>
+          <span className="horizon-line" aria-hidden />
+          <div className="hero-actions horizon-actions defs-stats">
             {[
               { label: tr("الفروع"), value: branches.length, icon: Building },
               { label: tr("المستودعات"), value: warehouses.filter((w: any) => w.status !== 3).length, icon: WarehouseIcon },
               { label: tr("الوحدات"), value: units.length, icon: Ruler },
               { label: tr("مراكز التكلفة"), value: costCenters.length, icon: Network },
             ].map((stat) => (
-              <div key={stat.label} className="flex min-w-[118px] items-center gap-2.5 rounded-xl bg-white/12 px-3 py-2 ring-1 ring-white/20 backdrop-blur">
-                <stat.icon className="h-4 w-4 shrink-0 text-white/90" />
-                <div className="leading-tight"><b className="block text-lg font-black text-white">{stat.value}</b><small className="text-[11px] text-emerald-50/85">{stat.label}</small></div>
-              </div>
+              <span key={stat.label} className="defs-stat"><stat.icon className="h-4 w-4" /><b>{stat.value}</b><small>{stat.label}</small></span>
             ))}
           </div>
+        </div>
+        <div className="horizon-sub">
+          <span className="horizon-chip">{tr("إدارة شاملة للنظام")}</span>
+          <span className="horizon-text">{tr("المدن والمستودعات والوحدات والتصنيفات والتعريفات المالية والفروع في مكان واحد")}</span>
         </div>
       </header>
 
@@ -2697,7 +2691,7 @@ function Definitions() {
                           </Button>
                           {/* الحالة من status (1 نشط) — الحقل is_active غير موجود في جدول الفروع فكانت كل الفروع "غير نشط" */}
                           {(() => { const active = branch.status != null ? Number(branch.status) === 1 : branch.is_active !== false; return (
-                            <Badge variant={active ? "default" : "secondary"}>{active ? tr("نشط") : tr("غير نشط")}</Badge>
+                            <span className={`defs-status ${active ? "is-active" : "is-frozen"}`}>{active ? tr("نشط") : tr("غير نشط")}</span>
                           ) })()}
                         </div>
                       </div>
@@ -2821,9 +2815,7 @@ function Definitions() {
                           <Button variant="outline" size="sm" onClick={() => handleEditDepartment(dept)}>
                             <Edit className="h-3 w-3" />
                           </Button>
-                          <Badge variant={dept.is_active ? "default" : "secondary"}>
-                            {dept.is_active ? tr("نشط") : tr("غير نشط")}
-                          </Badge>
+                          <span className={`defs-status ${dept.is_active ? "is-active" : "is-frozen"}`}>{dept.is_active ? tr("نشط") : tr("غير نشط")}</span>
                         </div>
                       </div>
                     </div>
@@ -2932,9 +2924,7 @@ function Definitions() {
                           >
                             <Trash2 className="h-3 w-3" />
                           </Button>
-                          <Badge variant={getStatusBadgeVariant(item.status)}>
-                            {getStatusLabel(item.status)}
-                          </Badge>
+                          <StatusPill status={item.status} />
                         </div>
                       </div>
                     </div>
@@ -3047,9 +3037,7 @@ function Definitions() {
                           >
                             <Trash2 className="h-3 w-3" />
                           </Button>
-                          <Badge variant={getStatusBadgeVariant(unit.status)}>
-                            {getStatusLabel(unit.status)}
-                          </Badge>
+                          <StatusPill status={unit.status} />
                         </div>
                       </div>
                     </div>
@@ -3142,9 +3130,7 @@ function Definitions() {
                           >
                             <Trash2 className="h-3 w-3" />
                           </Button>
-                          <Badge variant={getStatusBadgeVariant(city.status)}>
-                            {getStatusLabel(city.status)}
-                          </Badge>
+                          <StatusPill status={city.status} />
                         </div>
                       </div>
                     </div>
@@ -3275,9 +3261,7 @@ function Definitions() {
                           >
                             <Trash2 className="h-3 w-3" />
                           </Button>
-                          <Badge variant={getStatusBadgeVariant(price.status)}>
-                            {getStatusLabel(price.status)}
-                          </Badge>
+                          <StatusPill status={price.status} />
                         </div>
                       </div>
                     </div>
@@ -3372,7 +3356,7 @@ function Definitions() {
                           </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
-                          <Badge variant={getStatusBadgeVariant(category.status)}>{getStatusLabel(category.status)}</Badge>
+                          <StatusPill status={category.status} />
                           {category.status !== 3 && <Button variant="outline" size="sm" onClick={() => updateCategoryStatus("/api/customer-categories", category, fetchCustomerCategories)}>
                             {getToggleStatusLabel(category.status)}
                           </Button>}
@@ -3465,7 +3449,7 @@ function Definitions() {
                           </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
-                          <Badge variant={getStatusBadgeVariant(category.status)}>{getStatusLabel(category.status)}</Badge>
+                          <StatusPill status={category.status} />
                           {category.status !== 3 && <Button variant="outline" size="sm" onClick={() => updateCategoryStatus("/api/supplier-categories", category, fetchsupplierCategories)}>
                             {getToggleStatusLabel(category.status)}
                           </Button>}
@@ -3549,7 +3533,7 @@ function Definitions() {
                           </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
-                          <Badge variant={getStatusBadgeVariant(category.status)}>{getStatusLabel(category.status)}</Badge>
+                          <StatusPill status={category.status} />
                           {category.status !== 3 && <Button variant="outline" size="sm" onClick={() => updateCategoryStatus("/api/product-categories", category, fetchProductCategories)}>
                             {getToggleStatusLabel(category.status)}
                           </Button>}
@@ -3852,9 +3836,7 @@ function Definitions() {
                           >
                             <Trash2 className="h-3 w-3" />
                           </Button>
-                          <Badge variant={getStatusBadgeVariant(item.status)}>
-                            {getStatusLabel(item.status)}
-                          </Badge>
+                          <StatusPill status={item.status} />
                         </div>
                       </div>
                     </div>
@@ -3961,9 +3943,7 @@ function Definitions() {
                           >
                             <Trash2 className="h-3 w-3" />
                           </Button>
-                          <Badge variant={getStatusBadgeVariant(item.status)}>
-                            {getStatusLabel(item.status)}
-                          </Badge>
+                          <StatusPill status={item.status} />
                         </div>
                       </div>
                     </div>
@@ -4070,9 +4050,7 @@ function Definitions() {
                           >
                             <Trash2 className="h-3 w-3" />
                           </Button>
-                          <Badge variant={getStatusBadgeVariant(item.status)}>
-                            {getStatusLabel(item.status)}
-                          </Badge>
+                          <StatusPill status={item.status} />
                         </div>
                       </div>
                     </div>
@@ -4180,9 +4158,7 @@ function Definitions() {
                           >
                             <Trash2 className="h-3 w-3" />
                           </Button>
-                          <Badge variant={getStatusBadgeVariant(item.status)}>
-                            {getStatusLabel(item.status)}
-                          </Badge>
+                          <StatusPill status={item.status} />
                         </div>
                       </div>
                     </div>
@@ -4334,9 +4310,7 @@ function Definitions() {
                           >
                             <Trash2 className="h-3 w-3" />
                           </Button>
-                          <Badge variant={getStatusBadgeVariant(item.status)}>
-                            {getStatusLabel(item.status)}
-                          </Badge>
+                          <StatusPill status={item.status} />
                         </div>
                       </div>
                     </div>
@@ -4445,9 +4419,7 @@ function Definitions() {
                           >
                             <Trash2 className="h-3 w-3" />
                           </Button>
-                          <Badge variant={getStatusBadgeVariant(item.status)}>
-                            {getStatusLabel(item.status)}
-                          </Badge>
+                          <StatusPill status={item.status} />
                         </div>
                       </div>
                     </div>
@@ -4574,9 +4546,7 @@ function Definitions() {
                           >
                             <Trash2 className="h-3 w-3" />
                           </Button>
-                          <Badge variant={getStatusBadgeVariant(item.status)}>
-                            {getStatusLabel(item.status)}
-                          </Badge>
+                          <StatusPill status={item.status} />
                         </div>
                       </div>
                     </div>
