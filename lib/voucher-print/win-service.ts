@@ -167,7 +167,7 @@ function layoutCopy(document: PrintDocument, settings: VoucherPrintSettings, con
     })
     y += height + 8
   }
-  const boxedWords = document.wordsInBox && settings.show_amount_in_words && document.amount !== undefined ? `بالكلمات : ${amountInArabicWords(document.amount, document.currencyName)}` : ""
+  const boxedWords = document.wordsInBox && settings.show_amount_in_words && document.amount !== undefined ? `بالكلمات : ${amountInArabicWords(document.amount, document.currencyName, document.subCurrencyName, document.fractionDigits)}` : ""
   if (boxedWords) {
     const lines = estimateLines(boxedWords, width - 12, boxPt)
     const height = lines * lineHeight(boxPt) + 10
@@ -252,7 +252,7 @@ function layoutCopy(document: PrintDocument, settings: VoucherPrintSettings, con
 
   // Totals + words + notes
   const totals = settings.show_totals ? document.totals || [] : []
-  const words = !document.wordsInBox && settings.show_amount_in_words && document.amount !== undefined ? amountInArabicWords(document.amount, document.currencyName) : ""
+  const words = !document.wordsInBox && settings.show_amount_in_words && document.amount !== undefined ? amountInArabicWords(document.amount, document.currencyName, document.subCurrencyName, document.fractionDigits) : ""
   const notes = settings.show_notes ? document.notes || "" : ""
   const totalsWidth = compact ? width : Math.min(260, width * 0.42)
   const sideWidth = compact ? width : width - totalsWidth - 12

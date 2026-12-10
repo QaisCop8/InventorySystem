@@ -24,6 +24,9 @@ export type PrintDocument = {
   totals?: { label: string; value: PrintCell; strong?: boolean }[]
   amount?: number
   currencyName?: string
+  // العملة الفرعية (أغورة، سنت…) وعدد خاناتها — للتفقيط؛ تُعبّأ عند الطباعة من تعريف العملة (print.ts withCurrencyWords)
+  subCurrencyName?: string
+  fractionDigits?: number
   notes?: string
   // أرشفة السندات: معرّف السند (اختياري — وإلا يُحدَّد بنوعه ورقمه)، وnoAudit لطباعات ليست سنداً (عيّنة/قسائم مطبخ)
   auditVoucherId?: number | null
@@ -114,12 +117,17 @@ function integerToArabic(value: number): string {
   return parts.join(" و")
 }
 
-export function amountInArabicWords(amount: number, currencyName = "") {
+export function amountInArabicWords(amount: number, currencyName = "", subCurrencyName = "", fractionDigits?: number) {
   const safe = Math.abs(Number(amount) || 0)
-  const whole = Math.floor(safe)
-  const fraction = Math.round((safe - whole) * 100)
+  // 2026-12-10: خانات الكسر حسب العملة (2 افتراضياً، 3 للدينار مثلاً)، والكسر بالعملة الفرعية إن عُرّفت («وخمسون أغورة») وإلا «من مائة»
+  const digits = Number.isInteger(fractionDigits) && Number(fractionDigits) >= 0 && Number(fractionDigits) <= 4 ? Number(fractionDigits) : 2
+  const scale = 10 ** digits
+  let whole = Math.floor(safe)
+  let fraction = digits ? Math.round((safe - whole) * scale) : 0
+  if (fraction >= scale) { whole += 1; fraction = 0 }
   const currency = currencyName ? ` ${currencyName}` : ""
-  const fractionText = fraction ? ` و${integerToArabic(fraction)} من مائة` : ""
+  const sub = String(subCurrencyName || "").trim()
+  const fractionText = fraction ? (sub ? ` و${integerToArabic(fraction)} ${sub}` : ` و${integerToArabic(fraction)} من ${digits === 3 ? "ألف" : "مائة"}`) : ""
   return `فقط ${integerToArabic(whole)}${currency}${fractionText} لا غير`
 }
 

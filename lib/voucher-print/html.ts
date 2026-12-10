@@ -45,7 +45,7 @@ function copyHtml(document: PrintDocument, settings: VoucherPrintSettings, conte
     ? [company.address, [company.phone, company.email].filter(Boolean).join(" · "), company.taxNumber ? `الرقم الضريبي: ${company.taxNumber}` : ""].filter(Boolean)
     : []
   const fields = headerPrintFields(document, settings)
-  const wordsBox = document.wordsInBox && settings.show_amount_in_words && document.amount !== undefined ? amountInArabicWords(document.amount, document.currencyName) : ""
+  const wordsBox = document.wordsInBox && settings.show_amount_in_words && document.amount !== undefined ? amountInArabicWords(document.amount, document.currencyName, document.subCurrencyName, document.fractionDigits) : ""
   const signatures = settings.show_signatures ? settings.signatures.split(/[,،]/).map(label => label.trim()).filter(Boolean) : []
   const printedAt = context.printedAt || new Date()
   const meta = [
@@ -66,7 +66,7 @@ function copyHtml(document: PrintDocument, settings: VoucherPrintSettings, conte
   ${(document.sections || []).filter(section => section.rows.length).map(section => tableHtml(section.columns, section.rows, settings.show_row_numbers, section.title)).join("")}
   <div class="summary">
     <div class="summary-side">
-      ${!document.wordsInBox && settings.show_amount_in_words && document.amount !== undefined ? `<p class="words">${escapeHtml(amountInArabicWords(document.amount, document.currencyName))}</p>` : ""}
+      ${!document.wordsInBox && settings.show_amount_in_words && document.amount !== undefined ? `<p class="words">${escapeHtml(amountInArabicWords(document.amount, document.currencyName, document.subCurrencyName, document.fractionDigits))}</p>` : ""}
       ${settings.show_notes && document.notes ? `<div class="notes"><small>ملاحظات</small><p>${escapeHtml(document.notes)}</p></div>` : ""}
       ${settings.show_barcode && context.barcodeSvg ? `<div class="barcode">${context.barcodeSvg}</div>` : ""}
     </div>

@@ -179,6 +179,26 @@ async function withItemImages(document: PrintDocument, settings: VoucherPrintSet
   }
 }
 
+/**
+ * التفقيط بالعملة الفرعية (2026-12-10): «وخمسون أغورة» بدل «وخمسون من مائة» — العملة الفرعية وعدد خاناتها من
+ * تعريف العملة (شاشة العملات، /api/exchange-rates). تُجلب مرة لكل جلسة، وأي فشل يُبقي الصيغة القديمة.
+ */
+let currencyWordsCache: Promise<Map<string, { sub: string; digits: number | null }>> | null = null
+async function withCurrencyWords(document: PrintDocument, settings: VoucherPrintSettings): Promise<PrintDocument> {
+  if (!settings.show_amount_in_words || document.amount === undefined || document.subCurrencyName || !String(document.currencyName || '').trim()) return document
+  try {
+    currencyWordsCache ??= fetch('/api/exchange-rates', { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : { rates: [] }))
+      .then((data) => new Map<string, { sub: string; digits: number | null }>((data?.rates || []).map((row: any) => [String(row.currency_name || '').trim(), { sub: String(row.sub_currency_name || '').trim(), digits: row.fraction_digits == null ? null : Number(row.fraction_digits) }])))
+      .catch(() => { currencyWordsCache = null; return new Map() })
+    const found = (await currencyWordsCache).get(String(document.currencyName).trim())
+    if (!found || (!found.sub && found.digits == null)) return document
+    return { ...document, subCurrencyName: found.sub || undefined, fractionDigits: document.fractionDigits ?? found.digits ?? undefined }
+  } catch {
+    return document
+  }
+}
+
 async function printVoucherWith(original: PrintDocument, resolve: () => Promise<SettingsBundle>): Promise<PrintResult> {
   let document = original
   // زر واتساب: نفس المستند يُرسل لنافذة واتساب (PDF) بدل الطابعة
@@ -194,7 +214,7 @@ async function printVoucherWith(original: PrintDocument, resolve: () => Promise<
   const mobileWindow = mobile && !isNativeApp() ? window.open("", "_blank") : null
   try {
     const { settings, company } = await withOriginalSnapshot(document, await resolve())
-    document = await withItemImages(await withPartyTaxNumber(document, settings), settings)
+    document = await withCurrencyWords(await withItemImages(await withPartyTaxNumber(document, settings), settings), settings)
     // تقرير ارشفة السندات: كل طباعة (نسخة أصلية/نسخة/للتدقيق) تُسجَّل باسم المستخدم ووقتها
     if (!document.noAudit) logVoucherAudit({ action: printActionForCopyLabel(document.copyLabel), source: document.auditSource, voucher_id: document.auditVoucherId ?? null, vch_type: document.voucherTypeId, vch_code: document.code, copy_label: document.copyLabel ?? null })
     const context = buildPrintContext(document, company, settings)
@@ -235,7 +255,7 @@ async function printVoucherWith(original: PrintDocument, resolve: () => Promise<
 /** ملف PDF للسند بإعدادات طباعة نوعه (نفس شكل الطباعة) — لإرساله عبر واتساب. */
 export async function voucherPdfBlob(original: PrintDocument): Promise<Blob> {
   const { settings, company } = await withOriginalSnapshot(original, await loadVoucherPrintSettings(original.voucherTypeId))
-  const document = await withItemImages(await withPartyTaxNumber(original, settings), settings)
+  const document = await withCurrencyWords(await withItemImages(await withPartyTaxNumber(original, settings), settings), settings)
   const html = renderPrintHtml(document, settings, buildPrintContext(document, company, settings), { pdfExport: true })
   const paper = paperDimensions(settings)
   const { reportPdfBlob } = await import("@/lib/report-pdf")
