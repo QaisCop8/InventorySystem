@@ -9,11 +9,10 @@ import {
 } from "recharts"
 import {
   AlertTriangle, ArrowDownRight, ArrowUpRight, BarChart3, Building2, CalendarDays, CheckCircle2, ClipboardList, Clock3, CreditCard,
-  FilePlus, Flame, Layers3, Minus, Package, Receipt, RefreshCw, ShoppingBag, ShoppingCart, Sparkles, TrendingUp, Trophy, UserPlus, Users2, Wallet2,
+  FilePlus, Flame, Layers3, LayoutDashboard, Minus, Package, Receipt, RefreshCw, ShoppingBag, ShoppingCart, Sparkles, TrendingUp, Trophy, UserPlus, Users2, Wallet2,
   Smartphone, Download,
 } from "lucide-react"
 import { QuickSalesOrder } from "@/components/quick-sales-order"
-import { useAuth } from "@/components/auth/auth-context"
 import { cn } from "@/lib/utils"
 
 interface WelcomeDashboardProps {
@@ -62,11 +61,6 @@ const timeAgo = (iso: string) => {
   if (minutes < 60) return `منذ ${minutes} د`
   if (minutes < 1440) return `منذ ${Math.round(minutes / 60)} س`
   return iso.slice(0, 10)
-}
-
-function greeting() {
-  const hour = new Date().getHours()
-  return hour < 12 ? "صباح الخير" : hour < 18 ? "مساء الخير" : "مساء النور"
 }
 
 function Delta({ value, inverse = false, suffix = "عن الفترة نفسها من الشهر الماضي" }: { value: number | null; inverse?: boolean; suffix?: string }) {
@@ -131,7 +125,6 @@ function KpiCard({ title, value, currency, icon, tone, footer, spark, sparkKey }
 }
 
 export default function WelcomeDashboard({ onOpenSection }: WelcomeDashboardProps) {
-  const { user } = useAuth()
   const [data, setData] = useState<Overview | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
@@ -223,8 +216,8 @@ export default function WelcomeDashboard({ onOpenSection }: WelcomeDashboardProp
     {/* 2026-11-30: نفس ترويسة النظام «خط الأفق» (VoucherListHero — .horizon-hero في voucher-list-theme.css) */}
     <header className="horizon-hero relative">
       <div className="horizon-top">
-        <span className="horizon-icon"><Sparkles className="h-6 w-6" /></span>
-        <h1 className="horizon-title">{tr("لوحة المعلومات")}</h1>
+        <span className="horizon-icon"><LayoutDashboard className="h-6 w-6" /></span>
+        <h1 className="horizon-title">{tr("الرئيسية")}</h1>
         <span className="horizon-line" aria-hidden />
         <div className="horizon-actions">
           {data?.scope.canSwitch && <div className="flex rounded-full border border-emerald-200 bg-white/80 p-1 text-xs font-bold dark:border-emerald-900 dark:bg-slate-900/70" role="group" aria-label={tr("نطاق الفروع")}>
@@ -238,11 +231,9 @@ export default function WelcomeDashboard({ onOpenSection }: WelcomeDashboardProp
         </div>
       </div>
       <div className="horizon-sub">
-        <span className="horizon-chip">{company || tr("لوحة المعلومات")}</span>
+        <span className="horizon-chip">{company || tr("الرئيسية")}</span>
         {scopeLabel && <span className="horizon-chip">{scopeLabel}</span>}
         <span className="horizon-date"><CalendarDays className="h-3.5 w-3.5" />{dateText}</span>
-        {/* 2026-11-22: لا نعرض البريد الإلكتروني في الترويسة — التحية بالاسم الحقيقي فقط */}
-        <span className="horizon-text">{tr(greeting())}{user?.fullName && !user.fullName.includes("@") ? tr("، {0}", user.fullName) : ""}</span>
       </div>
     </header>
 
