@@ -219,6 +219,8 @@ interface UnifiedReceiptVoucherProps {
   isFirstRecord?: boolean
   isLastRecord?: boolean
   isNewMode?: boolean
+  // يتغيّر مع كل سند جديد (receipts.tsx) — جديد على جديد يُعامل كسجل جديد
+  newRecordKey?: number
   errorMessages?: string[]
 }
 
@@ -438,6 +440,7 @@ export default function UnifiedReceiptVoucher({
   isFirstRecord,
   isLastRecord,
   isNewMode,
+  newRecordKey,
   errorMessages = [],
 }: UnifiedReceiptVoucherProps) {
   const workspaceTabActive = useWorkspaceTabActive()
@@ -678,7 +681,7 @@ export default function UnifiedReceiptVoucher({
     // لا تعتمد على form.vch_code هنا: كل حرف يكتبه المستخدم كان يعيد ضبط لقطة التغييرات غير
     // المحفوظة ويعيد التبويب إلى الرئيسية، فيُعامَل تعديل رقم السند كأنه لم يحدث.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dialogOpen, form.id, isNewMode])
+  }, [dialogOpen, form.id, isNewMode, newRecordKey])
 
   useEffect(() => {
     if (isSaving) return
@@ -694,7 +697,7 @@ export default function UnifiedReceiptVoucher({
   const userTouchedRef = useRef(false)
   useEffect(() => {
     userTouchedRef.current = false
-  }, [dialogOpen, form.id, isNewMode, isSaving])
+  }, [dialogOpen, form.id, isNewMode, isSaving, newRecordKey])
   useEffect(() => {
     if (!dialogOpen || userTouchedRef.current) return
     initialFormHashRef.current = hashForm(form)
@@ -856,7 +859,7 @@ export default function UnifiedReceiptVoucher({
     // لا تضع form.vch_code ضمن الاعتماديات: تغيّره مع كل ضغطة مفتاح كان ينقل التركيز تلقائياً
     // من رقم السند إلى التاريخ قبل أن يضغط المستخدم Enter أو Tab.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dialogOpen, form.id, isNewMode])
+  }, [dialogOpen, form.id, isNewMode, newRecordKey])
 
   const totalAmount = Number(form.amount || 0)
 

@@ -1,42 +1,47 @@
 "use client"
 
 import { tr, appDir } from "@/lib/i18n"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Download, Link2, Loader2, Paperclip, Plus, RefreshCw, Save, Search, Ship, Trash2, Unlink } from "lucide-react"
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import {
+  Anchor, Calculator, Check, Container, Download, FileText, Globe2, Landmark, Link2, Loader2, Paperclip, Plus, RefreshCw, Save, Search, Ship, ShieldCheck, StickyNote, Trash2, Unlink,
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import FormErrorMessages from "@/components/common/FormErrorMessages"
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
 import { useTransactionPermission } from "@/components/auth/transaction-access-gate"
 import AutoCompleteAccount from "@/components/customer/auto-complete-account"
+import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
 import { normalizeArabicSearch } from "@/lib/arabic-search"
 import { openSectionWith } from "@/lib/section-intents"
 import { voucherHref } from "@/lib/voucher-links"
 
 // ملفات الاستيراد: اعتماد مستندي + شحنة/بوليصة + جمارك + حاويات، مربوطة بطلبيات وفواتير/إرساليات المشتريات.
 // التكلفة تُقرأ من الفواتير المرتبطة ومستندات «تحميل تكاليف الشحن والجمارك» عليها (lib/import-files.ts).
+// 2026-12-10: إعادة تصميم — شرائح الحالات بعدّاداتها، مسار الحالة في النافذة، أقسام كبطاقات، وشريط إجراءات سفلي.
 
 const str = (value: unknown) => (value === null || value === undefined ? "" : String(value))
 const money = (value: unknown) => Number(value || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const kg = (value: unknown) => Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: 3 })
 const today = () => new Date().toISOString().slice(0, 10)
 const errorText = async (response: Response, fallback: string) => String((await response.json().catch(() => ({})))?.error || fallback)
-const STATUS: Record<string, { label: string; tone: string }> = {
-  open: { label: "مفتوح", tone: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200" },
-  shipped: { label: "تم الشحن", tone: "bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-200" },
-  arrived: { label: "وصلت الشحنة", tone: "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200" },
-  cleared: { label: "تم التخليص", tone: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200" },
-  closed: { label: "مغلق", tone: "bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200" },
-  cancelled: { label: "ملغى", tone: "bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-200" },
+const STATUS: Record<string, { label: string; tone: string; dot: string }> = {
+  open: { label: "مفتوح", tone: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200", dot: "bg-slate-400" },
+  shipped: { label: "تم الشحن", tone: "bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-200", dot: "bg-sky-500" },
+  arrived: { label: "وصلت الشحنة", tone: "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200", dot: "bg-amber-500" },
+  cleared: { label: "تم التخليص", tone: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200", dot: "bg-emerald-500" },
+  closed: { label: "مغلق", tone: "bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200", dot: "bg-zinc-500" },
+  cancelled: { label: "ملغى", tone: "bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-200", dot: "bg-rose-500" },
 }
+const FLOW = ["open", "shipped", "arrived", "cleared", "closed"]
 const NEXT: Record<string, string[]> = { open: ["shipped", "cancelled"], shipped: ["arrived", "open"], arrived: ["cleared", "shipped"], cleared: ["closed", "arrived"], closed: ["cleared"], cancelled: ["open"] }
 const DOC_TYPES: Record<string, string> = { lc: "اعتماد مستندي", bl: "بوليصة شحن", invoice: "فاتورة المورد", packing: "قائمة التعبئة", origin: "شهادة منشأ", customs: "بيان جمركي", other: "أخرى" }
 const VOUCHER_TYPE: Record<number, string> = { 17: "فاتورة مشتريات", 18: "إرسالية مشتريات" }
 function Pill({ status }: { status: string }) {
   const info = STATUS[status] || STATUS.open
-  return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ${info.tone}`}>{tr(info.label)}</span>
+  return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold ${info.tone}`}><span className={`h-1.5 w-1.5 rounded-full ${info.dot}`} />{tr(info.label)}</span>
 }
 const EMPTY = {
   id: 0, file_date: today(), supplier_account_id: "", origin_country: "", incoterm: "", lc_no: "", lc_bank: "", lc_amount: "", lc_currency_id: "", lc_open_date: "", lc_expiry_date: "",
@@ -44,6 +49,36 @@ const EMPTY = {
   containers: [] as any[],
 }
 type Form = typeof EMPTY
+type Tab = "info" | "containers" | "links" | "attachments" | "costs"
+
+function Section({ icon, title, tone = "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300", children, className = "" }: { icon: ReactNode; title: string; tone?: string; children: ReactNode; className?: string }) {
+  return (
+    <section className={`rounded-2xl border bg-card p-4 shadow-sm ${className}`}>
+      <h3 className="mb-3 flex items-center gap-2 text-sm font-bold"><span className={`grid h-7 w-7 place-items-center rounded-lg ${tone}`}>{icon}</span>{title}</h3>
+      {children}
+    </section>
+  )
+}
+
+/** مسار الحالة: مفتوح ← تم الشحن ← وصلت ← تم التخليص ← مغلق (الملغى يظهر شريطاً أحمر) */
+function StatusStepper({ status }: { status: string }) {
+  if (status === "cancelled") return <div className="rounded-xl bg-rose-50 px-3 py-2 text-center text-sm font-bold text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">{tr("ملف الاستيراد ملغى")}</div>
+  const current = Math.max(0, FLOW.indexOf(status))
+  return (
+    <ol className="flex items-center gap-1 overflow-x-auto">
+      {FLOW.map((key, index) => {
+        const done = index < current, active = index === current
+        return (
+          <li key={key} className="flex min-w-0 flex-1 items-center gap-1">
+            <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-black ${done ? "bg-emerald-500 text-white" : active ? "bg-primary text-primary-foreground ring-4 ring-primary/15" : "bg-muted text-muted-foreground"}`}>{done ? <Check className="h-3.5 w-3.5" /> : index + 1}</span>
+            <span className={`truncate text-xs ${active ? "font-bold text-foreground" : done ? "text-emerald-700 dark:text-emerald-300" : "text-muted-foreground"}`}>{tr(STATUS[key].label)}</span>
+            {index < FLOW.length - 1 && <span className={`mx-1 h-0.5 min-w-[12px] flex-1 rounded ${done ? "bg-emerald-400" : "bg-muted"}`} />}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
 
 export default function ImportFiles() {
   const can = useTransactionPermission()
@@ -57,7 +92,7 @@ export default function ImportFiles() {
   const [statusFilter, setStatusFilter] = useState("active")
   const [file, setFile] = useState<any>(null)
   const [form, setForm] = useState<Form | null>(null)
-  const [tab, setTab] = useState<"info" | "containers" | "links" | "attachments" | "costs">("info")
+  const [tab, setTab] = useState<Tab>("info")
   const [busy, setBusy] = useState("")
   const [formError, setFormError] = useState("")
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -94,7 +129,7 @@ export default function ImportFiles() {
       apply(await response.json()); setTab("info")
     } catch (err) { setError(err instanceof Error ? err.message : tr("تعذر فتح الملف")) } finally { setBusy("") }
   }
-  const startNew = () => { setFile({ id: 0, status: "open", orders: [], vouchers: [], attachments: [], landed_docs: [], costs: null }); setForm({ ...EMPTY, containers: [] }); setTab("info"); setFormError(""); setConfirmDelete(false) }
+  const startNew = () => { setFile({ id: 0, status: "open", orders: [], vouchers: [], attachments: [], landed_docs: [], costs: null }); setForm({ ...EMPTY, file_date: today(), containers: [] }); setTab("info"); setFormError(""); setConfirmDelete(false); setCandidates(null) }
   const post = async (body: Record<string, unknown>, okText: string) => {
     setBusy(String(body.action)); setFormError("")
     try {
@@ -131,6 +166,14 @@ export default function ImportFiles() {
     setFile(null); setForm(null); flash(tr("تم حذف ملف الاستيراد")); void load()
   }
 
+  const counts = useMemo(() => {
+    const result: Record<string, number> = { active: 0, all: rows.length }
+    for (const row of rows) {
+      result[row.status] = (result[row.status] || 0) + 1
+      if (!["closed", "cancelled"].includes(row.status)) result.active += 1
+    }
+    return result
+  }, [rows])
   const filtered = useMemo(() => {
     const needle = normalizeArabicSearch(search)
     return rows.filter((row) => {
@@ -139,13 +182,22 @@ export default function ImportFiles() {
       return !needle || normalizeArabicSearch(`${row.code} ${row.bl_no || ""} ${row.lc_no || ""} ${row.vessel || ""} ${row.supplier_name || ""}`).includes(needle)
     })
   }, [rows, search, statusFilter])
+  const overdue = (row: any) => !!row.eta && !row.arrival_date && row.eta < today() && ["open", "shipped"].includes(row.status)
 
   const editable = !!file && !["closed", "cancelled"].includes(file.status) && (file.id ? canUpdate : canCreate)
-  const F = ({ k, label, type = "text", ltr = false }: { k: keyof Form; label: string; type?: string; ltr?: boolean }) => (
-    <div className="grid gap-1"><Label className="text-xs">{tr(label)}</Label>
-      <Input type={type} dir={ltr ? "ltr" : undefined} disabled={!editable} value={str(form?.[k])} onChange={(event) => setForm((prev) => (prev ? { ...prev, [k]: event.target.value } : prev))} className="h-9" /></div>
+  const save = () => { if (form) void post({ action: "save", ...form }, tr("تم حفظ ملف الاستيراد")) }
+  const F = ({ k, label, type = "text", ltr = false, placeholder }: { k: keyof Form; label: string; type?: string; ltr?: boolean; placeholder?: string }) => (
+    <div className="grid gap-1.5"><Label className="text-xs text-muted-foreground">{tr(label)}</Label>
+      <Input type={type} dir={ltr ? "ltr" : undefined} disabled={!editable} value={str(form?.[k])} placeholder={placeholder} onChange={(event) => setForm((prev) => (prev ? { ...prev, [k]: event.target.value } : prev))} className="h-9" /></div>
   )
   const costs = file?.costs
+  const tabs: [Tab, string, ReactNode, number | null][] = file && form ? [
+    ["info", "البيانات", <FileText key="i" className="h-4 w-4" />, null],
+    ["containers", "الحاويات", <Container key="c" className="h-4 w-4" />, form.containers.length],
+    ["links", "الطلبيات والفواتير", <Link2 key="l" className="h-4 w-4" />, (file.orders?.length || 0) + (file.vouchers?.length || 0)],
+    ["attachments", "المرفقات", <Paperclip key="a" className="h-4 w-4" />, file.attachments?.length || 0],
+    ["costs", "التكلفة", <Calculator key="k" className="h-4 w-4" />, null],
+  ] : []
 
   return (
     <div dir={appDir()} className="flex h-full min-h-0 flex-col gap-3 p-2 sm:gap-4 sm:p-4">
@@ -155,28 +207,51 @@ export default function ImportFiles() {
         onNew={canCreate ? startNew : undefined}
         actions={<button type="button" onClick={() => void load()} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /><span className="max-sm:hidden">{tr("تحديث")}</span></button>} />
       {error && <FormErrorMessages error={error} />}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[220px] flex-1"><Search className="absolute start-2 top-2.5 h-4 w-4 text-muted-foreground" />
+
+      {/* شرائح الحالات + البحث */}
+      <div className="flex flex-col gap-3 rounded-2xl border bg-card p-3 shadow-sm">
+        <div className="flex flex-wrap gap-1.5">
+          {([["active", "النشطة"], ["all", "الكل"], ...Object.entries(STATUS).map(([key, info]) => [key, info.label])] as [string, string][]).map(([key, label]) => (
+            <button key={key} type="button" onClick={() => setStatusFilter(key)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition ${statusFilter === key ? "border-primary bg-primary text-primary-foreground shadow-sm" : "bg-background hover:bg-muted"}`}>
+              {STATUS[key] && <span className={`h-2 w-2 rounded-full ${STATUS[key].dot}`} />}
+              {tr(label)}
+              <span className={`rounded-full px-1.5 text-[11px] font-bold ${statusFilter === key ? "bg-white/20" : "bg-muted text-muted-foreground"}`}>{counts[key] || 0}</span>
+            </button>
+          ))}
+        </div>
+        <div className="relative"><Search className="absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={tr("بحث برقم الملف أو البوليصة أو الاعتماد أو السفينة أو المورد")} className="h-9 ps-8" /></div>
-        <select className="h-9 rounded-lg border bg-background px-2 text-sm" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-          <option value="active">{tr("النشطة")}</option><option value="all">{tr("الكل")}</option>
-          {Object.entries(STATUS).map(([key, info]) => <option key={key} value={key}>{tr(info.label)}</option>)}
-        </select>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto rounded-xl border">
+
+      <div className="min-h-0 flex-1 overflow-auto rounded-2xl border bg-card shadow-sm">
         <table className="w-full text-sm">
-          <thead className="sticky top-0 z-10 bg-muted/80 text-xs backdrop-blur"><tr>
-            {["رقم الملف", "التاريخ", "المورد", "الاعتماد المستندي", "البوليصة", "السفينة", "الوصول المتوقع", "الحاويات", "الفواتير", "الحالة"].map((label) => <th key={label} className="px-2 py-2 text-start font-semibold">{tr(label)}</th>)}
+          <thead className="sticky top-0 z-10 bg-muted/90 text-xs text-muted-foreground backdrop-blur"><tr>
+            {["رقم الملف", "التاريخ", "المورد", "الاعتماد المستندي", "البوليصة / السفينة", "الوصول", "الحاويات", "الفواتير", "الحالة"].map((label) => <th key={label} className="whitespace-nowrap px-3 py-2.5 text-start font-semibold">{tr(label)}</th>)}
           </tr></thead>
           <tbody>
-            {loading && !rows.length && <tr><td colSpan={10} className="p-6 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></td></tr>}
-            {!loading && !filtered.length && <tr><td colSpan={10} className="p-6 text-center text-muted-foreground">{tr("لا توجد ملفات استيراد")}</td></tr>}
+            {loading && !rows.length && <tr><td colSpan={9} className="p-10 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" /></td></tr>}
+            {!loading && !filtered.length && (
+              <tr><td colSpan={9} className="p-10 text-center text-muted-foreground">
+                <Ship className="mx-auto mb-2 h-10 w-10 opacity-30" />{tr("لا توجد ملفات استيراد")}
+                {canCreate && <div className="mt-3"><Button size="sm" onClick={startNew}><Plus className="h-4 w-4" />{tr("ملف استيراد جديد")}</Button></div>}
+              </td></tr>
+            )}
             {filtered.map((row) => (
-              <tr key={row.id} onClick={() => void open(row.id)} className="cursor-pointer border-t hover:bg-muted/40">
-                <td className="px-2 py-1.5 font-mono font-bold">{row.code}</td><td className="px-2 py-1.5">{row.file_date}</td><td className="px-2 py-1.5">{row.supplier_name || "—"}</td>
-                <td className="px-2 py-1.5" dir="ltr">{row.lc_no || "—"}</td><td className="px-2 py-1.5" dir="ltr">{row.bl_no || "—"}</td><td className="px-2 py-1.5">{row.vessel || "—"}</td>
-                <td className={`px-2 py-1.5 ${row.eta && row.eta < today() && ["open", "shipped"].includes(row.status) ? "font-bold text-rose-600" : ""}`}>{row.arrival_date || row.eta || "—"}</td>
-                <td className="px-2 py-1.5">{row.containers_count}</td><td className="px-2 py-1.5">{row.vouchers_count}</td><td className="px-2 py-1.5"><Pill status={row.status} /></td>
+              <tr key={row.id} onClick={() => void open(row.id)} className="cursor-pointer border-t transition hover:bg-muted/40">
+                <td className="px-3 py-2.5 font-mono font-bold text-primary">{row.code}</td>
+                <td className="whitespace-nowrap px-3 py-2.5 tabular-nums">{row.file_date}</td>
+                <td className="px-3 py-2.5">{row.supplier_name || <span className="text-muted-foreground">—</span>}</td>
+                <td className="px-3 py-2.5" dir="ltr">{row.lc_no || <span className="text-muted-foreground">—</span>}</td>
+                <td className="px-3 py-2.5"><div dir="ltr" className="text-start font-mono text-xs">{row.bl_no || "—"}</div>{row.vessel && <div className="flex items-center gap-1 text-[11px] text-muted-foreground"><Anchor className="h-3 w-3" />{row.vessel}</div>}</td>
+                <td className="whitespace-nowrap px-3 py-2.5 tabular-nums">
+                  {row.arrival_date ? <span className="text-emerald-700 dark:text-emerald-300">{row.arrival_date}</span>
+                    : row.eta ? <span className={overdue(row) ? "font-bold text-rose-600" : ""}>{row.eta}{overdue(row) && <span className="ms-1 rounded bg-rose-100 px-1 text-[10px] dark:bg-rose-950/50">{tr("متأخر")}</span>}</span>
+                    : <span className="text-muted-foreground">—</span>}
+                </td>
+                <td className="px-3 py-2.5"><span className="inline-flex items-center gap-1 tabular-nums"><Container className="h-3.5 w-3.5 text-muted-foreground" />{row.containers_count}</span></td>
+                <td className="px-3 py-2.5 tabular-nums">{row.vouchers_count}</td>
+                <td className="px-3 py-2.5"><Pill status={row.status} /></td>
               </tr>
             ))}
           </tbody>
@@ -184,180 +259,248 @@ export default function ImportFiles() {
       </div>
 
       <Dialog open={file !== null} onOpenChange={(value) => { if (!value) { setFile(null); setForm(null) } }}>
-        <DialogContent className="flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-[1300px] flex-col gap-2 overflow-hidden rounded-2xl p-3 sm:p-4" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+        <DialogContent className="flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-[1300px] flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
           {file && form && (
             <>
-              <div className="flex flex-wrap items-center gap-2 border-b pb-2 pe-8">
-                <DialogTitle className="text-lg font-bold">{file.id ? `${tr("ملف استيراد")} ${file.code}` : tr("ملف استيراد جديد")}</DialogTitle>
-                {file.id > 0 && <Pill status={file.status} />}
-                <div className="ms-auto flex flex-wrap gap-1.5">
-                  {editable && <Button size="sm" onClick={() => void post({ action: "save", ...form }, tr("تم حفظ ملف الاستيراد"))} disabled={!!busy}>{busy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{tr("حفظ")}</Button>}
-                  {file.id > 0 && canPost && (NEXT[file.status] || []).map((status) => (
-                    <Button key={status} size="sm" variant="outline" onClick={() => void post({ action: "status", id: file.id, status }, tr("تم تغيير الحالة"))} disabled={!!busy}>{tr("إلى")}: {tr(STATUS[status].label)}</Button>
-                  ))}
-                  {file.id > 0 && canDelete && ["open", "cancelled"].includes(file.status) && <Button size="sm" variant="outline" className="text-rose-700" onClick={() => setConfirmDelete(true)}><Trash2 className="h-4 w-4" />{tr("حذف")}</Button>}
+              {/* الرأس */}
+              <div className="border-b bg-gradient-to-l from-emerald-50 via-sky-50/40 to-transparent px-5 pb-3 pt-4 pe-16 dark:from-emerald-950/30 dark:via-sky-950/10">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-emerald-600 text-white shadow"><Ship className="h-5 w-5" /></span>
+                  <div className="min-w-0">
+                    <DialogTitle className="flex items-center gap-2 text-lg font-black">
+                      {file.id ? tr("ملف استيراد") : tr("ملف استيراد جديد")}
+                      {file.id > 0 && <span className="rounded-lg bg-white/80 px-2 py-0.5 font-mono text-sm shadow-sm dark:bg-slate-900/60">{file.code}</span>}
+                    </DialogTitle>
+                    <DialogDescription className="text-xs">{[file.supplier_name || form.origin_country, form.bl_no && `B/L ${form.bl_no}`, form.vessel].filter(Boolean).join(" · ") || tr("أدخل بيانات الشحنة ثم احفظ لتفعيل الربط والمرفقات والتكلفة")}</DialogDescription>
+                  </div>
+                  {file.id > 0 && <div className="ms-auto"><Pill status={file.status} /></div>}
                 </div>
+                {file.id > 0 && <div className="mt-3"><StatusStepper status={file.status} /></div>}
               </div>
-              {formError && <FormErrorMessages error={formError} />}
-              {confirmDelete && (
-                <div className="flex items-center gap-2 rounded-xl border-2 border-rose-300 bg-rose-50 p-2 dark:border-rose-800 dark:bg-rose-950/30">
-                  <b className="text-sm">{tr("حذف ملف الاستيراد مع حاوياته ومرفقاته؟")}</b>
-                  <Button size="sm" variant="destructive" onClick={() => void remove()} disabled={!!busy}>{tr("تأكيد")}</Button>
-                  <Button size="sm" variant="outline" onClick={() => setConfirmDelete(false)}>{tr("تراجع")}</Button>
-                </div>
-              )}
-              <div className="flex gap-1 overflow-x-auto border-b">
-                {([["info", "البيانات"], ["containers", `الحاويات (${form.containers.length})`], ["links", "الطلبيات والفواتير"], ["attachments", `المرفقات (${file.attachments?.length || 0})`], ["costs", "التكلفة"]] as const).map(([key, label]) => (
-                  <button key={key} type="button" disabled={key !== "info" && key !== "containers" && !file.id} onClick={() => setTab(key)}
-                    className={`whitespace-nowrap rounded-t-lg px-3 py-1.5 text-sm disabled:opacity-40 ${tab === key ? "border-b-2 border-primary font-bold text-primary" : "text-muted-foreground"}`}>{tr(label)}</button>
-                ))}
+
+              {/* التبويبات */}
+              <div className="flex gap-1 overflow-x-auto border-b bg-muted/30 px-4 py-2">
+                {tabs.map(([key, label, icon, count]) => {
+                  const disabled = key !== "info" && key !== "containers" && !file.id
+                  return (
+                    <button key={key} type="button" disabled={disabled} onClick={() => setTab(key)} title={disabled ? tr("احفظ الملف أولاً") : undefined}
+                      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm transition disabled:cursor-not-allowed disabled:opacity-40 ${tab === key ? "bg-card font-bold text-primary shadow-sm ring-1 ring-border" : "text-muted-foreground hover:bg-card/60"}`}>
+                      {icon}{tr(label)}{count != null && <span className={`rounded-full px-1.5 text-[11px] font-bold ${tab === key ? "bg-primary/10" : "bg-muted"}`}>{count}</span>}
+                    </button>
+                  )
+                })}
               </div>
-              <div className="min-h-0 flex-1 overflow-auto">
+
+              <div className="min-h-0 flex-1 overflow-auto bg-muted/20 p-4">
+                {formError && <div className="mb-3"><FormErrorMessages error={formError} /></div>}
                 {tab === "info" && (
-                  <div className="space-y-3">
-                    <fieldset className="grid gap-2 rounded-xl border p-3 sm:grid-cols-4"><legend className="px-1 text-xs font-bold">{tr("عام")}</legend>
-                      {F({ k: "file_date", label: "تاريخ الملف", type: "date" })}
-                      <div className="sm:col-span-2"><AutoCompleteAccount label={tr("المورد")} value={form.supplier_account_id} valueMode="id" disabled={!editable} onValueChange={(value: string) => setForm({ ...form, supplier_account_id: str(value) })}
-                        leafOnly showCostCenterButton={false} showCostCenterDialog={false} requiredTypeValues={[2, 3, 5]} searchAllowedTypeValues={[2, 3, 5]} /></div>
-                      {F({ k: "origin_country", label: "بلد المنشأ" })}
-                      {F({ k: "incoterm", label: "شرط التسليم (FOB/CIF...)", ltr: true })}
-                    </fieldset>
-                    <fieldset className="grid gap-2 rounded-xl border p-3 sm:grid-cols-6"><legend className="px-1 text-xs font-bold">{tr("الاعتماد المستندي")}</legend>
-                      {F({ k: "lc_no", label: "رقم الاعتماد", ltr: true })}{F({ k: "lc_bank", label: "البنك" })}{F({ k: "lc_amount", label: "المبلغ", type: "number" })}
-                      <div className="grid gap-1"><Label className="text-xs">{tr("العملة")}</Label>
-                        <select disabled={!editable} className="h-9 rounded-lg border bg-background px-2 text-sm" value={form.lc_currency_id} onChange={(event) => setForm({ ...form, lc_currency_id: event.target.value })}>
-                          <option value="">—</option>{currencies.map((row) => <option key={row.id} value={row.id}>{row.name || row.code}</option>)}</select></div>
-                      {F({ k: "lc_open_date", label: "تاريخ الفتح", type: "date" })}{F({ k: "lc_expiry_date", label: "تاريخ الانتهاء", type: "date" })}
-                    </fieldset>
-                    <fieldset className="grid gap-2 rounded-xl border p-3 sm:grid-cols-4"><legend className="px-1 text-xs font-bold">{tr("الشحن والبوليصة")}</legend>
-                      {F({ k: "bl_no", label: "رقم البوليصة", ltr: true })}{F({ k: "shipping_line", label: "الخط الملاحي" })}{F({ k: "vessel", label: "السفينة" })}
-                      {F({ k: "port_loading", label: "ميناء الشحن" })}{F({ k: "port_discharge", label: "ميناء الوصول" })}
-                      {F({ k: "etd", label: "تاريخ الإبحار", type: "date" })}{F({ k: "eta", label: "الوصول المتوقع", type: "date" })}{F({ k: "arrival_date", label: "تاريخ الوصول الفعلي", type: "date" })}
-                    </fieldset>
-                    <fieldset className="grid gap-2 rounded-xl border p-3 sm:grid-cols-4"><legend className="px-1 text-xs font-bold">{tr("الجمارك")}</legend>
-                      {F({ k: "customs_declaration_no", label: "رقم البيان الجمركي", ltr: true })}{F({ k: "customs_date", label: "تاريخ البيان", type: "date" })}{F({ k: "clearance_agent", label: "المخلّص الجمركي" })}
-                    </fieldset>
-                    {F({ k: "notes", label: "ملاحظات" })}
+                  <div className="grid gap-4 xl:grid-cols-2">
+                    <Section icon={<Globe2 className="h-4 w-4" />} title={tr("عام")}>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        {F({ k: "file_date", label: "تاريخ الملف", type: "date" })}
+                        {F({ k: "incoterm", label: "شرط التسليم (FOB/CIF...)", ltr: true, placeholder: "FOB / CIF / EXW" })}
+                        <div className="sm:col-span-2"><AutoCompleteAccount label={tr("المورد")} value={form.supplier_account_id} valueMode="id" disabled={!editable} onValueChange={(value: string) => setForm({ ...form, supplier_account_id: str(value) })}
+                          leafOnly showCostCenterButton={false} showCostCenterDialog={false} requiredTypeValues={[2, 3, 5]} searchAllowedTypeValues={[2, 3, 5]} /></div>
+                        {F({ k: "origin_country", label: "بلد المنشأ" })}
+                      </div>
+                    </Section>
+                    <Section icon={<Landmark className="h-4 w-4" />} title={tr("الاعتماد المستندي")} tone="bg-violet-100 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300">
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        {F({ k: "lc_no", label: "رقم الاعتماد", ltr: true })}{F({ k: "lc_bank", label: "البنك" })}
+                        {F({ k: "lc_amount", label: "المبلغ", type: "number" })}
+                        <div className="grid gap-1.5"><Label className="text-xs text-muted-foreground">{tr("العملة")}</Label>
+                          <select disabled={!editable} className="h-9 rounded-md border bg-background px-2 text-sm disabled:opacity-60" value={form.lc_currency_id} onChange={(event) => setForm({ ...form, lc_currency_id: event.target.value })}>
+                            <option value="">—</option>{currencies.map((row) => <option key={row.id} value={row.id}>{row.name || row.code}</option>)}</select></div>
+                        {F({ k: "lc_open_date", label: "تاريخ الفتح", type: "date" })}{F({ k: "lc_expiry_date", label: "تاريخ الانتهاء", type: "date" })}
+                      </div>
+                    </Section>
+                    <Section icon={<Anchor className="h-4 w-4" />} title={tr("الشحن والبوليصة")} tone="bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300">
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        {F({ k: "bl_no", label: "رقم البوليصة", ltr: true })}{F({ k: "shipping_line", label: "الخط الملاحي" })}
+                        {F({ k: "vessel", label: "السفينة" })}{F({ k: "port_loading", label: "ميناء الشحن" })}
+                        {F({ k: "port_discharge", label: "ميناء الوصول" })}{F({ k: "etd", label: "تاريخ الإبحار", type: "date" })}
+                        {F({ k: "eta", label: "الوصول المتوقع", type: "date" })}{F({ k: "arrival_date", label: "تاريخ الوصول الفعلي", type: "date" })}
+                      </div>
+                    </Section>
+                    <div className="grid content-start gap-4">
+                      <Section icon={<ShieldCheck className="h-4 w-4" />} title={tr("الجمارك")} tone="bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          {F({ k: "customs_declaration_no", label: "رقم البيان الجمركي", ltr: true })}{F({ k: "customs_date", label: "تاريخ البيان", type: "date" })}
+                          <div className="sm:col-span-2">{F({ k: "clearance_agent", label: "المخلّص الجمركي" })}</div>
+                        </div>
+                      </Section>
+                      <Section icon={<StickyNote className="h-4 w-4" />} title={tr("ملاحظات")} tone="bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                        <textarea disabled={!editable} value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} rows={3} placeholder={tr("ملاحظات اختيارية")}
+                          className="w-full rounded-md border bg-background px-3 py-2 text-sm disabled:opacity-60" />
+                      </Section>
+                    </div>
                   </div>
                 )}
                 {tab === "containers" && (
-                  <div className="space-y-2">
-                    {editable && <Button size="sm" variant="outline" onClick={() => setForm({ ...form, containers: [...form.containers, { container_no: "", size_type: "40HC", seal_no: "", packages: "", gross_weight_kg: "", net_weight_kg: "", notes: "" }] })}><Plus className="h-4 w-4" />{tr("إضافة حاوية")}</Button>}
-                    <table className="w-full text-sm">
-                      <thead className="bg-muted/60 text-xs"><tr>{["رقم الحاوية", "النوع", "رقم الختم", "الطرود", "الوزن القائم (كغ)", "الوزن الصافي (كغ)", "ملاحظات", ""].map((label, index) => <th key={index} className="px-2 py-1.5 text-start">{tr(label)}</th>)}</tr></thead>
-                      <tbody>
-                        {!form.containers.length && <tr><td colSpan={8} className="p-4 text-center text-muted-foreground">{tr("لا توجد حاويات")}</td></tr>}
-                        {form.containers.map((row: any, index: number) => {
-                          const set = (patch: any) => setForm({ ...form, containers: form.containers.map((item: any, i: number) => (i === index ? { ...item, ...patch } : item)) })
-                          return (
-                            <tr key={row.id || `n${index}`} className="border-t">
-                              <td className="px-1 py-1"><Input dir="ltr" disabled={!editable} value={str(row.container_no)} onChange={(event) => set({ container_no: event.target.value.toUpperCase() })} className="h-8 w-36 font-mono" placeholder="MSCU1234567" /></td>
-                              <td className="px-1 py-1"><select disabled={!editable} className="h-8 rounded-lg border bg-background px-1 text-sm" value={str(row.size_type)} onChange={(event) => set({ size_type: event.target.value })}>
-                                {["20", "40", "40HC", "45", "LCL"].map((size) => <option key={size} value={size}>{size}</option>)}</select></td>
-                              <td className="px-1 py-1"><Input dir="ltr" disabled={!editable} value={str(row.seal_no)} onChange={(event) => set({ seal_no: event.target.value })} className="h-8 w-28" /></td>
-                              <td className="px-1 py-1"><Input type="number" disabled={!editable} value={str(row.packages)} onChange={(event) => set({ packages: event.target.value })} className="h-8 w-20" /></td>
-                              <td className="px-1 py-1"><Input type="number" disabled={!editable} value={str(row.gross_weight_kg)} onChange={(event) => set({ gross_weight_kg: event.target.value })} className="h-8 w-28" /></td>
-                              <td className="px-1 py-1"><Input type="number" disabled={!editable} value={str(row.net_weight_kg)} onChange={(event) => set({ net_weight_kg: event.target.value })} className="h-8 w-28" /></td>
-                              <td className="px-1 py-1"><Input disabled={!editable} value={str(row.notes)} onChange={(event) => set({ notes: event.target.value })} className="h-8" /></td>
-                              <td className="px-1 py-1">{editable && <button type="button" title={tr("حذف")} className="text-rose-600" onClick={() => setForm({ ...form, containers: form.containers.filter((_: any, i: number) => i !== index) })}><Trash2 className="h-4 w-4" /></button>}</td>
-                            </tr>
-                          )
-                        })}
-                      </tbody>
-                    </table>
-                    {editable && <p className="text-xs text-muted-foreground">{tr("تُحفظ الحاويات مع زر «حفظ» أعلاه.")}</p>}
-                  </div>
+                  <Section icon={<Container className="h-4 w-4" />} title={tr("الحاويات")}>
+                    {editable && <Button size="sm" variant="outline" className="mb-3" onClick={() => setForm({ ...form, containers: [...form.containers, { container_no: "", size_type: "40HC", seal_no: "", packages: "", gross_weight_kg: "", net_weight_kg: "", notes: "" }] })}><Plus className="h-4 w-4" />{tr("إضافة حاوية")}</Button>}
+                    <div className="overflow-x-auto rounded-xl border">
+                      <table className="w-full text-sm">
+                        <thead className="bg-muted/60 text-xs text-muted-foreground"><tr>{["#", "رقم الحاوية", "النوع", "رقم الختم", "الطرود", "الوزن القائم (كغ)", "الوزن الصافي (كغ)", "ملاحظات", ""].map((label, index) => <th key={index} className="whitespace-nowrap px-2 py-2 text-start">{tr(label)}</th>)}</tr></thead>
+                        <tbody>
+                          {!form.containers.length && <tr><td colSpan={9} className="p-8 text-center text-muted-foreground"><Container className="mx-auto mb-2 h-8 w-8 opacity-30" />{tr("لا توجد حاويات")}</td></tr>}
+                          {form.containers.map((row: any, index: number) => {
+                            const set = (patch: any) => setForm({ ...form, containers: form.containers.map((item: any, i: number) => (i === index ? { ...item, ...patch } : item)) })
+                            return (
+                              <tr key={row.id || `n${index}`} className="border-t">
+                                <td className="px-2 py-1 text-xs text-muted-foreground">{index + 1}</td>
+                                <td className="px-1 py-1"><Input dir="ltr" disabled={!editable} value={str(row.container_no)} onChange={(event) => set({ container_no: event.target.value.toUpperCase() })} className="h-8 w-36 font-mono" placeholder="MSCU1234567" /></td>
+                                <td className="px-1 py-1"><select disabled={!editable} className="h-8 rounded-md border bg-background px-1 text-sm" value={str(row.size_type)} onChange={(event) => set({ size_type: event.target.value })}>
+                                  {["20", "40", "40HC", "45", "LCL"].map((size) => <option key={size} value={size}>{size}</option>)}</select></td>
+                                <td className="px-1 py-1"><Input dir="ltr" disabled={!editable} value={str(row.seal_no)} onChange={(event) => set({ seal_no: event.target.value })} className="h-8 w-28" /></td>
+                                <td className="px-1 py-1"><Input type="number" disabled={!editable} value={str(row.packages)} onChange={(event) => set({ packages: event.target.value })} className="h-8 w-20" /></td>
+                                <td className="px-1 py-1"><Input type="number" disabled={!editable} value={str(row.gross_weight_kg)} onChange={(event) => set({ gross_weight_kg: event.target.value })} className="h-8 w-28" /></td>
+                                <td className="px-1 py-1"><Input type="number" disabled={!editable} value={str(row.net_weight_kg)} onChange={(event) => set({ net_weight_kg: event.target.value })} className="h-8 w-28" /></td>
+                                <td className="px-1 py-1"><Input disabled={!editable} value={str(row.notes)} onChange={(event) => set({ notes: event.target.value })} className="h-8 min-w-[140px]" /></td>
+                                <td className="px-1 py-1">{editable && <button type="button" title={tr("حذف")} className="rounded-md p-1.5 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40" onClick={() => setForm({ ...form, containers: form.containers.filter((_: any, i: number) => i !== index) })}><Trash2 className="h-4 w-4" /></button>}</td>
+                              </tr>
+                            )
+                          })}
+                        </tbody>
+                        {form.containers.length > 0 && (
+                          <tfoot className="border-t bg-muted/40 text-xs font-bold"><tr>
+                            <td colSpan={4} className="px-2 py-2">{tr("المجموع")}</td>
+                            <td className="px-2 py-2 tabular-nums">{kg(form.containers.reduce((sum: number, row: any) => sum + Number(row.packages || 0), 0))}</td>
+                            <td className="px-2 py-2 tabular-nums">{kg(form.containers.reduce((sum: number, row: any) => sum + Number(row.gross_weight_kg || 0), 0))}</td>
+                            <td className="px-2 py-2 tabular-nums">{kg(form.containers.reduce((sum: number, row: any) => sum + Number(row.net_weight_kg || 0), 0))}</td>
+                            <td colSpan={2} />
+                          </tr></tfoot>
+                        )}
+                      </table>
+                    </div>
+                    {editable && <p className="mt-2 text-xs text-muted-foreground">{tr("تُحفظ الحاويات مع زر «حفظ» أسفل النافذة.")}</p>}
+                  </Section>
                 )}
                 {tab === "links" && (
-                  <div className="space-y-3">
-                    <div className="grid gap-3 lg:grid-cols-2">
-                      <div className="rounded-xl border p-2"><b className="text-sm">{tr("طلبيات المشتريات")}</b>
-                        {!file.orders.length && <p className="p-2 text-xs text-muted-foreground">{tr("لا توجد")}</p>}
+                  <div className="space-y-4">
+                    <div className="grid gap-4 lg:grid-cols-2">
+                      <Section icon={<FileText className="h-4 w-4" />} title={tr("طلبيات المشتريات")} tone="bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300">
+                        {!file.orders.length && <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">{tr("لا توجد")}</p>}
                         {file.orders.map((row: any) => (
-                          <div key={row.link_id} className="flex items-center gap-2 border-t py-1 text-sm">
-                            <span className="font-mono">{row.order_number}</span><span className="text-xs text-muted-foreground">{row.order_date?.slice(0, 10)} · {row.supplier_name}</span>
-                            <span className="ms-auto">{money(row.total_amount)}</span>
-                            {editable && <button type="button" title={tr("فك الربط")} className="text-rose-600" onClick={() => void post({ action: "unlink", id: file.id, link_id: row.link_id }, tr("تم فك الربط"))}><Unlink className="h-4 w-4" /></button>}
+                          <div key={row.link_id} className="flex items-center gap-2 border-t py-2 text-sm first:border-t-0">
+                            <span className="font-mono font-bold">{row.order_number}</span><span className="truncate text-xs text-muted-foreground">{row.order_date?.slice(0, 10)} · {row.supplier_name}</span>
+                            <span className="ms-auto tabular-nums">{money(row.total_amount)}</span>
+                            {editable && <button type="button" title={tr("فك الربط")} className="rounded-md p-1 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40" onClick={() => void post({ action: "unlink", id: file.id, link_id: row.link_id }, tr("تم فك الربط"))}><Unlink className="h-4 w-4" /></button>}
                           </div>
                         ))}
-                      </div>
-                      <div className="rounded-xl border p-2"><b className="text-sm">{tr("فواتير وإرساليات المشتريات")}</b>
-                        {!file.vouchers.length && <p className="p-2 text-xs text-muted-foreground">{tr("لا توجد")}</p>}
+                      </Section>
+                      <Section icon={<FileText className="h-4 w-4" />} title={tr("فواتير وإرساليات المشتريات")}>
+                        {!file.vouchers.length && <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">{tr("لا توجد")}</p>}
                         {file.vouchers.map((row: any) => (
-                          <div key={row.link_id} className={`flex items-center gap-2 border-t py-1 text-sm ${Number(row.status) === 3 ? "line-through opacity-50" : ""}`}>
-                            <button type="button" className="font-mono text-sky-700 underline" onClick={() => window.open(voucherHref(Number(row.id), Number(row.vch_type), sessionStorage.getItem("active_company_id")), "_blank", "noopener,noreferrer")}>{row.vch_code}</button>
-                            <span className="text-xs text-muted-foreground">{tr(VOUCHER_TYPE[row.vch_type] || "")} · {row.vch_date}</span>
-                            <span className="ms-auto">{money(row.amount)} {row.currency_name || ""}</span>
-                            {editable && <button type="button" title={tr("فك الربط")} className="text-rose-600" onClick={() => void post({ action: "unlink", id: file.id, link_id: row.link_id }, tr("تم فك الربط"))}><Unlink className="h-4 w-4" /></button>}
+                          <div key={row.link_id} className={`flex items-center gap-2 border-t py-2 text-sm first:border-t-0 ${Number(row.status) === 3 ? "line-through opacity-50" : ""}`}>
+                            <button type="button" className="font-mono font-bold text-sky-700 underline dark:text-sky-300" onClick={() => window.open(voucherHref(Number(row.id), Number(row.vch_type), sessionStorage.getItem("active_company_id")), "_blank", "noopener,noreferrer")}>{row.vch_code}</button>
+                            <span className="truncate text-xs text-muted-foreground">{tr(VOUCHER_TYPE[row.vch_type] || "")} · {row.vch_date}</span>
+                            <span className="ms-auto whitespace-nowrap tabular-nums">{money(row.amount)} {row.currency_name || ""}</span>
+                            {editable && <button type="button" title={tr("فك الربط")} className="rounded-md p-1 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40" onClick={() => void post({ action: "unlink", id: file.id, link_id: row.link_id }, tr("تم فك الربط"))}><Unlink className="h-4 w-4" /></button>}
                           </div>
                         ))}
-                      </div>
+                      </Section>
                     </div>
                     {editable && (
-                      <div className="space-y-2 rounded-xl border-2 border-dashed p-2">
+                      <Section icon={<Link2 className="h-4 w-4" />} title={tr("ربط طلبيات وفواتير")} tone="bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                         <div className="flex gap-2"><Input value={candidateSearch} onChange={(event) => setCandidateSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void findCandidates() }}
                           placeholder={tr("ابحث برقم الطلبية/الفاتورة أو اسم المورد (يُقيَّد بمورد الملف إن حُدد)")} className="h-9" />
-                          <Button size="sm" variant="outline" onClick={() => void findCandidates()}><Search className="h-4 w-4" />{tr("بحث")}</Button></div>
+                          <Button size="sm" className="h-9" onClick={() => void findCandidates()}><Search className="h-4 w-4" />{tr("بحث")}</Button></div>
                         {candidates && (
-                          <div className="grid gap-2 lg:grid-cols-2">
-                            <div>{candidates.orders.map((row) => <div key={`o${row.id}`} className="flex items-center gap-2 border-t py-1 text-sm"><span className="font-mono">{row.code}</span><span className="text-xs text-muted-foreground">{row.date?.slice(0, 10)} · {row.supplier_name}</span>
-                              <Button size="sm" variant="ghost" className="ms-auto h-7" onClick={() => void link("order", row.id)}><Link2 className="h-4 w-4" />{tr("ربط")}</Button></div>)}
-                              {!candidates.orders.length && <p className="text-xs text-muted-foreground">{tr("لا توجد طلبيات غير مربوطة")}</p>}</div>
-                            <div>{candidates.vouchers.map((row) => <div key={`v${row.id}`} className="flex items-center gap-2 border-t py-1 text-sm"><span className="font-mono">{row.code}</span><span className="text-xs text-muted-foreground">{tr(VOUCHER_TYPE[row.vch_type] || "")} · {row.date} · {row.supplier_name}</span>
-                              <Button size="sm" variant="ghost" className="ms-auto h-7" onClick={() => void link("voucher", row.id)}><Link2 className="h-4 w-4" />{tr("ربط")}</Button></div>)}
-                              {!candidates.vouchers.length && <p className="text-xs text-muted-foreground">{tr("لا توجد فواتير غير مربوطة")}</p>}</div>
+                          <div className="mt-3 grid gap-3 lg:grid-cols-2">
+                            <div className="rounded-xl border p-2"><div className="mb-1 text-xs font-bold text-muted-foreground">{tr("طلبيات")}</div>
+                              {candidates.orders.map((row) => <div key={`o${row.id}`} className="flex items-center gap-2 border-t py-1.5 text-sm first:border-t-0"><span className="font-mono">{row.code}</span><span className="truncate text-xs text-muted-foreground">{row.date?.slice(0, 10)} · {row.supplier_name}</span>
+                                <Button size="sm" variant="outline" className="ms-auto h-7" onClick={() => void link("order", row.id)}><Link2 className="h-3.5 w-3.5" />{tr("ربط")}</Button></div>)}
+                              {!candidates.orders.length && <p className="p-2 text-xs text-muted-foreground">{tr("لا توجد طلبيات غير مربوطة")}</p>}</div>
+                            <div className="rounded-xl border p-2"><div className="mb-1 text-xs font-bold text-muted-foreground">{tr("فواتير وإرساليات")}</div>
+                              {candidates.vouchers.map((row) => <div key={`v${row.id}`} className="flex items-center gap-2 border-t py-1.5 text-sm first:border-t-0"><span className="font-mono">{row.code}</span><span className="truncate text-xs text-muted-foreground">{tr(VOUCHER_TYPE[row.vch_type] || "")} · {row.date} · {row.supplier_name}</span>
+                                <Button size="sm" variant="outline" className="ms-auto h-7" onClick={() => void link("voucher", row.id)}><Link2 className="h-3.5 w-3.5" />{tr("ربط")}</Button></div>)}
+                              {!candidates.vouchers.length && <p className="p-2 text-xs text-muted-foreground">{tr("لا توجد فواتير غير مربوطة")}</p>}</div>
                           </div>
                         )}
-                      </div>
+                      </Section>
                     )}
                   </div>
                 )}
                 {tab === "attachments" && (
-                  <div className="space-y-2">
+                  <Section icon={<Paperclip className="h-4 w-4" />} title={tr("المرفقات")}>
                     {canUpdate && (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <select className="h-9 rounded-lg border bg-background px-2 text-sm" value={docType} onChange={(event) => setDocType(event.target.value)}>
+                      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border-2 border-dashed p-3">
+                        <Label className="text-xs text-muted-foreground">{tr("نوع المستند")}</Label>
+                        <select className="h-9 rounded-md border bg-background px-2 text-sm" value={docType} onChange={(event) => setDocType(event.target.value)}>
                           {Object.entries(DOC_TYPES).map(([key, label]) => <option key={key} value={key}>{tr(label)}</option>)}</select>
                         <input ref={uploadRef} type="file" className="hidden" onChange={(event) => void upload(event.target.files?.[0])} />
-                        <Button size="sm" variant="outline" onClick={() => uploadRef.current?.click()} disabled={!!busy}>{busy === "upload" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}{tr("رفع مرفق (حتى 10 ميغابايت)")}</Button>
+                        <Button size="sm" className="h-9" onClick={() => uploadRef.current?.click()} disabled={!!busy}>{busy === "upload" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}{tr("رفع مرفق (حتى 10 ميغابايت)")}</Button>
                       </div>
                     )}
-                    {!file.attachments.length && <p className="text-sm text-muted-foreground">{tr("لا توجد مرفقات")}</p>}
-                    {file.attachments.map((row: any) => (
-                      <div key={row.id} className="flex items-center gap-2 border-t py-1.5 text-sm">
-                        <span className="rounded bg-muted px-1.5 text-xs">{tr(DOC_TYPES[row.doc_type] || row.doc_type || "أخرى")}</span>
-                        <a className="truncate text-sky-700 underline" href={`/api/purchasing/import-files?id=${file.id}&attachment=${row.id}`}>{row.file_name}</a>
-                        <span className="text-xs text-muted-foreground">{(Number(row.size_bytes) / 1024).toFixed(0)} KB · {row.uploaded_by_name || ""}</span>
-                        <a className="ms-auto" title={tr("تنزيل")} href={`/api/purchasing/import-files?id=${file.id}&attachment=${row.id}`}><Download className="h-4 w-4" /></a>
-                        {canUpdate && <button type="button" title={tr("حذف")} className="text-rose-600" onClick={() => void post({ action: "attachment_delete", id: file.id, attachment_id: row.id }, tr("تم حذف المرفق"))}><Trash2 className="h-4 w-4" /></button>}
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {tab === "costs" && costs && (
-                  <div className="space-y-3">
-                    <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
-                      {[["قيمة البضاعة", money(costs.goods)], ["تكاليف الشحن والجمارك", money(costs.landed)], ["التكلفة الكلية", money(costs.total)],
-                        ["نسبة التكاليف للبضاعة", costs.landed_pct == null ? "—" : `${costs.landed_pct}%`], ["الوزن (كغ)", kg(costs.weight_kg)], ["التكلفة للكيلو", costs.cost_per_kg == null ? "—" : money(costs.cost_per_kg)]].map(([label, value]) => (
-                        <div key={label} className="rounded-xl border p-3"><div className="text-xs text-muted-foreground">{tr(label)}</div><div className="text-lg font-bold">{value}</div></div>
+                    {!file.attachments.length && <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">{tr("لا توجد مرفقات")}</p>}
+                    <div className="grid gap-2 md:grid-cols-2">
+                      {file.attachments.map((row: any) => (
+                        <div key={row.id} className="flex items-center gap-3 rounded-xl border p-2.5 text-sm">
+                          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-muted"><FileText className="h-4 w-4 text-muted-foreground" /></span>
+                          <div className="min-w-0 flex-1">
+                            <a className="block truncate font-medium text-sky-700 hover:underline dark:text-sky-300" href={`/api/purchasing/import-files?id=${file.id}&attachment=${row.id}`}>{row.file_name}</a>
+                            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><span className="rounded bg-muted px-1.5">{tr(DOC_TYPES[row.doc_type] || row.doc_type || "أخرى")}</span>{(Number(row.size_bytes) / 1024).toFixed(0)} KB · {row.uploaded_by_name || ""}</div>
+                          </div>
+                          <a className="rounded-md p-1.5 hover:bg-muted" title={tr("تنزيل")} href={`/api/purchasing/import-files?id=${file.id}&attachment=${row.id}`}><Download className="h-4 w-4" /></a>
+                          {canUpdate && <button type="button" title={tr("حذف")} className="rounded-md p-1.5 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40" onClick={() => void post({ action: "attachment_delete", id: file.id, attachment_id: row.id }, tr("تم حذف المرفق"))}><Trash2 className="h-4 w-4" /></button>}
+                        </div>
                       ))}
                     </div>
-                    <p className="text-xs text-muted-foreground">
+                  </Section>
+                )}
+                {tab === "costs" && costs && (
+                  <div className="space-y-4">
+                    <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                      {([["قيمة البضاعة", money(costs.goods), ""], ["تكاليف الشحن والجمارك", money(costs.landed), ""], ["التكلفة الكلية", money(costs.total), "primary"],
+                        ["نسبة التكاليف للبضاعة", costs.landed_pct == null ? "—" : `${costs.landed_pct}%`, ""], ["الوزن (كغ)", kg(costs.weight_kg), ""], ["التكلفة للكيلو", costs.cost_per_kg == null ? "—" : money(costs.cost_per_kg), "primary"]] as [string, string, string][]).map(([label, value, tone]) => (
+                        <div key={label} className={`rounded-2xl border p-3 shadow-sm ${tone ? "border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30" : "bg-card"}`}>
+                          <div className="text-xs text-muted-foreground">{tr(label)}</div><div className={`mt-1 text-xl font-black tabular-nums ${tone ? "text-emerald-700 dark:text-emerald-300" : ""}`}>{value}</div>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="rounded-lg bg-card p-2 text-xs text-muted-foreground ring-1 ring-border">
                       {tr("المبالغ بالعملة الأساسية، من الفواتير غير الملغاة المرتبطة بالملف. الوزن")}: {costs.weight_source === "containers" ? tr("صافي أوزان الحاويات") : costs.weight_source === "items" ? tr("أوزان الأصناف في الفواتير (لا أوزان حاويات)") : tr("غير متوفر")}
                       {costs.landed_per_kg != null && ` · ${tr("تكاليف الشحن للكيلو")}: ${money(costs.landed_per_kg)}`}
                     </p>
-                    <div className="rounded-xl border p-2"><b className="text-sm">{tr("مستندات تحميل تكاليف الشحن والجمارك")}</b>
-                      {!file.landed_docs.length && <p className="p-2 text-xs text-muted-foreground">{tr("لا توجد — أنشئ مستند تحميل تكاليف على فاتورة الملف ليُحمَّل على تكلفة الأصناف (التوزيع حسب الوزن متاح هناك).")}</p>}
+                    <Section icon={<Calculator className="h-4 w-4" />} title={tr("مستندات تحميل تكاليف الشحن والجمارك")} tone="bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+                      {!file.landed_docs.length && <p className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">{tr("لا توجد — أنشئ مستند تحميل تكاليف على فاتورة الملف ليُحمَّل على تكلفة الأصناف (التوزيع حسب الوزن متاح هناك).")}</p>}
                       {file.landed_docs.map((row: any) => (
-                        <div key={row.id} className="flex items-center gap-2 border-t py-1 text-sm"><span className="font-mono">{row.code}</span><span className="text-xs text-muted-foreground">{row.doc_date} · {tr(row.method === "weight" ? "حسب الوزن" : row.method === "quantity" ? "حسب الكمية" : "حسب القيمة")}</span><span className="ms-auto">{money(row.total_amount)}</span></div>
+                        <div key={row.id} className="flex items-center gap-2 border-t py-2 text-sm first:border-t-0"><span className="font-mono font-bold">{row.code}</span><span className="text-xs text-muted-foreground">{row.doc_date} · {tr(row.method === "weight" ? "حسب الوزن" : row.method === "quantity" ? "حسب الكمية" : "حسب القيمة")}</span><span className="ms-auto tabular-nums">{money(row.total_amount)}</span></div>
                       ))}
-                      <Button size="sm" variant="ghost" className="mt-1" onClick={() => openSectionWith("landed-costs", {})}>{tr("فتح تحميل تكاليف الشحن والجمارك")}</Button>
-                    </div>
+                      <Button size="sm" variant="outline" className="mt-3" onClick={() => openSectionWith("landed-costs", {})}><Calculator className="h-4 w-4" />{tr("فتح تحميل تكاليف الشحن والجمارك")}</Button>
+                    </Section>
                   </div>
                 )}
               </div>
+
+              {/* شريط الإجراءات */}
+              <div className="flex flex-wrap items-center gap-2 border-t bg-card px-4 py-3">
+                {editable && <Button onClick={save} disabled={!!busy} className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700">{busy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{tr("حفظ")}</Button>}
+                {file.id > 0 && canPost && (NEXT[file.status] || []).map((status) => {
+                  const forward = FLOW.indexOf(status) > FLOW.indexOf(file.status) && status !== "cancelled"
+                  return (
+                    <Button key={status} variant="outline" onClick={() => void post({ action: "status", id: file.id, status }, tr("تم تغيير الحالة"))} disabled={!!busy}
+                      className={forward ? "border-sky-300 text-sky-700 hover:bg-sky-50 dark:border-sky-800 dark:text-sky-300" : status === "cancelled" ? "text-rose-700" : ""}>
+                      <span className={`h-2 w-2 rounded-full ${STATUS[status].dot}`} />{tr("إلى")}: {tr(STATUS[status].label)}
+                    </Button>
+                  )
+                })}
+                {file.id > 0 && canDelete && ["open", "cancelled"].includes(file.status) && <Button variant="outline" className="text-rose-700" onClick={() => setConfirmDelete(true)} disabled={!!busy}><Trash2 className="h-4 w-4" />{tr("حذف")}</Button>}
+                <Button variant="outline" className="ms-auto" onClick={() => { setFile(null); setForm(null) }}>{tr("إغلاق")}</Button>
+              </div>
             </>
           )}
+          <ConfirmDialogYesNo
+            useAppDialog
+            title={tr("تأكيد الحذف")}
+            visible={confirmDelete}
+            busy={busy === "delete"}
+            message={tr("حذف ملف الاستيراد مع حاوياته ومرفقاته؟")}
+            onConfirm={() => { setConfirmDelete(false); void remove() }}
+            onCancel={() => setConfirmDelete(false)}
+            onDismiss={() => setConfirmDelete(false)}
+          />
         </DialogContent>
       </Dialog>
     </div>

@@ -3309,3 +3309,9 @@ html.dark .report-header .report-heading-icon :is(svg, svg[class]) { color: #6ee
 html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(button, a[href]):not([role="tab"]):not([role="group"] *):not([data-hotkey-new]):not([class~="bg-white"]) { border-color: #1e3a34 !important; background: rgba(15, 23, 42, .7) !important; color: #d1fae5 !important; }
 html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header) [role="tablist"] { background: #0f172a !important; border-color: #1e293b !important; }
 html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header) [role="tab"]:not([data-state="active"]):not([aria-selected="true"]) { color: #94a3b8 !important; }
+
+/* 2026-12-10: عنوان نتائج التقارير («تعمير الذمم بتاريخ …» وأمثاله) — كان يرث حجم h2 العام (حتى text-3xl) */
+html .report-results :is(h2, h3) {
+  font-size: calc(17px * var(--ui-scale, 1)) !important;
+  line-height: 1.35 !important;
+}

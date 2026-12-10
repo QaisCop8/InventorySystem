@@ -196,6 +196,8 @@ export default function Receipts({ voucherType }: ReceiptsProps) {
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [isNewMode, setIsNewMode] = useState(false)
+  // يزيد مع كل سند جديد (جديد على جديد لا يغيّر form.id) ⇐ يعيد لقطة التغييرات غير المحفوظة والتركيز على التاريخ
+  const [newRecordKey, setNewRecordKey] = useState(0)
   const [form, setForm] = useState<VoucherRecord>(buildInitialForm(voucherType))
   const [isSaving, setIsSaving] = useState(false)
   const [currentIndex, setCurrentIndex] = useState(0)
@@ -504,7 +506,7 @@ export default function Receipts({ voucherType }: ReceiptsProps) {
         : [{ ...emptyCardRow, currency_id: currencyId }],
     }
     setForm(nextForm)
-    setIsNewMode(true)
+    setIsNewMode(true); setNewRecordKey((key) => key + 1)
     setErrorMessages([])
     if (draft?.directSave) {
       // This async call still holds the render's old state after setCurrencies.
@@ -578,7 +580,7 @@ export default function Receipts({ voucherType }: ReceiptsProps) {
       status: 1,
       is_printed: 0,
     }))
-    setIsNewMode(true)
+    setIsNewMode(true); setNewRecordKey((key) => key + 1)
     setErrorMessages([])
   }
 
@@ -638,7 +640,7 @@ export default function Receipts({ voucherType }: ReceiptsProps) {
       currency_id: f.currency_id,
       cards: [{ ...emptyCardRow, currency_id: f.currency_id }],
     }))
-    setIsNewMode(true)
+    setIsNewMode(true); setNewRecordKey((key) => key + 1)
     setErrorMessages([])
   }
 
@@ -796,7 +798,7 @@ export default function Receipts({ voucherType }: ReceiptsProps) {
         ...accountDefaults,
         cards: [{ ...emptyCardRow, currency_id: defaults.currencyId }],
       })
-      setIsNewMode(true)
+      setIsNewMode(true); setNewRecordKey((key) => key + 1)
       setDialogOpen(options?.openDialogAfterSave !== false)
       return { ok: true, id: Number(saved.id), code: String(saved.vch_code || record.vch_code) }
     } catch (error) {
@@ -863,7 +865,7 @@ export default function Receipts({ voucherType }: ReceiptsProps) {
       cards: [{ ...emptyCardRow, currency_id: defaults.currencyId }],
     })
     setCurrentIndex(0)
-    setIsNewMode(true)
+    setIsNewMode(true); setNewRecordKey((key) => key + 1)
     setDialogOpen(true)
   }
 
@@ -961,6 +963,7 @@ export default function Receipts({ voucherType }: ReceiptsProps) {
       />
 
       <UnifiedReceiptVoucher
+        newRecordKey={newRecordKey}
         title={labels.title}
         dialogOpen={dialogOpen}
         currentIndex={navigationIndex}
