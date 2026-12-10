@@ -22,6 +22,8 @@ export type PosReceiptOptions = {
   show_payments: boolean
   show_notes: boolean
   show_tax_note: boolean
+  // سطر مبلغ الضريبة في المجاميع (وعمود «السعر شامل الضريبة» يصبح «السعر») — 2026-12-10
+  show_tax_amount: boolean
   show_barcode: boolean
   header_text_1: string
   header_text_2: string
@@ -51,6 +53,7 @@ export const DEFAULT_POS_RECEIPT_OPTIONS: PosReceiptOptions = {
   show_payments: true,
   show_notes: true,
   show_tax_note: true,
+  show_tax_amount: true,
   show_barcode: true,
   header_text_1: "",
   header_text_2: "",
