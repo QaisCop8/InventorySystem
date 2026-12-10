@@ -213,7 +213,7 @@ interface ProductsState {
   itemsPerPage: number
   filters: {
     search: string
-    category: string
+    productType: string
     status: string
     group: string
   }
@@ -248,7 +248,7 @@ export function Products({ entityType = "products" }: ProductsProps) {
     itemsPerPage: 10,
     filters: {
       search: "",
-      category: "all",
+      productType: "all",
       status: "all",
       group: "all",
     },
@@ -292,7 +292,7 @@ export function Products({ entityType = "products" }: ProductsProps) {
       ) {
         return false
       }
-      if (state.filters.category !== "all" && product.category !== state.filters.category) {
+      if (state.filters.productType !== "all" && String(Number(product.product_type) || 1) !== state.filters.productType) {
         return false
       }
       if (state.filters.status !== "all" && product.status !== state.filters.status) {
@@ -829,13 +829,13 @@ export function Products({ entityType = "products" }: ProductsProps) {
               </div>
             </div>
             <div>
-              <Label>{tr("الفئة")}</Label>
+              <Label>{tr("نوع الصنف")}</Label>
               <Select
-                value={state.filters.category}
+                value={state.filters.productType}
                 onValueChange={(value) =>
                   setState((prev) => ({
                     ...prev,
-                    filters: { ...prev.filters, category: value },
+                    filters: { ...prev.filters, productType: value },
                     currentPage: 1,
                   }))
                 }
@@ -844,12 +844,13 @@ export function Products({ entityType = "products" }: ProductsProps) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">{tr("جميع الفئات")}</SelectItem>
-                  {state.categories.map((category) => (
-                    <SelectItem key={category.id} value={category.name || category.group_name || String(category.id)}>
-                      {category.name || category.group_name}
-                    </SelectItem>
-                  ))}
+                  <SelectItem value="all">{tr("جميع الأنواع")}</SelectItem>
+                  <SelectItem value="1">{tr("بضاعة تجارية")}</SelectItem>
+                  <SelectItem value="2">{tr("مواد خام")}</SelectItem>
+                  <SelectItem value="3">{tr("لوازم إنتاج")}</SelectItem>
+                  <SelectItem value="4">{tr("تحت التصنيع")}</SelectItem>
+                  <SelectItem value="5">{tr("بضاعة مصنعة")}</SelectItem>
+                  <SelectItem value="6">{tr("مواد للاستهلاك")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -907,7 +908,7 @@ export function Products({ entityType = "products" }: ProductsProps) {
                 onClick={() =>
                   setState((prev) => ({
                     ...prev,
-                    filters: { search: "", category: "all", status: "all", group: "all" },
+                    filters: { search: "", productType: "all", status: "all", group: "all" },
                     currentPage: 1,
                   }))
                 }
