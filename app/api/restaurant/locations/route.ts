@@ -5,6 +5,7 @@ import { ensureRestaurantTables, errorStatus } from "@/lib/restaurant"
 import { assertLicenseAllows, licenseErrorResponseBody } from "@/lib/company-license"
 import { managerPinChanges, stripPinHashes } from "@/lib/permission-approvals"
 import { ensureGuestOrderTables } from "@/lib/restaurant-guest-orders"
+import { locationUsersMap, saveLocationUsers } from "@/lib/restaurant-location-users"
 
 const text = (value: unknown, max: number) => String(value ?? "").trim().slice(0, max)
 const optionalId = (value: unknown) => {
@@ -116,7 +117,7 @@ export async function GET(request: NextRequest) {
     if (params.get("options") === "1") {
       const permission = await authorizeFile(request, "restaurant-locations", "access")
       if (!permission.ok) return permission.response
-      const [branches, warehouses, currencies, books, priceCategories, code, services] = await Promise.all([
+      const [branches, warehouses, currencies, books, priceCategories, code, services, users] = await Promise.all([
         userBranches(permission.userId),
         sql`SELECT id, warehouse_code AS code, warehouse_name AS name FROM warehouses WHERE COALESCE(status, 1) <> 3 ORDER BY warehouse_name`,
         sql`SELECT id, currency_code AS code, currency_name AS name FROM currency WHERE COALESCE(is_active, true) ORDER BY id`,
@@ -124,8 +125,9 @@ export async function GET(request: NextRequest) {
         sql`SELECT id, name FROM pricecategory WHERE COALESCE(status, 1) = 1 ORDER BY id`,
         nextCode(),
         sql`SELECT id, product_code AS code, product_name AS name FROM products WHERE COALESCE(type, 1) = 2 AND COALESCE(deleted, false) = false AND COALESCE(status, 1) <> 3 ORDER BY product_name`,
+        sql`SELECT user_id::text AS user_id, COALESCE(NULLIF(full_name, ''), NULLIF(username, ''), user_id::text) AS name FROM user_settings ORDER BY user_id`,
       ])
-      return NextResponse.json({ branches, warehouses, currencies, books, priceCategories, services, next_code: code })
+      return NextResponse.json({ branches, warehouses, currencies, books, priceCategories, services, users, next_code: code })
     }
     // شاشة الطاولات تقرأ المواقع كقائمة اختيار (حقول مختصرة) لمن يملك صلاحيات الطاولات فقط
     const permission = await authorizeFileRead(request, ["restaurant-locations", "restaurant-tables"])
@@ -146,7 +148,10 @@ export async function GET(request: NextRequest) {
       WHERE l.status <> 3 AND (${branchId} = 0 OR l.branch_id = ${branchId})
       ORDER BY l.branch_id, l.sort_order, l.id
     `
-    return NextResponse.json(permission.lookupOnly ? projectFileLookup("restaurant-locations", rows) : rows.map(stripPinHashes))
+    if (permission.lookupOnly) return NextResponse.json(projectFileLookup("restaurant-locations", rows))
+    // المستخدمون المسموحون لكل موقع (فارغ = كل مستخدمي الفرع)
+    const usersByLocation = await locationUsersMap()
+    return NextResponse.json(rows.map((row: any) => ({ ...stripPinHashes(row), users: usersByLocation.get(Number(row.id)) || [] })))
   } catch (error) {
     console.error("restaurant locations GET", error)
     return NextResponse.json({ error: error instanceof Error ? error.message : "تعذر تحميل المواقع" }, { status: errorStatus(error) })
@@ -210,13 +215,14 @@ async function save(request: NextRequest, mode: "create" | "update") {
         )
         RETURNING *
       `
+  if (rows[0] && data.users !== undefined) await saveLocationUsers(Number(rows[0].id), data.users)
   // «الطلب الذاتي عبر QR» (lib/restaurant-guest-orders.ts) — العمود يُنشئه ensureGuestOrderTables
   if (rows[0] && data.guest_ordering !== undefined) {
     await ensureGuestOrderTables()
     rows[0].guest_ordering = data.guest_ordering === true
     await sql`UPDATE restaurant_locations_tbl SET guest_ordering = ${data.guest_ordering === true} WHERE id = ${Number(rows[0].id)}`
   }
-  return NextResponse.json(stripPinHashes(rows[0]), { status: current ? 200 : 201 })
+  return NextResponse.json({ ...stripPinHashes(rows[0]), users: (await locationUsersMap()).get(Number(rows[0].id)) || [] }, { status: current ? 200 : 201 })
 }
 
 export async function POST(request: NextRequest) {

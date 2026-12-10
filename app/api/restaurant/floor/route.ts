@@ -3,6 +3,7 @@ import sql from "@/lib/database"
 import { authorizeRestaurant, errorStatus } from "@/lib/restaurant"
 import { stuckTicketCount, waiterName } from "@/lib/restaurant-waiters"
 import { pendingGuestRequests } from "@/lib/restaurant-guest-orders"
+import { locationAccessChecker } from "@/lib/restaurant-location-users"
 
 // لوحة الطاولات للفرع النشط: المواقع النشطة وطاولاتها وحالة كل طاولة (الطلب المفتوح، المتبقي، الطاولات المدموجة)
 // + صلاحيات المطعم الفعّالة للمستخدم على هذا الفرع (لإظهار/إخفاء الأزرار؛ الخادم يفرضها في api/restaurant/orders)
@@ -10,7 +11,9 @@ export async function GET(request: NextRequest) {
   try {
     const auth = await authorizeRestaurant(request, [])
     if (!auth.ok) return auth.response
-    const [locations, tables, takeaways] = await Promise.all([
+    // مستخدمو المواقع: موقع مقيّد بمستخدمين لا يظهر (ولا طاولاته وطلباته) لغيرهم
+    const canUse = await locationAccessChecker(auth.userId)
+    const [allLocations, allTables, allTakeaways] = await Promise.all([
       sql`
         SELECT l.id, l.code, l.name, l.color, l.updated_at AS settings_at, l.takeaway_only, l.takeaway_skip_customer_info,
                (l.warehouse_id IS NOT NULL AND l.currency_id IS NOT NULL AND l.price_category_id IS NOT NULL AND l.sales_book_id IS NOT NULL) AS configured
@@ -66,6 +69,9 @@ export async function GET(request: NextRequest) {
         ORDER BY o.opened_at
       `,
     ])
+    const locations = allLocations.filter((row: any) => canUse(row.id))
+    const tables = allTables.filter((row: any) => canUse(row.location_id))
+    const takeaways = allTakeaways.filter((row: any) => canUse(row.location_id))
     return NextResponse.json({
       branch_id: auth.branchId,
       permissions: auth.permissions,
@@ -73,7 +79,7 @@ export async function GET(request: NextRequest) {
       me: { id: auth.userId, name: await waiterName(auth.userId), switched: auth.userId !== auth.deviceUserId },
       kitchen_stuck: await stuckTicketCount(auth.branchId).catch(() => 0),
       // طلبات الزبائن من QR الطاولة بانتظار التأكيد (lib/restaurant-guest-orders.ts)
-      guest_requests: await pendingGuestRequests(auth.branchId).catch(() => []),
+      guest_requests: (await pendingGuestRequests(auth.branchId).catch(() => [])).filter((row: any) => canUse(row.location_id)),
       locations,
       tables: tables.map((row: any) => ({
         ...row,

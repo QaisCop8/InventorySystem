@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import sql from "@/lib/database"
 import { authorizeRestaurant, errorStatus, logRestaurant } from "@/lib/restaurant"
 import { ensureGuestOrderTables, pendingGuestRequests } from "@/lib/restaurant-guest-orders"
+import { assertLocationAccess, locationAccessChecker } from "@/lib/restaurant-location-users"
 
 // طلبات الزبائن من QR الطاولة (lib/restaurant-guest-orders.ts) — جانب الموظفين في شاشة المطعم:
 //   claim   ⇐ يحجز الطلب لهذا المستخدم (مرة واحدة — موظفان لا يقبلان نفس الطلب) ويعيد أسطره؛ الشاشة تفتح الطاولة وترسلها للمطبخ
@@ -12,7 +13,8 @@ export async function GET(request: NextRequest) {
   try {
     const auth = await authorizeRestaurant(request, [])
     if (!auth.ok) return auth.response
-    return NextResponse.json({ requests: await pendingGuestRequests(auth.branchId) })
+    const canUse = await locationAccessChecker(auth.userId)
+    return NextResponse.json({ requests: (await pendingGuestRequests(auth.branchId)).filter((row: any) => canUse(row.location_id)) })
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "تعذر تحميل طلبات الزبائن" }, { status: errorStatus(error) })
   }
@@ -29,6 +31,7 @@ export async function POST(request: NextRequest) {
     if (!row) return NextResponse.json({ error: "الطلب غير موجود" }, { status: 404 })
     const auth = await authorizeRestaurant(request, action === "claim" ? ["openTable", "addItems"] : [], row.branch_id)
     if (!auth.ok) return auth.response
+    await assertLocationAccess(auth.userId, row.location_id)
 
     if (action === "claim") {
       const [claimed] = await sql`

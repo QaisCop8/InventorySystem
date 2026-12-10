@@ -3,6 +3,7 @@ import sql, { withTenantTransaction } from "@/lib/database"
 import { getSessionUser } from "@/lib/tenant-auth"
 import { getPosCurrencies } from "@/lib/pos-currencies"
 import { authorizeRestaurant, ensureRestaurantTables, errorStatus } from "@/lib/restaurant"
+import { assertLocationAccess } from "@/lib/restaurant-location-users"
 import {
   currencyAmounts, ensureRestaurantCustodyTables, evaluated, getOpenRestaurantSession, money2, restaurantSessionDetails,
 } from "@/lib/restaurant-custody"
@@ -64,6 +65,8 @@ export async function POST(request: NextRequest) {
     const location = await activeLocation(Number(data.location_id) || 0)
     const auth = await authorizeRestaurant(request, [["open", "receive"].includes(action) ? "receiveCustody" : "handoverCustody"], location.branch_id)
     if (!auth.ok) return auth.response
+    // مستخدمو المواقع: لا استلام عهدة على موقع غير مسموح للمستخدم (التسليم/الإغلاق لعهدة قائمة يبقى متاحاً)
+    if (["open", "receive"].includes(action)) await assertLocationAccess(auth.userId, location.id)
     const userId = auth.userId
     const locationId = Number(location.id), pointCurrencyId = Number(location.currency_id)
     const shiftGuid = String(data.shift_guid || "").trim()

@@ -3,7 +3,7 @@
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
-import { CreditCard, Edit, LayoutGrid, Loader2, Mail, MapPin, Package, Plus, Printer, RefreshCw, Save, Search, StickyNote, Store, Trash2 } from "lucide-react"
+import { CreditCard, Edit, LayoutGrid, Users, Loader2, Mail, MapPin, Package, Plus, Printer, RefreshCw, Save, Search, StickyNote, Store, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -26,7 +26,7 @@ type Location = Record<string, any> & {
   warehouse_name?: string | null; currency_code?: string | null; price_category_name?: string | null; takeaway_price_category_name?: string | null; takeaway_price_category_id?: number | null; sales_book_name?: string | null
 }
 type Option = { id: number; name: string; code?: string }
-type Options = { branches: Option[]; warehouses: Option[]; currencies: Option[]; books: Option[]; priceCategories: Option[]; services: Option[] }
+type Options = { branches: Option[]; warehouses: Option[]; currencies: Option[]; books: Option[]; priceCategories: Option[]; services: Option[]; users: { user_id: string; name: string }[] }
 const ACCOUNT_FIELDS = [
   ["cash_account_id", "حساب الصندوق"], ["walk_in_account_id", "الحساب النقدي (العميل النقدي)"], ["card_account_id", "حساب البطاقات"],
   ["cheque_account_id", "حساب الشيكات"], ["tax_account_id", "حساب الضريبة"],
@@ -43,6 +43,8 @@ type Form = {
   extras_service_id: string
   // رمز PIN جديد (فارغ = إبقاء المحفوظ)، هل يوجد رمز محفوظ، وحذفه
   admin_pin: string; manager_pin: string; has_admin_pin: boolean; has_manager_pin: boolean; clear_admin_pin: boolean; clear_manager_pin: boolean
+  // المستخدمون المسموحون (فارغ = كل مستخدمي الفرع) — كمستخدمي نقاط البيع
+  users: string[]
 }
 const str = (value: unknown) => (value == null || value === "" ? "" : String(value))
 const emptyForm = (branchId: number | null, code = ""): Form => ({
@@ -52,6 +54,7 @@ const emptyForm = (branchId: number | null, code = ""): Form => ({
   table_service_id: "",
   extras_service_id: "",
   admin_email: "", manager_email: "", admin_pin: "", manager_pin: "", has_admin_pin: false, has_manager_pin: false, clear_admin_pin: false, clear_manager_pin: false,
+  users: [],
 })
 const toForm = (row: Location): Form => ({
   id: row.id, code: row.code, name: row.name, branch_id: str(row.branch_id), warehouse_id: str(row.warehouse_id), currency_id: str(row.currency_id),
@@ -62,6 +65,7 @@ const toForm = (row: Location): Form => ({
   active: Number(row.status) !== 2,
   admin_email: row.admin_email || "", manager_email: row.manager_email || "", table_service_id: str(row.table_service_id), extras_service_id: str((row as any).extras_service_id),
   admin_pin: "", manager_pin: "", has_admin_pin: row.has_admin_pin === true, has_manager_pin: row.has_manager_pin === true, clear_admin_pin: false, clear_manager_pin: false,
+  users: Array.isArray(row.users) ? row.users.map(String) : [],
 })
 const errorText = async (response: Response, fallback: string) => String((await response.json().catch(() => ({})))?.error || fallback)
 
@@ -107,7 +111,7 @@ export default function RestaurantLocations() {
   const canView = can("view"), canCreate = can("create"), canUpdate = can("update"), canDelete = can("delete")
   const { activeBranchId } = useAuth()
   const [rows, setRows] = useState<Location[]>([])
-  const [options, setOptions] = useState<Options>({ branches: [], warehouses: [], currencies: [], books: [], priceCategories: [], services: [] })
+  const [options, setOptions] = useState<Options>({ branches: [], warehouses: [], currencies: [], books: [], priceCategories: [], services: [], users: [] })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [search, setSearch] = useState("")
@@ -146,6 +150,7 @@ export default function RestaurantLocations() {
         setOptions({
           branches: map(data.branches, "branch_name"), warehouses: map(data.warehouses), currencies: map(data.currencies),
           books: map(data.books), priceCategories: map(data.priceCategories), services: map(data.services),
+          users: (data.users || []).map((row: any) => ({ user_id: String(row.user_id), name: String(row.name ?? row.user_id) })),
         })
         nextCodeRef.current = String(data.next_code || "")
       } else {
@@ -324,6 +329,7 @@ export default function RestaurantLocations() {
               <div className="grid grid-cols-2 gap-2 text-sm">
                 <div className="flex items-center gap-1"><Store className="h-4 w-4 text-muted-foreground" />{row.branch_name || "-"}</div>
                 <div className="flex items-center gap-1"><LayoutGrid className="h-4 w-4 text-muted-foreground" />{row.tables_count ?? 0}{tr(" طاولة")}</div>
+                <div className="flex items-center gap-1"><Users className="h-4 w-4 text-muted-foreground" />{Array.isArray(row.users) && row.users.length ? tr("{0} مستخدم", String(row.users.length)) : tr("كل المستخدمين")}</div>
                 <div className="flex items-center gap-1"><Package className="h-4 w-4 text-muted-foreground" />{row.warehouse_name || "—"}</div>
                 <div className="flex items-center gap-1"><CreditCard className="h-4 w-4 text-muted-foreground" />{row.currency_code || "—"} · {row.price_category_name || "—"}{row.takeaway_price_category_name ? ` / ${tr("سفري")}: ${row.takeaway_price_category_name}` : ""}</div>
                 {!configured(row) && <div className="col-span-2 text-amber-600">{tr("إعدادات البيع غير مكتملة — لا يمكن البيع على هذا الموقع")}</div>}
@@ -433,6 +439,23 @@ export default function RestaurantLocations() {
                     leafOnly showCostCenterButton={false} showCostCenterDialog={false} />
                 ))}
               </div>
+            </FormSection>
+
+            <FormSection icon={<Users className="h-4 w-4" />} title={tr("المستخدمون المسموحون")} hint={tr("اترك الجميع دون تحديد لإتاحة الموقع لكل مستخدمي الفرع. المستخدم غير المحدد لا يرى الموقع في شاشة المطعم ولا طلباته في شاشة المطبخ.")}>
+              <div className="grid max-h-48 grid-cols-1 gap-1 overflow-y-auto rounded-lg border bg-background p-2 sm:grid-cols-2">
+                {options.users.map((user) => {
+                  const checked = form.users.includes(user.user_id)
+                  return (
+                    <label key={user.user_id} className={`flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted ${checked ? "font-semibold text-emerald-700 dark:text-emerald-300" : ""}`}>
+                      <input type="checkbox" className="h-4 w-4 accent-emerald-600" checked={checked} disabled={readOnly}
+                        onChange={(event) => setForm((current) => ({ ...current, users: event.target.checked ? [...new Set([...current.users, user.user_id])] : current.users.filter((id) => id !== user.user_id) }))} />
+                      <span className="truncate">{user.name}</span>
+                    </label>
+                  )
+                })}
+                {!options.users.length && <p className="p-2 text-xs text-muted-foreground">{tr("لا يوجد مستخدمون")}</p>}
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">{form.users.length ? tr("{0} مستخدم محدد", String(form.users.length)) : tr("كل المستخدمين")}</p>
             </FormSection>
 
             <FormSection icon={<Mail className="h-4 w-4" />} title={tr("ايميلات الموافقة على الصلاحيات")}>

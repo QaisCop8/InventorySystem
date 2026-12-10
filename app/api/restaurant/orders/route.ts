@@ -35,6 +35,7 @@ import { ensureTables as ensureStockVoucherTables } from "@/app/api/stock-vouche
 import { ensureDiscountCardTables } from "@/lib/pos-discount-cards"
 import { loadStoredSettings } from "@/app/api/settings/system/route"
 import { getSessionUser } from "@/lib/tenant-auth"
+import { assertLocationAccess } from "@/lib/restaurant-location-users"
 
 const fail = (message: string, status = 400) => Object.assign(new Error(message), { status })
 // رفض صلاحية مطعم يحمل permission_required (نافذة طلب رمز التفعيل في المتصفح)
@@ -129,10 +130,11 @@ export async function GET(request: NextRequest) {
     await ensureRestaurantTables()
     const id = positiveId(request.nextUrl.searchParams.get("id"))
     if (!id) return NextResponse.json({ error: "معرف الطلب غير صالح" }, { status: 400 })
-    const branch = (await sql`SELECT branch_id FROM restaurant_orders_tbl WHERE id = ${id}`)[0]
+    const branch = (await sql`SELECT branch_id, location_id FROM restaurant_orders_tbl WHERE id = ${id}`)[0]
     if (!branch) return NextResponse.json({ error: "الطلب غير موجود" }, { status: 404 })
     const auth = await authorizeRestaurant(request, [], branch.branch_id)
     if (!auth.ok) return auth.response
+    await assertLocationAccess(auth.userId, branch.location_id)
     return NextResponse.json(await loadOrder(id))
   } catch (error) {
     console.error("restaurant order GET", error)
@@ -152,10 +154,12 @@ async function attachTable(orderId: number, tableId: number, primary: boolean) {
 }
 
 /** طاولة هدف صالحة على نفس الفرع (نشطة وموقعها نشط) */
-async function targetTable(tableId: number, branchId: number) {
+async function targetTable(tableId: number, branchId: number, userId: string) {
   const table = tableId ? await tableWithState(tableId) : null
   if (!table || Number(table.status) !== 1 || Number(table.location_status) !== 1) throw fail("الطاولة غير صالحة أو موقوفة")
   if (Number(table.branch_id) !== branchId) throw fail("الطاولة تتبع فرعاً آخر")
+  // مستخدمو المواقع: لا فتح/نقل/دمج على طاولة موقع غير مسموح للمستخدم
+  await assertLocationAccess(userId, table.location_id)
   // «سفري فقط»: الموقع يعمل بطلبات سفري فقط — لا فتح/نقل/دمج على طاولاته
   const [location] = await sql`SELECT takeaway_only FROM restaurant_locations_tbl WHERE id = ${Number(table.location_id)}` as any[]
   if (location?.takeaway_only === true) throw fail("هذا الموقع يعمل بطلبات السفري فقط")
@@ -179,7 +183,7 @@ function requireDiscountPermission(ctx: Ctx, discount: number) {
 }
 
 async function handleOpen(ctx: Ctx) {
-  const table = await targetTable(positiveId(ctx.data.table_id), ctx.branchId)
+  const table = await targetTable(positiveId(ctx.data.table_id), ctx.branchId, ctx.userId)
   if (table.order_id) return { order_id: Number(table.order_id), existing: true }
   const guests = Math.min(999, Math.max(1, Math.trunc(num(ctx.data.guests)) || 1))
   const id = await createOrder(table, ctx, guests, String(ctx.data.note || "").trim().slice(0, 500) || null)
@@ -328,7 +332,7 @@ async function activeTables(orderId: number) {
 }
 
 async function handleTransfer(ctx: Ctx, order: any) {
-  const target = await targetTable(positiveId(ctx.data.to_table_id), ctx.branchId)
+  const target = await targetTable(positiveId(ctx.data.to_table_id), ctx.branchId, ctx.userId)
   if (target.order_id) throw fail("الطاولة المختارة مشغولة؛ استخدم الدمج بدلاً من النقل", 409)
   if (order.order_type === "takeaway") {
     // تحويل طلب سفري إلى طاولة (الزبون قرر الجلوس)
@@ -353,7 +357,7 @@ async function handleMerge(ctx: Ctx, order: any) {
   if (order.order_type === "takeaway") throw fail("انقل الطلب السفري إلى طاولة أولاً ثم ادمج")
   const merged: number[] = []
   for (const tableId of tableIds) {
-    const table = await targetTable(tableId, ctx.branchId)
+    const table = await targetTable(tableId, ctx.branchId, ctx.userId)
     const sourceId = Number(table.order_id) || 0
     if (sourceId === Number(order.id)) continue
     if (!sourceId) {
@@ -404,7 +408,7 @@ async function handleSplit(ctx: Ctx, order: any) {
     .map((line: any) => ({ itemId: positiveId(line.item_id), quantity: qty(line.quantity) }))
     .filter((line: any) => line.itemId && line.quantity > 0)
   if (!lines.length) throw fail("حدد الأصناف والكميات المراد فصلها")
-  const target = await targetTable(positiveId(ctx.data.to_table_id), ctx.branchId)
+  const target = await targetTable(positiveId(ctx.data.to_table_id), ctx.branchId, ctx.userId)
   if (Number(target.order_id) === Number(order.id)) throw fail("اختر طاولة غير طاولات الطلب الحالي")
   let targetOrderId = Number(target.order_id) || 0
   if (targetOrderId) await assertOwns(ctx, await lockOpenOrder(targetOrderId))
@@ -691,22 +695,27 @@ export async function POST(request: NextRequest) {
     const required = ACTION_PERMISSIONS[action]
     if (!required) return NextResponse.json({ error: "إجراء غير معروف" }, { status: 400 })
 
-    let branchId: number
+    let branchId: number, locationId: number
     if (action === "open_takeaway") {
       const location = (await sql`SELECT branch_id FROM restaurant_locations_tbl WHERE id = ${positiveId(data.location_id)} AND status <> 3`)[0]
       if (!location) return NextResponse.json({ error: "الموقع غير موجود" }, { status: 404 })
       branchId = Number(location.branch_id)
+      locationId = positiveId(data.location_id)
     } else if (action === "open") {
       const table = await tableWithState(positiveId(data.table_id))
       if (!table) return NextResponse.json({ error: "الطاولة غير موجودة" }, { status: 404 })
       branchId = Number(table.branch_id)
+      locationId = Number(table.location_id)
     } else {
-      const row = (await sql`SELECT branch_id FROM restaurant_orders_tbl WHERE id = ${positiveId(data.order_id)}`)[0]
+      const row = (await sql`SELECT branch_id, location_id FROM restaurant_orders_tbl WHERE id = ${positiveId(data.order_id)}`)[0]
       if (!row) return NextResponse.json({ error: "الطلب غير موجود" }, { status: 404 })
       branchId = Number(row.branch_id)
+      locationId = Number(row.location_id)
     }
     const auth = await authorizeRestaurant(request, required, branchId)
     if (!auth.ok) return auth.response
+    // مستخدمو المواقع: موقع مقيّد بمستخدمين ⇐ لا يعمل عليه غيرهم
+    await assertLocationAccess(auth.userId, locationId)
     // موافقة برمز تفعيل على "إدخال خصم" تُحتسب لهذا الطلب فقط حين يحمل خصماً (الموافقة لمرة واحدة فلا تُستهلك بلا داعٍ)
     const carriesDiscount = action === "pay" || data?.discount_percent !== undefined || data?.discount !== undefined || (Array.isArray(data?.items) && data.items.some((item: any) => Number(item?.discount) > 0))
     if (!auth.permissions.discount && carriesDiscount && await hasPermissionApproval(auth.userId, "restaurant", "discount", request.headers.get(APPROVAL_HEADER))) auth.permissions.discount = true
