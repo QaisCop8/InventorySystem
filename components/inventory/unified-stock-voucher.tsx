@@ -1,6 +1,7 @@
 "use client"
 
 import { tr, appDir } from "@/lib/i18n"
+import NativeSelect from "@/components/common/native-select"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { armVoucherWhatsApp } from "@/lib/voucher-print/whatsapp-share"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -2554,7 +2555,7 @@ export default function UnifiedStockVoucher({
                   }} disabled={isLocked} />
                   <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                     <Label>{tr("العملة *")}</Label>
-                    <PrimeDropdown
+                    <NativeSelect
                       value={form.currency_id}
                       options={currencyOptions}
                       optionLabel="label"

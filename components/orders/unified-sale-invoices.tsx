@@ -1,6 +1,7 @@
 "use client"
 
 import { tr, appDir } from "@/lib/i18n"
+import NativeSelect from "@/components/common/native-select"
 import { showAlert as showAlertDialog } from "@/components/ui/confirm-host"
 import { useState, useEffect, useMemo, useRef } from "react"
 import { useCustomerDefaultSalesman } from "@/lib/use-customer-default-salesman"
@@ -3526,7 +3527,7 @@ function UnifiedSaleInvoices({
 
                     <div className="invoice-currency-dropdown-wrap">
                       <Label>{tr("نوع الفاتورة")}</Label>
-                      <PrimeDropdown
+                      <NativeSelect
                         inputId="invoice_source_type"
                         value={state.formData.invoice_source_type || "normal"}
                         options={voucherTypeOptions}
@@ -3555,7 +3556,7 @@ function UnifiedSaleInvoices({
                     {/* العملة */}
                     <div className="invoice-currency-dropdown-wrap">
                       <Label>{tr("العملة")}</Label>
-                      <PrimeDropdown
+                      <NativeSelect
                         id="currency_id"
                         inputId="currency_id"
                         value={state.formData.currency_id ? Number(state.formData.currency_id) : null}
@@ -3798,7 +3799,7 @@ function UnifiedSaleInvoices({
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="invoice-currency-dropdown-wrap">
                           <Label>{tr("التصنيف الضريبي")}</Label>
-                          <PrimeDropdown
+                          <NativeSelect
                             inputId="tax_classification"
                             value={state.formData.tax_classification || 1}
                             options={taxClassificationOptions}
@@ -3820,7 +3821,7 @@ function UnifiedSaleInvoices({
 
                         <div className="invoice-currency-dropdown-wrap">
                           <Label>{tr("النوع")}</Label>
-                          <PrimeDropdown
+                          <NativeSelect
                             inputId="invoice_type"
                             value={state.formData.invoice_type || 1}
                             options={invoiceTypeOptions}

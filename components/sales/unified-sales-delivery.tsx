@@ -1,6 +1,7 @@
 "use client"
 
 import { useItemWeights, totalWeightKg } from "@/hooks/use-item-weights"
+import NativeSelect from "@/components/common/native-select"
 import { tr, appDir } from "@/lib/i18n"
 import { roundAmount, amountDecimals } from "@/lib/decimals"
 import { useVoucherPricingPermission, voucherPricingPermissionLabel } from "@/components/auth/transaction-access-gate"
@@ -3566,7 +3567,7 @@ export default function UnifiedSalesDelivery({
               <div className="grid gap-2 grid-cols-1 sm:grid-cols-2">
                 <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                   <Label>{tr("العملة *")}</Label>
-                  <PrimeDropdown
+                  <NativeSelect
                     value={form.currency_id}
                     options={currencyOptions}
                     optionLabel="label"
@@ -3634,7 +3635,7 @@ export default function UnifiedSalesDelivery({
               {(voucherType === SALES_INVOICE_VCH_TYPE || voucherType === PURCHASE_INVOICE_VCH_TYPE || voucherType === DELIVERY_SELL_VCH_TYPE || voucherType === DELIVERY_PAY_VCH_TYPE) && (
                 <div className="grid gap-1.5 invoice-currency-dropdown-wrap sm:max-w-[50%]">
                   <Label>{tr("نوع الفاتورة")}</Label>
-                  <PrimeDropdown
+                  <NativeSelect
                     value={form.invoice_source_type || 1}
                     options={invoiceSourceOptions}
                     optionLabel="label"
@@ -3796,7 +3797,7 @@ export default function UnifiedSalesDelivery({
               {!isConsignmentDocument && <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                 <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                   <Label>{tr("التصنيف الضريبي")}</Label>
-                  <PrimeDropdown
+                  <NativeSelect
                     value={form.vat_classification_id || 1}
                     options={TAX_CLASSIFICATION_OPTIONS}
                     optionLabel="label"
@@ -3824,7 +3825,7 @@ export default function UnifiedSalesDelivery({
                 </div>
                 <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                   <Label>{tr("النوع")}</Label>
-                  <PrimeDropdown
+                  <NativeSelect
                     value={form.invoice_type || 1}
                     options={Number(form.invoice_type) === 3 ? [...INVOICE_TYPE_OPTIONS, LEGACY_ASSETS_INVOICE_TYPE] : INVOICE_TYPE_OPTIONS}
                     optionLabel="label"

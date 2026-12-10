@@ -1,6 +1,7 @@
 "use client"
 
 import { tr, appDir } from "@/lib/i18n"
+import NativeSelect from "@/components/common/native-select"
 import { roundAmount } from "@/lib/decimals"
 import { showAlert as showAlertDialog } from "@/components/ui/confirm-host"
 import { useState, useEffect, useMemo, useRef } from "react"
@@ -3899,7 +3900,7 @@ function UnifiedSalesOrder({
                     {/* العملة */}
                     <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                       <Label>{tr("العملة")}</Label>
-                      <Dropdown
+                      <NativeSelect
                         value={state.formData.currency_id ?? null}
                         options={definitionsRef.current.currencies}
                         optionLabel="currency_name"

@@ -1,6 +1,7 @@
 "use client"
 
 import { tr, appDir } from "@/lib/i18n"
+import NativeSelect from "@/components/common/native-select"
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react"
 import { armVoucherWhatsApp } from "@/lib/voucher-print/whatsapp-share"
 import { useCustomerDefaultSalesman } from "@/lib/use-customer-default-salesman"
@@ -2280,7 +2281,7 @@ export default function UnifiedReceiptVoucher({
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                       <Label>{tr("العملة *")}</Label>
-                      <PrimeDropdown
+                      <NativeSelect
                         value={form.currency_id}
                         options={currencyOptions}
                         optionLabel="label"
@@ -2728,7 +2729,7 @@ export default function UnifiedReceiptVoucher({
                   </div>
                   <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                     <Label>{tr("العملة")}</Label>
-                    <PrimeDropdown
+                    <NativeSelect
                       value={card.currency_id}
                       options={currencyOptions}
                       optionLabel="label"
