@@ -16,6 +16,8 @@ export const DESIGN = {
   secondary: "#5b6b7b",
   accent: "#2a7ab0",
   background: "#f4f6f8",
+  /** «لون خلفية الشاشات» (اعدادات الخطوط) — نفس globals.css --page-background */
+  pageBackground: "#dee9f7",
   text: "#17212b",
   muted: "#f1f4f7",
   mutedText: "#5b6b7b",

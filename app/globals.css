@@ -309,7 +309,9 @@ html { font-size: calc(16px * var(--ui-scale)); }
   /* مظهر النظام «خيار A: هادئ احترافي» (2026-12-07) — القيم نفسها في lib/design-defaults.ts. الثيم المحفوظ
      للمستخدم (contexts/theme-context.tsx) يكتب فوقها، والقيم الافتراضية القديمة المحفوظة تُحوَّل لهذه. */
   --background: #f4f6f8;
-  --page-background: #dee9f7; /* خلفية مساحة العمل (الصفحات) فقط — لا تؤثر على الحقول والنوافذ */
+  /* خلفية مساحة العمل (الصفحات) فقط — لا تؤثر على الحقول والنوافذ. «لون خلفية الشاشات» في اعدادات الخطوط
+     يكتب --page-background-custom (الوضع الفاتح فقط؛ الداكن يبقى على --background) */
+  --page-background: var(--page-background-custom, #dee9f7);
   --foreground: #17212b;
   --card: #ffffff;
   --card-foreground: #17212b;

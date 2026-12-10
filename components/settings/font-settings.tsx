@@ -30,6 +30,7 @@ interface FontSettings {
   gridHeaderFontFamily: string
   gridRowHeight: number
   gridSelectedRowColor: string
+  pageBackground: string
 }
 
 interface FontContextType {
@@ -51,6 +52,7 @@ const defaultSettings: FontSettings = {
   gridHeaderFontFamily: DESIGN.gridHeaderFontFamily,
   gridRowHeight: DESIGN.gridRowHeight,
   gridSelectedRowColor: DESIGN.gridSelectedRowColor,
+  pageBackground: DESIGN.pageBackground,
 }
 
 const toolbarTemplates = [
@@ -141,6 +143,7 @@ export const FontSettings: React.FC = () => {
           gridHeaderFontFamily: designFont(data.datagrid_settings?.headerFontFamily),
           gridRowHeight: designRowHeight(data.datagrid_settings?.rowHeight),
           gridSelectedRowColor: designSelectedRowColor(data.datagrid_settings?.selectedRowColor),
+          pageBackground: /^#[0-9a-f]{6}$/i.test(String(data.datagrid_settings?.pageBackground || "")) ? String(data.datagrid_settings.pageBackground) : DESIGN.pageBackground,
         })
       })
       .catch((error) => console.error("Failed to load user font settings", error))
@@ -164,6 +167,7 @@ export const FontSettings: React.FC = () => {
             headerFontFamily: settings.gridHeaderFontFamily,
             rowHeight: settings.gridRowHeight,
             selectedRowColor: settings.gridSelectedRowColor,
+            pageBackground: settings.pageBackground,
           },
         }),
       })
@@ -351,6 +355,35 @@ export const FontSettings: React.FC = () => {
           </CardContent>
         </Card>
       </div>
+
+      {/* لون خلفية الشاشات (مساحة العمل خلف الصفحات) — الوضع الفاتح فقط */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-start">{tr("لون خلفية الشاشات")}</CardTitle>
+          <CardDescription className="text-start">{tr("لون مساحة العمل خلف محتوى الشاشات (لا يؤثر على الحقول والنوافذ، ولا على الوضع الداكن)")}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-end gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="page-background-color" className="block text-start">{tr("لون خلفية الشاشات")}</Label>
+            <div className="flex items-center gap-2" dir="ltr">
+              <Input
+                id="page-background-color"
+                type="color"
+                value={settings.pageBackground}
+                onChange={(event) => updateSettings({ pageBackground: event.target.value })}
+                className="h-10 w-16 cursor-pointer p-1"
+              />
+              <Input value={settings.pageBackground} onChange={(event) => updateSettings({ pageBackground: event.target.value })} className="w-32 font-mono" />
+            </div>
+          </div>
+          <Button type="button" variant="outline" onClick={() => updateSettings({ pageBackground: DESIGN.pageBackground })} disabled={settings.pageBackground === DESIGN.pageBackground}>
+            <RotateCcw className="me-2 h-4 w-4" />{tr("اللون الافتراضي")}
+          </Button>
+          <div className="flex h-16 min-w-48 flex-1 items-center justify-center rounded-lg border" style={{ backgroundColor: settings.pageBackground }}>
+            <span className="rounded-md border bg-card px-3 py-1.5 text-sm shadow-sm">{tr("معاينة الخلفية")}</span>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* DataGridView Settings */}
       <Card>

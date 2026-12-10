@@ -18,6 +18,8 @@ export type UserFont = {
   gridHeaderFontFamily?: string
   gridRowHeight?: number
   gridSelectedRowColor?: string
+  /** لون خلفية الشاشات (مساحة العمل) — الوضع الفاتح فقط */
+  pageBackground?: string
 }
 
 export function readUserFont(): UserFont | null {
@@ -58,6 +60,7 @@ export function applyUserFont(font: UserFont) {
   set("--datagrid-header-font-family", font.gridHeaderFontFamily)
   if (Number(font.gridRowHeight) > 0) set("--datagrid-row-height", `${Number(font.gridRowHeight)}px`)
   set("--datagrid-selected-row-color", font.gridSelectedRowColor)
+  set("--page-background-custom", font.pageBackground)
   // خط body يتبع المتغيرات (لا قيمة ثابتة من الثيم تتجاوزها)
   if (document.body) {
     document.body.style.fontFamily = `var(--font-family-custom), "${DESIGN.fontFamily}", sans-serif`
@@ -97,6 +100,7 @@ try {
     if (f.gridHeaderFontFamily) r.setProperty("--datagrid-header-font-family", f.gridHeaderFontFamily);
     if (Number(f.gridRowHeight) > 0) r.setProperty("--datagrid-row-height", Number(f.gridRowHeight) + "px");
     if (f.gridSelectedRowColor) r.setProperty("--datagrid-selected-row-color", f.gridSelectedRowColor);
+    if (f.pageBackground) r.setProperty("--page-background-custom", f.pageBackground);
   }
 } catch (e) {}
 `
