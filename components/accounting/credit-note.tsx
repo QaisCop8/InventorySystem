@@ -502,7 +502,7 @@ export default function CreditNote({ voucherType }: CreditNoteProps) {
       if (action === "post_print" || action === "save_print") {
         setPrintData({
           title: labels.title,
-          copyLabel: action === "post_print" ? tr("نسخة اصلية") : tr("نسخة للتدقيق"),
+          copyLabel: action === "post_print" ? tr("نسخة اصلية") : tr("نسخة غير معتمدة"),
           vch_code: saved.vch_code,
           vch_date: saved.vch_date,
           currency_name: currencies.find((c) => Number(c.currency_id ?? c.id) === saved.currency_id)?.currency_name,
@@ -554,7 +554,7 @@ export default function CreditNote({ voucherType }: CreditNoteProps) {
     if (!(form.id > 0) || form.status === 3) return
 
     let isPrinted = form.is_printed || 0
-    const copyLabel = form.status !== 2 ? tr("نسخة للتدقيق") : isPrinted === 1 ? tr("نسخة") : tr("نسخة اصلية")
+    const copyLabel = form.status !== 2 ? tr("نسخة غير معتمدة") : isPrinted === 1 ? tr("نسخة") : tr("نسخة اصلية")
 
     if (form.status === 2 && isPrinted !== 1) {
       try {

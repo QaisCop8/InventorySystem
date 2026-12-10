@@ -172,9 +172,9 @@ ${options.preview ? `.copy{width:${paper.widthMm}mm;min-height:${paper.receipt ?
 .logo{width:${compact ? 14 : 20}mm;height:${compact ? 14 : 20}mm;object-fit:contain}
 .brand h1{font-size:${base * 1.5}px;font-weight:800;color:${accent}}
 .brand p{font-size:${base * 0.85}px;color:#475569}
-.doc{display:flex;flex-direction:column;align-items:${compact ? "center" : "flex-end"};gap:1px;flex-shrink:0}
+.doc{display:flex;flex-direction:column;align-items:center;text-align:center;gap:1.2mm;flex-shrink:0;min-width:34mm}
 .doc-title{padding:1mm 4mm;border-radius:999px;color:#fff;background:${accent};font-weight:800;font-size:${base * 1.15}px}
-.copy-label{font-size:${base * 0.8}px;font-weight:700;color:${accent}}
+.copy-label{display:inline-block;padding:0.3mm 2.5mm;border:1px solid ${accent}55;border-radius:999px;font-size:${base * 0.8}px;font-weight:700;line-height:1.5;color:${accent};background:${accent}0d}
 .doc b{font-size:${base * 1.1}px;font-variant-numeric:tabular-nums}
 .doc small{color:#64748b;font-size:${base * 0.85}px}
 .header-text{text-align:center;font-weight:700;white-space:pre-wrap}

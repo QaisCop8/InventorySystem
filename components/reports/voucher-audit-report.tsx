@@ -37,7 +37,7 @@ type AuditDetail = AuditRow & { before_data: Snapshot | null; after_data: Snapsh
 
 const ACTION_LABELS: Record<string, string> = {
   create: tr("إدخال السند"), update: tr("تعديل السند"), post: tr("ترحيل السند"), cancel: tr("إلغاء السند"), delete: tr("حذف السند"),
-  print: tr("طباعة"), print_original: tr("طباعة نسخة أصلية"), print_copy: tr("طباعة نسخة"), print_review: tr("طباعة نسخة للتدقيق"),
+  print: tr("طباعة"), print_original: tr("طباعة نسخة أصلية"), print_copy: tr("طباعة نسخة"), print_review: tr("طباعة نسخة غير معتمدة"),
   clone: tr("نسخ السند"), whatsapp: tr("إرسال واتساب"), pdf: tr("حفظ PDF"),
 }
 const ACTION_TONES: Record<string, string> = {

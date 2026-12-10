@@ -809,7 +809,7 @@ export default function SalesDelivery({ voucherType }: SalesDeliveryProps) {
           shippingFields,
           voucherTypeId: voucherType,
           title: SALES_VOUCHER_TYPE_LABELS[voucherType].title,
-          copyLabel: action === "post_print" ? tr("نسخة اصلية") : tr("نسخة للتدقيق"),
+          copyLabel: action === "post_print" ? tr("نسخة اصلية") : tr("نسخة غير معتمدة"),
           currencyName: printCurrencyName(savedVoucher.currency_id),
           partyLabel: [17, 18, 19].includes(Number(voucherType)) ? tr("المورد") : tr("العميل"),
         }))
@@ -918,7 +918,7 @@ export default function SalesDelivery({ voucherType }: SalesDeliveryProps) {
   const printVoucher = async () => {
     const form = formRef.current
     if (!(form.id > 0) || form.status === 3) return
-    const copyLabel = form.status !== 2 ? tr("نسخة للتدقيق") : form.is_printed === 1 ? tr("نسخة") : tr("نسخة اصلية")
+    const copyLabel = form.status !== 2 ? tr("نسخة غير معتمدة") : form.is_printed === 1 ? tr("نسخة") : tr("نسخة اصلية")
     if (form.status === 2 && form.is_printed !== 1) {
       try {
         const response = await fetch(`/api/sales-vouchers/${form.id}`, { method: "PATCH" })

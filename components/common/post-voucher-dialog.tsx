@@ -20,7 +20,7 @@ type Option = { action: PostVoucherAction; key: string; title: string; hint: str
 
 const OPTIONS: Option[] = [
   { action: "save", key: "1", title: tr("حفظ"), hint: tr("يبقى السند مسودة قابلة للتعديل"), icon: Save, tone: "border-slate-200 hover:border-slate-400 focus-visible:ring-slate-400", iconTone: "bg-slate-100 text-slate-600" },
-  { action: "save_print", key: "2", title: tr("حفظ وطباعة"), hint: tr("طباعة نسخة للتدقيق دون ترحيل"), icon: Printer, tone: "border-sky-200 hover:border-sky-400 focus-visible:ring-sky-400", iconTone: "bg-sky-100 text-sky-700" },
+  { action: "save_print", key: "2", title: tr("حفظ وطباعة"), hint: tr("طباعة نسخة غير معتمدة دون ترحيل"), icon: Printer, tone: "border-sky-200 hover:border-sky-400 focus-visible:ring-sky-400", iconTone: "bg-sky-100 text-sky-700" },
   { action: "post", key: "3", title: tr("حفظ وترحيل"), hint: tr("اعتماد السند نهائياً"), icon: Send, tone: "border-emerald-200 hover:border-emerald-400 focus-visible:ring-emerald-400", iconTone: "bg-emerald-100 text-emerald-700" },
   { action: "post_print", key: "4", title: tr("ترحيل وطباعة"), hint: tr("اعتماد السند وطباعة النسخة الأصلية"), icon: FileCheck2, tone: "border-amber-200 hover:border-amber-400 focus-visible:ring-amber-400", iconTone: "bg-amber-100 text-amber-700" },
 ]

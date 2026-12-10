@@ -22,7 +22,7 @@ export const VOUCHER_AUDIT_ACTION_LABELS: Record<VoucherAuditAction, string> = {
   print: "طباعة",
   print_original: "طباعة نسخة أصلية",
   print_copy: "طباعة نسخة",
-  print_review: "طباعة نسخة للتدقيق",
+  print_review: "طباعة نسخة غير معتمدة",
   clone: "نسخ السند",
   whatsapp: "إرسال واتساب",
   pdf: "حفظ PDF",

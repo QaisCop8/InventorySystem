@@ -13,11 +13,11 @@ const send = (url: string, body: unknown) => {
   }
 }
 
-/** "نسخة اصلية" ⇐ print_original، "نسخة" ⇐ print_copy، "نسخة للتدقيق" ⇐ print_review */
+/** "نسخة اصلية" ⇐ print_original، "نسخة" ⇐ print_copy، "نسخة غير معتمدة" (سابقاً «نسخة للتدقيق») ⇐ print_review */
 export function printActionForCopyLabel(copyLabel?: string | null): ClientVoucherAuditAction {
   const label = String(copyLabel || "").replace(/[أإآ]/g, "ا").trim()
   if (!label) return "print"
-  if (label.includes("تدقيق")) return "print_review"
+  if (label.includes("تدقيق") || label.includes("غير معتمد")) return "print_review"
   if (label.includes("اصلية") || label.includes("اصليه")) return "print_original"
   if (label.includes("نسخة") || label.includes("نسخه")) return "print_copy"
   return "print"

@@ -780,7 +780,7 @@ export default function Receipts({ voucherType }: ReceiptsProps) {
       announceSaved()
 
       if (action === "post_print" || action === "save_print") {
-        setPrintData(buildReceiptPrint({ ...record, ...saved, cheques: saved.cheques || record.cheques, cards: saved.cards || record.cards }, action === "post_print" ? "نسخة اصلية" : "نسخة للتدقيق"))
+        setPrintData(buildReceiptPrint({ ...record, ...saved, cheques: saved.cheques || record.cheques, cards: saved.cards || record.cards }, action === "post_print" ? "نسخة اصلية" : "نسخة غير معتمدة"))
       }
 
       await fetchVouchers()
@@ -818,7 +818,7 @@ export default function Receipts({ voucherType }: ReceiptsProps) {
     if (!(form.id > 0) || form.status === 3) return
 
     let isPrinted = form.is_printed || 0
-    const copyLabel = form.status !== 2 ? tr("نسخة للتدقيق") : isPrinted === 1 ? tr("نسخة") : tr("نسخة اصلية")
+    const copyLabel = form.status !== 2 ? tr("نسخة غير معتمدة") : isPrinted === 1 ? tr("نسخة") : tr("نسخة اصلية")
 
     if (form.status === 2 && isPrinted !== 1) {
       try {

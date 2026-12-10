@@ -459,14 +459,14 @@ export default function StockVouchers({ voucherType }: StockVouchersProps) {
     setErrorMessages([])
   }
 
-  // سند فعال (status=1) لم يُرحَّل بعد يُطبع كـ"نسخة للتدقيق" فقط دون أي تسجيل. سند مُرحَّل
+  // سند فعال (status=1) لم يُرحَّل بعد يُطبع كـ"نسخة غير معتمدة" فقط دون أي تسجيل. سند مُرحَّل
   // (status=2) يُسجَّل عليه is_printed=1 عند أول طباعة فتظهر "نسخة اصلية"، وأي طباعة لاحقة له
   // تظهر "نسخة" فقط دون إعادة التسجيل — مطابق لِـ handlePrint في receipts.tsx.
   const handlePrintVoucher = async () => {
     if (!(form.id > 0) || form.status === 3) return
 
     let isPrinted = form.is_printed || 0
-    const copyLabel = form.status !== 2 ? tr("نسخة للتدقيق") : isPrinted === 1 ? tr("نسخة") : tr("نسخة اصلية")
+    const copyLabel = form.status !== 2 ? tr("نسخة غير معتمدة") : isPrinted === 1 ? tr("نسخة") : tr("نسخة اصلية")
 
     if (form.status === 2 && isPrinted !== 1) {
       try {
@@ -608,7 +608,7 @@ export default function StockVouchers({ voucherType }: StockVouchersProps) {
         const rows = (dataToSave.items || []).filter((i) => i.product_id)
         setPrintData({
           title: labels.title,
-          copyLabel: action === "post_print" ? tr("نسخة اصلية") : tr("نسخة للتدقيق"),
+          copyLabel: action === "post_print" ? tr("نسخة اصلية") : tr("نسخة غير معتمدة"),
           vch_code: saved.vch_code,
           vch_date: saved.vch_date,
           manual_voucher: saved.manual_voucher,

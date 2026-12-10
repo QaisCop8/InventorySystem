@@ -520,7 +520,7 @@ export default function ProductionVouchers() {
     } finally { setBusy(false) }
   }
 
-  // طباعة سند الانتاج (نموذج سندات المخزون): المواد المنتجة ثم المواد الخام — غير المعتمد "نسخة للتدقيق"
+  // طباعة سند الانتاج (نموذج سندات المخزون): المواد المنتجة ثم المواد الخام — غير المعتمد "نسخة غير معتمدة"
   const handlePrint = (doc: Form = form) => {
     if (!doc.id || doc.status === 3) return
     const finished = warehouseName(doc.finished_store_id), raw = warehouseName(doc.raw_store_id)
@@ -531,7 +531,7 @@ export default function ProductionVouchers() {
     }))
     setPrintData({
       title: tr("سند انتاج بضاعة"),
-      copyLabel: doc.status === 2 ? "" : tr("نسخة للتدقيق"),
+      copyLabel: doc.status === 2 ? "" : tr("نسخة غير معتمدة"),
       vch_code: doc.code,
       vch_date: doc.vch_date,
       note: [doc.note, `قيمة المواد المنتجة ${money(value(doc.produced))} — قيمة المواد الخام ${money(value(doc.raw))}`, doc.costs.length ? `تكاليف إضافية: ${doc.costs.map((line) => `${COST_TYPES[line.cost_type] || line.cost_type}${line.description ? ` (${line.description})` : ""} ${money(num(line.amount))}`).join("، ")}` : ""].filter(Boolean).join(" — "),
