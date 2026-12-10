@@ -14,6 +14,7 @@ import { SearchableSelect } from "@/components/common/searchable-select"
 import { confirmYesNo } from "@/components/ui/confirm-host"
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
 import { useTransactionPermission } from "@/components/auth/transaction-access-gate"
+import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
 import { enterAsTab, errorText, money, optionLabel, qty, todayIso, useFuelMeta, useFuelNotice } from "./fuel-shared"
 import { ReadingSummary } from "./fuel-readings"
 
@@ -331,24 +332,26 @@ export default function FuelShifts() {
             {shift && <ShiftStatus status={shift.status} pending={shiftPending} />}
             <span className="text-sm font-normal text-muted-foreground">{shift?.station_name} — {shift?.salesman_name}</span></DialogTitle>
           <FormErrorMessages error={dialogError} />
-          {confirmClose && shift && (
-            <div role="alertdialog" className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
-              <span>{tr("إغلاق الشفت {0} وترحيله؟ تصدر فاتورة نقدية بالباقي ولا يمكن إضافة كوبونات بعدها.", String(shift.code))}</span>
-              <span className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => setConfirmClose(false)}>{tr("رجوع")}</Button>
-                <Button size="sm" autoFocus className="bg-emerald-600 hover:bg-emerald-700" onClick={() => void submitClose()}>{tr("نعم، أغلق الشفت")}</Button>
-              </span>
-            </div>
-          )}
-          {pendingAction && shift && (
-            <div role="alertdialog" className={`flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2 text-sm font-semibold ${pendingAction === "delete" ? "border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-100" : "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"}`}>
-              <span>{pendingAction === "delete" ? tr("حذف الشفت {0}؟", String(shift.code)) : tr("إعادة فتح الشفت {0}؟ تُلغى فاتورة الإغلاق النقدية (فواتير الكوبونات تبقى).", String(shift.code))}</span>
-              <span className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => setPendingAction(null)}>{tr("رجوع")}</Button>
-                <Button size="sm" autoFocus className={pendingAction === "delete" ? "bg-rose-600 hover:bg-rose-700" : "bg-amber-600 hover:bg-amber-700"} onClick={() => void runPending()}>{pendingAction === "delete" ? tr("حذف") : tr("إعادة فتح")}</Button>
-              </span>
-            </div>
-          )}
+          <ConfirmDialogYesNo
+            useAppDialog
+            busy={busy}
+            title={tr("إغلاق الشفت")}
+            visible={confirmClose && Boolean(shift)}
+            message={tr("إغلاق الشفت {0} وترحيله؟ تصدر فاتورة نقدية بالباقي ولا يمكن إضافة كوبونات بعدها.", String(shift?.code || ""))}
+            onConfirm={() => void submitClose()}
+            onCancel={() => setConfirmClose(false)}
+            onDismiss={() => setConfirmClose(false)}
+          />
+          <ConfirmDialogYesNo
+            useAppDialog
+            busy={busy}
+            title={pendingAction === "delete" ? tr("تأكيد الحذف") : tr("إعادة فتح الشفت")}
+            visible={Boolean(pendingAction) && Boolean(shift)}
+            message={pendingAction === "delete" ? tr("حذف الشفت {0}؟", String(shift?.code || "")) : tr("إعادة فتح الشفت {0}؟ تُلغى فاتورة الإغلاق النقدية (فواتير الكوبونات تبقى).", String(shift?.code || ""))}
+            onConfirm={() => void runPending()}
+            onCancel={() => setPendingAction(null)}
+            onDismiss={() => setPendingAction(null)}
+          />
           {shift && (
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 pb-1" onKeyDown={(event) => enterAsTab(event)}>
               {/* وقت الإغلاق (شفت مفتوح) أو إعادة الفتح (مغلق/بانتظار الترحيل) */}

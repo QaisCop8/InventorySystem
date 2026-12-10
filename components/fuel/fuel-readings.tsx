@@ -18,7 +18,8 @@ import { confirmYesNo } from "@/components/ui/confirm-host"
 import { useNavigationGuard } from "@/lib/navigation-guard"
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
 import { useTransactionPermission } from "@/components/auth/transaction-access-gate"
-import { enterAsTab, useFuelNotice, errorText, FormSection, money, optionLabel, qty, StatusPill, todayIso, useFuelMeta } from "./fuel-shared"
+import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
+import { enterAsTab, UnsavedChangesConfirm, useFuelNotice, errorText, FormSection, money, optionLabel, qty, StatusPill, todayIso, useFuelMeta } from "./fuel-shared"
 
 // قراءات العدادات (الشامل: «القراءات»): وردية لمحطة — سطر لكل عداد نشط، السابقة من آخر قراءة للعداد (تُعدَّل في
 // أول قراءة فقط)، الحالية تُدخل نهاية الوردية (يمكن حفظ القراءة بدونها لإدخال المبيعات أثناء الوردية).
@@ -66,7 +67,7 @@ export default function FuelReadings() {
   // قراءة جديدة (زر جديد أو فتح النافذة): المؤشر على تاريخ القراءة
   const focusDate = () => { for (const delay of [60, 250]) setTimeout(() => { const input = dateInputRef.current; if (input && !input.disabled) { input.focus(); try { input.select() } catch { /* */ } } }, delay) }
   const focusGridRef = useRef<(() => void) | null>(null)
-  // إغلاق بتغييرات غير محفوظة: يُسأل داخل النافذة (لا confirmYesNo — يظهر خلف نافذة Radix ولا يُضغط)
+  // إغلاق/تنقل بتغييرات غير محفوظة: UnsavedChangesConfirm (ConfirmDialogYesNo useAppDialog — نعم/لا/رجوع)
   const [pendingClose, setPendingClose] = useState<null | (() => void)>(null)
 
   const load = useCallback(async () => {
@@ -172,17 +173,17 @@ export default function FuelReadings() {
     amount: (form?.lines || []).reduce((sum, line) => sum + line.amount, 0),
   }), [form])
 
-  const save = async () => {
-    if (!form?.station_id) { setFormError(tr("اختر المحطة")); return }
-    if (!form.salesman_id) { setFormError(tr("اختر البائع / المندوب")); return }
-    if (!form.lines.length) { setFormError(tr("لا توجد عدادات نشطة لهذه المحطة — عرّفها من «العدادات»")); return }
+  const save = async (): Promise<boolean> => {
+    if (!form?.station_id) { setFormError(tr("اختر المحطة")); return false }
+    if (!form.salesman_id) { setFormError(tr("اختر البائع / المندوب")); return false }
+    if (!form.lines.length) { setFormError(tr("لا توجد عدادات نشطة لهذه المحطة — عرّفها من «العدادات»")); return false }
     // القراءة الحالية الفارغة تُحفظ مساوية للسابقة (كمية صفر)
     const lines = withCurrentDefaults(form.lines)
     if (lines.some((line, index) => line !== form.lines[index])) setForm({ ...form, lines })
     const tooLong = lines.find((line) => readingDigits(line.current_reading) > MAX_READING_DIGITS || readingDigits(line.previous_reading) > MAX_READING_DIGITS)
-    if (tooLong) { setFormError(tr("القراءة للعداد {0} أطول من {1} رقماً", tooLong.counter_name, MAX_READING_DIGITS)); return }
+    if (tooLong) { setFormError(tr("القراءة للعداد {0} أطول من {1} رقماً", tooLong.counter_name, MAX_READING_DIGITS)); return false }
     const bad = lines.find((line) => line.current_reading !== null && line.current_reading < line.previous_reading && !line.rolled_over)
-    if (bad) { setFormError(tr("القراءة الحالية للعداد {0} أقل من السابقة — فعّل «قلب العداد» إن كان العداد قد بدأ من جديد", bad.counter_name)); return }
+    if (bad) { setFormError(tr("القراءة الحالية للعداد {0} أقل من السابقة — فعّل «قلب العداد» إن كان العداد قد بدأ من جديد", bad.counter_name)); return false }
     setSaving(true); setFormError("")
     try {
       const response = await fetch("/api/fuel/readings", {
@@ -199,7 +200,8 @@ export default function FuelReadings() {
       openWith(value)
       notice.success()
       await load()
-    } catch (reason) { setFormError(reason instanceof Error ? reason.message : tr("تعذر حفظ القراءة")); notice.failure(reason instanceof Error ? reason : tr("تعذر حفظ القراءة")) } finally { setSaving(false) }
+      return true
+    } catch (reason) { setFormError(reason instanceof Error ? reason.message : tr("تعذر حفظ القراءة")); notice.failure(reason instanceof Error ? reason : tr("تعذر حفظ القراءة")); return false } finally { setSaving(false) }
   }
 
   // حذف من داخل النافذة: السؤال داخلها (confirmYesNo يُرسم خلف نافذة Radix) — confirmed=true يتخطى السؤال
@@ -311,15 +313,16 @@ export default function FuelReadings() {
           <div className="flex min-h-0 flex-1 flex-col gap-2 p-3 pt-2 sm:px-4 sm:pb-4">
           <DialogTitle className="flex flex-wrap items-center gap-2 px-1 text-base"><Gauge className="h-5 w-5 text-emerald-600" />{form?.id ? tr("قراءة رقم {0}", form.code) : tr("قراءة جديدة")}{form?.status && <StatusPill status={form.status} />}</DialogTitle>
           <FormErrorMessages error={formError} />
-          {pendingDelete && (
-            <div role="alertdialog" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-900 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-100">
-              <span>{tr("هل أنت متأكد من حذف القراءة {0} ومبيعاتها؟", pendingDelete.code)}</span>
-              <span className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => setPendingDelete(null)}>{tr("رجوع")}</Button>
-                <Button size="sm" className="bg-rose-600 hover:bg-rose-700" onClick={() => void remove(pendingDelete, true)}>{tr("حذف")}</Button>
-              </span>
-            </div>
-          )}
+          <ConfirmDialogYesNo
+            useAppDialog
+            title={tr("تأكيد الحذف")}
+            visible={Boolean(pendingDelete)}
+            message={tr("هل أنت متأكد من حذف القراءة {0} ومبيعاتها؟", String(pendingDelete?.code || ""))}
+            onConfirm={() => { if (pendingDelete) void remove(pendingDelete, true) }}
+            onCancel={() => setPendingDelete(null)}
+            onDismiss={() => setPendingDelete(null)}
+          />
+          <UnsavedChangesConfirm pending={pendingClose} setPending={setPendingClose} save={save} saving={saving} />
           {form && (
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1" onKeyDown={(event) => enterAsTab(event, gridSentinelRef.current)}>
               <button ref={gridSentinelRef} type="button" tabIndex={-1} aria-hidden className="sr-only" onFocus={() => focusGridRef.current?.()} />
@@ -357,15 +360,6 @@ export default function FuelReadings() {
                 )}
               </FormSection>
               {form.summary && <ReadingSummary summary={form.summary} />}
-            </div>
-          )}
-          {pendingClose && (
-            <div role="alertdialog" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
-              <span>{tr("توجد تغييرات غير محفوظة. هل تريد الإغلاق دون حفظ؟")}</span>
-              <span className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => setPendingClose(null)}>{tr("رجوع")}</Button>
-                <Button size="sm" className="bg-rose-600 hover:bg-rose-700" onClick={() => { const action = pendingClose; setPendingClose(null); action() }}>{tr("إغلاق دون حفظ")}</Button>
-              </span>
             </div>
           )}
           </div>

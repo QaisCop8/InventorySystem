@@ -8,8 +8,35 @@ import { Switch } from "@/components/ui/switch"
 import { amountFractionOptions } from "@/lib/decimals"
 import { notifyDefinitionsChanged, onDefinitionsChanged } from "@/lib/definitions-changed"
 import { onProductsChanged } from "@/lib/products-changed"
+import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
 
 // أدوات مشتركة لشاشات نظام ادارة محطات الوقود (components/fuel)
+
+/**
+ * سؤال التغييرات غير المحفوظة (كبقية الشاشات): نعم = حفظ ثم متابعة، لا = متابعة دون حفظ، رجوع = البقاء.
+ * useAppDialog لأن الشاشات داخل نافذة Radix (نسخة PrimeReact تُرسم خلفها وتجمّد النظام).
+ */
+export function UnsavedChangesConfirm({ pending, setPending, save, saving = false }: {
+  pending: null | (() => void)
+  setPending: (value: null | (() => void)) => void
+  save: () => Promise<boolean>
+  saving?: boolean
+}) {
+  return (
+    <ConfirmDialogYesNo
+      useAppDialog
+      showBack
+      busy={saving}
+      title={tr("حفظ التغييرات")}
+      visible={pending !== null}
+      message={tr("تم تعديل البيانات، هل تريد الحفظ؟")}
+      onConfirm={() => { const action = pending; setPending(null); void save().then((ok) => { if (ok) action?.() }) }}
+      onCancel={() => { const action = pending; setPending(null); action?.() }}
+      onBack={() => setPending(null)}
+      onDismiss={() => setPending(null)}
+    />
+  )
+}
 
 export type Option = { id: number; code?: string; name: string; [key: string]: any }
 export type FuelMeta = {

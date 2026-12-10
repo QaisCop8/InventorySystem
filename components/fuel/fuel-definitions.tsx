@@ -19,7 +19,8 @@ import { useTransactionPermission } from "@/components/auth/transaction-access-g
 import type { TransactionFamily } from "@/lib/transaction-permission-definitions"
 import { normalizeArabicSearch } from "@/lib/arabic-search"
 import { onDefinitionsChanged } from "@/lib/definitions-changed"
-import { useFuelNotice, enterAsTab, errorText, FormSection, money, notifyFuelChanged, openSection, optionLabel, qty, SwitchRow, useFuelMeta, type FuelMeta } from "./fuel-shared"
+import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
+import { UnsavedChangesConfirm, useFuelNotice, enterAsTab, errorText, FormSection, money, notifyFuelChanged, openSection, optionLabel, qty, SwitchRow, useFuelMeta, type FuelMeta } from "./fuel-shared"
 
 // ملفات نظام ادارة محطات الوقود: شاشة واحدة بإعدادات لكل ملف (المحطات / أصناف المحروقات / العدادات / سيارات الزبائن)
 type Resource = "stations" | "items" | "counters" | "cars"
@@ -191,7 +192,7 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
     window.addEventListener("resize", fit)
     return () => { cancelAnimationFrame(frame); clearTimeout(late); window.removeEventListener("resize", fit) }
   }, [formOpen])
-  // إغلاق بتغييرات غير محفوظة: يُسأل داخل النافذة (لا confirmYesNo — يظهر خلف نافذة Radix ولا يُضغط)
+  // إغلاق/تنقل بتغييرات غير محفوظة: UnsavedChangesConfirm (ConfirmDialogYesNo useAppDialog — نعم/لا/رجوع)
   const [pendingClose, setPendingClose] = useState<null | (() => void)>(null)
 
   const load = useCallback(async (quiet = false): Promise<any[] | null> => {
@@ -286,10 +287,10 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
     return next
   })
 
-  const save = async () => {
-    if (!form) return
+  const save = async (): Promise<boolean> => {
+    if (!form) return false
     const missing = config.fields.find((field) => field.required && !str(form[field.key]).trim())
-    if (missing) { setFormError(tr("الحقل {0} مطلوب", missing.label)); return }
+    if (missing) { setFormError(tr("الحقل {0} مطلوب", missing.label)); return false }
     setSaving(true); setFormError("")
     try {
       const body: Record<string, any> = { id: form.id }
@@ -309,9 +310,11 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
       const row = savedId ? fresh?.find((item) => Number(item.id) === savedId) : null
       if (row) await openForm(row)
       else if (savedId) { const value = { ...form, id: savedId }; initialRef.current = JSON.stringify(value); setForm(value) } // كل شاشات المحروقات المفتوحة (هذا التبويب وغيره) تُحدّث قوائمها
+      return true
     } catch (reason) {
       setFormError(reason instanceof Error ? reason.message : tr("تعذر الحفظ"))
       notice.failure(reason instanceof Error ? reason : tr("تعذر الحفظ"))
+      return false
     } finally { setSaving(false) }
   }
 
@@ -529,24 +532,16 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
             {form?.id && <span className="truncate text-xs font-normal text-muted-foreground">— {config.summary(rows.find((row) => Number(row.id) === Number(form.id)) || form)}</span>}
           </DialogTitle>
           <FormErrorMessages error={formError} />
-          {pendingDelete && (
-            <div role="alertdialog" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-900 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-100">
-              <span>{tr("هل أنت متأكد من حذف {0}؟", config.summary(rows.find((row) => Number(row.id) === Number(form?.id)) || form || {}))}</span>
-              <span className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => setPendingDelete(false)}>{tr("رجوع")}</Button>
-                <Button size="sm" className="bg-rose-600 hover:bg-rose-700" onClick={() => void deleteCurrent()}>{tr("حذف")}</Button>
-              </span>
-            </div>
-          )}
-          {pendingClose && (
-            <div role="alertdialog" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
-              <span>{tr("توجد تغييرات غير محفوظة. هل تريد الإغلاق دون حفظ؟")}</span>
-              <span className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => setPendingClose(null)}>{tr("رجوع")}</Button>
-                <Button size="sm" className="bg-rose-600 hover:bg-rose-700" onClick={() => { const action = pendingClose; setPendingClose(null); action() }}>{tr("متابعة دون حفظ")}</Button>
-              </span>
-            </div>
-          )}
+          <ConfirmDialogYesNo
+            useAppDialog
+            title={tr("تأكيد الحذف")}
+            visible={pendingDelete}
+            message={tr("هل أنت متأكد من حذف {0}؟", config.summary(rows.find((row) => Number(row.id) === Number(form?.id)) || form || {}))}
+            onConfirm={() => void deleteCurrent()}
+            onCancel={() => setPendingDelete(false)}
+            onDismiss={() => setPendingDelete(false)}
+          />
+          <UnsavedChangesConfirm pending={pendingClose} setPending={setPendingClose} save={save} saving={saving} />
           {form && (
             <div className="min-h-0 flex-1 overflow-y-auto px-0.5" onKeyDown={(event) => enterAsTab(event)}>
               <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">

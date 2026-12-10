@@ -16,7 +16,8 @@ import { confirmYesNo } from "@/components/ui/confirm-host"
 import { useNavigationGuard } from "@/lib/navigation-guard"
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
 import { useTransactionPermission } from "@/components/auth/transaction-access-gate"
-import { useFuelNotice, todayIso, errorText, FormSection, money, optionLabel, qty, SALE_TYPES, saleTypeOf, StatusPill, useFuelMeta } from "./fuel-shared"
+import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
+import { UnsavedChangesConfirm, useFuelNotice, todayIso, errorText, FormSection, money, optionLabel, qty, SALE_TYPES, saleTypeOf, StatusPill, useFuelMeta } from "./fuel-shared"
 import { ReadingSummary } from "./fuel-readings"
 
 // المبيعات النقدية / الذمم / فحص عداد (الشامل Cobons) على قراءة مفتوحة للمحطة: إدخال سريع (نموذج ثابت أعلى القائمة)،
@@ -142,7 +143,7 @@ export default function FuelSales() {
   }
 
   const dirty = JSON.stringify(form) !== initialRef.current
-  // نافذة الكوبون: مفتوحة/مغلقة، وسؤال الإغلاق بتغييرات غير محفوظة داخل النافذة (confirmYesNo يُرسم خلف نافذة Radix)
+  // نافذة الكوبون: مفتوحة/مغلقة، وسؤال التغييرات غير المحفوظة UnsavedChangesConfirm (ConfirmDialogYesNo useAppDialog)
   const [couponOpen, setCouponOpen] = useState(false)
   const [pendingClose, setPendingClose] = useState<null | (() => void)>(null)
   useNavigationGuard(() => couponOpen && dirty, (continueNavigation) => {
@@ -225,15 +226,15 @@ export default function FuelSales() {
     initialRef.current = JSON.stringify(value); setForm(value); setFormError(""); setPendingClose(null); setCouponOpen(true)
   }
 
-  const save = async () => {
-    if (!readingId) { setFormError(tr("اختر القراءة")); return }
-    if (!form.counter_id) { setFormError(tr("اختر العداد (أو «خارج العداد»)")); return }
-    if (!form.coupon_no.trim()) { setFormError(tr("رقم الكوبون مطلوب")); return }
-    if (!COUPON_PATTERN.test(form.coupon_no)) { setFormError(tr("رقم الكوبون يجب أن يكون 10 خانات ويبدأ بالحرف C (مثل C000000001)")); return }
-    if ((reading?.sales || []).some((sale: any) => String(sale.coupon_no || "").toUpperCase() === form.coupon_no && Number(sale.id) !== Number(form.id || 0))) { setFormError(tr("رقم الكوبون {0} مستخدم مسبقاً في هذه القراءة", form.coupon_no)); return }
-    if (form.sale_type === 2 && !form.manual_no.trim()) { setFormError(tr("السند اليدوي مطلوب للمبيعات النقدية")); return }
-    if (counterNotRead) { setFormError(tr("أدخل القراءة الحالية لهذا العداد في «قراءات العدادات» أولاً")); return }
-    if (available !== null && Number(form.quantity) > available + 0.0005) { setFormError(tr("الكمية تتجاوز قراءة العداد — المتاح {0}", qty(Math.max(0, available)))); return }
+  const save = async (): Promise<boolean> => {
+    if (!readingId) { setFormError(tr("اختر القراءة")); return false }
+    if (!form.counter_id) { setFormError(tr("اختر العداد (أو «خارج العداد»)")); return false }
+    if (!form.coupon_no.trim()) { setFormError(tr("رقم الكوبون مطلوب")); return false }
+    if (!COUPON_PATTERN.test(form.coupon_no)) { setFormError(tr("رقم الكوبون يجب أن يكون 10 خانات ويبدأ بالحرف C (مثل C000000001)")); return false }
+    if ((reading?.sales || []).some((sale: any) => String(sale.coupon_no || "").toUpperCase() === form.coupon_no && Number(sale.id) !== Number(form.id || 0))) { setFormError(tr("رقم الكوبون {0} مستخدم مسبقاً في هذه القراءة", form.coupon_no)); return false }
+    if (form.sale_type === 2 && !form.manual_no.trim()) { setFormError(tr("السند اليدوي مطلوب للمبيعات النقدية")); return false }
+    if (counterNotRead) { setFormError(tr("أدخل القراءة الحالية لهذا العداد في «قراءات العدادات» أولاً")); return false }
+    if (available !== null && Number(form.quantity) > available + 0.0005) { setFormError(tr("الكمية تتجاوز قراءة العداد — المتاح {0}", qty(Math.max(0, available)))); return false }
     setSaving(true); setFormError("")
     try {
       const response = await fetch("/api/fuel/sales", {
@@ -249,7 +250,8 @@ export default function FuelSales() {
       else resetForm(form.sale_type)
       notice.success(saved?.saved_invoice?.vch_code ? tr("فاتورة رقم {0}", String(saved.saved_invoice.vch_code)) : undefined)
       void loadReadings()
-    } catch (reason) { setFormError(reason instanceof Error ? reason.message : tr("تعذر حفظ المبيعات")); notice.failure(reason instanceof Error ? reason : tr("تعذر حفظ المبيعات")) } finally { setSaving(false) }
+      return true
+    } catch (reason) { setFormError(reason instanceof Error ? reason.message : tr("تعذر حفظ المبيعات")); notice.failure(reason instanceof Error ? reason : tr("تعذر حفظ المبيعات")); return false } finally { setSaving(false) }
   }
 
   const remove = async (sale: any) => {
@@ -361,24 +363,16 @@ export default function FuelSales() {
               <DialogTitle className="flex flex-wrap items-center gap-2 px-1 text-base">{form.id ? <Edit className="h-5 w-5 text-emerald-600" /> : <Plus className="h-5 w-5 text-emerald-600" />}{form.id ? tr("تعديل كوبون") : tr("إضافة كوبون")}
                 <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">{counterOptions.find((option) => option.id === form.counter_id)?.label || tr("بلا عداد")}</span></DialogTitle>
               <FormErrorMessages error={formError} />
-              {pendingDelete && (
-                <div role="alertdialog" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-900 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-100">
-                  <span>{currentSale?.voucher_id ? tr("حذف الكوبون {0}؟ ستُلغى فاتورته {1}.", String(currentSale.coupon_no || ""), String(currentSale.vch_code || "")) : tr("هل أنت متأكد من حذف هذا السند؟")}</span>
-                  <span className="flex gap-2">
-                    <Button size="sm" variant="outline" onClick={() => setPendingDelete(false)}>{tr("رجوع")}</Button>
-                    <Button size="sm" className="bg-rose-600 hover:bg-rose-700" onClick={() => void deleteCurrentCoupon()}>{tr("حذف")}</Button>
-                  </span>
-                </div>
-              )}
-              {pendingClose && (
-                <div role="alertdialog" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
-                  <span>{tr("توجد تغييرات غير محفوظة. هل تريد الإغلاق دون حفظ؟")}</span>
-                  <span className="flex gap-2">
-                    <Button size="sm" variant="outline" onClick={() => setPendingClose(null)}>{tr("رجوع")}</Button>
-                    <Button size="sm" className="bg-rose-600 hover:bg-rose-700" onClick={() => { const action = pendingClose; setPendingClose(null); action() }}>{tr("متابعة دون حفظ")}</Button>
-                  </span>
-                </div>
-              )}
+              <ConfirmDialogYesNo
+                useAppDialog
+                title={tr("تأكيد الحذف")}
+                visible={pendingDelete}
+                message={currentSale?.voucher_id ? tr("حذف الكوبون {0}؟ ستُلغى فاتورته {1}.", String(currentSale.coupon_no || ""), String(currentSale.vch_code || "")) : tr("هل أنت متأكد من حذف هذا السند؟")}
+                onConfirm={() => void deleteCurrentCoupon()}
+                onCancel={() => setPendingDelete(false)}
+                onDismiss={() => setPendingDelete(false)}
+              />
+              <UnsavedChangesConfirm pending={pendingClose} setPending={setPendingClose} save={save} saving={saving} />
               <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border bg-card p-3 shadow-sm" onKeyDown={enterAsTab}>
             <div className="mb-2 flex flex-wrap gap-2">
               {SALE_TYPES.map((type) => (
