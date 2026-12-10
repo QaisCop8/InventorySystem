@@ -120,30 +120,32 @@ export function printVoucherWithSettings(document: PrintDocument, settings: Vouc
 
 // "نسخة" بعد "النسخة الأصلية": نفس إعدادات الطباعة وبيانات الشركة التي طُبعت بها الأصلية (لقطة محفوظة لكل
 // سند)، فلا تتأثر بتعديل إعدادات الطباعة لاحقاً. فقط توجيه الطابعة (الطريقة واسم الطابعة) يبقى من الإعداد الحالي
-// لأنه يخص الجهاز لا شكل السند. الأصلية تحفظ اللقطة؛ السند بلا لقطة (أصلية قديمة قبل هذه الميزة) يُطبع بالإعداد الحالي.
+// لأنه يخص الجهاز لا شكل السند. السند بلا لقطة (أصلية قديمة قبل هذه الميزة) يُطبع بالإعداد الحالي.
+// 2026-12-10: اللقطة تُحفظ عند أول طباعة أصلية فقط ولا تُستبدل — إعادة طباعة «أصلية» (شاشة لم تُحدّث is_printed)
+// بعد تعديل الإعدادات كانت تكتب فوق اللقطة فتتغيّر النسخ اللاحقة. الأصلية المكرّرة والنسخ كلها تستخدم اللقطة الأولى.
 async function withOriginalSnapshot(document: PrintDocument, bundle: SettingsBundle): Promise<SettingsBundle> {
   if (document.noAudit || !document.code || !document.voucherTypeId) return bundle
   const action = printActionForCopyLabel(document.copyLabel)
+  if (action !== "print_original" && action !== "print_copy") return bundle
   const query = `vch_type=${encodeURIComponent(String(document.voucherTypeId))}&vch_code=${encodeURIComponent(String(document.code))}`
+  let snapshot: any = null
+  try {
+    const data = await fetch(`/api/voucher-print-snapshots?${query}`, { cache: "no-store" }).then((response) => (response.ok ? response.json() : null))
+    snapshot = data?.snapshot
+  } catch { /* بلا لقطة ⇐ الإعداد الحالي */ }
+  if (snapshot?.settings && snapshot?.company) {
+    return {
+      settings: normalizePrintSettings({ ...snapshot.settings, print_method: bundle.settings.print_method, printer_name: bundle.settings.printer_name }),
+      company: snapshot.company,
+    }
+  }
   if (action === "print_original") {
     void fetch("/api/voucher-print-snapshots", {
       method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
       body: JSON.stringify({ vch_type: document.voucherTypeId, vch_code: document.code, settings: bundle.settings, company: bundle.company }),
     }).catch(() => undefined)
-    return bundle
   }
-  if (action !== "print_copy") return bundle
-  try {
-    const data = await fetch(`/api/voucher-print-snapshots?${query}`, { cache: "no-store" }).then((response) => (response.ok ? response.json() : null))
-    const snapshot = data?.snapshot
-    if (!snapshot?.settings || !snapshot?.company) return bundle
-    return {
-      settings: normalizePrintSettings({ ...snapshot.settings, print_method: bundle.settings.print_method, printer_name: bundle.settings.printer_name }),
-      company: snapshot.company,
-    }
-  } catch {
-    return bundle
-  }
+  return bundle
 }
 
 // "طباعة المشتغل المرخص للعميل": يُجلب الرقم الضريبي لعميل/مورد السند عند الحاجة فقط (لكل أنواع السندات بلا تعديل كل شاشة)

@@ -366,6 +366,7 @@ export default function PrintSettings() {
           <TabsContent value="header" className="mt-0 space-y-5">
             <div className="grid gap-2 sm:grid-cols-2">
               <Toggle label={tr("شعار الشركة")} checked={form.show_logo} onChange={value => update({ show_logo: value })} />
+              <Toggle label={tr("الشعار بعرض الصفحة (ترويسة)")} checked={form.logo_banner} onChange={value => update({ logo_banner: value })} />
               <Toggle label={tr("بيانات الشركة")} hint={tr("العنوان، الهاتف، الرقم الضريبي")} checked={form.show_company_info} onChange={value => update({ show_company_info: value })} />
             </div>
             <Field label={tr("نص أسفل الترويسة")} htmlFor="print-header-text"><Textarea id="print-header-text" rows={2} value={form.header_text} onChange={event => update({ header_text: event.target.value })} /></Field>

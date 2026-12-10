@@ -53,9 +53,12 @@ function copyHtml(document: PrintDocument, settings: VoucherPrintSettings, conte
     settings.show_printed_by && context.printedBy ? `طُبع بواسطة: ${context.printedBy}` : "",
   ].filter(Boolean)
 
+  // الشعار كترويسة بعرض الصفحة (logo_banner) — لا على ورق الإيصالات
+  const banner = Boolean(logo) && settings.logo_banner && !paperDimensions(settings).receipt
   return `<section class="copy">
+  ${banner ? `<div class="banner"><img src="${escapeHtml(logo)}" alt=""></div>` : ""}
   <header class="head">
-    <div class="brand">${logo ? `<img class="logo" src="${escapeHtml(logo)}" alt="">` : ""}<div><h1>${escapeHtml(company.name)}</h1>${companyLines.map(line => `<p>${escapeHtml(line)}</p>`).join("")}</div></div>
+    <div class="brand">${logo && !banner ? `<img class="logo" src="${escapeHtml(logo)}" alt="">` : ""}<div><h1>${escapeHtml(company.name)}</h1>${companyLines.map(line => `<p>${escapeHtml(line)}</p>`).join("")}</div></div>
     <div class="doc"><span class="doc-title">${escapeHtml(document.title)}</span>${copyLabel ? `<span class="copy-label">${escapeHtml(copyLabel)}</span>` : ""}<b dir="ltr">${escapeHtml(document.code)}</b><small>${escapeHtml(String(document.date || "").slice(0, 10))}</small></div>
   </header>
   ${settings.header_text ? `<p class="header-text">${escapeHtml(settings.header_text)}</p>` : ""}
@@ -174,6 +177,9 @@ ${options.preview ? `.copy{width:${paper.widthMm}mm;min-height:${paper.receipt ?
 .brand p{font-size:${base * 0.85}px;color:#475569}
 .doc{display:flex;flex-direction:column;align-items:center;text-align:center;gap:1.2mm;flex-shrink:0;min-width:34mm}
 .doc-title{padding:1mm 4mm;border-radius:999px;color:#fff;background:${accent};font-weight:800;font-size:${base * 1.15}px}
+.banner{display:block;width:100%}
+.banner img{display:block;width:100%;height:auto;max-height:${compact ? 22 : 40}mm;object-fit:contain;object-position:center}
+.doc-title{display:inline-block;line-height:1.6}
 .copy-label{display:inline-block;padding:0.3mm 2.5mm;border:1px solid ${accent}55;border-radius:999px;font-size:${base * 0.8}px;font-weight:700;line-height:1.5;color:${accent};background:${accent}0d}
 .doc b{font-size:${base * 1.1}px;font-variant-numeric:tabular-nums}
 .doc small{color:#64748b;font-size:${base * 0.85}px}

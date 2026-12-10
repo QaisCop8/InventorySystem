@@ -47,11 +47,11 @@ export async function POST(request: NextRequest) {
     const key = keyOf(body?.vch_type, body?.vch_code)
     if (!key || typeof body?.settings !== "object" || typeof body?.company !== "object") return NextResponse.json({ error: "بيانات غير صالحة" }, { status: 400 })
     await ensureTable()
-    // طباعة "أصلية" جديدة (بعد إلغاء ترحيل وإعادة ترحيل مثلاً) تُحدّث اللقطة
+    // 2026-12-10: أول طباعة أصلية تثبّت اللقطة — لا تُستبدل لاحقاً حتى لو تغيّرت إعدادات الطباعة (النسخ تطابق الأصلية دائماً)
     await sql`
       INSERT INTO voucher_print_snapshots_tbl (vch_type, vch_code, settings, company, printed_by)
       VALUES (${key.vchType}, ${key.vchCode}, ${JSON.stringify(body.settings)}::jsonb, ${JSON.stringify(body.company)}::jsonb, ${String(user.user_id)})
-      ON CONFLICT (vch_type, vch_code) DO UPDATE SET settings = EXCLUDED.settings, company = EXCLUDED.company, printed_by = EXCLUDED.printed_by, printed_at = NOW()
+      ON CONFLICT (vch_type, vch_code) DO NOTHING
     `
     return NextResponse.json({ success: true })
   } catch (error) {

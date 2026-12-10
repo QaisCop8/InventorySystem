@@ -23,6 +23,8 @@ export type VoucherPrintSettings = {
   font_size: number
   accent_color: string
   show_logo: boolean
+  // الشعار كترويسة بعرض الصفحة أعلى السند (2026-12-10) — للشعارات العريضة/الورق الرسمي؛ لا يُطبَّق على ورق الإيصالات
+  logo_banner: boolean
   show_company_info: boolean
   header_text: string
   show_fields: boolean
@@ -81,6 +83,7 @@ export const DEFAULT_PRINT_SETTINGS: VoucherPrintSettings = {
   font_size: 12,
   accent_color: "#0f766e",
   show_logo: true,
+  logo_banner: true,
   show_company_info: true,
   header_text: "",
   show_fields: true,
@@ -175,6 +178,7 @@ export function normalizePrintSettings(raw: Partial<VoucherPrintSettings> | null
     footer_text: String(merged.footer_text || ""),
     signatures: String(merged.signatures ?? DEFAULT_PRINT_SETTINGS.signatures),
     show_logo: bool("show_logo"),
+    logo_banner: bool("logo_banner"),
     show_company_info: bool("show_company_info"),
     show_fields: bool("show_fields"),
     show_shipping_details: bool("show_shipping_details"),
