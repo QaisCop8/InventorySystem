@@ -56,10 +56,11 @@ function copyHtml(document: PrintDocument, settings: VoucherPrintSettings, conte
   // الشعار كترويسة بعرض الصفحة (logo_banner) — لا على ورق الإيصالات
   const banner = Boolean(logo) && settings.logo_banner && !paperDimensions(settings).receipt
   return `<section class="copy">
-  ${banner ? `<div class="banner"><img src="${escapeHtml(logo)}" alt=""></div>` : ""}
-  <header class="head">
+  <header class="head${banner ? " has-banner" : ""}">
+    ${banner ? `<div class="banner"><img src="${escapeHtml(logo)}" alt=""></div><div class="head-row">` : ""}
     <div class="brand">${logo && !banner ? `<img class="logo" src="${escapeHtml(logo)}" alt="">` : ""}<div><h1>${escapeHtml(company.name)}</h1>${companyLines.map(line => `<p>${escapeHtml(line)}</p>`).join("")}</div></div>
     <div class="doc"><span class="doc-title">${escapeHtml(document.title)}</span>${copyLabel ? `<span class="copy-label">${escapeHtml(copyLabel)}</span>` : ""}<b dir="ltr">${escapeHtml(document.code)}</b><small>${escapeHtml(String(document.date || "").slice(0, 10))}</small></div>
+    ${banner ? "</div>" : ""}
   </header>
   ${settings.header_text ? `<p class="header-text">${escapeHtml(settings.header_text)}</p>` : ""}
   ${fields.length ? `<div class="fields">${fields.map(field => `<div><small>${escapeHtml(field.label)}:</small> <b>${escapeHtml(field.value)}</b></div>`).join("")}</div>` : ""}
@@ -177,8 +178,11 @@ ${options.preview ? `.copy{width:${paper.widthMm}mm;min-height:${paper.receipt ?
 .brand p{font-size:${base * 0.85}px;color:#475569}
 .doc{display:flex;flex-direction:column;align-items:center;text-align:center;gap:1.2mm;flex-shrink:0;min-width:34mm}
 .doc-title{padding:1mm 4mm;border-radius:999px;color:#fff;background:${accent};font-weight:800;font-size:${base * 1.15}px}
-.banner{display:block;width:100%}
-.banner img{display:block;width:100%;height:auto;max-height:${compact ? 22 : 40}mm;object-fit:contain;object-position:center}
+/* الشعار كترويسة داخل صندوق الرأس: شريط بارتفاع محدود، وتحته صف اسم الشركة وبيانات السند */
+.head.has-banner{flex-direction:column;align-items:stretch;gap:2.5mm}
+.banner{display:flex;justify-content:center;padding-bottom:2.5mm;border-bottom:1px dashed ${accent}33}
+.banner img{display:block;max-width:100%;height:auto;max-height:${compact ? 14 : 22}mm;object-fit:contain}
+.head-row{display:flex;align-items:center;justify-content:space-between;gap:3mm}
 .doc-title{display:inline-block;line-height:1.6}
 .copy-label{display:inline-block;padding:0.3mm 2.5mm;border:1px solid ${accent}55;border-radius:999px;font-size:${base * 0.8}px;font-weight:700;line-height:1.5;color:${accent};background:${accent}0d}
 .doc b{font-size:${base * 1.1}px;font-variant-numeric:tabular-nums}

@@ -3,7 +3,7 @@
 import { tr, appDir } from "@/lib/i18n"
 import { useVoucherDeepLink } from "@/hooks/use-voucher-deep-link"
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
-import { SalesVoucherBoard, BoardSelectFilter, BoardTextFilter } from "@/components/sales/sales-voucher-board"
+import { SalesVoucherBoard, voucherStatusTag, BoardSelectFilter, BoardTextFilter } from "@/components/sales/sales-voucher-board"
 import { BookOpen } from "lucide-react"
 
 import { useEffect, useMemo, useState } from "react"
@@ -602,7 +602,7 @@ export default function Journal() {
       {/* تصميم 2026-11-21: نفس لوحة فواتير المبيعات (components/sales/sales-voucher-board) */}
       <SalesVoucherBoard
         title={tr("سندات القيد")}
-        rows={filteredVouchers.map((voucher: any) => ({ ...voucher, party: voucher.note || tr("قيد يومية"), currency: currencyName(voucher.currency_id) }))}
+        rows={filteredVouchers.map((voucher: any) => ({ ...voucher, ...voucherStatusTag(voucher.status), party: voucher.note || tr("قيد يومية"), currency: currencyName(voucher.currency_id) }))}
         totalCount={vouchers.length}
         partyLabel={tr("قيد يومية")}
         loading={listSearch.loading}

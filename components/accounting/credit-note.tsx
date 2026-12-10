@@ -3,7 +3,7 @@
 import { tr, appDir } from "@/lib/i18n"
 import { useVoucherDeepLink } from "@/hooks/use-voucher-deep-link"
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
-import { SalesVoucherBoard, BoardSelectFilter, BoardTextFilter } from "@/components/sales/sales-voucher-board"
+import { SalesVoucherBoard, voucherStatusTag, BoardSelectFilter, BoardTextFilter } from "@/components/sales/sales-voucher-board"
 import { FileMinus } from "lucide-react"
 import { creditNoteSnapshot } from "@/lib/credit-note-changes"
 
@@ -705,7 +705,7 @@ export default function CreditNote({ voucherType }: CreditNoteProps) {
       {/* تصميم 2026-11-21: نفس لوحة فواتير المبيعات (components/sales/sales-voucher-board) */}
       <SalesVoucherBoard
         title={labels.listTitle}
-        rows={filteredVouchers.map((voucher: any) => ({ ...voucher, party: voucher.customer_name, currency: currencyName(voucher.currency_id) }))}
+        rows={filteredVouchers.map((voucher: any) => ({ ...voucher, ...voucherStatusTag(voucher.status), party: voucher.customer_name, currency: currencyName(voucher.currency_id) }))}
         totalCount={vouchers.length}
         partyLabel={tr("العميل")}
         loading={listSearch.loading}

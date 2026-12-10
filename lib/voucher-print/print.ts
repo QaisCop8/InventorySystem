@@ -140,8 +140,10 @@ async function withOriginalSnapshot(document: PrintDocument, bundle: SettingsBun
     }
   }
   if (action === "print_original") {
-    void fetch("/api/voucher-print-snapshots", {
-      method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
+    // بلا keepalive: المتصفح يرفض طلبات keepalive فوق 64KB، واللقطة تحمل شعار الشركة (base64) فكانت تفشل بصمت
+    // ولا تُحفظ أبداً ⇐ النسخ تُطبع بالإعداد الحالي. تُنتظر قبل الطباعة لتكون جاهزة لأي نسخة تالية.
+    await fetch("/api/voucher-print-snapshots", {
+      method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ vch_type: document.voucherTypeId, vch_code: document.code, settings: bundle.settings, company: bundle.company }),
     }).catch(() => undefined)
   }

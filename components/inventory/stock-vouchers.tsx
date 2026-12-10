@@ -3,7 +3,7 @@
 import { tr, appDir } from "@/lib/i18n"
 import { useVoucherDeepLink } from "@/hooks/use-voucher-deep-link"
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
-import { SalesVoucherBoard } from "@/components/sales/sales-voucher-board"
+import { SalesVoucherBoard, voucherStatusTag } from "@/components/sales/sales-voucher-board"
 import { PackageOpen } from "lucide-react"
 
 import { useEffect, useMemo, useRef, useState } from "react"
@@ -766,7 +766,7 @@ export default function StockVouchers({ voucherType }: StockVouchersProps) {
       {/* تصميم 2026-11-21: نفس لوحة فواتير المبيعات (components/sales/sales-voucher-board) — لا طرف للسند فتظهر الملاحظة */}
       <SalesVoucherBoard
         title={labels.listTitle}
-        rows={filteredVouchers.map((voucher: any) => ({ ...voucher, party: voucher.list_warehouses || "", currency: voucher.currency_code || voucher.currency_name || "" }))}
+        rows={filteredVouchers.map((voucher: any) => ({ ...voucher, ...voucherStatusTag(voucher.status), party: voucher.list_warehouses || "", currency: voucher.currency_code || voucher.currency_name || "" }))}
         totalCount={vouchers.length}
         partyLabel={tr("المستودع")}
         loading={listSearch.loading}

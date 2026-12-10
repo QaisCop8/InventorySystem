@@ -40,6 +40,11 @@ const money = (value: number) => value.toLocaleString("en-US", { minimumFraction
 const iso = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 const statusTone = (status = "") => /ملغ|cancel/i.test(status) ? "is-cancelled" : /معتمد|approved|مرحل/i.test(status) ? "is-approved" : "is-draft"
 
+/** عمود «الحالة» في قوائم السندات: 2 مرحّل ⇐ «معتمدة»، غير ذلك ⇐ «مسودة» (الملغاة 3 لا تظهر في القوائم) */
+export const voucherStatusTag = (status: unknown) => (Number(status) === 2
+  ? { voucher_status: tr("معتمدة"), tone: "approved" as const }
+  : Number(status) === 3 ? { voucher_status: tr("ملغاة"), tone: "cancelled" as const } : { voucher_status: tr("مسودة"), tone: "draft" as const })
+
 export function SalesVoucherBoard<D extends Draft>({
   title, rows, totalCount, partyLabel, loading, draft, setDraft, onSearch, onOpen, extraFilters, amountLabel, searchPlaceholder,
 }: {
