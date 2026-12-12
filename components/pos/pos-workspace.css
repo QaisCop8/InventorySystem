@@ -420,12 +420,14 @@
 @media (hover: none) and (pointer: coarse) { .pos-workspace kbd { display: none; } }
 
 /* ── شريط علوي بسطر واحد (2026-12-12): على الشاشات العريضة لا يلتف «الصافي للدفع» لسطر ثانٍ —
-   مسافات أضيق وحبة صافي أصغر، وتحت 1700px تصبح أزرار الإجراءات أيقونات (الاسم في title). ── */
+   مسافات أضيق وحبة صافي أصغر، وتحت 2050px تصبح أزرار الإجراءات أيقونات (الاسم في title) عدا «الدفع والحفظ».
+   «safe flex-end»: إن ضاق المكان يبقى أول الأزرار («جديد»، «الدفع») ظاهراً ويتمرّر الباقي — بدونها يخرج أولها من
+   الشاشة بلا تمرير. بيانات الوردية عمودان ثابتان (لا تنضغط إلى حبة فارغة). ── */
 @container cashier (min-width: 1251px) {
   .pos-topbar { flex-wrap: nowrap; gap: 8px; }
   .pos-context { flex: 0 1 190px; min-width: 130px; }
-  .pos-shift { flex: 0 1 auto; flex-wrap: wrap; gap: 2px 10px; }
-  .pos-toolbar-actions { flex-wrap: nowrap; min-width: 0; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  .pos-shift { flex: 0 0 auto; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 2px; }
+  .pos-toolbar-actions { flex-wrap: nowrap; justify-content: safe flex-end; min-width: 0; gap: 4px; overflow-x: auto; scrollbar-width: none; }
   .pos-toolbar-actions::-webkit-scrollbar { display: none; }
   .pos-toolbar-actions > button { flex-shrink: 0; height: 36px; padding: 0 10px; gap: 5px; }
   .pos-net { height: 50px; gap: 8px; padding: 0 16px 0 6px; }
@@ -434,7 +436,7 @@
   .pos-net > div > span { font-size: 12px; }
   .pos-net strong { font-size: 25px; }
 }
-@container cashier (min-width: 1251px) and (max-width: 1700px) {
+@container cashier (min-width: 1251px) and (max-width: 2050px) {
   .pos-toolbar-actions > button:not(.pos-primary-tool) { width: 36px; padding: 0; font-size: 0; gap: 0; }
   .pos-toolbar-actions > button:not(.pos-primary-tool) kbd { display: none; }
   .pos-toolbar-actions > button:not(.pos-primary-tool) .pos-badge { position: absolute; top: -5px; inset-inline-end: -5px; }
