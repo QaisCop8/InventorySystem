@@ -157,6 +157,14 @@
 
 /* ── مظهر الكاشير (lib/pos-theme.ts، 2026-12-12): الألوان عبر --pos-t-* أعلاه؛ هنا الخلفية والحواف ── */
 .ro-theme { margin-inline-start: auto; height: 38px; padding: 0 12px; font-size: 13px; }
-:root:not(.dark) .ro-root[data-bg=plain] { --ro-bg: var(--pos-t-tint, #f1faf6); }
-:root:not(.dark) .ro-root[data-bg=white] { --ro-bg: #f6f7f8; }
 .ro-root[data-corners=square] *, .ro-root[data-corners=square] *::before, .ro-root[data-corners=square] *::after { border-radius: 6px !important; }
+/* الخلفية: متدرّجة (الافتراضي — كريمي مع لمسة من لون المظهر) / ملوّنة هادئة / بيضاء */
+:root:not(.dark) .ro-root[data-bg=gradient] { background: radial-gradient(circle at 85% 0%, var(--pos-t-glow, #f6f1e9) 0, transparent 45%), radial-gradient(circle at 0% 100%, var(--pos-t-soft, #f6f1e9) 0, transparent 40%), #f6f1e9; }
+:root:not(.dark) .ro-root[data-bg=plain] { --ro-bg: var(--pos-t-soft, #dcefe6); background: var(--ro-bg); }
+:root:not(.dark) .ro-root[data-bg=white] { --ro-bg: #ffffff; background: #ffffff; }
+:root:not(.dark) .ro-root[data-bg=white] .ro-dish { box-shadow: 0 0 0 1px #e7e5e4, 0 10px 20px -18px rgb(0 0 0 / 40%); }
+/* حجم بطاقات الأصناف */
+.ro-root[data-cards=small] .ro-grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.ro-root[data-cards=small] .ro-plate { aspect-ratio: 16 / 10; font-size: 22px; }
+.ro-root[data-cards=large] .ro-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+.ro-root[data-cards=large] .ro-plate { aspect-ratio: 1 / 1; font-size: 38px; }

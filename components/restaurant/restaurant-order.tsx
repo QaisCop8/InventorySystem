@@ -206,7 +206,7 @@ export function RestaurantOrder(p: Props) {
   const categories = [{ name: "all", label: tr("الكل"), count: p.totalProducts }, ...p.categories.map((row) => ({ name: row.name, label: row.name, count: row.count }))]
 
   return (
-    <div dir={appDir()} className="ro-root" data-bg={p.theme?.background} data-corners={p.theme?.corners}>
+    <div dir={appDir()} className="ro-root" data-bg={p.theme?.background} data-corners={p.theme?.corners} data-cards={p.theme?.cards}>
       {/* الشريط العلوي */}
       <header className="ro-top">
         <button type="button" className="ro-back" onClick={p.onBack}><ArrowRight className="h-5 w-5" />{tr("الطاولات")}</button>
