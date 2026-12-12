@@ -14,7 +14,7 @@ function PreventDialogOutsideClose({ children }: { children: React.ReactNode }) 
 }
 
 function Dialog(props: React.ComponentProps<typeof DialogPrimitive.Root>) {
-  const { confined } = useWorkspaceDialog()
+  const { confined, active = true } = useWorkspaceDialog()
   React.useEffect(() => {
     if (props.open) return
 
@@ -29,7 +29,8 @@ function Dialog(props: React.ComponentProps<typeof DialogPrimitive.Root>) {
     return () => window.clearTimeout(cleanupTimer)
   }, [props.open])
 
-  return <DialogPrimitive.Root {...props} modal={props.modal ?? !confined} />
+  // تبويب مخفي: لا modal حتى لو طُلب (تأكيد «تم تعديل البيانات» يُفتح عند الانتقال لتبويب آخر فيقفل كل النظام وهو غير مرئي)
+  return <DialogPrimitive.Root {...props} modal={confined && !active ? false : props.modal ?? !confined} />
 }
 
 const DialogTrigger = DialogPrimitive.Trigger
@@ -91,7 +92,7 @@ const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   DialogContentProps
 >(({ className, children, hideCloseButton, inline, style, ...props }, ref) => {
-  const { confined } = useWorkspaceDialog()
+  const { confined, container } = useWorkspaceDialog()
   const preventOutsideClose = React.useContext(PreventDialogOutsideCloseContext)
   const isLargeTransactionDialog = typeof className === "string" && /(?:sales-delivery|sales-order|stock-voucher|voucher)-form/.test(className)
   const isChequeSearchDialog = typeof className === "string" && className.includes("max-w-5xl") && className.includes("overflow-hidden") && className.includes("p-0")
@@ -149,6 +150,15 @@ const DialogContent = React.forwardRef<
       {...(preventOutsideClose || isChequeSearchDialog ? {
         onPointerDownOutside: (event: Parameters<NonNullable<DialogContentProps["onPointerDownOutside"]>>[0]) => { props.onPointerDownOutside?.(event); event.preventDefault() },
         onInteractOutside: (event: Parameters<NonNullable<DialogContentProps["onInteractOutside"]>>[0]) => { props.onInteractOutside?.(event); event.preventDefault() },
+      } : confined ? {
+        // نافذة داخل تبويب مساحة العمل: النقر خارج تبويبها (شريط التبويبات/القائمة/تبويب آخر) لا يغلقها — كان يطلق سؤال
+        // «تم تعديل البيانات» في التبويب الذي غادره المستخدم للتو فيبقى غير مرئي ويقفل النظام
+        onInteractOutside: (event: Parameters<NonNullable<DialogContentProps["onInteractOutside"]>>[0]) => {
+          props.onInteractOutside?.(event)
+          const target = ((event as any).detail?.originalEvent?.target ?? event.target) as Node | null
+          const tabRoot = container?.parentElement
+          if (tabRoot && target && !tabRoot.contains(target)) event.preventDefault()
+        },
       } : {})}
     >
       {children}

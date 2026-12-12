@@ -26,6 +26,23 @@ interface TabStripProps {
 //
 // التصميم (2026-11-20): بطاقات بزوايا علوية مستديرة، النشط أبيض مرتفع بخط علوي أخضر ونقطة، وأزرار التحديث/الإغلاق
 // تظهر للنشط دائماً وللبقية عند التمرير فقط. النقر الأوسط يغلق التبويب.
+// ألوان هادئة لكل تبويب (2026-12-12): ثابتة لكل صفحة (من اسم القسم) فتبقى الصفحة بنفس لونها في كل مرة
+const TAB_COLORS = [
+  { rgb: "16 185 129", text: "#047857" },  // أخضر
+  { rgb: "59 130 246", text: "#1d4ed8" },  // أزرق
+  { rgb: "245 158 11", text: "#b45309" },  // كهرماني
+  { rgb: "139 92 246", text: "#6d28d9" },  // بنفسجي
+  { rgb: "236 72 153", text: "#be185d" },  // وردي
+  { rgb: "20 184 166", text: "#0f766e" },  // فيروزي
+  { rgb: "249 115 22", text: "#c2410c" },  // برتقالي
+  { rgb: "14 165 233", text: "#0369a1" },  // سماوي
+]
+const tabColor = (key: string) => {
+  let hash = 0
+  for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) | 0
+  return TAB_COLORS[Math.abs(hash) % TAB_COLORS.length]
+}
+
 export function TabStrip({ tabs, activeTabId, onActivate, onClose, onRefresh, onCloseOthers, onCloseAll }: TabStripProps) {
   return (
     <div
@@ -35,6 +52,7 @@ export function TabStrip({ tabs, activeTabId, onActivate, onClose, onRefresh, on
     >
       {tabs.map((tab) => {
         const active = activeTabId === tab.id
+        const color = tabColor(tab.section || tab.title || tab.id)
         return (
           <ContextMenu key={tab.id}>
           <ContextMenuTrigger asChild>
@@ -48,12 +66,15 @@ export function TabStrip({ tabs, activeTabId, onActivate, onClose, onRefresh, on
               "group relative flex h-9 min-w-[7.5rem] max-w-[13rem] shrink-0 cursor-pointer select-none items-center gap-1.5 rounded-t-xl border border-b-0 px-3 text-[13px] transition-all duration-150",
               active
                 ? "z-10 border-slate-200 bg-white font-bold text-slate-800 shadow-[0_-4px_12px_-6px_rgba(15,23,42,.18)] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                : "border-transparent bg-slate-100/70 font-medium text-slate-500 hover:bg-white/80 hover:text-slate-700 dark:bg-slate-800/50 dark:text-slate-400 dark:hover:bg-slate-800",
+                : "border-transparent font-medium hover:brightness-[0.97] dark:!text-slate-300",
             )}
+            style={active
+              ? { backgroundImage: `linear-gradient(rgb(${color.rgb} / .07), transparent 70%)` }
+              : { backgroundColor: `rgb(${color.rgb} / .12)`, color: color.text }}
           >
             {/* خط علوي أخضر للتبويب النشط */}
-            <span aria-hidden className={cn("absolute inset-x-2 top-0 h-[3px] rounded-b-full bg-gradient-to-l from-emerald-500 to-teal-500 transition-opacity", active ? "opacity-100" : "opacity-0")} />
-            <span aria-hidden className={cn("h-1.5 w-1.5 shrink-0 rounded-full", active ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-600")} />
+            <span aria-hidden className={cn("absolute inset-x-2 top-0 h-[3px] rounded-b-full transition-opacity", active ? "opacity-100" : "opacity-0")} style={{ backgroundColor: `rgb(${color.rgb})` }} />
+            <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", active && "ring-2")} style={{ backgroundColor: `rgb(${color.rgb})`, ["--tw-ring-color" as string]: `rgb(${color.rgb} / .25)` }} />
             <span className="min-w-0 flex-1 truncate">{tab.title}</span>
             <span className={cn("flex shrink-0 items-center gap-0.5 transition-opacity", active ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100")}>
               {onRefresh && (

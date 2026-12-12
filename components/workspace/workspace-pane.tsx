@@ -102,7 +102,7 @@ function MountedWorkspaceTab({
       <WorkspaceTabActiveProvider active={hotkeysActive}>
         <WorkspaceTabIdProvider tabId={tab.id}>
         <WorkspaceTabSectionProvider section={tab.section || null}>
-          <WorkspaceDialogProvider container={dialogContainer} confined>
+          <WorkspaceDialogProvider container={dialogContainer} confined active={active}>
             {shouldRender && (
               <Profiler
                 id={`workspace:${tab.section || "empty"}`}
