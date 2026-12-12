@@ -456,6 +456,6 @@
 @container cashier (max-width: 560px) {
   .pos-workspace[data-cards] .pos-products { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.pos-theme-button { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--pos-edge); border-radius: 50%; color: var(--pos-accent-strong); background: #fff; transition: transform .15s, box-shadow .15s; }
-.pos-theme-button:hover { transform: rotate(-12deg) scale(1.06); box-shadow: 0 6px 14px -8px var(--pos-accent); }
-.dark .pos-theme-button { background: #13241f; }
+.pos-theme-button { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px; border: 1px solid transparent; border-radius: 999px; color: #fff; background: linear-gradient(135deg, var(--pos-t-light, #2cc79a), var(--pos-accent-strong)); font-size: 12px; font-weight: 800; white-space: nowrap; box-shadow: 0 6px 14px -8px var(--pos-accent); transition: transform .15s, box-shadow .15s; }
+.pos-theme-button:hover { transform: translateY(-1px); box-shadow: 0 6px 14px -8px var(--pos-accent); }
+.dark .pos-theme-button { color: #fff; }

@@ -417,7 +417,6 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
             <div className="relative max-w-2xl">
               <p className="mb-1 text-xs font-bold text-emerald-100/90 md:text-sm">اطلب أونلاين</p>
               <h2 className="text-2xl font-black leading-tight md:text-4xl">أهلاً بك في {data.company.name || data.store?.name || "متجرنا"}</h2>
-              <p className="mt-2 text-sm text-white/85 md:text-base">{allCount ? `تصفّح ${allCount} صنفاً، أضفها للسلة وأرسل طلبك بضغطة واحدة.` : "أضف الأصناف للسلة وأرسل طلبك بضغطة واحدة."}</p>
               {data.store?.note && <p className="mt-3 rounded-2xl bg-white/12 px-4 py-2.5 text-sm leading-relaxed ring-1 ring-white/20">{data.store.note}</p>}
               <div className="mt-4 flex flex-wrap gap-2 text-xs font-bold md:text-sm">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 ring-1 ring-white/20"><Store className="h-4 w-4" />استلام من المحل</span>
