@@ -5,7 +5,7 @@
 // variant="store": صفحة الطلب أونلاين من المتجر (app/s/[token]، lib/pos-online-orders.ts) — بلا نادل/حساب، مع اسم وجوال
 // الزبون واستلام/توصيل، والطلب يصل لكاشير نقطة البيع «طلبات الزبائن».
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Bell, Bike, Check, ChefHat, Clock, Minus, Plus, Receipt, Search, ShoppingBag, Store, Trash2, X } from "lucide-react"
+import { Bell, Bike, Check, ChefHat, Clock, Eye, EyeOff, Minus, Plus, Receipt, Search, ShoppingBag, Store, Trash2, X } from "lucide-react"
 
 type AddonGroup = { name: string; values: string[]; prices: Record<string, number> }
 type MenuItem = { id: number; name: string; category: string; unit_name: string; price: number; has_image: boolean; addon_groups: AddonGroup[] }
@@ -125,6 +125,14 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
   const dismissKey = `${isStore ? "store" : "guest"}_dismissed_${token.slice(-16)}`
   const [dismissed, setDismissed] = useState<number[]>([])
   useEffect(() => { try { const saved = JSON.parse(localStorage.getItem(dismissKey) || "[]"); if (Array.isArray(saved)) setDismissed(saved.map(Number)) } catch { /* */ } }, [dismissKey])
+  // «طلباتي»: الطلبات المنتهية (تم التسليم/مرفوض) يمكن إخفاؤها من الشريط — تُحفظ على جهاز الزبون
+  const hiddenKey = `${isStore ? "store" : "guest"}_hidden_${token.slice(-16)}`
+  const [hiddenOrders, setHiddenOrders] = useState<number[]>([])
+  const [showHidden, setShowHidden] = useState(false)
+  useEffect(() => { try { const saved = JSON.parse(localStorage.getItem(hiddenKey) || "[]"); if (Array.isArray(saved)) setHiddenOrders(saved.map(Number)) } catch { /* */ } }, [hiddenKey])
+  const saveHidden = (next: number[]) => { const kept = [...new Set(next)].slice(-200); try { localStorage.setItem(hiddenKey, JSON.stringify(kept)) } catch { /* */ } return kept }
+  const hideOrders = (ids: number[]) => setHiddenOrders((current) => saveHidden([...current, ...ids]))
+  const unhideAll = () => { setHiddenOrders(saveHidden([])); setShowHidden(false) }
   const dismissRejected = (id: number) => setDismissed((current) => { const next = [...new Set([...current, id])].slice(-50); try { localStorage.setItem(dismissKey, JSON.stringify(next)) } catch { /* */ } return next })
   useEffect(() => {
     const unlock = () => unlockGuestAudio()
@@ -300,7 +308,11 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
   }
 
   const currency = data.currency
-  const myOrders = data.requests.filter((row) => row.kind === "order")
+  const allMyOrders = data.requests.filter((row) => row.kind === "order")
+  const isFinished = (row: GuestRequest) => row.status === "done" || row.status === "rejected"
+  const hiddenCount = allMyOrders.filter((row) => hiddenOrders.includes(row.id)).length
+  const myOrders = showHidden ? allMyOrders : allMyOrders.filter((row) => !hiddenOrders.includes(row.id))
+  const finishedShown = myOrders.filter((row) => isFinished(row) && !hiddenOrders.includes(row.id))
   const statusOf = (row: GuestRequest) => ({ ...STATUS[row.status], label: !isStore ? STATUS[row.status].label : row.status === "ready" ? (row.fulfillment === "delivery" ? "خرج للتوصيل" : "جاهز للاستلام") : STORE_STATUS[row.status] || STATUS[row.status].label })
   const itemsOf = (row: GuestRequest) => row.lines.reduce((sum, line) => sum + Number(line.quantity || 0), 0)
   const categoryNav = (side: boolean) => (
@@ -354,25 +366,33 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
         </div>}
         <div className="md:hidden">{categoryNav(false)}</div>
         {/* طلباتي: داخل الشريط العلوي (يبقى ظاهراً)، وكل طلب يفتح تفاصيله */}
-        {myOrders.length > 0 && (
+        {(myOrders.length > 0 || hiddenCount > 0) && (
           <section className="flex items-center gap-2 overflow-x-auto border-t border-stone-200 bg-white px-4 py-1.5 text-stone-800 [scrollbar-width:none] md:px-6">
             <h2 className="shrink-0 text-sm font-extrabold text-stone-600">طلباتي</h2>
-            {myOrders.slice(0, 8).map((row) => {
+            {myOrders.slice(0, 12).map((row) => {
               const status = statusOf(row)
+              const hidden = hiddenOrders.includes(row.id)
               return (
-                <button key={row.id} type="button" onClick={() => setViewOrder(row)} className="flex shrink-0 items-center gap-2 rounded-xl bg-stone-50 px-2.5 py-1 text-xs ring-1 ring-stone-200 transition hover:bg-emerald-50 hover:ring-emerald-300 active:scale-[0.98]">
-                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 ${status.tone}`}><status.icon className="h-3 w-3" />{status.label}</span>
-                  <span className="text-stone-400">{itemsOf(row)} أصناف</span>
-                  <b className="tabular-nums">{money(row.total)} {currency}</b>
-                </button>
+                <div key={row.id} className={`flex shrink-0 items-center rounded-xl bg-stone-50 text-xs ring-1 ring-stone-200 transition hover:ring-emerald-300 ${hidden ? "opacity-50" : ""}`}>
+                  <button type="button" onClick={() => setViewOrder(row)} className="flex items-center gap-2 rounded-xl px-2.5 py-1 hover:bg-emerald-50 active:scale-[0.98]">
+                    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 ${status.tone}`}><status.icon className="h-3 w-3" />{status.label}</span>
+                    <span className="text-stone-400">{itemsOf(row)} أصناف</span>
+                    <b className="tabular-nums">{money(row.total)} {currency}</b>
+                  </button>
+                  {isFinished(row) && !hidden && <button type="button" aria-label="إخفاء الطلب" title="إخفاء الطلب" onClick={() => hideOrders([row.id])} className="me-1 grid h-6 w-6 place-items-center rounded-full text-stone-400 hover:bg-stone-200 hover:text-stone-700"><X className="h-3.5 w-3.5" /></button>}
+                </div>
               )
             })}
+            {finishedShown.length > 1 && <button type="button" onClick={() => hideOrders(finishedShown.map((row) => row.id))} className="flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-stone-500 ring-1 ring-stone-200 hover:bg-stone-100"><EyeOff className="h-3.5 w-3.5" />إخفاء المنتهية</button>}
+            {hiddenCount > 0 && (showHidden
+              ? <button type="button" onClick={unhideAll} className="flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50"><Eye className="h-3.5 w-3.5" />إعادة إظهار الكل</button>
+              : <button type="button" onClick={() => setShowHidden(true)} className="flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-stone-500 ring-1 ring-stone-200 hover:bg-stone-100"><Eye className="h-3.5 w-3.5" />المخفية ({hiddenCount})</button>)}
           </section>
         )}
       </header>
 
       {/* طلب مرفوض: تنبيه واضح حتى يغلقه الزبون */}
-      {data.requests.filter((row) => row.kind === "order" && row.status === "rejected" && !dismissed.includes(row.id)).slice(0, 3).map((row) => (
+      {data.requests.filter((row) => row.kind === "order" && row.status === "rejected" && !dismissed.includes(row.id) && !hiddenOrders.includes(row.id)).slice(0, 3).map((row) => (
         <div key={`rejected-${row.id}`} role="alert" className="mx-4 mt-3 flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-rose-800 shadow-sm md:mx-6">
           <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-rose-600 text-white"><X className="h-4 w-4" /></span>
           <div className="min-w-0 flex-1">
@@ -540,6 +560,7 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
                 <span className="text-sm text-stone-500">{itemsOf(row)} أصناف</span>
                 <b className="text-base font-extrabold text-emerald-800 tabular-nums">الإجمالي: {money(row.total)} {currency}</b>
               </div>
+              {isFinished(row) && !hiddenOrders.includes(row.id) && <button type="button" onClick={() => { hideOrders([row.id]); setViewOrder(null) }} className="flex items-center justify-center gap-1.5 border-t border-stone-100 py-3 text-sm font-bold text-stone-500 hover:bg-stone-50"><EyeOff className="h-4 w-4" />إخفاء من طلباتي</button>}
             </div>
           </div>
         )

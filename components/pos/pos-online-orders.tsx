@@ -5,7 +5,8 @@
 //   • نافذة الطلبات: تحميل في الفاتورة (يصبح «قيد التجهيز» ويُغلق «تم التسليم» عند حفظ الفاتورة) / جاهز / رفض بسبب.
 //   • تبويب «رابط وQR المتجر»: تفعيل الطلب أونلاين والتوصيل، نسخ الرابط لفيسبوك/واتساب، تنزيل QR، طباعة ملصق، رمز جديد.
 import { useCallback, useEffect, useRef, useState } from "react"
-import { Bike, Check, Copy, Download, ExternalLink, Globe, Loader2, PackageCheck, Phone, Printer, QrCode, RefreshCw, ShoppingBag, Store, X } from "lucide-react"
+import { Bike, Check, Clock, Copy, Download, ExternalLink, Globe, Loader2, MapPin, MessageCircle, PackageCheck, Phone, Printer, QrCode, RefreshCw, ShoppingBag, ShoppingCart, StickyNote, Store, X } from "lucide-react"
+import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
 import { tr, appDir } from "@/lib/i18n"
 import { playPosBeep } from "@/lib/pos-beeps"
 import { qrDataUrl } from "@/lib/restaurant-qr-cards"
@@ -26,6 +27,19 @@ const money = (value: number) => (Math.round(value * 100) / 100).toFixed(2)
 const minutesAgo = (value: string) => Math.max(0, Math.round((Date.now() - new Date(value).getTime()) / 60_000))
 const STATUS_LABEL: Record<OnlineOrder["status"], string> = { pending: "بانتظار التأكيد", accepted: "قيد التجهيز", ready: "جاهز" }
 const STATUS_TONE: Record<OnlineOrder["status"], string> = { pending: "bg-amber-100 text-amber-800", accepted: "bg-sky-100 text-sky-800", ready: "bg-emerald-100 text-emerald-800" }
+const STATUS_STRIPE: Record<OnlineOrder["status"], string> = { pending: "border-s-amber-400", accepted: "border-s-sky-400", ready: "border-s-emerald-500" }
+const STATUS_ORDER: Record<OnlineOrder["status"], number> = { pending: 0, accepted: 1, ready: 2 }
+const REJECT_REASONS = ["الصنف غير متوفر حالياً", "المتجر مغلق الآن", "التوصيل غير متاح لهذه المنطقة", "تعذر التواصل مع الزبون"]
+type OrderFilter = "all" | OnlineOrder["status"]
+const ageLabel = (value: string) => {
+  const minutes = minutesAgo(value)
+  if (minutes < 1) return tr("الآن")
+  if (minutes < 60) return tr("منذ {0} دقيقة", minutes)
+  const hours = Math.floor(minutes / 60)
+  return hours < 24 ? tr("منذ {0} ساعة", hours) : tr("منذ {0} يوم", Math.floor(hours / 24))
+}
+// واتساب يحتاج رقماً دولياً: يظهر الزر فقط إن كتبه الزبون بمفتاح الدولة (+970… أو 00970…)
+const whatsappNumber = (phone: string) => { const value = phone.trim(); return /^(\+|00)/.test(value) ? value.replace(/[^\d]/g, "").replace(/^00/, "") : "" }
 
 /** ملخص الزبون لملاحظة الفاتورة */
 export const onlineOrderNote = (order: OnlineOrder) =>
@@ -47,6 +61,7 @@ export function PosOnlineOrdersButton({ pointId, onLoad, activeOrderId, variant 
   const [working, setWorking] = useState(0)
   const [rejecting, setRejecting] = useState<OnlineOrder | null>(null)
   const [reason, setReason] = useState("")
+  const [filter, setFilter] = useState<OrderFilter>("all")
   const seen = useRef<Set<number> | null>(null)
 
   const load = useCallback(async () => {
@@ -100,7 +115,7 @@ export function PosOnlineOrdersButton({ pointId, onLoad, activeOrderId, variant 
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent dir={appDir()} className="max-h-[90vh] max-w-3xl overflow-hidden p-0">
+        <DialogContent dir={appDir()} className="max-h-[92vh] max-w-5xl overflow-hidden p-0">
           <div className="flex items-center gap-2 border-b bg-gradient-to-l from-emerald-50 to-white px-5 py-3">
             <ShoppingBag className="h-5 w-5 text-emerald-700" />
             <DialogTitle className="text-base font-bold">{tr("طلبات الزبائن")}</DialogTitle>
@@ -113,40 +128,81 @@ export function PosOnlineOrdersButton({ pointId, onLoad, activeOrderId, variant 
             </div>
           </div>
           {error && <p className="mx-5 mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
-          <div className="max-h-[calc(90vh-70px)] overflow-y-auto overflow-x-hidden p-5">
+          <div className="max-h-[calc(92vh-70px)] overflow-y-auto overflow-x-hidden bg-slate-50/50 p-5">
             {tab === "share" ? <StoreShare store={store} onSave={(body) => run(-1, async () => { const data = await post({ action: "settings", ...body }); setStore(data.store) })} onRegenerate={() => run(-2, async () => { const data = await post({ action: "regenerate" }); setStore(data.store) })} busy={working < 0} />
               : !orders.length
-                ? <div className="rounded-xl border border-dashed p-10 text-center text-sm text-slate-500">
-                    {store?.online_ordering ? tr("لا توجد طلبات حالياً — شارك رابط المتجر مع زبائنك") : tr("الطلب أونلاين غير مفعّل لهذه النقطة")}
-                    <div className="mt-3"><Button size="sm" variant="outline" className="gap-1" onClick={() => setTab("share")}><QrCode className="h-4 w-4" />{tr("رابط وQR المتجر")}</Button></div>
+                ? <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 p-10 text-center text-sm text-slate-500">
+                    <span className="grid h-14 w-14 place-items-center rounded-full bg-white text-emerald-600 shadow-sm"><ShoppingBag className="h-7 w-7" /></span>
+                    <b className="text-base text-slate-700">{store?.online_ordering ? tr("لا توجد طلبات حالياً") : tr("الطلب أونلاين غير مفعّل لهذه النقطة")}</b>
+                    {store?.online_ordering && <span>{tr("شارك رابط المتجر مع زبائنك لتصلك طلباتهم هنا")}</span>}
+                    <Button size="sm" variant="outline" className="gap-1" onClick={() => setTab("share")}><QrCode className="h-4 w-4" />{tr("رابط وQR المتجر")}</Button>
                   </div>
                 : <div className="space-y-3">
-                    {orders.map((order) => (
-                      <article key={order.id} className={`rounded-xl border bg-white p-3 shadow-sm ${activeOrderId === order.id ? "ring-2 ring-emerald-500" : ""}`}>
-                        <header className="flex flex-wrap items-center gap-2">
-                          <b className="text-slate-800">#{order.id} · {order.customer_name}</b>
-                          <a href={`tel:${order.phone}`} dir="ltr" className="inline-flex items-center gap-1 text-sm text-sky-700"><Phone className="h-3.5 w-3.5" />{order.phone}</a>
-                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${STATUS_TONE[order.status]}`}>{tr(STATUS_LABEL[order.status])}</span>
-                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{order.fulfillment === "delivery" ? <><Bike className="h-3.5 w-3.5" />{tr("توصيل")}</> : <><Store className="h-3.5 w-3.5" />{tr("استلام")}</>}</span>
-                          <span className="ms-auto text-xs text-slate-400">{tr("منذ {0} دقيقة", minutesAgo(order.created_at))}</span>
-                        </header>
-                        {order.fulfillment === "delivery" && order.address && <p className="mt-1 text-xs text-slate-600">{tr("العنوان")}: {order.address}</p>}
-                        <ul className="mt-2 space-y-0.5 text-sm">
-                          {order.lines.map((line, index) => (
-                            <li key={index} className="flex gap-2"><span className="font-bold tabular-nums">{line.quantity}×</span><span className="flex-1">{line.name}{line.addons?.length ? ` (${line.addons.map((addon) => addon.value).join("، ")})` : ""}{line.note ? <em className="text-xs text-amber-700"> — {line.note}</em> : null}</span><span className="tabular-nums text-slate-500">{money(line.price * line.quantity)}</span></li>
-                          ))}
-                        </ul>
-                        {order.note && <p className="mt-1 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">{order.note}</p>}
-                        <footer className="mt-2 flex flex-wrap items-center gap-2 border-t pt-2">
-                          <b className="text-sm">{tr("الإجمالي")}: {money(order.total)}</b>
-                          <div className="ms-auto flex flex-wrap gap-1.5">
-                            <Button size="sm" disabled={working === order.id} onClick={() => void loadIntoCart(order)} className="gap-1 bg-emerald-600 text-white hover:bg-emerald-700">{working === order.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingBag className="h-4 w-4" />}{order.status === "pending" ? tr("قبول وتحميل في الفاتورة") : tr("تحميل في الفاتورة")}</Button>
-                            {order.status !== "ready" && <Button size="sm" variant="outline" disabled={working === order.id} onClick={() => void run(order.id, async () => { await post({ action: "ready", id: order.id }) })} className="gap-1"><PackageCheck className="h-4 w-4" />{order.fulfillment === "delivery" ? tr("خرج للتوصيل") : tr("جاهز للاستلام")}</Button>}
-                            <Button size="sm" variant="ghost" disabled={working === order.id} onClick={() => { setReason(""); setRejecting(order) }} className="gap-1 text-rose-600"><X className="h-4 w-4" />{tr("رفض")}</Button>
-                          </div>
-                        </footer>
-                      </article>
-                    ))}
+                    {/* تصفية حسب الحالة بعدد كل منها */}
+                    <div className="flex flex-wrap gap-1.5">
+                      {([["all", tr("الكل")], ["pending", tr(STATUS_LABEL.pending)], ["accepted", tr(STATUS_LABEL.accepted)], ["ready", tr(STATUS_LABEL.ready)]] as const).map(([key, label]) => {
+                        const n = key === "all" ? orders.length : orders.filter((row) => row.status === key).length
+                        const activeChip = filter === key
+                        return (
+                          <button key={key} type="button" onClick={() => setFilter(key)} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold ring-1 transition ${activeChip ? "bg-emerald-700 text-white ring-emerald-700" : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50"}`}>
+                            {label}<span className={`min-w-5 rounded-full px-1.5 text-center text-xs tabular-nums ${activeChip ? "bg-white/20" : key === "pending" && n ? "bg-rose-600 text-white" : "bg-slate-100"}`}>{n}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                    {(() => {
+                      const visible = orders
+                        .filter((row) => filter === "all" || row.status === filter)
+                        .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+                      if (!visible.length) return <p className="rounded-xl border border-dashed p-6 text-center text-sm text-slate-400">{tr("لا توجد طلبات بهذه الحالة")}</p>
+                      return <div className="grid gap-3 lg:grid-cols-2">{visible.map((order) => {
+                        const busy = working === order.id
+                        const items = order.lines.reduce((sum, line) => sum + Number(line.quantity || 0), 0)
+                        const wa = whatsappNumber(order.phone)
+                        return (
+                          <article key={order.id} className={`flex flex-col rounded-2xl border border-s-4 bg-white shadow-sm ${STATUS_STRIPE[order.status]} ${activeOrderId === order.id ? "ring-2 ring-emerald-500" : ""}`}>
+                            <header className="flex items-start gap-3 px-4 pt-3">
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${STATUS_TONE[order.status]}`}>{tr(STATUS_LABEL[order.status])}</span>
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{order.fulfillment === "delivery" ? <><Bike className="h-3.5 w-3.5" />{tr("توصيل")}</> : <><Store className="h-3.5 w-3.5" />{tr("استلام من المحل")}</>}</span>
+                                  <span className="text-[11px] text-slate-400">#{order.id}</span>
+                                </div>
+                                <h3 className="mt-1 truncate text-base font-extrabold text-slate-800">{order.customer_name}</h3>
+                              </div>
+                              <span className={`inline-flex shrink-0 items-center gap-1 text-xs ${order.status === "pending" && minutesAgo(order.created_at) >= 10 ? "font-bold text-rose-600" : "text-slate-400"}`}><Clock className="h-3.5 w-3.5" />{ageLabel(order.created_at)}</span>
+                            </header>
+                            <div className="flex flex-wrap items-center gap-1.5 px-4 pt-2">
+                              <a href={`tel:${order.phone}`} dir="ltr" className="inline-flex items-center gap-1 rounded-lg bg-sky-50 px-2 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-100"><Phone className="h-3.5 w-3.5" />{order.phone}</a>
+                              {wa && <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"><MessageCircle className="h-3.5 w-3.5" />{tr("واتساب")}</a>}
+                            </div>
+                            {order.fulfillment === "delivery" && order.address && <p className="mx-4 mt-2 flex items-start gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-500" />{order.address}</p>}
+                            <ul className="mx-4 mt-2 divide-y divide-slate-100 rounded-xl border border-slate-100 text-sm">
+                              {order.lines.map((line, index) => (
+                                <li key={index} className="flex items-start gap-2 px-2.5 py-1.5">
+                                  <span className="grid h-6 min-w-6 place-items-center rounded-md bg-emerald-50 px-1 text-xs font-extrabold tabular-nums text-emerald-800">{line.quantity}</span>
+                                  <span className="min-w-0 flex-1 leading-snug">{line.name}{line.addons?.length ? <small className="block text-xs text-slate-400">{line.addons.map((addon) => addon.value).join("، ")}</small> : null}{line.note ? <small className="block text-xs text-amber-700">{line.note}</small> : null}</span>
+                                  <span className="shrink-0 tabular-nums text-slate-500">{money(line.price * line.quantity)}</span>
+                                </li>
+                              ))}
+                            </ul>
+                            {order.note && <p className="mx-4 mt-2 flex items-start gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs text-amber-800"><StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0" />{order.note}</p>}
+                            <div className="mt-auto px-4 pb-3 pt-3">
+                              <div className="mb-2 flex items-baseline justify-between text-sm"><span className="text-slate-500">{tr("{0} أصناف", items)}</span><b className="text-lg font-extrabold tabular-nums text-emerald-800">{money(order.total)}</b></div>
+                              <div className="grid grid-cols-2 gap-1.5">
+                                <Button disabled={busy} onClick={() => void loadIntoCart(order)} className="col-span-2 h-10 gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingCart className="h-4 w-4" />}{order.status === "pending" ? tr("قبول وتحميل في الفاتورة") : tr("تحميل في الفاتورة")}</Button>
+                                {order.status === "pending"
+                                  ? <Button variant="outline" disabled={busy} onClick={() => void run(order.id, async () => { await post({ action: "accept", id: order.id }) })} className="gap-1 border-sky-200 text-sky-700 hover:bg-sky-50"><Check className="h-4 w-4" />{tr("قبول فقط")}</Button>
+                                  : order.status === "accepted"
+                                    ? <Button variant="outline" disabled={busy} onClick={() => void run(order.id, async () => { await post({ action: "ready", id: order.id }) })} className="gap-1 border-emerald-200 text-emerald-700 hover:bg-emerald-50"><PackageCheck className="h-4 w-4" />{order.fulfillment === "delivery" ? tr("خرج للتوصيل") : tr("جاهز للاستلام")}</Button>
+                                    : <span className="grid place-items-center rounded-md bg-emerald-50 text-xs font-semibold text-emerald-700">{order.fulfillment === "delivery" ? tr("خرج للتوصيل") : tr("بانتظار الزبون")}</span>}
+                                <Button variant="outline" disabled={busy} onClick={() => { setReason(""); setRejecting(order) }} className="gap-1 border-rose-200 text-rose-600 hover:bg-rose-50"><X className="h-4 w-4" />{tr("رفض")}</Button>
+                              </div>
+                            </div>
+                          </article>
+                        )
+                      })}</div>
+                    })()}
                     <p className="text-center text-xs text-slate-400">{tr("الطلب المحمّل يُغلق «تم التسليم» تلقائياً عند حفظ الفاتورة")}</p>
                   </div>}
           </div>
@@ -157,7 +213,8 @@ export function PosOnlineOrdersButton({ pointId, onLoad, activeOrderId, variant 
         <DialogContent dir={appDir()} className="max-w-md">
           <DialogTitle>{tr("رفض طلب #{0}", rejecting?.id || "")}</DialogTitle>
           <DialogDescription>{tr("يظهر السبب للزبون على صفحة طلبه")}</DialogDescription>
-          <Input value={reason} maxLength={200} onChange={(event) => setReason(event.target.value)} placeholder={tr("مثال: الصنف غير متوفر حالياً")} autoFocus />
+          <div className="flex flex-wrap gap-1.5">{REJECT_REASONS.map((text) => <button key={text} type="button" onClick={() => setReason(tr(text))} className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ${reason === tr(text) ? "bg-rose-600 text-white ring-rose-600" : "bg-white text-slate-600 ring-slate-200 hover:bg-rose-50"}`}>{tr(text)}</button>)}</div>
+          <Input value={reason} maxLength={200} onChange={(event) => setReason(event.target.value)} placeholder={tr("أو اكتب سبباً آخر")} autoFocus />
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setRejecting(null)}>{tr("إلغاء")}</Button>
             <Button className="bg-rose-600 text-white hover:bg-rose-700" onClick={() => { const order = rejecting!; setRejecting(null); void run(order.id, async () => { await post({ action: "reject", id: order.id, reason }) }) }}>{tr("رفض الطلب")}</Button>
@@ -174,6 +231,7 @@ function StoreShare({ store, onSave, onRegenerate, busy }: { store: StoreInfo | 
   const [note, setNote] = useState("")
   const [qr, setQr] = useState("")
   const [copied, setCopied] = useState(false)
+  const [confirmRegenerate, setConfirmRegenerate] = useState(false)
   useEffect(() => { if (store) { setEnabled(store.online_ordering); setDelivery(store.online_delivery); setNote(store.note) } }, [store])
   const url = store ? `${window.location.origin}${store.path}` : ""
   useEffect(() => { if (url) void qrDataUrl(url).then(setQr).catch(() => setQr("")) }, [url])
@@ -228,7 +286,7 @@ function StoreShare({ store, onSave, onRegenerate, busy }: { store: StoreInfo | 
             <Button size="sm" variant="outline" className="gap-1" onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, "_blank", "noopener")}><Phone className="h-4 w-4" />{tr("واتساب")}</Button>
             <Button size="sm" variant="ghost" className="gap-1" onClick={() => window.open(url, "_blank", "noopener")}><ExternalLink className="h-4 w-4" />{tr("فتح الصفحة")}</Button>
           </div>
-          <Button size="sm" variant="ghost" disabled={busy} className="gap-1 text-amber-700" onClick={() => { if (window.confirm(tr("إنشاء رابط جديد؟ الرابط وQR المنشوران سابقاً يتوقفان عن العمل."))) onRegenerate() }}><RefreshCw className="h-4 w-4" />{tr("رابط جديد (إبطال القديم)")}</Button>
+          <Button size="sm" variant="ghost" disabled={busy} className="gap-1 text-amber-700" onClick={() => setConfirmRegenerate(true)}><RefreshCw className="h-4 w-4" />{tr("رابط جديد (إبطال القديم)")}</Button>
         </div>
       </div>
       <div className="flex flex-col items-center gap-2 rounded-xl border bg-emerald-50/40 p-4">
@@ -236,6 +294,7 @@ function StoreShare({ store, onSave, onRegenerate, busy }: { store: StoreInfo | 
         <a href={qr} download="store-qr.png" className="inline-flex w-full items-center justify-center gap-1 rounded-md border bg-white px-3 py-1.5 text-sm font-semibold"><Download className="h-4 w-4" />{tr("تنزيل QR")}</a>
         <Button size="sm" variant="outline" className="w-full gap-1" disabled={!qr} onClick={() => void printPoster()}><Printer className="h-4 w-4" />{tr("طباعة ملصق QR")}</Button>
       </div>
+      <ConfirmDialogYesNo useAppDialog visible={confirmRegenerate} title={tr("رابط جديد")} message={tr("إنشاء رابط جديد؟ الرابط وQR المنشوران سابقاً يتوقفان عن العمل.")} onConfirm={() => { setConfirmRegenerate(false); onRegenerate() }} onCancel={() => setConfirmRegenerate(false)} />
     </div>
   )
 }
