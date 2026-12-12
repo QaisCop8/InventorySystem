@@ -297,7 +297,6 @@ export default function ImportFiles() {
           onOpenAutoFocus={(event) => event.preventDefault()}>
           {file && form && (
             <>
-              <div className="pe-14">
                 <UniversalToolbar
                   currentRecord={currentIndex >= 0 ? currentIndex + 1 : filtered.length + 1}
                   totalRecords={filtered.length}
@@ -312,7 +311,6 @@ export default function ImportFiles() {
                   isFirstRecord={currentIndex === 0}
                   isLastRecord={currentIndex < 0 || currentIndex === filtered.length - 1}
                 />
-              </div>
               {/* الرأس */}
               <div className="border-b bg-gradient-to-l from-emerald-50 via-sky-50/40 to-transparent px-5 pb-3 pt-3 dark:from-emerald-950/30 dark:via-sky-950/10">
                 <div className="flex flex-wrap items-center gap-3">
