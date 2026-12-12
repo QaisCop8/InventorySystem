@@ -184,7 +184,7 @@ Cashier — Android
 Restaurant — Android
 NoonERP-Cashier.exe — cashier window only, works offline
 NoonERP-Restaurant.exe — restaurant screen only
-Direct printing, PinPad, cheque reader — unzip and run CashierWinService.exe
+Direct printing, PinPad, cheque reader — download CashierWinService.exe and run it (single file)
 NoonERP-System.apk — the full system on mobile
 Not available yet
 NoonERP-Cashier.zip — unzip and run NoonERP-Cashier.exe (cashier only, works offline)

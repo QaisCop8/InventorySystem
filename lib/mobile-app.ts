@@ -14,7 +14,7 @@ export function resolveAndroidApk(): { url: string; updatedAt: string | null } |
 }
 
 // ───── تنزيل البرامج (2026-11-18): كاشير/مطعم ويندوز، تطبيقات أندرويد الثلاثة، وخدمة الكاشير CashService ─────
-// ملفات ويندوز وCashService في public/downloads (يبنيها launchers/windows/build.mjs، وCashService مضغوطة من مشروعها).
+// ملفات ويندوز وCashService في public/downloads (يبنيها launchers/windows/build.mjs، وCashService ملف CashierWinService.exe واحد — مكتباته مدمجة فيه بـ Costura).
 // APK: ملف محلي public/downloads/<الاسم>.apk إن وُجد، وإلا إصدار GitHub «android-latest»: ANDROID_RELEASE_BASE_URL أو
 // مجلد ANDROID_APK_URL نفسه (…/releases/download/android-latest/).
 export type DownloadItem = { key: string; group: "windows" | "android" | "service"; label: string; hint: string; url: string | null; size: number | null; updatedAt: string | null }
@@ -45,7 +45,7 @@ export function listDownloads(): DownloadItem[] {
     ["windows-system", "windows", "النظام — ويندوز", "NoonERP-System.zip — فك الضغط وشغّل NoonERP-System.exe (النظام كاملاً في نافذة مستقلة)", localFile("/downloads/NoonERP-System.zip")],
     ["windows-cashier", "windows", "كاشير ويندوز", "NoonERP-Cashier.zip — فك الضغط وشغّل NoonERP-Cashier.exe (الكاشير وحده، يعمل دون اتصال)", localFile("/downloads/NoonERP-Cashier.zip")],
     ["windows-restaurant", "windows", "مطعم ويندوز", "NoonERP-Restaurant.zip — فك الضغط وشغّل NoonERP-Restaurant.exe (شاشة المطعم وحدها)", localFile("/downloads/NoonERP-Restaurant.zip")],
-    ["cash-service", "service", "خدمة الكاشير CashService", "الطباعة المباشرة، أجهزة الدفع PinPad، قارئ الشيكات — فك الضغط وشغّل CashierWinService.exe", localFile("/downloads/NoonERP-CashService.zip")],
+    ["cash-service", "service", "خدمة الكاشير CashService", "الطباعة المباشرة، أجهزة الدفع PinPad، قارئ الشيكات — نزّل CashierWinService.exe وشغّله (ملف واحد)", localFile("/downloads/CashierWinService.exe")],
     ["android-system", "android", "النظام — أندرويد", "NoonERP-System.apk — النظام كاملاً على الجوال", system ? { url: system.url, size: null, updatedAt: system.updatedAt } : apk("NoonERP-System")],
     ["android-cashier", "android", "الكاشير — أندرويد", "NoonERP-Cashier.apk", apk("NoonERP-Cashier")],
     ["android-restaurant", "android", "المطعم — أندرويد", "NoonERP-Restaurant.apk", apk("NoonERP-Restaurant")],
