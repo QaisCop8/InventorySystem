@@ -10,7 +10,6 @@ import { runSchemaOnce } from "@/lib/schema-once"
 import { readCatalogStamp } from "@/lib/catalog-stamp"
 import { withDerivedUnitPrices } from "@/lib/unit-prices"
 
-const byText = (a: string, b: string) => a.localeCompare(b, "ar", { numeric: true })
 
 function ensureProductExtrasSchema() {
   return runSchemaOnce("app/api/pos/_catalog.ts#ensureProductExtrasSchema", async () => {
@@ -31,7 +30,7 @@ function ensureProductExtrasSchema() {
 export type RelatedItemOption = { related_id: number; add_price: boolean; no_kitchen_print: boolean; quantity: number; unit_id: number | null; unit_name: string }
 
 /**
- * لكل صنف: addon_groups = "المتغيرات والخصائص" (المجموعات وقيمها تصاعدياً)، و related_items_mode / related_ids =
+ * لكل صنف: addon_groups = "المتغيرات والخصائص" (المجموعات وقيمها بترتيب تعريف الصنف)، و related_items_mode / related_ids =
  * التوابع (1 الصنف فقط، 2 التوابع فقط، 3 الصنف والتوابع، 4 اختيار يدوي من التوابع) و related_items = خيارات كل تابع — مشتركة بين كاشير نقطة البيع وشاشة المطعم.
  */
 export async function attachProductExtras<T extends { id: number | string }>(products: T[], pricing?: { priceCategoryId?: number | null; factorById?: Map<number, number> }) {
@@ -53,12 +52,11 @@ export async function attachProductExtras<T extends { id: number | string }>(pro
     const groups = (Array.isArray(extra?.attributes) ? extra.attributes : [])
       .map((group: any) => ({
         name: String(group?.name || "").trim(),
-        values: (Array.isArray(group?.values) ? group.values : []).map((value: unknown) => String(value || "").trim()).filter(Boolean).sort(byText),
+        values: (Array.isArray(group?.values) ? group.values : []).map((value: unknown) => String(value || "").trim()).filter(Boolean), // ترتيب القيم كما رُتِّبت في تعريف الصنف (سحب/أسهم الخصائص) — لا ترتيب أبجدي
         // سعر كل قيمة − سعر الصنف المرجعي (lib/attribute-prices.ts) — يُضاف لسعر السطر عند اختيارها
         prices: categoryAttributeDeltas(group, Number((product as any).first_price) || 0, Number(pricing?.priceCategoryId) || null, pricing?.factorById?.get(Number(product.id)) ?? 1),
       }))
       .filter((group: any) => group.name && group.values.length)
-      .sort((a: any, b: any) => byText(a.name, b.name))
     return {
       ...product,
       addon_groups: groups as { name: string; values: string[]; prices: Record<string, number> }[],

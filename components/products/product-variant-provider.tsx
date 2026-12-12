@@ -36,11 +36,9 @@ export function ProductVariantProvider() {
   }, [])
 
   if (!pending) return null
-  // الخصائص وقيمها تصاعدياً (ترتيب عربي)
-  const byText = (a: string, b: string) => a.localeCompare(b, "ar", { numeric: true })
+  // الخصائص وقيمها بالترتيب المحدد في تعريف الصنف (سحب/أسهم الخصائص) — لا ترتيب أبجدي
   const attributes = [...(pending.product.attributes || [])]
-    .map((attribute) => ({ ...attribute, values: [...(attribute.values || [])].sort(byText) }))
-    .sort((a, b) => byText(a.name, b.name))
+    .map((attribute) => ({ ...attribute, values: [...(attribute.values || [])] }))
   const cancel = () => { pending.resolve(null); setPending(null); setSelection({}); setError(""); setReadOnly(false) }
   const confirm = () => {
     if (readOnly) { cancel(); return }
