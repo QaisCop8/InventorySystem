@@ -1,0 +1,36 @@
+Cashier appearance
+Could not save the cashier appearance
+Cashier appearance saved
+Appearance saved on this device only: {0}
+Changes show live behind this window, and the appearance is saved for you on every device.
+Custom color
+Background
+Corner style
+Item card size
+Default appearance
+Gradient
+Soft blended colors
+Calm tint
+One light color
+White
+Simple, no effects
+Rounded
+Soft edges
+Sharp
+Classic look
+Small
+More items on screen
+Large
+Easier to tap
+Emerald
+Blue
+Cyan
+Indigo
+Violet
+Pink
+Red
+Orange
+Gold
+Olive
+Brown
+Gray

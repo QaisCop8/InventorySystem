@@ -46,6 +46,9 @@ import { isMobilePrintDevice, printPosReceipt, receiptHtml } from "@/lib/pos-rec
 import { PosPrintPreview } from "./pos-print-preview"
 import { AddonsDialog, addonsText, ExtrasWizard, EXTRAS_GROUP, isExtraAddon, type Addon, type AddonGroup, type ExtraChoice, type RestaurantExtra } from "@/components/restaurant/restaurant-dialogs"
 import { PosTobaccoDialog } from "@/components/pos/pos-tobacco-dialog"
+import { PosThemeDialog } from "@/components/pos/pos-theme-dialog"
+import { DEFAULT_POS_THEME, applyPosThemeVars, cachePosTheme, readCachedPosTheme, sanitizePosTheme, type PosTheme } from "@/lib/pos-theme"
+import { Palette } from "lucide-react"
 import { printCustodyHandover } from "@/lib/pos-custody-print"
 import { ensurePermissionBefore, setApprovalScopeProvider, storedPermissionGranted } from "@/lib/permission-approval-client"
 import { POS_CASHIER_PERMISSIONS, type PosCashierPermission } from "@/lib/transaction-permission-definitions"
@@ -128,6 +131,11 @@ export default function PosCashier(){
  // الكاشير يرى دائماً آخر صنف أضافه: السطر المحدد (الجديد أو الذي زادت كميته) يُمرَّر إليه داخل السلة
  const cartRef=useRef<HTMLDivElement>(null)
   // رسالة الحالة (تم حفظ الفاتورة…) تختفي وحدها: النجاح/المعلومات بعد 4 ث والخطأ بعد 8 ث
+  // مظهر الكاشير للمستخدم (lib/pos-theme.ts): نسخة الجهاز فوراً ثم المحفوظ على الخادم؛ الألوان على :root وتُزال عند الخروج
+  const [posTheme,setPosTheme]=useState<PosTheme>(DEFAULT_POS_THEME),[themeOpen,setThemeOpen]=useState(false)
+  useEffect(()=>{setPosTheme(readCachedPosTheme());let alive=true;void fetch("/api/settings/pos-theme",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(body=>{if(!alive||!body?.theme)return;const theme=sanitizePosTheme(body.theme);cachePosTheme(theme);setPosTheme(theme)}).catch(()=>{});return()=>{alive=false}},[])
+  useEffect(()=>{applyPosThemeVars(posTheme)},[posTheme])
+  useEffect(()=>()=>applyPosThemeVars(null),[])
   useEffect(()=>{if(!message)return;const timer=window.setTimeout(()=>setMessage(null),message.type==="error"?8000:4000);return()=>window.clearTimeout(timer)},[message])
  useEffect(()=>{if(!selectedLineId)return;const frame=requestAnimationFrame(()=>{const row=[...(cartRef.current?.querySelectorAll<HTMLElement>("[data-line-key]")||[])].find(element=>element.dataset.lineKey===selectedLineId);row?.scrollIntoView({block:"nearest",behavior:"smooth"})});return()=>cancelAnimationFrame(frame)},[selectedLineId,cart])
  const [itemDiscountId,setItemDiscountId]=useState<string|null>(null)
@@ -572,7 +580,7 @@ export default function PosCashier(){
  const discountLineGross=discountLine?discountLine.price*discountLine.quantity:0
  const discountLineRemaining=Math.max(0,discountLineGross-discountCampaignAmount)
  const discountLineInitialPercent=discountLine&&discountLineRemaining>0?Math.min(100,Math.round(discountLineGross*Number(discountLine.discount||0)/discountLineRemaining*100)/100):0
- return <div dir={appDir()} className="pos-workspace pos-cashier" data-mode={mode}>
+ return <div dir={appDir()} className="pos-workspace pos-cashier" data-mode={mode} data-bg={posTheme.background} data-corners={posTheme.corners} data-cards={posTheme.cards}>
   {printPreview&&<PosPrintPreview title={printPreview.title} html={printPreview.html} onClose={()=>{setPrintPreview(null);requestAnimationFrame(()=>searchRef.current?.focus())}}/>}
   {pricingBusy && <div role="status" className="fixed inset-x-0 top-0 z-[1300] bg-teal-700 p-2 text-center text-sm text-white">{tr("جاري تحميل أسعار فئة العميل…")}</div>}
   <ConfirmDialogYesNo visible={Boolean(pendingCustomer)} title={tr("فئة سعر العميل")} message={tr("فئة السعر للعميل المختار تختلف عن فئة السعر لنقطة البيع هل تريد احتساب اسعار الاصناف ؟")} showBack useAppDialog busy={pricingBusy} confirmLabel={tr("نعم")} cancelLabel={tr("لا")} backLabel={tr("إلغاء")} onConfirm={()=>{if(pendingCustomer)void applyCustomerPrices(pendingCustomer)}} onCancel={keepCustomerPrices} onBack={cancelCustomerSelection} onDismiss={cancelCustomerSelection}/>
@@ -602,7 +610,7 @@ export default function PosCashier(){
   {noPoints&&<div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-center text-lg font-bold text-amber-800">{tr("يجب تعريف نقطة بيع اولا")}</div>}
   <div className="pos-topbar">
   <header className="pos-toolbar">
-   <div className="pos-identity"><span className="pos-brand"><ShoppingBag size={25}/></span><div><h1>{tr("الكاشير")}</h1></div></div>
+   <div className="pos-identity"><span className="pos-brand"><ShoppingBag size={25}/></span><div><h1>{tr("الكاشير")}</h1></div><button type="button" className="pos-theme-button" title={tr("مظهر الكاشير")} aria-label={tr("مظهر الكاشير")} onClick={()=>setThemeOpen(true)}><Palette size={16}/></button></div>
    <nav className="pos-toolbar-actions" aria-label={tr("إجراءات نقطة البيع")}>
     <button type="button" title={tr("جديد")} onClick={()=>requestTransactionAction(()=>{resetTransaction();setMode("sale");setHistorySelected(null);requestAnimationFrame(()=>searchRef.current?.focus())})} disabled={saving||draftSaving||pricingBusy}><Plus size={16}/>{tr("جديد")}</button>
     <button type="button" className="pos-primary-tool" onClick={openCheckout} disabled={!cart.length||saving}><CreditCard size={16}/>{tr("الدفع والحفظ ")}<kbd>F3</kbd></button>
@@ -625,6 +633,7 @@ export default function PosCashier(){
    <div className={`pos-net${mode==="sale"&&cart.length&&total>0&&Math.floor(total)<round(total)?" cursor-pointer select-none":""}`} role="button" tabIndex={-1} title={mode==="sale"?tr("انقر لتقريب الصافي للأسفل (نصف ثم عدد صحيح) — الفرق يُضاف لخصم الفاتورة"):undefined} onClick={()=>void roundTotalDown()}><span className="pos-net-icon"><WalletCards size={25}/></span><div><span>{mode==="return"?tr("الصافي للاسترجاع"):mode==="gift"?tr("إجمالي الهدية"):tr("الصافي للدفع")}</span><strong><bdi>{total.toFixed(2)}</bdi> <small>{point?.currency_code}</small></strong></div></div>
   </section>
   </div>
+  <PosThemeDialog open={themeOpen} theme={posTheme} onPreview={setPosTheme} onClose={()=>setThemeOpen(false)} notify={(text,type="success")=>setMessage({type,text})}/>
   {message&&<div role="status" className={cn("pos-message",message.type==="error"&&"is-error")}><span>{message.text}</span><button aria-label={tr("إغلاق الرسالة")} onClick={()=>setMessage(null)}><X size={16}/></button></div>}
   <main className="pos-layout" data-mobile-pane={mobilePane} data-catalog={catalogHidden?"hidden":"shown"}>
    <section className="pos-catalog">
