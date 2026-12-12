@@ -254,9 +254,9 @@
 .pos-keypad-keys button:hover:not(:disabled) { background: var(--pos-accent-soft); }
 .pos-keypad-keys button:active:not(:disabled) { transform: scale(.94); }
 .pos-keypad-keys button:nth-child(10) { color: #c2334d; }
-.pos-actions { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.pos-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .pos-actions::-webkit-scrollbar { display: none; }
-.pos-actions > button { position: relative; display: inline-flex; flex: 1 0 auto; flex-direction: row; align-items: center; justify-content: center; gap: 5px; min-width: 62px; height: 40px; padding: 0 10px; border-radius: 14px; color: var(--pos-ink); background: #fff; font-size: 11px; font-weight: 800; text-align: center; line-height: 1.15; box-shadow: 0 8px 18px -16px rgb(16 92 72 / 50%); transition: background-color .15s, transform .15s; }
+.pos-actions > button { position: relative; display: inline-flex; flex: 1 1 auto; flex-direction: row; align-items: center; justify-content: center; gap: 5px; min-width: 62px; height: 40px; padding: 0 10px; border-radius: 14px; color: var(--pos-ink); background: #fff; font-size: 11px; font-weight: 800; text-align: center; line-height: 1.15; box-shadow: 0 8px 18px -16px rgb(16 92 72 / 50%); transition: background-color .15s, transform .15s; }
 .pos-actions > button svg { color: var(--pos-accent); }
 .pos-actions > button kbd { position: absolute; top: 1px; inset-inline-end: 5px; padding: 0 3px; border: 0; font-size: 8.5px; }
 .pos-actions > button:hover:not(:disabled) { background: var(--pos-accent-soft); transform: translateY(-1px); }
@@ -427,7 +427,7 @@
   .pos-topbar { flex-wrap: nowrap; gap: 8px; }
   .pos-context { flex: 0 1 190px; min-width: 130px; }
   .pos-shift { flex: 0 0 auto; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 2px; }
-  .pos-toolbar-actions { flex-wrap: nowrap; justify-content: safe flex-end; min-width: 0; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  .pos-toolbar-actions { flex-wrap: nowrap; justify-content: safe flex-end; min-width: 0; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 7px 4px; margin-block: -7px; }
   .pos-toolbar-actions::-webkit-scrollbar { display: none; }
   .pos-toolbar-actions > button { flex-shrink: 0; height: 36px; padding: 0 10px; gap: 5px; }
   .pos-net { height: 50px; gap: 8px; padding: 0 16px 0 6px; }
@@ -439,7 +439,13 @@
 @container cashier (min-width: 1251px) and (max-width: 2050px) {
   .pos-toolbar-actions > button:not(.pos-primary-tool) { width: 36px; padding: 0; font-size: 0; gap: 0; }
   .pos-toolbar-actions > button:not(.pos-primary-tool) kbd { display: none; }
-  .pos-toolbar-actions > button:not(.pos-primary-tool) .pos-badge { position: absolute; top: -5px; inset-inline-end: -5px; }
+  .pos-toolbar-actions > button:not(.pos-primary-tool) .pos-badge { position: absolute; top: -6px; inset-inline-end: -4px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 9px; }
+}
+/* شاشة أضيق: «الدفع والحفظ» أيقونة فقط حتى تتسع كل الأزرار في سطر واحد */
+@container cashier (min-width: 1251px) and (max-width: 1600px) {
+  .pos-toolbar-actions > .pos-primary-tool { width: 44px; padding: 0; font-size: 0; gap: 0; justify-content: center; }
+  .pos-toolbar-actions > .pos-primary-tool kbd { display: none; }
+  .pos-context { flex-basis: 160px; }
 }
 
 /* ── مظهر الكاشير لكل مستخدم (lib/pos-theme.ts، 2026-12-12) ──────────────────
