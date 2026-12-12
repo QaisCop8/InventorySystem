@@ -1,7 +1,7 @@
 "use client"
 
 import { tr, appDir } from "@/lib/i18n"
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import {
   Anchor, Calculator, Check, Container, Download, FileText, Globe2, Landmark, Link2, Loader2, Paperclip, Plus, RefreshCw, Save, Search, Ship, ShieldCheck, StickyNote, Trash2, Unlink,
 } from "lucide-react"
@@ -14,6 +14,7 @@ import { VoucherListHero } from "@/components/common/voucher-list-shell"
 import { useTransactionPermission } from "@/components/auth/transaction-access-gate"
 import AutoCompleteAccount from "@/components/customer/auto-complete-account"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
+import { UniversalToolbar } from "@/components/ui/universal-toolbar"
 import { normalizeArabicSearch } from "@/lib/arabic-search"
 import { openSectionWith } from "@/lib/section-intents"
 import { voucherHref } from "@/lib/voucher-links"
@@ -126,10 +127,10 @@ export default function ImportFiles() {
     try {
       const response = await fetch(`/api/purchasing/import-files?id=${id}`, { cache: "no-store" })
       if (!response.ok) throw new Error(await errorText(response, tr("تعذر فتح الملف")))
-      apply(await response.json()); setTab("info")
+      apply(await response.json()); setTab("info"); setFocusTick((n) => n + 1)
     } catch (err) { setError(err instanceof Error ? err.message : tr("تعذر فتح الملف")) } finally { setBusy("") }
   }
-  const startNew = () => { setFile({ id: 0, status: "open", orders: [], vouchers: [], attachments: [], landed_docs: [], costs: null }); setForm({ ...EMPTY, file_date: today(), containers: [] }); setTab("info"); setFormError(""); setConfirmDelete(false); setCandidates(null) }
+  const startNew = () => { setFile({ id: 0, status: "open", orders: [], vouchers: [], attachments: [], landed_docs: [], costs: null }); setForm({ ...EMPTY, file_date: today(), containers: [] }); setTab("info"); setFocusTick((n) => n + 1); setFormError(""); setConfirmDelete(false); setCandidates(null) }
   const post = async (body: Record<string, unknown>, okText: string) => {
     setBusy(String(body.action)); setFormError("")
     try {
@@ -186,9 +187,42 @@ export default function ImportFiles() {
 
   const editable = !!file && !["closed", "cancelled"].includes(file.status) && (file.id ? canUpdate : canCreate)
   const save = () => { if (form) void post({ action: "save", ...form }, tr("تم حفظ ملف الاستيراد")) }
-  const F = ({ k, label, type = "text", ltr = false, placeholder }: { k: keyof Form; label: string; type?: string; ltr?: boolean; placeholder?: string }) => (
+  const deletable = !!file?.id && canDelete && ["open", "cancelled"].includes(file.status)
+  // التنقل بين الملفات (شريط الأدوات) ضمن القائمة المعروضة
+  const currentIndex = file?.id ? filtered.findIndex((row) => row.id === file.id) : -1
+  const goTo = (where: "first" | "previous" | "next" | "last") => {
+    if (!filtered.length || busy) return
+    const index = where === "first" ? 0 : where === "last" ? filtered.length - 1
+      : currentIndex < 0 ? (where === "next" ? 0 : filtered.length - 1)
+      : Math.min(filtered.length - 1, Math.max(0, currentIndex + (where === "next" ? 1 : -1)))
+    void open(filtered[index].id)
+  }
+  // Enter = Tab داخل النموذج، والتركيز على «تاريخ الملف» عند الفتح/الجديد
+  // (معالج فقاعي لا capture: حقل المورد يعالج Enter بنفسه لكود حساب مكتوب ويمنع الافتراضي ⇐ نتركه)
+  const enterAsTab = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Enter" || event.defaultPrevented || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return
+    const target = event.target as HTMLElement
+    if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) return
+    if (target instanceof HTMLInputElement && ["checkbox", "radio", "file", "button", "submit"].includes(target.type)) return
+    const fields = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('input:not([disabled]):not([readonly]):not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), select:not([disabled]), textarea:not([disabled])'))
+      .filter((el) => el.offsetWidth || el.offsetHeight || el.getClientRects().length)
+    const index = fields.indexOf(target)
+    if (index < 0) return
+    event.preventDefault()
+    fields[index + 1]?.focus()
+  }
+  const [focusTick, setFocusTick] = useState(0)
+  useEffect(() => {
+    if (!focusTick) return
+    const timer = window.setTimeout(() => {
+      const input = document.querySelector<HTMLInputElement>("[data-import-first-field]")
+      if (input && !input.disabled) { input.focus(); input.select?.() }
+    }, 60)
+    return () => window.clearTimeout(timer)
+  }, [focusTick])
+  const F = ({ k, label, type = "text", ltr = false, placeholder, first = false }: { k: keyof Form; label: string; type?: string; ltr?: boolean; placeholder?: string; first?: boolean }) => (
     <div className="grid gap-1.5"><Label className="text-xs text-muted-foreground">{tr(label)}</Label>
-      <Input type={type} dir={ltr ? "ltr" : undefined} disabled={!editable} value={str(form?.[k])} placeholder={placeholder} onChange={(event) => setForm((prev) => (prev ? { ...prev, [k]: event.target.value } : prev))} className="h-9" /></div>
+      <Input data-import-first-field={first ? "" : undefined} type={type} dir={ltr ? "ltr" : undefined} disabled={!editable} value={str(form?.[k])} placeholder={placeholder} onChange={(event) => setForm((prev) => (prev ? { ...prev, [k]: event.target.value } : prev))} className="h-9" /></div>
   )
   const costs = file?.costs
   const tabs: [Tab, string, ReactNode, number | null][] = file && form ? [
@@ -259,11 +293,28 @@ export default function ImportFiles() {
       </div>
 
       <Dialog open={file !== null} onOpenChange={(value) => { if (!value) { setFile(null); setForm(null) } }}>
-        <DialogContent className="flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-[1300px] flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+        <DialogContent onKeyDown={enterAsTab}className="flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-[1300px] flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}
+          onOpenAutoFocus={(event) => event.preventDefault()}>
           {file && form && (
             <>
+              <div className="pe-14">
+                <UniversalToolbar
+                  currentRecord={currentIndex >= 0 ? currentIndex + 1 : filtered.length + 1}
+                  totalRecords={filtered.length}
+                  isNewRecord={!file.id}
+                  onNew={canCreate ? startNew : undefined}
+                  onSave={save}
+                  onDelete={() => setConfirmDelete(true)}
+                  onFirst={() => goTo("first")} onPrevious={() => goTo("previous")} onNext={() => goTo("next")} onLast={() => goTo("last")}
+                  isSaving={busy === "save"}
+                  canSave={editable && !busy}
+                  canDelete={deletable && !busy}
+                  isFirstRecord={currentIndex === 0}
+                  isLastRecord={currentIndex < 0 || currentIndex === filtered.length - 1}
+                />
+              </div>
               {/* الرأس */}
-              <div className="border-b bg-gradient-to-l from-emerald-50 via-sky-50/40 to-transparent px-5 pb-3 pt-4 pe-16 dark:from-emerald-950/30 dark:via-sky-950/10">
+              <div className="border-b bg-gradient-to-l from-emerald-50 via-sky-50/40 to-transparent px-5 pb-3 pt-3 dark:from-emerald-950/30 dark:via-sky-950/10">
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="grid h-11 w-11 place-items-center rounded-xl bg-emerald-600 text-white shadow"><Ship className="h-5 w-5" /></span>
                   <div className="min-w-0">
@@ -297,7 +348,7 @@ export default function ImportFiles() {
                   <div className="grid gap-4 xl:grid-cols-2">
                     <Section icon={<Globe2 className="h-4 w-4" />} title={tr("عام")}>
                       <div className="grid gap-3 sm:grid-cols-2">
-                        {F({ k: "file_date", label: "تاريخ الملف", type: "date" })}
+                        {F({ k: "file_date", label: "تاريخ الملف", type: "date", first: true })}
                         {F({ k: "incoterm", label: "شرط التسليم (FOB/CIF...)", ltr: true, placeholder: "FOB / CIF / EXW" })}
                         <div className="sm:col-span-2"><AutoCompleteAccount label={tr("المورد")} value={form.supplier_account_id} valueMode="id" disabled={!editable} onValueChange={(value: string) => setForm({ ...form, supplier_account_id: str(value) })}
                           leafOnly showCostCenterButton={false} showCostCenterDialog={false} requiredTypeValues={[2, 3, 5]} searchAllowedTypeValues={[2, 3, 5]} /></div>
@@ -373,7 +424,7 @@ export default function ImportFiles() {
                         )}
                       </table>
                     </div>
-                    {editable && <p className="mt-2 text-xs text-muted-foreground">{tr("تُحفظ الحاويات مع زر «حفظ» أسفل النافذة.")}</p>}
+                    {editable && <p className="mt-2 text-xs text-muted-foreground">{tr("تُحفظ الحاويات مع زر «حفظ» في شريط الأدوات.")}</p>}
                   </Section>
                 )}
                 {tab === "links" && (
@@ -403,7 +454,7 @@ export default function ImportFiles() {
                     </div>
                     {editable && (
                       <Section icon={<Link2 className="h-4 w-4" />} title={tr("ربط طلبيات وفواتير")} tone="bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                        <div className="flex gap-2"><Input value={candidateSearch} onChange={(event) => setCandidateSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void findCandidates() }}
+                        <div className="flex gap-2"><Input value={candidateSearch} onChange={(event) => setCandidateSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void findCandidates() } }}
                           placeholder={tr("ابحث برقم الطلبية/الفاتورة أو اسم المورد (يُقيَّد بمورد الملف إن حُدد)")} className="h-9" />
                           <Button size="sm" className="h-9" onClick={() => void findCandidates()}><Search className="h-4 w-4" />{tr("بحث")}</Button></div>
                         {candidates && (
@@ -476,7 +527,6 @@ export default function ImportFiles() {
 
               {/* شريط الإجراءات */}
               <div className="flex flex-wrap items-center gap-2 border-t bg-card px-4 py-3">
-                {editable && <Button onClick={save} disabled={!!busy} className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700">{busy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{tr("حفظ")}</Button>}
                 {file.id > 0 && canPost && (NEXT[file.status] || []).map((status) => {
                   const forward = FLOW.indexOf(status) > FLOW.indexOf(file.status) && status !== "cancelled"
                   return (
@@ -486,7 +536,6 @@ export default function ImportFiles() {
                     </Button>
                   )
                 })}
-                {file.id > 0 && canDelete && ["open", "cancelled"].includes(file.status) && <Button variant="outline" className="text-rose-700" onClick={() => setConfirmDelete(true)} disabled={!!busy}><Trash2 className="h-4 w-4" />{tr("حذف")}</Button>}
                 <Button variant="outline" className="ms-auto" onClick={() => { setFile(null); setForm(null) }}>{tr("إغلاق")}</Button>
               </div>
             </>
