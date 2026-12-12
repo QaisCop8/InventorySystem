@@ -127,6 +127,8 @@ export default function PosCashier(){
  const [selectedLineId,setSelectedLineId]=useState<string|null>(null),[quantityEntry,setQuantityEntry]=useState("")
  // الكاشير يرى دائماً آخر صنف أضافه: السطر المحدد (الجديد أو الذي زادت كميته) يُمرَّر إليه داخل السلة
  const cartRef=useRef<HTMLDivElement>(null)
+  // رسالة الحالة (تم حفظ الفاتورة…) تختفي وحدها: النجاح/المعلومات بعد 4 ث والخطأ بعد 8 ث
+  useEffect(()=>{if(!message)return;const timer=window.setTimeout(()=>setMessage(null),message.type==="error"?8000:4000);return()=>window.clearTimeout(timer)},[message])
  useEffect(()=>{if(!selectedLineId)return;const frame=requestAnimationFrame(()=>{const row=[...(cartRef.current?.querySelectorAll<HTMLElement>("[data-line-key]")||[])].find(element=>element.dataset.lineKey===selectedLineId);row?.scrollIntoView({block:"nearest",behavior:"smooth"})});return()=>cancelAnimationFrame(frame)},[selectedLineId,cart])
  const [itemDiscountId,setItemDiscountId]=useState<string|null>(null)
  const [visibleLimit,setVisibleLimit]=useState(180)
@@ -602,15 +604,15 @@ export default function PosCashier(){
   <header className="pos-toolbar">
    <div className="pos-identity"><span className="pos-brand"><ShoppingBag size={25}/></span><div><h1>{tr("الكاشير")}</h1></div></div>
    <nav className="pos-toolbar-actions" aria-label={tr("إجراءات نقطة البيع")}>
-    <button type="button" onClick={()=>requestTransactionAction(()=>{resetTransaction();setMode("sale");setHistorySelected(null);requestAnimationFrame(()=>searchRef.current?.focus())})} disabled={saving||draftSaving||pricingBusy}><Plus size={16}/>{tr("جديد")}</button>
+    <button type="button" title={tr("جديد")} onClick={()=>requestTransactionAction(()=>{resetTransaction();setMode("sale");setHistorySelected(null);requestAnimationFrame(()=>searchRef.current?.focus())})} disabled={saving||draftSaving||pricingBusy}><Plus size={16}/>{tr("جديد")}</button>
     <button type="button" className="pos-primary-tool" onClick={openCheckout} disabled={!cart.length||saving}><CreditCard size={16}/>{tr("الدفع والحفظ ")}<kbd>F3</kbd></button>
-    <button type="button" onClick={()=>requestTransactionAction(()=>void ensurePosPermission("history").then(ok=>{if(ok)void loadHistory()}))}><History size={16}/>{tr("الفواتير ")}<kbd>F4</kbd></button>
-    <button type="button" onClick={()=>void saveDraft()} disabled={!cart.length||saving||draftSaving||editingInvoiceId!==null} title={editingInvoiceId!==null?tr("لا يمكن حفظ فاتورة محفوظة كمسودة"):undefined}><Bookmark size={16}/>{tr("حفظ كمسودة")}</button>
-    <button type="button" onClick={()=>requestTransactionAction(()=>void loadDrafts())} disabled={draftLoading}><FolderOpen size={16}/>{tr("بحث المسودات")}</button>
-    <button type="button" onClick={()=>requestTransactionAction(()=>void openCustodyDialog())}><HandCoins size={16}/>{tr("العهدة ")}<kbd>F2</kbd></button>
+    <button type="button" title={tr("الفواتير")} onClick={()=>requestTransactionAction(()=>void ensurePosPermission("history").then(ok=>{if(ok)void loadHistory()}))}><History size={16}/>{tr("الفواتير ")}<kbd>F4</kbd></button>
+    <button type="button" onClick={()=>void saveDraft()} disabled={!cart.length||saving||draftSaving||editingInvoiceId!==null} title={editingInvoiceId!==null?tr("لا يمكن حفظ فاتورة محفوظة كمسودة"):tr("حفظ كمسودة")}><Bookmark size={16}/>{tr("حفظ كمسودة")}</button>
+    <button type="button" title={tr("بحث المسودات")} onClick={()=>requestTransactionAction(()=>void loadDrafts())} disabled={draftLoading}><FolderOpen size={16}/>{tr("بحث المسودات")}</button>
+    <button type="button" title={tr("العهدة")} onClick={()=>requestTransactionAction(()=>void openCustodyDialog())}><HandCoins size={16}/>{tr("العهدة ")}<kbd>F2</kbd></button>
     <button type="button" className="pos-view-toggle" aria-pressed={!catalogHidden} onClick={toggleCatalog} title={catalogHidden?tr("إظهار الأصناف والتصنيفات"):tr("إخفاء الأصناف والتصنيفات (توسيع الفاتورة)")}>{catalogHidden?<PanelRightOpen size={16}/>:<PanelRightClose size={16}/>}{catalogHidden?tr("إظهار الأصناف والتصنيفات"):tr("إخفاء الأصناف والتصنيفات")}</button>
     <PosOnlineOrdersButton variant="nav" pointId={pointId} activeOrderId={onlineOrderId} onLoad={loadOnlineOrder}/>
-    <button type="button" onClick={()=>void syncPending()} disabled={syncing||!online}><RefreshCw size={16} className={cn(syncing&&"animate-spin")}/>{tr("مزامنة")}{pendingCount>0&&<span className="pos-badge">{pendingCount}</span>}</button>
+    <button type="button" title={tr("مزامنة")} onClick={()=>void syncPending()} disabled={syncing||!online}><RefreshCw size={16} className={cn(syncing&&"animate-spin")}/>{tr("مزامنة")}{pendingCount>0&&<span className="pos-badge">{pendingCount}</span>}</button>
    </nav>
    <span className={cn("pos-connection",!online&&"is-offline")} role="status" title={online?tr("متصل"):tr("غير متصل")} aria-label={online?tr("متصل"):tr("غير متصل")}>{online?<Wifi size={15}/>:<WifiOff size={15}/>} {online?tr("متصل"):tr("غير متصل")}</span>
   </header>
