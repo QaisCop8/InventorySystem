@@ -6,6 +6,7 @@ import { arabicWordsMatch } from "@/lib/arabic-search"
 import { CameraBarcodeScanner, useNoAutoKeyboard } from "./camera-barcode-scanner"
 import { confirmYesNo, showAlert } from "@/components/ui/confirm-host"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
+import { useFileAccess } from "@/components/auth/use-file-access"
 import { repricePosCart } from "@/lib/pos-customer-prices"
 import { applyPosCampaigns, type PosCampaign, type PosCampaignLine, type PosCampaignUsage } from "@/lib/pos-campaigns"
 
@@ -29,7 +30,7 @@ import { playPosBeep } from "@/lib/pos-beeps"
 import {PosReturnFromInvoiceDialog,type ReturnSourceInvoice,type SelectedReturnItem} from "./pos-return-from-invoice-dialog"
 
 import {useCallback,useEffect,useMemo,useRef,useState} from "react"
-import {Crown,Camera,Sparkles,ArrowDownToLine,ArrowUpFromLine,ArrowLeft,Banknote,Barcode,Bookmark,ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight,Clock3,CreditCard,FolderOpen,Gift,HandCoins,HeartHandshake,History,Minus,PackageOpen,Pencil,Percent,BadgePercent,Plus,Printer,RefreshCw,RotateCcw,Save,Search,ShoppingBag,ShoppingCart,StickyNote,Trash2,UserRound,WalletCards,Warehouse,Wifi,WifiOff,X,PanelRightClose,PanelRightOpen,Tags} from "lucide-react"
+import {PackagePlus,Crown,Camera,Sparkles,ArrowDownToLine,ArrowUpFromLine,ArrowLeft,Banknote,Barcode,Bookmark,ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight,Clock3,CreditCard,FolderOpen,Gift,HandCoins,HeartHandshake,History,Minus,PackageOpen,Pencil,Percent,BadgePercent,Plus,Printer,RefreshCw,RotateCcw,Save,Search,ShoppingBag,ShoppingCart,StickyNote,Trash2,UserRound,WalletCards,Warehouse,Wifi,WifiOff,X,PanelRightClose,PanelRightOpen,Tags} from "lucide-react"
 import {useAuth} from "@/components/auth/auth-context"
 import {Button} from "@/components/ui/button"
 import {Dialog,DialogContent,DialogDescription,DialogFooter,DialogHeader,DialogTitle} from "@/components/ui/dialog"
@@ -75,6 +76,9 @@ function posLineAttributes(line:{addons?:Addon[];note?:string}){const selected:R
 
 export default function PosCashier(){
   const workspaceTabActive = useWorkspaceTabActive()
+  // زر «صنف جديد»: لمن يملك صلاحية إضافة الأصناف — يفتح شاشة الأصناف على سجل جديد في تبويب مستقل (الكاشير يبقى كما هو)
+  const canCreateItem = useFileAccess("items")("create")
+  const openNewItem = () => window.open("/?section=products&new=1", "_blank", "noopener,noreferrer")
  const {user,activeBranchId}=useAuth(),{toast}=useToast(),baseKey=useMemo(()=>currentPosTenantKey(user?.id),[user?.id]),searchRef=useRef<HTMLInputElement>(null),categoriesRef=useRef<HTMLDivElement>(null),syncingRef=useRef(false),focusBarcodeAfterSaveRef=useRef(false)
  const [restoredWorkspace,setRestoredWorkspace]=useState<string|null>(null)
  // معاينة طباعة الفاتورة على الجوال (نفس التبويب) + لوحة الجوال المعروضة (الأصناف/السلة)
@@ -636,7 +640,7 @@ export default function PosCashier(){
    <section className="pos-sale">
     <div className="pos-panel-heading"><div className="pos-panel-title"><span className="pos-heading-icon"><ShoppingCart size={18}/></span><div><h2>{historySelected?tr("عرض الفاتورة {0}", historySelected.vch_code):mode==="return"?tr("مردود مبيعات"):mode==="gift"?tr("هدية"):tr("الفاتورة الحالية")}</h2><p>{historySelected?tr("{0} أصناف", historySelected.items?.length||0):tr("{0} أصناف · {1} وحدات", cart.length, cart.reduce((s,l)=>s+l.quantity,0))}</p></div></div><span className={cn("pos-mode-badge",`is-${mode}`)}>{historySelected?tr("عرض"):editingInvoiceId?tr("تعديل"):mode==="return"?tr("مردود"):mode==="gift"?tr("هدية"):tr("بيع جديد")}</span></div>
     {!historySelected&&<div className="pos-parties">{(["customer","salesman"] as const).map(kind=><PosPartyButton key={kind} kind={kind} selected={kind==="customer"?catalog.customers.find(c=>c.id===customerId):(catalog.salesmen||[]).find(c=>c.id===salesmanId)} onOpen={()=>setPartyPicker(kind)} onClear={()=>kind==="customer"?selectCustomer(null):setSalesmanId(null)}/>)}</div>}
-    <div className="pos-search-field pos-barcode-field"><Barcode size={21}/><Input ref={searchRef} autoFocus {...barcodeKeyboard.props} aria-label={tr("إدخال باركود الصنف")} value={barcodeQuery} onChange={e=>setBarcodeQuery(e.target.value)} onKeyDown={e=>{if(e.key==="F10"){e.preventDefault();e.stopPropagation();openItemSearch(e.currentTarget.value)}else if(e.key==="Enter"){e.preventDefault();if(!e.nativeEvent.isComposing)searchEnter()}}} placeholder={tr("امسح أو أدخل الباركود ثم Enter… (F10 بحث)")}/><button type="button" className="pos-item-search-btn" aria-label={tr("بحث الأصناف (F10)")} title={tr("بحث الأصناف (F10)")} onClick={()=>openItemSearch(barcodeQuery)} disabled={pricingBusy||Boolean(historySelected)}><Search size={16}/><span>{tr("بحث")}</span></button>{barcodeKeyboard.touch&&<button type="button" className="pos-item-search-btn" aria-label={tr("قراءة الباركود بالكاميرا")} title={tr("قراءة الباركود بالكاميرا")} onClick={()=>setCameraOpen(true)} disabled={pricingBusy||Boolean(historySelected)}><Camera size={16}/></button>}</div>{cameraOpen&&<CameraBarcodeScanner open onClose={()=>setCameraOpen(false)} onDetected={code=>{setCameraOpen(false);setBarcodeQuery(code);searchEnter(code)}}/>}
+    <div className="pos-search-field pos-barcode-field"><Barcode size={21}/><Input ref={searchRef} autoFocus {...barcodeKeyboard.props} aria-label={tr("إدخال باركود الصنف")} value={barcodeQuery} onChange={e=>setBarcodeQuery(e.target.value)} onKeyDown={e=>{if(e.key==="F10"){e.preventDefault();e.stopPropagation();openItemSearch(e.currentTarget.value)}else if(e.key==="Enter"){e.preventDefault();if(!e.nativeEvent.isComposing)searchEnter()}}} placeholder={tr("امسح أو أدخل الباركود ثم Enter… (F10 بحث)")}/><button type="button" className="pos-item-search-btn" aria-label={tr("بحث الأصناف (F10)")} title={tr("بحث الأصناف (F10)")} onClick={()=>openItemSearch(barcodeQuery)} disabled={pricingBusy||Boolean(historySelected)}><Search size={16}/><span>{tr("بحث")}</span></button>{barcodeKeyboard.touch&&<button type="button" className="pos-item-search-btn" aria-label={tr("قراءة الباركود بالكاميرا")} title={tr("قراءة الباركود بالكاميرا")} onClick={()=>setCameraOpen(true)} disabled={pricingBusy||Boolean(historySelected)}><Camera size={16}/></button>}{canCreateItem&&<button type="button" className="pos-item-search-btn" aria-label={tr("تعريف صنف جديد")} title={tr("تعريف صنف جديد")} onClick={openNewItem}><PackagePlus size={16}/><span>{tr("صنف جديد")}</span></button>}</div>{cameraOpen&&<CameraBarcodeScanner open onClose={()=>setCameraOpen(false)} onDetected={code=>{setCameraOpen(false);setBarcodeQuery(code);searchEnter(code)}}/>}
     <div className="pos-cart" ref={cartRef} aria-label={tr("أصناف الفاتورة")}>
      {historySelected?<div className="pos-history-view">
       <div className="pos-history-nav">

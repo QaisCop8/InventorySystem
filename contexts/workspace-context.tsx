@@ -41,6 +41,8 @@ interface WorkspaceContextType {
   setFocusedPane: (paneId: PaneId) => void
   setSplitEnabled: (enabled: boolean) => void
   setTabsEnabled: (enabled: boolean) => void
+  /** الحالة الحية لوضع التبويبات (لا تتأثر بإغلاق قديم) — فتح قسم مع التبويبات لا يُتلف أي شاشة */
+  isTabsOn: () => boolean
   setFullscreenEnabled: (enabled: boolean) => void
   // يُستخدم مرة واحدة عند الإقلاع لتحميل تفضيل المستخدم من قاعدة البيانات (dashboard_layout.display_mode)
   // بلا تشغيل نفس آثار setSplitEnabled/setTabsEnabled المزدوجة لو استُدعيا منفصلين.
@@ -231,6 +233,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       const saved = readSavedWorkspace()
       const split = saved ? saved.split : modes.split
       setSplitEnabledState(split)
+      tabsEnabledRef.current = saved ? true : modes.tabs
       setTabsEnabledState(saved ? true : modes.tabs)
       setFullscreenEnabled(!!modes.fullscreen)
       applySplit(split)
@@ -238,7 +241,10 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     [applySplit],
   )
 
+  const isTabsOn = useCallback(() => tabsEnabledRef.current || readSavedWorkspace() !== null, [])
+
   const value: WorkspaceContextType = {
+    isTabsOn,
     splitEnabled,
     tabsEnabled,
     fullscreenEnabled,

@@ -172,10 +172,18 @@ export default function UnifiedCreditCards({
   const [showUnsavedConfirm, setShowUnsavedConfirm] = useState(false)
   const pendingActionRef = useRef<(() => void) | null>(null)
 
+  // اللقطة كانت تؤخذ لحظة الفتح قبل وصول القيم التلقائية (الرمز/الحسابات/الافتراضيات) فتبدو البطاقة «معدّلة» ويُمنع فتح
+  // صفحة أخرى. قبل أول تفاعل فعلي (مفتاح/نقرة داخل النافذة) تُحدَّث اللقطة مع كل تغيير تلقائي.
+  const userTouchedRef = useRef(false)
   useEffect(() => {
+    userTouchedRef.current = false
     initialSnapshotRef.current = JSON.stringify(form)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dialogOpen, form.id, isNewMode])
+  useEffect(() => {
+    if (!userTouchedRef.current) initialSnapshotRef.current = JSON.stringify(form)
+  }, [form])
+  const markUserTouched = () => { userTouchedRef.current = true }
 
   const guardedAction = (action: () => void) => {
     if (showUnsavedConfirm) return
@@ -270,6 +278,8 @@ export default function UnifiedCreditCards({
         <DialogContent
           className="w-[95vw] max-w-[1200px] p-0 overflow-hidden max-h-[92vh] overflow-y-auto"
           dir={appDir()}
+          onKeyDownCapture={markUserTouched}
+          onPointerDownCapture={markUserTouched}
           onPointerDownOutside={(event) => {
             if (showUnsavedConfirm || showDeleteConfirm) event.preventDefault()
           }}

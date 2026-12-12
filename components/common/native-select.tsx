@@ -56,7 +56,8 @@ export default function NativeSelect({
       }}
       className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm shadow-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 disabled:bg-slate-100"
     >
-      {(selectedIndex < 0 || placeholder) && <option value="">{placeholder || tr("اختر")}</option>}
+      {/* «اختر …» يظهر نصاً فقط حين لا يوجد اختيار — ليس خياراً داخل القائمة */}
+      {selectedIndex < 0 && <option value="" disabled hidden>{placeholder || tr("اختر")}</option>}
       {list.map((option, index) => (
         <option key={index} value={String(index)} disabled={Boolean(optionDisabled && option?.[optionDisabled])}>
           {String(labelOf(option) ?? "")}

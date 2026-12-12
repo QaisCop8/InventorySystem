@@ -582,11 +582,11 @@ export default function HomePage() {
 function HomePageContent() {
   const searchParams = useSearchParams()
   const router = useRouter()
-  const { openSection, currentSection, focusedPaneId, tabsEnabled, splitEnabled, panes } = useWorkspace()
+  const { openSection, currentSection, focusedPaneId, tabsEnabled, splitEnabled, panes, isTabsOn } = useWorkspace()
   // التبويبات التي سيُتلفها فتح قسم بالجزء المركّز: بلا تبويبات تُستبدل الشاشة الحالية؛ مع التبويبات
   // يُفتح تبويب جديد (أو يُنشَّط تبويب القسم الموجود) فلا تُفقد أي شاشة.
   const tabsReplacedByOpen = () => {
-    if (tabsEnabled) return []
+    if (tabsEnabled || isTabsOn()) return []
     const pane = panes.find((p) => p.id === focusedPaneId)
     return pane?.activeTabId ? [pane.activeTabId] : []
   }
@@ -594,7 +594,8 @@ function HomePageContent() {
   const activeSection = currentSection(focusedPaneId)
   // وضع التطبيق يُقرأ بعد التركيب فقط (localStorage غير متاح في عرض الخادم)
   const [appSection, setAppSection] = useState<string | null>(null)
-  useEffect(() => { setAppSection(appModeSection()) }, [])
+  // رابط صريح لقسم آخر (مثل زر «صنف جديد» في الكاشير: ?section=products&new=1) يفتح النظام العادي لا شاشة المشغّل
+  useEffect(() => { setAppSection(new URLSearchParams(window.location.search).get("section") ? null : appModeSection()) }, [])
 
   // يُعمِّر تبويب البداية بالجزء "a" حسب رابط العنوان — استبدال لما كان سابقاً initializer لـ
   // useState (نفّذ مرة واحدة عند أول عرض فقط)، الآن عبر workspace بدل حالة activeSection مباشرة.

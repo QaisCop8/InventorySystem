@@ -170,7 +170,7 @@ export default function UnifiedBranches({
     <>
       <Dialog open={dialogOpen} onOpenChange={(open) => (open ? onOpenChange(open) : guardedAction(() => onOpenChange(false)))}>
         <DialogContent
-          className="w-full max-w-5xl p-0 overflow-hidden"
+          className="w-full max-w-5xl p-0 overflow-hidden max-h-[92vh] overflow-y-auto"
           dir={appDir()}
           onPointerDownOutside={(event) => { if (showUnsavedConfirm || showDeleteConfirm) event.preventDefault() }}
           onInteractOutside={(event) => { if (showUnsavedConfirm || showDeleteConfirm) event.preventDefault() }}

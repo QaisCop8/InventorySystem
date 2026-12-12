@@ -145,7 +145,12 @@ export default function UnifiedBanks({
     // focus code input when dialog opens in new mode or when form is new
     if (isNewMode && dialogOpen) {
       // schedule focus after the dialog mounts and paints
-      const t = setTimeout(() => codeInputRef.current?.focus(), 120)
+      // لا يسحب المؤشر إن بدأ المستخدم الكتابة بحقل آخر (مشغّل ويندوز أبطأ في التركيب فكان يعيده لرقم البنك أثناء كتابة الاسم)
+      const t = setTimeout(() => {
+        const active = document.activeElement as HTMLElement | null
+        if (active && active !== document.body && active.closest("[role=dialog]") && active.matches("input, textarea, select")) return
+        codeInputRef.current?.focus()
+      }, 120)
       return () => clearTimeout(t)
     }
   }, [isNewMode, dialogOpen])
@@ -153,7 +158,7 @@ export default function UnifiedBanks({
     <>
       <Dialog open={dialogOpen} onOpenChange={(open) => (open ? onOpenChange(open) : guardedAction(() => onOpenChange(false)))}>
         <DialogContent
-          className="w-full max-w-5xl p-0 overflow-hidden"
+          className="w-full max-w-5xl p-0 overflow-hidden max-h-[92vh] overflow-y-auto"
           dir={appDir()}
           onPointerDownOutside={(event) => { if (showUnsavedConfirm || showDeleteConfirm) event.preventDefault() }}
           onInteractOutside={(event) => { if (showUnsavedConfirm || showDeleteConfirm) event.preventDefault() }}
