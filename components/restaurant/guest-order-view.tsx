@@ -5,7 +5,7 @@
 // variant="store": صفحة الطلب أونلاين من المتجر (app/s/[token]، lib/pos-online-orders.ts) — بلا نادل/حساب، مع اسم وجوال
 // الزبون واستلام/توصيل، والطلب يصل لكاشير نقطة البيع «طلبات الزبائن».
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Bell, Bike, Check, ChefHat, Clock, Eye, EyeOff, Minus, Package, Plus, Receipt, Search, ShoppingBag, Store, Trash2, Wallet, X } from "lucide-react"
+import { Bell, Bike, Check, ChefHat, ChevronLeft, ChevronRight, Clock, Eye, EyeOff, Minus, Package, Plus, Receipt, Search, ShoppingBag, Store, Trash2, Wallet, X } from "lucide-react"
 
 type AddonGroup = { name: string; values: string[]; prices: Record<string, number> }
 type MenuItem = { id: number; name: string; category: string; unit_name: string; price: number; has_image: boolean; addon_groups: AddonGroup[] }
@@ -65,6 +65,34 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
   const [cartOpen, setCartOpen] = useState(false)
   const [viewOrder, setViewOrder] = useState<GuestRequest | null>(null)
   const headerRef = useRef<HTMLElement | null>(null)
+  // شريط التصنيفات: أسهم تمرير على الطرفين حين يزيد عن العرض (لا شريط تمرير ظاهر على الحاسوب)
+  const catRef = useRef<HTMLDivElement | null>(null)
+  const [catEdges, setCatEdges] = useState({ start: false, end: false })
+  const measureCats = useCallback(() => {
+    const node = catRef.current
+    if (!node) return
+    const max = node.scrollWidth - node.clientWidth
+    const offset = Math.abs(node.scrollLeft) // RTL: scrollLeft سالب في كروم/فايرفوكس
+    setCatEdges((current) => {
+      const next = { start: offset > 4, end: max - offset > 4 }
+      return current.start === next.start && current.end === next.end ? current : next
+    })
+  }, [])
+  useEffect(() => {
+    const node = catRef.current
+    if (!node) return
+    measureCats()
+    node.addEventListener("scroll", measureCats, { passive: true })
+    window.addEventListener("resize", measureCats)
+    return () => { node.removeEventListener("scroll", measureCats); window.removeEventListener("resize", measureCats) }
+  })
+  /** dir: 1 = نحو النهاية (اليسار في العربية) */
+  const scrollCats = (dir: 1 | -1) => {
+    const node = catRef.current
+    if (!node) return
+    const rtl = getComputedStyle(node).direction === "rtl"
+    node.scrollBy({ left: node.clientWidth * 0.7 * dir * (rtl ? -1 : 1), behavior: "smooth" })
+  }
   const [orderNote, setOrderNote] = useState("")
   const [sending, setSending] = useState(false)
   const [toast, setToast] = useState<{ type: "ok" | "error"; text: string } | null>(null)
@@ -313,18 +341,29 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
   const itemsOf = (row: GuestRequest) => row.lines.reduce((sum, line) => sum + Number(line.quantity || 0), 0)
   // التصنيفات: شريط أفقي ثابت تحت البحث (كل الشاشات) — نمط المتاجر الإلكترونية
   const categoryNav = () => (
-    <nav className="mx-auto flex max-w-[1500px] gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none] md:px-8">
+    <nav className="relative mx-auto max-w-[1500px] px-4 pb-3 md:px-8">
+     {/* حواف متلاشية + أسهم: تظهر فقط حين يوجد المزيد في ذلك الاتجاه */}
+     {catEdges.start && <>
+       <span aria-hidden className="pointer-events-none absolute inset-y-0 start-4 z-10 w-16 bg-gradient-to-l from-white to-transparent md:start-8" />
+       <button type="button" aria-label="التصنيفات السابقة" onClick={() => scrollCats(-1)} className="absolute start-3 top-[calc(50%-6px)] z-20 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white text-stone-700 shadow-md ring-1 ring-stone-200 hover:bg-stone-50 md:start-6"><ChevronRight className="h-5 w-5" /></button>
+     </>}
+     {catEdges.end && <>
+       <span aria-hidden className="pointer-events-none absolute inset-y-0 end-4 z-10 w-16 bg-gradient-to-r from-white to-transparent md:end-8" />
+       <button type="button" aria-label="المزيد من التصنيفات" onClick={() => scrollCats(1)} className="absolute end-3 top-[calc(50%-6px)] z-20 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white text-stone-700 shadow-md ring-1 ring-stone-200 hover:bg-stone-50 md:end-6"><ChevronLeft className="h-5 w-5" /></button>
+     </>}
+     <div ref={catRef} className="flex gap-2 overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {["all", ...categories].map((name) => {
         const active = category === name
         const n = name === "all" ? allCount : categoryCounts.get(name)
         return (
-          <button key={name} type="button" onClick={() => { setCategory(name); window.scrollTo({ top: 0, behavior: "smooth" }) }}
+          <button key={name} type="button" onClick={(event) => { setCategory(name); event.currentTarget.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); window.scrollTo({ top: 0, behavior: "smooth" }) }}
             className={`flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-bold transition ${active ? "bg-stone-900 text-white shadow-md" : "bg-stone-100 text-stone-700 hover:bg-stone-200"}`}>
             <span className="max-w-[14rem] truncate">{name === "all" ? "الكل" : name}</span>
             {n != null && <small className={`text-[10px] font-bold tabular-nums ${active ? "text-white/60" : "text-stone-400"}`}>{n}</small>}
           </button>
         )
       })}
+     </div>
     </nav>
   )
   const delivers = Boolean(data.store?.delivery)
