@@ -1,0 +1,6 @@
+Move later
+Move {0} earlier
+Move {0} later
+Double-click to edit the exchange rate
+Base currency — rate is 1
+Could not save the exchange rate

@@ -9,7 +9,7 @@ import { TabStrip } from "./tab-strip"
 import { PaneMenu } from "./pane-menu"
 import { WorkspaceDialogProvider } from "@/contexts/workspace-dialog-context"
 import { WorkspaceTabActiveProvider, WorkspaceTabIdProvider, WorkspaceTabSectionProvider } from "@/contexts/workspace-tab-context"
-import { requestGuardedNavigation } from "@/lib/navigation-guard"
+import { releaseStuckPointerLock, requestGuardedNavigation } from "@/lib/navigation-guard"
 
 interface WorkspacePaneProps {
   paneId: PaneId
@@ -44,12 +44,22 @@ export function WorkspacePane({ paneId, showTabStrip, showFocusRing, renderSecti
             activeTabId={pane.activeTabId}
             onActivate={(tabId) => activateTab(paneId, tabId)}
             // إغلاق تبويب يُتلف شاشته — نافذة التحقق من التغييرات أولاً (lib/navigation-guard.ts)
-            onClose={(tabId) => { if (requestGuardedNavigation(() => closeTab(paneId, tabId), [tabId])) closeTab(paneId, tabId) }}
+            onClose={(tabId) => { const done = () => { closeTab(paneId, tabId); releaseStuckPointerLock() }; if (requestGuardedNavigation(done, [tabId], undefined, () => activateTab(paneId, tabId))) done() }}
             // تحديث التبويب يعيد تهيئة شاشته — نفس نافذة التحقق من التغييرات غير المحفوظة
             onRefresh={(tabId) => { if (requestGuardedNavigation(() => refreshTab(paneId, tabId), [tabId])) refreshTab(paneId, tabId) }}
             // قائمة النقر الأيمن: نفس نافذة التحقق لكل تبويب سيُغلق (يُسأل عن كل شاشة بها تغييرات غير محفوظة)
-            onCloseOthers={(tabId) => { const ids = pane.tabs.filter((t) => t.id !== tabId).map((t) => t.id); if (requestGuardedNavigation(() => closeTabs(paneId, tabId), ids)) closeTabs(paneId, tabId) }}
-            onCloseAll={() => { const ids = pane.tabs.map((t) => t.id); if (requestGuardedNavigation(() => closeTabs(paneId, null), ids)) closeTabs(paneId, null) }}
+            // تُنفَّذ بعد إغلاق قائمة النقر الأيمن (نافذة تُفتح من داخل onSelect القائمة تُعلّق pointer-events)، ويُظهَر تبويب
+            // كل شاشة متغيّرة قبل سؤالها (نافذتها داخل تبويب مخفي لا تُرى)
+            onCloseOthers={(tabId) => window.setTimeout(() => {
+              const ids = pane.tabs.filter((t) => t.id !== tabId).map((t) => t.id)
+              const done = () => { closeTabs(paneId, tabId); releaseStuckPointerLock() }
+              if (requestGuardedNavigation(done, ids, undefined, (dirtyTab) => { if (dirtyTab) activateTab(paneId, dirtyTab) })) done()
+            }, 0)}
+            onCloseAll={() => window.setTimeout(() => {
+              const ids = pane.tabs.map((t) => t.id)
+              const done = () => { closeTabs(paneId, null); releaseStuckPointerLock() }
+              if (requestGuardedNavigation(done, ids, undefined, (dirtyTab) => { if (dirtyTab) activateTab(paneId, dirtyTab) })) done()
+            }, 0)}
           />
           <PaneMenu onOpenSection={(newSection) => openSection(newSection, SECTION_TITLES[newSection] || newSection, paneId)} />
         </div>

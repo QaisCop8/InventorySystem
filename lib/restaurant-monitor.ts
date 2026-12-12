@@ -15,6 +15,11 @@ export const RESTAURANT_MONITOR_ACTIONS = [
   { key: "update_item", label: "تعديل صنف", tone: "neutral" },
   { key: "reduce_item", label: "تخفيض كمية صنف", tone: "danger" },
   { key: "remove_item", label: "حذف صنف", tone: "danger" },
+  // أسطر لم تُرسل للمطبخ بعد (تُسجَّل من الشاشة عبر action "log" — مثل «حذف صنف من فاتورة» في الكاشير)
+  { key: "pending_remove", label: "حذف صنف قبل الإرسال", tone: "danger" },
+  { key: "pending_reduce", label: "تخفيض كمية قبل الإرسال", tone: "danger" },
+  { key: "pending_discount", label: "خصم صنف قبل الإرسال", tone: "warning" },
+  { key: "pending_discard", label: "خروج دون إرسال الأصناف", tone: "danger" },
   { key: "item_discount", label: "خصم صنف", tone: "warning" },
   { key: "order_discount", label: "خصم على الطلب", tone: "warning" },
   { key: "update_order", label: "تعديل بيانات الطلب", tone: "neutral" },

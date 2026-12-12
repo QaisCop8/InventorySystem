@@ -40,6 +40,8 @@ import {
   History,
   Building2,
   Square,
+  PanelLeft,
+  X as CloseIcon,
 } from "lucide-react"
 
 type SpeechRecognitionEventLike = Event & { resultIndex: number; results: { length: number; [index: number]: { isFinal: boolean; [index: number]: { transcript: string } } } }
@@ -213,6 +215,8 @@ export function AIChat() {
     }
   })
   const [input, setInput] = useState("")
+  // اللوحة الجانبية (أوامر جاهزة/ما تم إنشاؤه/نصائح): ثابتة من xl؛ أصغر (تابلت/آيباد) تُفتح كلوحة منزلقة من زر «الملخص»
+  const [panelOpen, setPanelOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [isListening, setIsListening] = useState(false)
   const [pendingCustomer, setPendingCustomer] = useState<PendingCustomerVoucher | null>(null)
@@ -801,6 +805,15 @@ export function AIChat() {
           <RotateCcw className="h-4 w-4" />
           {tr("محادثة جديدة")}
         </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => setPanelOpen(true)}
+          className="h-10 gap-1.5 rounded-xl bg-white/15 px-4 font-bold text-white ring-1 ring-white/25 hover:bg-white/25 hover:text-white xl:hidden"
+        >
+          <PanelLeft className="h-4 w-4" />
+          {tr("الملخص")}
+        </Button>
       </>}
     />
     <section className="flex min-h-0 w-full min-w-0 flex-1 gap-4" aria-label={tr("المساعد الذكي")}>
@@ -1111,7 +1124,22 @@ export function AIChat() {
       </div>
 
       {/* ── اللوحة الجانبية ── */}
-      <aside className="hidden w-[300px] shrink-0 flex-col gap-4 overflow-y-auto xl:flex">
+      {panelOpen && <div aria-hidden className="fixed inset-0 z-[59] bg-slate-900/40 xl:hidden" onClick={() => setPanelOpen(false)} />}
+      <aside
+        className={cn(
+          "shrink-0 flex-col gap-4 overflow-y-auto",
+          panelOpen
+            ? "fixed inset-y-0 end-0 z-[60] flex w-[min(340px,92vw)] bg-slate-50 p-3 pt-4 shadow-2xl dark:bg-slate-900 xl:static xl:z-auto xl:w-[300px] xl:bg-transparent xl:p-0 xl:shadow-none xl:dark:bg-transparent"
+            : "hidden w-[300px] xl:flex",
+        )}
+        // على التابلت: اختيار أمر أو مستند يغلق اللوحة
+        onClick={(event) => { if (panelOpen && (event.target as HTMLElement).closest("button")) setPanelOpen(false) }}
+      >
+        {panelOpen && (
+          <button type="button" aria-label={tr("إغلاق")} className="flex h-9 w-9 shrink-0 items-center justify-center self-end rounded-full bg-white text-slate-600 shadow ring-1 ring-slate-200 xl:hidden dark:bg-slate-800 dark:text-slate-200">
+            <CloseIcon className="h-4 w-4" />
+          </button>
+        )}
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-slate-950">
           <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-slate-800 dark:text-slate-100">
             <Sparkles className="h-4 w-4 text-emerald-600" />

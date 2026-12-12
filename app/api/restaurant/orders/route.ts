@@ -71,7 +71,10 @@ const ACTION_PERMISSIONS: Record<string, RestaurantPermission[]> = {
   pay: ["pay"],
   print: ["printBill"],
   assign_waiter: ["assignWaiter"],
+  // تسجيل حركات الشاشة (مراقبة المطعم) — لأي مستخدم يعمل على الطلب
+  log: [],
 }
+const CLIENT_LOG_EVENTS = new Set(["pending_remove", "pending_reduce", "pending_discount", "pending_discard"])
 
 // إجراءات تخص صاحب الطاولة (النادل): بلا «العمل على طاولات النوادل الآخرين» تُرفض على طاولة نادل آخر.
 // الدفع والإغلاق للكاشير على أي طاولة؛ تحويل الطاولة لنادل آخر بصلاحيته المستقلة.
@@ -716,6 +719,18 @@ export async function POST(request: NextRequest) {
     if (!auth.ok) return auth.response
     // مستخدمو المواقع: موقع مقيّد بمستخدمين ⇐ لا يعمل عليه غيرهم
     await assertLocationAccess(auth.userId, locationId)
+    // سجل حركات الشاشة على أسطر لم تُرسل بعد (حذف/تخفيض/خصم/خروج دون إرسال) — لمراقبة المطعم فقط، لا يغيّر الطلب
+    if (action === "log") {
+      const event = String(data?.event || "")
+      if (!CLIENT_LOG_EVENTS.has(event)) return NextResponse.json({ error: "حركة غير معروفة" }, { status: 400 })
+      const raw = data?.details && typeof data.details === "object" ? data.details : {}
+      const line = (item: any) => ({ product_id: positiveId(item?.product_id) || null, product_name: String(item?.product_name || "").slice(0, 200), quantity: Number(item?.quantity) || 0, price: Number(item?.price) || 0, unit_name: String(item?.unit_name || "").slice(0, 60) })
+      const details = event === "pending_discard"
+        ? { items: (Array.isArray(raw.items) ? raw.items : []).slice(0, 200).map(line), total: Number(raw.total) || 0 }
+        : { ...line(raw), from: Number(raw.from) || 0, discount: Number(raw.discount) || 0, discount_from: Number(raw.discount_from) || 0 }
+      await logRestaurant(positiveId(data.order_id), event, details, auth.userId)
+      return NextResponse.json({ ok: true })
+    }
     // موافقة برمز تفعيل على "إدخال خصم" تُحتسب لهذا الطلب فقط حين يحمل خصماً (الموافقة لمرة واحدة فلا تُستهلك بلا داعٍ)
     const carriesDiscount = action === "pay" || data?.discount_percent !== undefined || data?.discount !== undefined || (Array.isArray(data?.items) && data.items.some((item: any) => Number(item?.discount) > 0))
     if (!auth.permissions.discount && carriesDiscount && await hasPermissionApproval(auth.userId, "restaurant", "discount", request.headers.get(APPROVAL_HEADER))) auth.permissions.discount = true

@@ -1,6 +1,7 @@
 import { authorizeStoredProduct } from "@/app/api/inventory/products/_permissions"
 import { type NextRequest, NextResponse } from "next/server"
 import sql from "@/lib/database"
+import { orderByNames } from "@/lib/attribute-order"
 
 async function attributesFor(productIds: number[]) {
   if (!productIds.length) return new Map<number, any[]>()
@@ -15,6 +16,18 @@ async function attributesFor(productIds: number[]) {
     let attribute = attributes.find((item) => Number(item.id) === Number(row.attribute_id))
     if (!attribute) { attribute = { id: Number(row.attribute_id), name: row.attribute_name, values: [] }; attributes.push(attribute); result.set(productId, attributes) }
     attribute.values.push({ id: Number(row.value_id), name: row.value_name, image_url: row.image_url || null })
+  }
+  // ترتيب المتغيرات وخصائصها كما رتّبها المستخدم في تعريف الصنف (products.attributes) — lib/attribute-order.ts
+  const stored = await sql`SELECT id, attributes FROM products WHERE id = ANY(${productIds}::int[])` as any[]
+  for (const row of stored) {
+    const groups = Array.isArray(row.attributes) ? row.attributes : []
+    const attributes = result.get(Number(row.id))
+    if (!attributes) continue
+    for (const attribute of attributes) {
+      const source = groups.find((group: any) => String(group?.name || "") === attribute.name)
+      attribute.values = orderByNames(attribute.values, Array.isArray(source?.values) ? source.values.map(String) : [], (value: any) => value.name)
+    }
+    result.set(Number(row.id), orderByNames(attributes, groups.map((group: any) => String(group?.name || "")), (attribute: any) => attribute.name))
   }
   return result
 }

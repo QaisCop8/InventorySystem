@@ -65,19 +65,41 @@ export function registerNavigationGuard(guard: Omit<Guard, "id">) {
  * قبل تنقّل يُتلف شاشة/شاشات (tabIds: تبويباتها؛ undefined = كل الشاشات): إن وُجدت شاشة بتغييرات غير
  * محفوظة تُعرض نافذتها ويُعاد false (التنقل يكتمل لاحقاً عبر continueNavigation)، وإلا true.
  */
-export function requestGuardedNavigation(continueNavigation: () => void, tabIds?: Array<string | null>, decided: Set<number> = new Set()) {
+export function requestGuardedNavigation(
+  continueNavigation: () => void,
+  tabIds?: Array<string | null>,
+  decided: Set<number> = new Set(),
+  /** إغلاق عدة تبويبات: يُظهر تبويب الشاشة المتغيّرة قبل سؤالها — نافذتها داخل تبويب مخفي لا تُرى فيتجمّد التطبيق */
+  reveal?: (tabId: string | null) => void,
+) {
   const candidates = guards
     .filter((guard) => !decided.has(guard.id) && (!tabIds || tabIds.includes(guard.tabId)))
     .reverse()
   const dirty = candidates.find((guard) => safeDirty(guard))
   if (!dirty) return true
+  reveal?.(dirty.tabId)
   // بعد قرار الشاشة (حفظ أو "لا") لا تُسأل مجدداً: "لا" لا تُفرغ النموذج (الشاشة ستُستبدل أصلاً)، فإعادة
   // فحصها كانت تُبقيها "متغيّرة" فيتوقف التنقل أو تعود النافذة. تُفحص فقط شاشات أخرى بنفس النطاق.
+  // الشاشة التالية تُسأل بعد إغلاق نافذة السابقة (لا داخل نقرة زرّها) حتى لا تتداخل نافذتان.
   dirty.request(() => {
     const next = new Set(decided).add(dirty.id)
-    if (requestGuardedNavigation(continueNavigation, tabIds, next)) continueNavigation()
+    window.setTimeout(() => {
+      if (requestGuardedNavigation(continueNavigation, tabIds, next, reveal)) { continueNavigation(); releaseStuckPointerLock() }
+    }, 0)
   })
   return false
+}
+
+/**
+ * Radix (نافذة/قائمة نمطية) يضع pointer-events:none على body ويزيله عند إغلاقها؛ إتلاف الشاشة التي فيها النافذة
+ * (إغلاق تبويبها) أثناء إغلاقها أو فتحها من قائمة النقر الأيمن قد يتركه عالقاً ⇐ «النظام لا يستجيب» حتى التحديث.
+ */
+export function releaseStuckPointerLock() {
+  if (typeof document === "undefined") return
+  window.setTimeout(() => {
+    const open = document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"]')
+    if (!open && document.body.style.pointerEvents === "none") document.body.style.pointerEvents = ""
+  }, 350)
 }
 
 export const hasUnsavedScreens = (tabIds?: Array<string | null>) =>

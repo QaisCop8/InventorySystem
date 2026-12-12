@@ -269,8 +269,12 @@ export function ProductsImportDialog({ open, onOpenChange, onImported }: { open:
               unitEntries.set(unitId, { unit_id: unitId, to_main_qnty: existing?.to_main_qnty || (unit === 1 ? 1 : Number(data[`unit_${unit}_to_main_qnty`]) || 1), barcode_list: [...new Set([...(existing?.barcode_list || []), ...barcodes])] })
             }
             const pricedUnits = [...unitIds.entries()].filter(([unit]) => Number(data[`unit_${unit}_sale_price`]) > 0)
-            const priceCategoryId = pricedUnits.length || String(data.price_category || "").trim() ? await ensurePriceCategory(String(data.price_category || "")) : null
-            const prices = pricedUnits.map(([unit, unitId]) => ({ price_category_id: priceCategoryId, unit_id: unitId, price: Number(data[`unit_${unit}_sale_price`]), currency_id: 1 }))
+            // صنف جديد بلا سعر بيع ⇐ فئة السعر الأولى (أو فئة السطر) بسعر 0 للوحدة الرئيسية، حتى يظهر الصنف بفئة سعر
+            const zeroPriced = mode === "create" && !pricedUnits.length && unitIds.has(1)
+            const priceCategoryId = pricedUnits.length || zeroPriced || String(data.price_category || "").trim() ? await ensurePriceCategory(String(data.price_category || "")) : null
+            const prices = zeroPriced && priceCategoryId
+              ? [{ price_category_id: priceCategoryId, unit_id: unitIds.get(1)!, price: 0, currency_id: 1 }]
+              : pricedUnits.map(([unit, unitId]) => ({ price_category_id: priceCategoryId, unit_id: unitId, price: Number(data[`unit_${unit}_sale_price`]), currency_id: 1 }))
             const body = {
               product_code: adjustProductCodeTo10(String(data.product_code)),
               product_name: data.product_name,

@@ -102,7 +102,16 @@ const padCodeLeft = (raw: string) => {
 }
 
 // صفوف استجابة قائمة (مصفوفة مباشرة أو داخل مفتاح) — null عند الفشل حتى لا تُمسح قائمة محمّلة سابقاً
+// كل السجلات المحفوظة في البداية السريعة تُعرض حسب الترتيب الذي أُضيفت به (id تصاعدي)
+const byIdAsc = (rows: any[]) => [...rows].sort((a, b) => (Number(a?.id) || 0) - (Number(b?.id) || 0))
+const currenciesAsc = (rows: any[]) => [...rows].sort((a, b) => (Number(a?.currency_id ?? a?.id) || 0) - (Number(b?.currency_id ?? b?.id) || 0))
+
 async function getRows(url: string, key?: string): Promise<any[] | null> {
+  const rows = await getRowsRaw(url, key)
+  return rows ? (url.startsWith("/api/exchange-rates") ? currenciesAsc(rows) : byIdAsc(rows)) : rows
+}
+
+async function getRowsRaw(url: string, key?: string): Promise<any[] | null> {
   try {
     const response = await fetch(url, { cache: "no-store" })
     if (!response.ok) return null
@@ -217,6 +226,9 @@ export default function PersonalAssistantWizard() {
   })
   const [isFirstCurrency, setIsFirstCurrency] = useState(false)
   const [savedCurrencies, setSavedCurrencies] = useState<any[]>([])
+  const updateSavedCurrencyRate = useCallback((currencyId: number, rate: number) => {
+    setSavedCurrencies((rows) => rows.map((row) => Number(row.currency_id ?? row.id) === currencyId ? { ...row, exchange_rate: rate, buy_rate: rate, sell_rate: rate } : row))
+  }, [])
   const [account, setAccount] = useState({ code: "", name: "", financialListId: "", assetsId: "", liabilitiesId: "", incomeId: "", currencyId: "" })
   const [savedAccounts, setSavedAccounts] = useState<any[]>([])
   // نافذة الاستيراد الموحّدة (نفس شاشات الحسابات/الأصناف/العملاء) — accountTemplate يحمّل هيكلاً جاهزاً مباشرة
@@ -250,7 +262,7 @@ export default function PersonalAssistantWizard() {
       if (!response.ok) return [party.value, []] as const
       const data = await response.json().catch(() => ({}))
       const rows = Array.isArray(data) ? data : Array.isArray(data?.customers) ? data.customers : []
-      return [party.value, rows] as const
+      return [party.value, byIdAsc(rows)] as const
     }))
     setSavedParties(Object.fromEntries(entries) as Record<PartyImportKind, any[]>)
   }, [])
@@ -273,7 +285,7 @@ export default function PersonalAssistantWizard() {
       .then((response) => response.ok ? response.json() : [])
       .then((data) => {
         const list = Array.isArray(data?.rates) ? data.rates : Array.isArray(data) ? data : []
-        setSavedCurrencies(list)
+        setSavedCurrencies(currenciesAsc(list))
         const first = list.length === 0
         setIsFirstCurrency(first)
         if (first) setCurrency((current) => ({ ...current, rate: "1" }))
@@ -320,9 +332,9 @@ export default function PersonalAssistantWizard() {
       fetch("/api/income-statement-items").then((response) => response.ok ? response.json() : []),
       fetch("/api/accounts?type=1").then((response) => response.ok ? response.json() : []),
     ]).then(([currenciesData, assets, liabilities, income, accounts]) => {
-      setSavedCurrencies(Array.isArray(currenciesData?.rates) ? currenciesData.rates : Array.isArray(currenciesData) ? currenciesData : [])
+      setSavedCurrencies(currenciesAsc(Array.isArray(currenciesData?.rates) ? currenciesData.rates : Array.isArray(currenciesData) ? currenciesData : []))
       setFinancialItems({ assets: Array.isArray(assets) ? assets : [], liabilities: Array.isArray(liabilities) ? liabilities : [], income: Array.isArray(income) ? income : [] })
-      setSavedAccounts(Array.isArray(accounts) ? accounts : [])
+      setSavedAccounts(byIdAsc(Array.isArray(accounts) ? accounts : []))
     }).catch(() => undefined)
   }, [open, step])
 
@@ -349,7 +361,7 @@ export default function PersonalAssistantWizard() {
       if (cancelled) return
       const currencies = Array.isArray(currenciesData?.rates) ? currenciesData.rates : Array.isArray(currenciesData) ? currenciesData : []
       const mappings = Array.isArray(mappingsData?.rows) ? mappingsData.rows : []
-      setSavedCurrencies(currencies)
+      setSavedCurrencies(currenciesAsc(currencies))
       setCurrencyDefaultAccounts(currencies.map((currency: any) => {
         const currencyId = Number(currency.currency_id ?? currency.id)
         const mapping = mappings.find((item: any) => Number(item.currency_id) === currencyId)
@@ -493,14 +505,14 @@ export default function PersonalAssistantWizard() {
     const response = await fetch("/api/inventory/products")
     if (!response.ok) return
     const data = await response.json()
-    setSavedProducts(Array.isArray(data) ? data : [])
+    setSavedProducts(byIdAsc(Array.isArray(data) ? data : []))
   }
 
   const refreshSavedAccounts = async () => {
     const response = await fetch("/api/accounts?type=1")
     if (!response.ok) return
     const data = await response.json()
-    setSavedAccounts(Array.isArray(data) ? data : [])
+    setSavedAccounts(byIdAsc(Array.isArray(data) ? data : []))
   }
 
   const importDefaultAccounts = () => {
@@ -552,7 +564,7 @@ export default function PersonalAssistantWizard() {
       : Array.isArray(data?.data)
         ? data.data
         : Object.values(data || {}).find(Array.isArray) || []
-    setSavedLookups((current) => ({ ...current, [definition.key]: rows as any[] }))
+    setSavedLookups((current) => ({ ...current, [definition.key]: byIdAsc(rows as any[]) }))
   }
 
   useEffect(() => {
@@ -635,7 +647,7 @@ export default function PersonalAssistantWizard() {
         setCurrency({ code: "", name: "", rate: "", symbol: "", subName: "", fractionDigits: 2 })
         setIsFirstCurrency(false)
         const refreshed = await fetch("/api/exchange-rates").then((response) => response.ok ? response.json() : { rates: [] })
-        setSavedCurrencies(Array.isArray(refreshed?.rates) ? refreshed.rates : [])
+        setSavedCurrencies(currenciesAsc(Array.isArray(refreshed?.rates) ? refreshed.rates : []))
       } else if (step === 3) {
         if (!account.code.trim() || !account.name.trim()) throw new Error(tr("أدخل رقم الحساب واسمه"))
         if (account.name.trim().length > 100) throw new Error(tr("اسم الحساب يجب ألا يتجاوز 100 حرف"))
@@ -845,7 +857,7 @@ export default function PersonalAssistantWizard() {
             {notice && <div className={`mb-4 rounded-2xl border px-4 py-3 text-sm font-bold ${notice.type === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : notice.type === "info" ? "border-sky-200 bg-sky-50 text-sky-800" : "border-red-200 bg-red-50 text-red-700"}`}>{notice.text}</div>}
             {step === -1 && <CompanyInfoStep company={company} onChange={setCompany} />}
 
-            {step === 0 && <div className="space-y-5"><section className="grid gap-4 rounded-3xl border border-emerald-100 bg-white p-5 shadow-sm sm:grid-cols-3"><div className="sm:col-span-3"><Label className="mb-2 block text-sm font-bold text-slate-700">{tr("اختر العملة")}</Label><select value={catalog.some((item) => item.code === currency.code) ? currency.code : ""} onChange={(event) => { const picked = catalog.find((item) => item.code === event.target.value); if (!picked) return; setCurrency({ ...currency, code: picked.code.slice(0, 3), name: picked.name.slice(0, 30), symbol: picked.symbol, subName: picked.subName, fractionDigits: picked.fractionDigits }) }} className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-sm outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100"><option value="">{tr("— اختر من عملات العالم لتعبئة البيانات تلقائياً —")}</option>{catalog.map((item) => <option key={item.code} value={item.code}>{item.code} — {item.name}{item.symbol && item.symbol !== item.code ? ` (${item.symbol})` : ""}</option>)}</select></div><Field label={tr("رمز العملة")} value={currency.code} onChange={(value) => setCurrency({ ...currency, code: value.replace(/[^A-Za-z]/g, "").toUpperCase() })} placeholder="USD" maxLength={3} /><Field label={tr("اسم العملة")} value={currency.name} onChange={(value) => setCurrency({ ...currency, name: value })} placeholder={tr("دولار أمريكي")} maxLength={30} /><Field label={tr("رمز العملة المختصر")} value={currency.symbol} onChange={(value) => setCurrency({ ...currency, symbol: value })} placeholder="₪ $ €" maxLength={10} /><Field label={tr("العملة الفرعية")} value={currency.subName} onChange={(value) => setCurrency({ ...currency, subName: value })} placeholder={tr("مثال: أغورة، سنت، فلس")} maxLength={50} /><Field label={isFirstCurrency ? tr("سعر الصرف (العملة الأساسية)") : tr("سعر الصرف")} value={currency.rate} onChange={(value) => setCurrency({ ...currency, rate: value })} placeholder="3.40" type="number" min={0.001} max={100000} step="0.001" disabled={isFirstCurrency} /><AddButton busy={busy} onClick={addCurrent} label={tr("إضافة العملة")} /></section><section className="overflow-hidden rounded-3xl border border-emerald-100 bg-white shadow-sm"><div className="flex items-center justify-between border-b border-emerald-100 bg-emerald-50/70 px-5 py-3"><h4 className="font-black text-emerald-950">{tr("العملات المحفوظة")}</h4><span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">{savedCurrencies.length}{tr(" عملة")}</span></div>{savedCurrencies.length === 0 ? <div className="px-5 py-8 text-center text-sm text-slate-400">{tr("لم تتم إضافة عملات بعد")}</div> : <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-slate-900 text-white"><tr><th className="px-4 py-3 text-start">#</th><th className="px-4 py-3 text-start">{tr("رمز العملة")}</th><th className="px-4 py-3 text-start">{tr("اسم العملة")}</th><th className="px-4 py-3 text-start">{tr("سعر الصرف")}</th></tr></thead><tbody>{savedCurrencies.map((item, index) => <tr key={item.currency_id ?? item.id ?? index} className="border-b border-slate-100 last:border-0 even:bg-slate-50/70"><td className="px-4 py-3 text-slate-400">{index + 1}</td><td className="px-4 py-3 font-black text-slate-800">{item.currency_code}</td><td className="px-4 py-3 text-slate-700">{item.currency_name}</td><td className="px-4 py-3 font-semibold text-emerald-700">{Number(item.exchange_rate || 0).toLocaleString("en-US", { maximumFractionDigits: 6 })}</td></tr>)}</tbody></table></div>}</section></div>}
+            {step === 0 && <div className="space-y-5"><section className="grid gap-4 rounded-3xl border border-emerald-100 bg-white p-5 shadow-sm sm:grid-cols-3"><div className="sm:col-span-3"><Label className="mb-2 block text-sm font-bold text-slate-700">{tr("اختر العملة")}</Label><select value={catalog.some((item) => item.code === currency.code) ? currency.code : ""} onChange={(event) => { const picked = catalog.find((item) => item.code === event.target.value); if (!picked) return; setCurrency({ ...currency, code: picked.code.slice(0, 3), name: picked.name.slice(0, 30), symbol: picked.symbol, subName: picked.subName, fractionDigits: picked.fractionDigits }) }} className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-sm outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100"><option value="">{tr("— اختر من عملات العالم لتعبئة البيانات تلقائياً —")}</option>{catalog.map((item) => <option key={item.code} value={item.code}>{item.code} — {item.name}{item.symbol && item.symbol !== item.code ? ` (${item.symbol})` : ""}</option>)}</select></div><Field label={tr("رمز العملة")} value={currency.code} onChange={(value) => setCurrency({ ...currency, code: value.replace(/[^A-Za-z]/g, "").toUpperCase() })} placeholder="USD" maxLength={3} /><Field label={tr("اسم العملة")} value={currency.name} onChange={(value) => setCurrency({ ...currency, name: value })} placeholder={tr("دولار أمريكي")} maxLength={30} /><Field label={tr("رمز العملة المختصر")} value={currency.symbol} onChange={(value) => setCurrency({ ...currency, symbol: value })} placeholder="₪ $ €" maxLength={10} /><Field label={tr("العملة الفرعية")} value={currency.subName} onChange={(value) => setCurrency({ ...currency, subName: value })} placeholder={tr("مثال: أغورة، سنت، فلس")} maxLength={50} /><Field label={isFirstCurrency ? tr("سعر الصرف (العملة الأساسية)") : tr("سعر الصرف")} value={currency.rate} onChange={(value) => setCurrency({ ...currency, rate: value })} placeholder="3.40" type="number" min={0.001} max={100000} step="0.001" disabled={isFirstCurrency} /><AddButton busy={busy} onClick={addCurrent} label={tr("إضافة العملة")} /></section><section className="overflow-hidden rounded-3xl border border-emerald-100 bg-white shadow-sm"><div className="flex items-center justify-between border-b border-emerald-100 bg-emerald-50/70 px-5 py-3"><h4 className="font-black text-emerald-950">{tr("العملات المحفوظة")}</h4><span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">{savedCurrencies.length}{tr(" عملة")}</span></div>{savedCurrencies.length === 0 ? <div className="px-5 py-8 text-center text-sm text-slate-400">{tr("لم تتم إضافة عملات بعد")}</div> : <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-slate-900 text-white"><tr><th className="px-4 py-3 text-start">#</th><th className="px-4 py-3 text-start">{tr("رمز العملة")}</th><th className="px-4 py-3 text-start">{tr("اسم العملة")}</th><th className="px-4 py-3 text-start">{tr("سعر الصرف")}</th></tr></thead><tbody>{savedCurrencies.map((item, index) => <tr key={item.currency_id ?? item.id ?? index} className="border-b border-slate-100 last:border-0 even:bg-slate-50/70"><td className="px-4 py-3 text-slate-400">{index + 1}</td><td className="px-4 py-3 font-black text-slate-800">{item.currency_code}</td><td className="px-4 py-3 text-slate-700">{item.currency_name}</td><td className="px-4 py-3 font-semibold text-emerald-700"><CurrencyRateCell item={item} isBase={index === 0 || Boolean(item.is_base)} onSaved={updateSavedCurrencyRate} /></td></tr>)}</tbody></table></div>}</section></div>}
             {step === 1 && licenseRequest.element}{step === 1 && <LookupTabs extraFor={{ branch: <LicenseUsageStrip resource="branches" license={license} onRequest={() => licenseRequest.open("branches")} /> }} inlineFor={{ department: <select aria-label={tr("الفرع")} title={tr("الفرع")} value={departmentBranchId || String(savedLookups.branch?.[0]?.id ?? "")} onChange={(event) => setDepartmentBranchId(event.target.value)} className="h-11 w-56 shrink-0 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100"><option value="">{savedLookups.branch?.length ? tr("اختر الفرع *") : tr("لا توجد فروع — أضف فرعاً أولاً")}</option>{(savedLookups.branch || []).map((branch: any) => <option key={branch.id} value={String(branch.id)}>{String(branch.branch_name ?? branch.name ?? branch.id)}</option>)}</select> }} activeKey={activeLookupKey} onTabChange={setActiveLookupKey} values={lookupValues} onValueChange={(key, value) => setLookupValues((current) => ({ ...current, [key]: value }))} records={savedLookups} busy={busy} onAdd={addLookup} onRenameBranch={renameBranch} />}
             {step === 2 && <NumberingSettingsStep values={numberingSettings} autoNumbering={autoNumbering} onChange={(key, value) => setNumberingSettings((current) => ({ ...current, [key]: value }))} onAutoNumberingChange={setAutoNumbering} />}
             {step === 3 && <DataStep title={tr("إضافة حساب سريع")} busy={busy} onAdd={addCurrent} onImport={() => openImport("accounts")} fields={<><Field label={tr("رقم الحساب")} value={account.code} onChange={(value) => setAccount({ ...account, code: value.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 10) })} onBlur={() => setAccount((current) => ({ ...current, code: current.code ? current.code.padEnd(10, "0") : "" }))} maxLength={10} /><Field label={tr("اسم الحساب")} value={account.name} onChange={(value) => setAccount({ ...account, name: value })} maxLength={100} /><NativeSelect label={tr("القائمة المالية")} value={account.financialListId} onChange={(value) => setAccount({ ...account, financialListId: value, assetsId: "", liabilitiesId: "", incomeId: "" })} options={[{ value: "1", label: tr("الميزانية العمومية") }, { value: "2", label: tr("قائمة الدخل") }, { value: "3", label: tr("تقييم بضاعة") }]} />{account.financialListId === "1" && <><NativeSelect label={tr("أصول الميزانية")} value={account.assetsId} onChange={(value) => setAccount({ ...account, assetsId: value })} emptyLabel={tr("عدم الإظهار")} options={financialItems.assets.map((item) => ({ value: String(item.id), label: item.name }))} /><NativeSelect label={tr("خصوم الميزانية")} value={account.liabilitiesId} onChange={(value) => setAccount({ ...account, liabilitiesId: value })} emptyLabel={tr("عدم الإظهار")} options={financialItems.liabilities.map((item) => ({ value: String(item.id), label: item.name }))} /></>}{account.financialListId === "2" && <NativeSelect label={tr("بند قائمة الدخل")} value={account.incomeId} onChange={(value) => setAccount({ ...account, incomeId: value })} options={financialItems.income.map((item) => ({ value: String(item.id), label: item.name }))} />}{account.financialListId === "3" && <><NativeSelect label={tr("أصول الميزانية")} value={account.assetsId} onChange={(value) => setAccount({ ...account, assetsId: value })} emptyLabel={tr("عدم الإظهار")} options={financialItems.assets.map((item) => ({ value: String(item.id), label: item.name }))} /><NativeSelect label={tr("بند قائمة الدخل")} value={account.incomeId} onChange={(value) => setAccount({ ...account, incomeId: value })} options={financialItems.income.map((item) => ({ value: String(item.id), label: item.name }))} /></>}<NativeSelect label={tr("العملة")} value={account.currencyId} onChange={(value) => setAccount({ ...account, currencyId: value })} options={savedCurrencies.map((item) => ({ value: String(item.currency_id ?? item.id), label: `${item.currency_code} - ${item.currency_name}` }))} /><NativeSelect label={tr("نوع هيكل الحسابات الافتراضي")} value={defaultAccountStructure} onChange={setDefaultAccountStructure} options={[{ value: "commercial", label: tr("مؤسسة تجارية") }, { value: "commercial_continuous_inventory", label: tr("مؤسسة تجارية - جرد مستمر") }, { value: "services", label: tr("خدمات") }]} /><div className="flex items-end"><Button type="button" disabled={busy} onClick={importDefaultAccounts} className="h-11 w-full rounded-xl bg-emerald-600 px-6 hover:bg-emerald-700"><Building2 className="me-2 h-4 w-4" />{tr("استيراد هيكل الحسابات الافتراضي")}</Button></div></>} savedContent={<><SavedAccountsTable accounts={savedAccounts} currencies={savedCurrencies} /></>} />}
@@ -1016,6 +1028,51 @@ function RenameCell({ value, busy, onSave }: { value: string; busy: boolean; onS
   }
   if (!editing) return <div className="flex items-center justify-between gap-2"><span>{value || "-"}</span><button type="button" onClick={() => setEditing(true)} className="rounded-lg px-2 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-50">{tr("تعديل الاسم")}</button></div>
   return <div className="flex items-center gap-2"><Input autoFocus value={draft} maxLength={100} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void save() } else if (event.key === "Escape") setEditing(false) }} className="h-9 rounded-lg bg-white" /><Button size="sm" disabled={busy || !draft.trim()} onClick={() => void save()} className="h-9 rounded-lg bg-emerald-600 hover:bg-emerald-700">{tr("حفظ")}</Button><Button size="sm" variant="outline" onClick={() => setEditing(false)} className="h-9 rounded-lg">{tr("إلغاء")}</Button></div>
+}
+
+// سعر الصرف في جدول العملات المحفوظة: نقر مزدوج ⇐ تعديل (Enter/خروج = حفظ، Esc = إلغاء). العملة الأساسية ثابتة 1.
+// الحفظ كشاشة «أسعار الصرف اليومية»: PUT type=1 لسعر اليوم (يُنشأ أو يُحدَّث).
+function CurrencyRateCell({ item, isBase, onSaved }: { item: any; isBase: boolean; onSaved: (currencyId: number, rate: number) => void }) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState("")
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState("")
+  const current = Number(item.exchange_rate || 0)
+  const shown = current.toLocaleString("en-US", { maximumFractionDigits: 6 })
+  const begin = () => { if (isBase || saving) return; setDraft(String(current || "")); setError(""); setEditing(true) }
+  const save = async () => {
+    const rate = Number(draft)
+    if (!draft.trim() || rate === current) { setEditing(false); return }
+    if (!Number.isFinite(rate) || rate < 0.001 || rate > 100000) { setError(tr("سعر الصرف يجب أن يكون بين 0.001 و 100000")); return }
+    const currencyId = Number(item.currency_id ?? item.id)
+    setSaving(true); setError("")
+    try {
+      const response = await fetch("/api/exchange-rates", { method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: 0, type: 1, currency_id: currencyId, buy_rate: rate, sell_rate: rate, exchange_rate: rate, is_active: true }) })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data?.error || tr("تعذر حفظ سعر الصرف"))
+      onSaved(currencyId, rate)
+      setEditing(false)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : tr("تعذر حفظ سعر الصرف"))
+    } finally { setSaving(false) }
+  }
+  if (!editing) {
+    return <span onDoubleClick={begin} title={isBase ? tr("العملة الأساسية — سعرها 1") : tr("نقر مزدوج لتعديل سعر الصرف")}
+      className={isBase ? "" : "cursor-pointer rounded-lg px-2 py-1 -mx-2 hover:bg-emerald-50 hover:ring-1 hover:ring-emerald-200"}>{shown}</span>
+  }
+  return <div className="flex flex-col gap-1">
+    <div className="flex items-center gap-2">
+      <Input autoFocus type="number" dir="ltr" min={0.001} max={100000} step="any" value={draft} disabled={saving}
+        onFocus={(event) => event.currentTarget.select()}
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void save() } else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setEditing(false) } }}
+        onBlur={() => void save()}
+        className="h-9 w-32 rounded-lg bg-white text-end" />
+      {saving && <span className="text-xs text-slate-400">{tr("جاري الحفظ...")}</span>}
+    </div>
+    {error && <span className="text-xs font-bold text-rose-600">{error}</span>}
+  </div>
 }
 
 function Field({ label, value, onChange, onBlur, placeholder, type = "text", maxLength, min, max, step, disabled }: { label: string; value: string; onChange: (value: string) => void; onBlur?: () => void; placeholder?: string; type?: string; maxLength?: number; min?: number; max?: number; step?: string; disabled?: boolean }) {

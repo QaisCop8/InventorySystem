@@ -432,6 +432,7 @@ export const menuItems: MenuItem[] = [
         icon: BarChart3,
         submenu: [
           { title: tr("مراقبة المطعم"), section: "restaurant-monitor-report", icon: Eye },
+          { title: tr("تقرير عهد المطعم"), section: "restaurant-custody-report", icon: Wallet },
           { title: tr("تقرير الطاولات"), section: "restaurant-tables-report", icon: LayoutGrid },
           { title: tr("طلبات المطعم تفصيلي"), section: "restaurant-orders-report", icon: ClipboardList },
           { title: tr("الأصناف المباعة في المطعم"), section: "restaurant-items-report", icon: PackageSearch },

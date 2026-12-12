@@ -1,0 +1,7 @@
+Use the group's last item code + 1 when defining a new item
+Voice search
+Stop voice search
+Speak now… say the item name
+Voice search is not supported in this browser
+Allow the browser to use the microphone
+Could not recognise speech, please try again

@@ -1,0 +1,13 @@
+Restaurant custody report
+Restaurant shift custody: opening, expected and handed-over cash with difference, invoices, payments, deposits and withdrawals
+Handed over to
+Double-click a shift to see all custody information
+Received from
+Amount handed over
+Shift custody details
+All custody information: cash, payments, currencies, log and invoices
+Custody by currency
+No invoices in this shift
+{0} price classes added to items at price 0
+Price class not defined on the item — it will be added at price 0
+Price class not defined on the item (the item has no unit to add it to)

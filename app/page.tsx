@@ -293,6 +293,7 @@ const componentMap: Record<string, React.ComponentType<any>> = {
   "fuel-period-report": lazyNamed(() => import("@/components/reports/fuel-report"), "FuelPeriodReport"),
   "fuel-detailed-report": lazyNamed(() => import("@/components/reports/fuel-report"), "FuelDetailedReport"),
   "restaurant-monitor-report": lazyNamed(() => import("@/components/reports/restaurant-monitor-report"), "default"),
+  "restaurant-custody-report": lazyNamed(() => import("@/components/reports/restaurant-custody-report"), "default"),
   "restaurant-tables-report": lazyNamed(() => import("@/components/reports/restaurant-report"), "RestaurantTablesReport"),
   "restaurant-orders-report": lazyNamed(() => import("@/components/reports/restaurant-report"), "RestaurantOrdersReport"),
   "restaurant-items-report": lazyNamed(() => import("@/components/reports/restaurant-report"), "RestaurantItemsReport"),

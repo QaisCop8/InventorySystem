@@ -190,7 +190,7 @@ export default function AttributesImport() {
       const done = rows.filter((line) => result.get(line.key) && !result.get(line.key)!.errors.length).map((line) => line.key)
       setSaved((current) => new Set([...current, ...done]))
       setSelected((current) => { const next = new Set(current); done.forEach((key) => next.delete(key)); return next })
-      show(data.failed ? "warn" : "success", tr("تم حفظ {0} صنف: إضافة {1} خاصية وتحديث {2}", data.products, data.added, data.updated) + (rows.length > done.length ? " — " + tr("{0} سطر لم يُحفظ", rows.length - done.length) : ""))
+      show(data.failed ? "warn" : "success", tr("تم حفظ {0} صنف: إضافة {1} خاصية وتحديث {2}", data.products, data.added, data.updated) + (data.categories_added ? " — " + tr("أُضيفت {0} فئة سعر للأصناف بسعر 0", data.categories_added) : "") + (rows.length > done.length ? " — " + tr("{0} سطر لم يُحفظ", rows.length - done.length) : ""))
     } catch (error) {
       show("error", error instanceof Error ? error.message : tr("تعذر حفظ المتغيرات والخصائص"))
     } finally {

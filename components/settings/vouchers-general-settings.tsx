@@ -75,6 +75,7 @@ interface VouchersGeneralSettingsState {
   showThousandsSeparator: boolean
   negativeBalanceSign: string
   itemGroupMandatory: boolean
+  itemCodeByGroup: boolean
   customerIdNumberRequired: boolean
   customerPhoneRequired: boolean
   customerEmailRequired: boolean
@@ -110,6 +111,7 @@ const defaultSettings: VouchersGeneralSettingsState = {
   showThousandsSeparator: true,
   negativeBalanceSign: "credit",
   itemGroupMandatory: false,
+  itemCodeByGroup: true,
   customerIdNumberRequired: false,
   customerPhoneRequired: false,
   customerEmailRequired: false,
@@ -204,6 +206,8 @@ export default function VouchersGeneralSettings({ embedded = false, registerSave
         showThousandsSeparator: Boolean(payload.show_thousands_separator ?? prev.showThousandsSeparator),
         negativeBalanceSign: payload.negative_balance_sign || prev.negativeBalanceSign,
         itemGroupMandatory: Boolean(payload.item_group_mandatory ?? prev.itemGroupMandatory),
+        // غير محفوظ بعد ⇐ مفعّل افتراضياً
+        itemCodeByGroup: payload.item_code_by_group === undefined || payload.item_code_by_group === null ? prev.itemCodeByGroup : !(payload.item_code_by_group === false || String(payload.item_code_by_group).toLowerCase() === "false"),
         customerIdNumberRequired: Boolean(payload.customer_id_number_required ?? prev.customerIdNumberRequired),
         customerPhoneRequired: Boolean(payload.customer_phone_required ?? prev.customerPhoneRequired),
         customerEmailRequired: Boolean(payload.customer_email_required ?? prev.customerEmailRequired),
@@ -298,6 +302,7 @@ export default function VouchersGeneralSettings({ embedded = false, registerSave
           show_thousands_separator: settings.showThousandsSeparator,
           negative_balance_sign: settings.negativeBalanceSign,
           item_group_mandatory: settings.itemGroupMandatory,
+          item_code_by_group: settings.itemCodeByGroup,
           voucher_note_rules: Object.entries(settings.voucherNoteRules)
             .filter(([, rule]) => rule.required)
             .map(([type, rule]) => ({ vch_type: Number(type), required: true, min_length: rule.minLength })),
@@ -556,6 +561,16 @@ export default function VouchersGeneralSettings({ embedded = false, registerSave
                   }
                 />
                 <span>{tr("مجموعة الصنف اجباري في ملف تعريف الصنف")}</span>
+              </label>
+
+              <label className="flex items-center gap-3 cursor-pointer">
+                <Checkbox
+                  checked={settings.itemCodeByGroup}
+                  onCheckedChange={(checked) =>
+                    setSettings((s) => ({ ...s, itemCodeByGroup: Boolean(checked) }))
+                  }
+                />
+                <span>{tr("جلب اخر رقم صنف تابع للمجموعة عند تعريف صنف جديد")}</span>
               </label>
 
               <div className="grid gap-1.5 invoice-currency-dropdown-wrap">

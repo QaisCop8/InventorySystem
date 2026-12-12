@@ -329,6 +329,7 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
     "restaurant-kitchen": tr("شاشة المطبخ"),
     "quick-sales-order": tr("طلبية سريعة"),
     "restaurant-monitor-report": tr("مراقبة المطعم"),
+    "restaurant-custody-report": tr("تقرير عهد المطعم"),
     "restaurant-tables-report": tr("تقرير الطاولات"),
     "restaurant-orders-report": tr("طلبات المطعم تفصيلي"),
     "restaurant-items-report": tr("الأصناف المباعة في المطعم"),

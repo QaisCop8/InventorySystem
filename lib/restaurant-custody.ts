@@ -77,9 +77,19 @@ export async function getOpenRestaurantSession(locationId: number, userId: strin
 export async function restaurantSessionDetails(locationId: number, userId: string) {
   const session = await getOpenRestaurantSession(locationId, userId)
   if (!session) return null
+  return restaurantSessionDetailsOf(session)
+}
+
+/** تفاصيل وردية بعينها (أي حالة) — تقرير عهد المطعم */
+export async function restaurantSessionDetailsById(sessionId: number) {
+  const session = (await sql`SELECT * FROM restaurant_sessions_tbl WHERE id = ${sessionId}`)[0]
+  return session ? restaurantSessionDetailsOf(session, 1000) : null
+}
+
+async function restaurantSessionDetailsOf(session: any, movementLimit = 100) {
   const id = Number(session.id)
   const [movements, payments, totals, currencies] = await Promise.all([
-    sql`SELECT m.*, c.currency_code FROM restaurant_cash_movements_tbl m LEFT JOIN currency c ON c.id = m.currency_id WHERE m.session_id = ${id} ORDER BY m.id DESC LIMIT 100`,
+    sql`SELECT m.*, c.currency_code FROM restaurant_cash_movements_tbl m LEFT JOIN currency c ON c.id = m.currency_id WHERE m.session_id = ${id} ORDER BY m.id DESC LIMIT ${movementLimit}`,
     sql`
       SELECT p.payment_method, COALESCE(SUM(p.amount), 0) AS sale_amount, 0 AS refund_amount, COALESCE(SUM(p.amount), 0) AS amount, COUNT(*) AS count
       FROM restaurant_order_payments_tbl rp

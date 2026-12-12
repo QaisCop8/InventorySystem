@@ -1,0 +1,4 @@
+Number of groups
+By item
+By item group
+Display mode

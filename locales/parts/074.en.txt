@@ -1,0 +1,5 @@
+Item removed before sending
+Quantity reduced before sending
+Item discount before sending
+Left without sending items
+Containers are saved with the «Save» button in the toolbar.

@@ -161,6 +161,24 @@ export async function GET(request: NextRequest) {
           amount = row.item_price === null ? null : num(row.item_price) * quantity
           description = `من ${qtyText(details.from)} إلى ${qtyText(details.quantity)}`
           break
+        case "pending_remove":
+          quantity = num(details.quantity)
+          amount = num(details.price) * quantity
+          description = "لم يُرسل للمطبخ"
+          break
+        case "pending_reduce":
+          quantity = num(details.from) - num(details.quantity)
+          amount = num(details.price) * quantity
+          description = `من ${qtyText(details.from)} إلى ${qtyText(details.quantity)} · لم يُرسل للمطبخ`
+          break
+        case "pending_discount": description = `الخصم من ${num(details.discount_from)}% إلى ${num(details.discount)}% · لم يُرسل للمطبخ`; break
+        case "pending_discard": {
+          const items = Array.isArray(details.items) ? details.items : []
+          quantity = items.reduce((sum: number, item: any) => sum + num(item.quantity), 0)
+          amount = num(details.total) || null
+          description = items.map((item: any) => `${item.product_name} × ${qtyText(item.quantity)}`).join("، ")
+          break
+        }
         case "item_discount": description = `الخصم من ${num(details.discount_from)}% إلى ${num(details.discount)}%`; break
         case "update_item": description = `الكمية ${qtyText(details.quantity)}${num(details.discount) ? ` · خصم ${num(details.discount)}%` : ""}`; break
         case "order_discount": description = `الخصم من ${num(details.discount_from)}% إلى ${num(details.discount_percent)}%`; break
@@ -189,7 +207,7 @@ export async function GET(request: NextRequest) {
         row_id: `o${row.id}`, occurred_at: row.occurred_at, user_id: row.user_id, user_name: row.user_name, action: key,
         location_name: row.location_name, branch_name: row.branch_name, order_id: row.order_id, order_no: row.order_no,
         place: row.order_type === "takeaway" ? `سفري${row.takeaway_name ? ` · ${row.takeaway_name}` : ""}` : row.tables || "",
-        item_name: ["remove_item", "reduce_item", "item_discount", "update_item"].includes(key) ? row.item_name : null,
+        item_name: ["remove_item", "reduce_item", "item_discount", "update_item", "pending_remove", "pending_reduce", "pending_discount"].includes(key) ? row.item_name : null,
         quantity, amount, shift_name: row.shift_name, description,
       })
     }

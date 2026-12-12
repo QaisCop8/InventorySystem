@@ -16,7 +16,7 @@ import { notifyProductsChanged } from "@/lib/products-changed"
 import { isScaleProduct, validateScaleProductBarcodes } from "@/lib/scale-barcode"
 import { Separator } from "@/components/ui/separator"
 import { UniversalToolbar } from "@/components/ui/universal-toolbar"
-import { Package, Save, X, Barcode, DollarSign, Warehouse, Truck, Info, Settings, Package2, Plus, Currency, SlidersHorizontal, Copy, FileSpreadsheet, Boxes, Tag, Landmark, Sparkles, BadgeCheck, Ruler, Calculator, Network, StickyNote, Paperclip, Link2, Factory, UtensilsCrossed, Layers } from "lucide-react"
+import { Package, Save, X, Barcode, DollarSign, Warehouse, Truck, Info, Settings, Package2, Plus, Currency, SlidersHorizontal, Copy, FileSpreadsheet, Boxes, Tag, Landmark, Sparkles, BadgeCheck, Ruler, Calculator, Network, StickyNote, Paperclip, Link2, Factory, UtensilsCrossed, Layers, GripVertical, ChevronLeft, ChevronRight } from "lucide-react"
 import { WarehouseInventoryTable } from "./warehouse-inventory-table"
 import { BatchTrackingTable } from "./batch-tracking-table"
 import { UNITS } from "@/lib/constants"
@@ -135,6 +135,16 @@ function AttributeValuePricesDialog({ value, categories, prices, onClose, onSave
 
 function AttributeValueInput({ values, valueImages = {}, valuePrices, onPriceChange, priceCategories = [], suggestions, disabled = false, onChange, onImageChange, onCreate }: { values: string[]; valueImages?: Record<string, string | null>; valuePrices?: Record<string, number | string | Record<string, number | string>>; onPriceChange?: (value: string, prices: Record<string, number | string>) => void; priceCategories?: AttributePriceCategory[]; suggestions: string[]; disabled?: boolean; onChange: (values: string[]) => void; onImageChange: (value: string, image: string | null) => void; onCreate: (value: string) => void }) {
   const [pricesFor, setPricesFor] = useState<string | null>(null)
+  // ترتيب الخصائص: سحب وإفلات (فأرة) أو زرّا التقديم/التأخير (لمس) — الترتيب يُحفظ ويُعرض به في الكاشير والمطعم والسندات
+  const [dragging, setDragging] = useState<string | null>(null)
+  const moveValue = (value: string, toIndex: number) => {
+    const from = values.indexOf(value)
+    if (from < 0 || toIndex < 0 || toIndex >= values.length || from === toIndex) return
+    const next = [...values]
+    next.splice(from, 1)
+    next.splice(toIndex, 0, value)
+    onChange(next)
+  }
   const [query, setQuery] = useState("")
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -160,7 +170,20 @@ function AttributeValueInput({ values, valueImages = {}, valuePrices, onPriceCha
   }
   return <div ref={rootRef} className={`relative min-w-0 ${disabled ? "opacity-60" : ""}`}>
     <div className="flex min-h-10 flex-wrap items-center gap-1 rounded-md border bg-background px-2 py-1">
-      {values.map((value) => <span key={value} className="inline-flex items-center gap-2 rounded-xl bg-violet-100 px-2 py-1 text-xs font-medium text-violet-800">
+      {values.map((value, index) => <span key={value}
+        draggable={!disabled && values.length > 1}
+        onDragStart={(event) => { setDragging(value); event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", value) }}
+        onDragOver={(event) => { if (dragging && dragging !== value) { event.preventDefault(); event.dataTransfer.dropEffect = "move" } }}
+        onDrop={(event) => { event.preventDefault(); if (dragging) moveValue(dragging, index); setDragging(null) }}
+        onDragEnd={() => setDragging(null)}
+        className={`inline-flex items-center gap-2 rounded-xl bg-violet-100 px-2 py-1 text-xs font-medium text-violet-800 ${dragging === value ? "opacity-40" : ""} ${dragging && dragging !== value ? "ring-1 ring-dashed ring-violet-300" : ""}`}>
+        {!disabled && values.length > 1 && <span className="flex flex-col items-center gap-0.5">
+          <GripVertical className="h-3.5 w-3.5 cursor-grab text-violet-400" aria-hidden />
+          <span className="flex">
+            <button type="button" disabled={index === 0} title={tr("تقديم")} aria-label={tr("تقديم {0}", value)} onClick={() => moveValue(value, index - 1)} className="rounded p-0.5 hover:bg-violet-200 disabled:opacity-25"><ChevronRight className="h-3 w-3 rtl:rotate-0 ltr:rotate-180" /></button>
+            <button type="button" disabled={index === values.length - 1} title={tr("تأخير")} aria-label={tr("تأخير {0}", value)} onClick={() => moveValue(value, index + 1)} className="rounded p-0.5 hover:bg-violet-200 disabled:opacity-25"><ChevronLeft className="h-3 w-3 rtl:rotate-0 ltr:rotate-180" /></button>
+          </span>
+        </span>}
         <ImageUploadField value={valueImages[value]} onChange={(image) => onImageChange(value, image)} size={36} rounded="2xl" />
         <span>{value}</span>
         {onPriceChange && <button type="button" title={tr("أسعار القيمة لكل فئات السعر")} aria-label={tr("أسعار {0}", value)} onClick={() => setPricesFor(value)}
@@ -673,10 +696,14 @@ export function CompactProductForm({
   }
   // إعداد «مجموعة الصنف اجباري» من إعدادات السندات العامة
   const [itemGroupMandatory, setItemGroupMandatory] = useState(false)
+  // «جلب اخر رقم صنف تابع للمجموعة عند تعريف صنف جديد» (اعدادات عامة) — مفعّل افتراضياً (غير محفوظ = نعم)
+  const codeByGroupRef = useRef(true)
   useEffect(() => {
     let cancelled = false
     fetch("/api/settings/system", { cache: "no-store" }).then((response) => response.ok ? response.json() : null).then((data) => {
       const value = (data?.settings ?? data)?.item_group_mandatory
+      const byGroup = (data?.settings ?? data)?.item_code_by_group
+      codeByGroupRef.current = !(byGroup === false || String(byGroup).toLowerCase() === "false")
       if (!cancelled) setItemGroupMandatory(value === true || String(value).toLowerCase() === "true")
     }).catch(() => undefined)
     return () => { cancelled = true }
@@ -1102,11 +1129,11 @@ export function CompactProductForm({
   };
 
 
-  const getNewProductCode = async (): Promise<string> => {
+  const getNewProductCode = async (groupId = 0): Promise<string> => {
     if (!canCreate) return ""
     try {
-      // الخدمات: آخر رقم خدمة + 1، والأصناف: آخر رقم صنف + 1
-      const res = await fetch(`/api/utilities/getLastProductCode?type=${isService ? "services" : "products"}`);
+      // الخدمات: آخر رقم خدمة + 1، والأصناف: آخر رقم صنف + 1 (أو آخر رقم في مجموعة الصنف + 1)
+      const res = await fetch(`/api/utilities/getLastProductCode?type=${isService ? "services" : "products"}${groupId > 0 ? `&group_id=${groupId}` : ""}`);
       if (!res.ok) {
         throw new Error(`Product code request failed with status ${res.status}`)
       }
@@ -2863,6 +2890,17 @@ export function CompactProductForm({
 
 
 
+  // صنف جديد + اختيار مجموعة ⇐ رقم الصنف = آخر رقم صنف في المجموعة + 1 (إن كان الإعداد مفعّلاً)
+  const groupCodeRequestRef = useRef(0)
+  const applyGroupProductCode = async (groupId: number) => {
+    if (!codeByGroupRef.current || isService || !(groupId > 0) || formData.id || !canCreate) return
+    const request = ++groupCodeRequestRef.current
+    const code = await getNewProductCode(groupId)
+    if (!code || request !== groupCodeRequestRef.current) return
+    baselineCodeRef.current = code
+    setFormData((prev) => (prev.id ? prev : { ...prev, product_code: code }))
+  }
+
   const handleCategoryChange = (value: number) => {
     setFormData((prev) => ({
       ...prev,
@@ -3232,7 +3270,7 @@ export function CompactProductForm({
                             className={`${sharedDropdownStyles.dropDown} w-full`}
                             panelClassName={sharedDropdownStyles.dropDownPanel}
                             appendTo={() => document.body}
-                            onChange={(e: any) => updateFormData("main_stock_id", Number(e.value) || 0)}
+                            onChange={(e: any) => { const groupId = Number(e.value) || 0; updateFormData("main_stock_id", groupId); void applyGroupProductCode(groupId) }}
                           />
                         </div>
                       </div>

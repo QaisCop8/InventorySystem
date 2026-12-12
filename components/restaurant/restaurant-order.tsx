@@ -2,8 +2,9 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import { memo, useEffect, useMemo, useRef, useState } from "react"
-import { ArrowRight, ChefHat, TextSearch as ListSearchIcon, Clock, CreditCard, Link2, Link2Off, ListPlus, Loader2, Minus, Palette, Pencil, Plus, ReceiptText, Search, Send, ShoppingBag, Sparkles, UserRound, Users, X } from "lucide-react"
+import { ArrowRight, ChefHat, TextSearch as ListSearchIcon, Clock, CreditCard, Link2, Link2Off, ListPlus, Loader2, Mic, MicOff, Minus, Palette, Pencil, Plus, ReceiptText, Search, Send, ShoppingBag, Sparkles, UserRound, Users, X } from "lucide-react"
 import type { PosTheme } from "@/lib/pos-theme"
+import { useVoiceSearch } from "@/lib/use-voice-search"
 import type { RestaurantPermission } from "@/lib/transaction-permission-definitions"
 import { elapsed } from "./restaurant-floor"
 import { EXTRAS_GROUP, money, qtyText, type Addon, type AddonGroup, type OrderItem } from "./restaurant-dialogs"
@@ -203,6 +204,10 @@ export function RestaurantOrder(p: Props) {
     for (const line of pending) map.set(line.productId, (map.get(line.productId) || 0) + line.quantity)
     return map
   }, [order.items, pending])
+  // البحث الصوتي: النص المُملى يُكتب في مربع البحث مباشرةً (lib/use-voice-search.ts)
+  const [voiceError, setVoiceError] = useState("")
+  useEffect(() => { if (!voiceError) return; const timer = window.setTimeout(() => setVoiceError(""), 4000); return () => window.clearTimeout(timer) }, [voiceError])
+  const voice = useVoiceSearch((text) => p.onQuery(text), (message) => setVoiceError(tr(message)))
   const categories = [{ name: "all", label: tr("الكل"), count: p.totalProducts }, ...p.categories.map((row) => ({ name: row.name, label: row.name, count: row.count }))]
 
   return (
@@ -258,8 +263,15 @@ export function RestaurantOrder(p: Props) {
             <Search />
             <input placeholder={tr("ابحث عن صنف بالاسم أو الرمز")} value={p.query} onChange={(event) => p.onQuery(event.target.value)} />
             {p.query && <button type="button" className="ro-icon-btn" onClick={() => p.onQuery("")} aria-label={tr("مسح")}><X className="h-4 w-4" /></button>}
+            {voice.supported && (
+              <button type="button" className={`ro-icon-btn ro-mic${voice.listening ? " is-listening" : ""}`} onClick={voice.toggle}
+                title={voice.listening ? tr("إيقاف البحث الصوتي") : tr("بحث صوتي")} aria-label={voice.listening ? tr("إيقاف البحث الصوتي") : tr("بحث صوتي")} aria-pressed={voice.listening}>
+                {voice.listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+              </button>
+            )}
             <button type="button" className="ro-icon-btn is-dark" title={tr("بحث الأصناف")} disabled={!can("addItems")} onClick={p.onOpenItemSearch}><ListSearchIcon className="h-4 w-4" /></button>
           </div>
+          {(voice.listening || voiceError) && <div className={`ro-voice-note${voiceError ? " is-error" : ""}`} role="status">{voiceError || tr("تحدّث الآن… قل اسم الصنف")}</div>}
           {p.catalogError && <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{p.catalogError}</div>}
           {p.catalogLoading ? (
             <div className="flex flex-1 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" style={{ color: "var(--ro-coral)" }} /></div>

@@ -538,11 +538,29 @@ export default function RestaurantPos() {
   }, [refreshQueue, runSync])
 
   useNavigationGuard(() => pending.length > 0, (continueNavigation) => {
-    void confirmYesNo(tr("توجد أصناف لم تُرسل للطاولة بعد. هل تريد المتابعة وتجاهلها؟")).then((ok) => { if (ok) { setPending([]); continueNavigation() } })
+    void confirmYesNo(tr("توجد أصناف لم تُرسل للطاولة بعد. هل تريد المتابعة وتجاهلها؟")).then((ok) => { if (ok) { logPendingDiscard(); setPending([]); continueNavigation() } })
   })
 
+  // مراقبة المطعم: حركات على أسطر لم تُرسل بعد (كـ«حذف صنف من فاتورة» في الكاشير) — تسجيل بلا انتظار
+  const logPending = (event: "pending_remove" | "pending_reduce" | "pending_discount" | "pending_discard", details: Record<string, unknown>) => {
+    if (!order || order.id <= 0) return
+    void fetch("/api/restaurant/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "log", order_id: order.id, event, details }) }).catch(() => {})
+  }
+  const pendingLine = (row: Pending, quantity = row.quantity) => ({ product_id: row.productId, product_name: row.name, quantity, price: row.price, unit_name: row.unitName })
+  const logPendingChange = (key: string, nextQuantity: number) => {
+    const row = pending.find((line) => line.key === key)
+    if (!row || row.extrasOf || nextQuantity >= row.quantity) return
+    if (nextQuantity > 0) logPending("pending_reduce", { ...pendingLine(row, nextQuantity), from: row.quantity })
+    else logPending("pending_remove", pendingLine(row))
+  }
+  const logPendingDiscard = () => {
+    const rows = pending.filter((row) => !row.extrasOf)
+    if (!rows.length) return
+    logPending("pending_discard", { items: rows.map((row) => pendingLine(row)), total: round4(rows.reduce((sum, row) => sum + row.price * row.quantity * (1 - Number(row.discount || 0) / 100), 0)) })
+  }
   const backToFloor = async () => {
     if (pending.length && !(await confirmYesNo(tr("توجد أصناف لم تُرسل بعد. هل تريد تجاهلها والعودة للطاولات؟")))) return
+    logPendingDiscard()
     releaseGuest()
     setOrder(null); setPending([]); setPayLines(null); void loadFloor(true)
   }
@@ -1249,6 +1267,11 @@ export default function RestaurantPos() {
     const currentDiscount = editing.kind === "pending" ? Number(pending.find((row) => row.key === editing.key)?.discount || 0) : Number(editing.item.discount || 0)
     if (Number(value.discount || 0) !== currentDiscount && Number(value.discount || 0) > 0 && !(await ensurePermission("discount", order.location_id))) return
     if (editing.kind === "pending") {
+      const before = pending.find((row) => row.key === editing.key)
+      if (before) {
+        logPendingChange(before.key, Number(value.quantity))
+        if (Number(value.discount || 0) !== Number(before.discount || 0)) logPending("pending_discount", { ...pendingLine(before, Number(value.quantity)), discount: Number(value.discount || 0), discount_from: Number(before.discount || 0) })
+      }
       setPending((rows) => rows.map((row) => {
         if (row.key !== editing.key) return row
         const unit = value.unitId !== undefined ? products.find((p) => p.id === row.productId)?.unitPrices.find((u) => u.unitId === value.unitId) : undefined
@@ -1263,7 +1286,7 @@ export default function RestaurantPos() {
   }
   const deleteEdit = async () => {
     if (!editing || !order) return
-    if (editing.kind === "pending") { setPending((rows) => rows.filter((row) => row.key !== editing.key)); setEditing(null); return }
+    if (editing.kind === "pending") { logPendingChange(editing.key, 0); setPending((rows) => rows.filter((row) => row.key !== editing.key)); setEditing(null); return }
     if (!(await ensurePermission("deleteItems", order.location_id))) return
     if (!(await confirmYesNo(tr("حذف {0} من الطاولة؟", editing.item.product_name)))) return
     const data = await act("remove_item", { order_id: order.id, item_id: editing.item.id })
@@ -1557,8 +1580,8 @@ export default function RestaurantPos() {
         query={query} onQuery={setQuery} category={category} onCategory={setCategory} catalogLoading={catalogLoading} catalogError={catalogError}
         pending={pending} pendingTotal={pendingTotal} remainingTotal={remainingTotal} mobileTab={mobileTab} onMobileTab={setMobileTab} actions={actions}
         onBack={() => void backToFloor()} onAddProduct={onAddProduct} onOpenItemSearch={() => setItemSearchOpen(true)}
-        onPendingQty={(key, delta) => setPending((rows) => syncExtras(rows.flatMap((row) => row.key !== key ? [row] : row.quantity + delta > 0 ? [{ ...row, quantity: round4(row.quantity + delta) }] : [])))}
-        onPendingRemove={(key) => setPending((rows) => syncExtras(rows.filter((row) => row.key !== key)))}
+        onPendingQty={(key, delta) => { const row = pending.find((line) => line.key === key); if (row && delta < 0) logPendingChange(key, round4(row.quantity + delta)); setPending((rows) => syncExtras(rows.flatMap((row) => row.key !== key ? [row] : row.quantity + delta > 0 ? [{ ...row, quantity: round4(row.quantity + delta) }] : []))) }}
+        onPendingRemove={(key) => { logPendingChange(key, 0); setPending((rows) => syncExtras(rows.filter((row) => row.key !== key))) }}
         onEditPending={(key) => setEditing({ kind: "pending", key })} onEditItem={(item) => gated("editItems", () => setEditing({ kind: "item", item }), order.location_id)()} onRemoveService={(item) => void removeService(item)}
         relatedCountOf={(productId) => { const row = productById.get(productId); return row ? relatedOptionsOf(row).length : 0 }}
         onRelated={(productId) => { const row = productById.get(productId); if (row) gated("addItems", () => openRelatedFor(row), order.location_id)() }}

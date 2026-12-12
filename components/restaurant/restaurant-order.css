@@ -168,3 +168,8 @@
 .ro-root[data-cards=small] .ro-plate { aspect-ratio: 16 / 10; font-size: 22px; }
 .ro-root[data-cards=large] .ro-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
 .ro-root[data-cards=large] .ro-plate { aspect-ratio: 1 / 1; font-size: 38px; }
+/* البحث الصوتي (2026-12-12) */
+.ro-search .ro-mic.is-listening { color: #fff; background: var(--ro-coral); animation: ro-mic-pulse 1.2s ease-in-out infinite; }
+@keyframes ro-mic-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(239 111 76 / 45%); } 50% { box-shadow: 0 0 0 8px rgb(239 111 76 / 0%); } }
+.ro-voice-note { align-self: flex-start; padding: 4px 12px; border-radius: 999px; color: var(--ro-coral); background: var(--ro-coral-soft); font-size: 12px; font-weight: 800; }
+.ro-voice-note.is-error { color: #b42318; background: #fee4e2; }

@@ -55,7 +55,11 @@ const nextCodeAfter = (lastCode: string | null, defaultPrefix: string) => {
 export async function GET(request: Request) {
     const databaseUrl = (process.env.DATABASE_URL || "").trim();
     const isBuildPhase = process.env.NEXT_PHASE === "phase-production-build";
-    const isService = new URL(request.url).searchParams.get("type") === "services";
+    const url = new URL(request.url);
+    const isService = url.searchParams.get("type") === "services";
+    // ?group_id= (إعداد «جلب اخر رقم صنف تابع للمجموعة»): آخر رقم صنف في مجموعة الصنف (main_stock_id) + 1،
+    // وإن لم يكن في المجموعة أصناف بعد ⇐ آخر رقم صنف عام + 1 كالمعتاد
+    const groupId = Number(url.searchParams.get("group_id")) || 0;
     const defaultPrefix = isService ? 'S' : 'I';
 
     if (isBuildPhase || !databaseUrl) {
@@ -64,7 +68,13 @@ export async function GET(request: Request) {
 
     try {
         const pool = await getTenantPool();
-        const result = await pool.query(
+        const grouped = groupId > 0 && !isService
+            ? await pool.query(
+                `SELECT product_code FROM products
+                 WHERE main_stock_id = $1 AND COALESCE(type, 1) <> 2 AND COALESCE(product_code, '') <> ''
+                 ORDER BY LENGTH(product_code) DESC, product_code DESC LIMIT 1`, [groupId])
+            : null;
+        const result = grouped?.rows.length ? grouped : await pool.query(
             `SELECT product_code FROM products
              WHERE ${isService ? 'COALESCE(type, 1) = 2' : 'COALESCE(type, 1) <> 2'} AND COALESCE(product_code, '') <> ''
              ORDER BY product_code DESC LIMIT 1`

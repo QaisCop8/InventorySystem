@@ -55,7 +55,7 @@ const CONFIG: Record<View, { title: string; description: string; icon: LucideIco
     title: tr("الأصناف المباعة في المطعم"), icon: PackageSearch, countLabel: tr("عدد الأصناف"),
     description: tr("الكميات المدفوعة وقيمتها لكل صنف مع عدد الطلبات ومتوسط السعر"),
     columns: [
-      { key: "product_code", label: tr("رمز الصنف") }, { key: "product_name", label: tr("الصنف") }, { key: "unit_name", label: tr("الوحدة") },
+      { key: "product_code", label: tr("رمز الصنف") }, { key: "product_name", label: tr("الصنف") }, { key: "group_name", label: tr("مجموعة الصنف") }, { key: "unit_name", label: tr("الوحدة") },
       { key: "orders", label: tr("عدد الطلبات"), align: "center", format: "int", sum: true }, { key: "quantity", label: tr("الكمية"), align: "end", format: "qty", sum: true },
       { key: "avg_price", label: tr("متوسط السعر"), align: "end", format: "money" }, { key: "value", label: tr("القيمة"), align: "end", format: "money", sum: true },
     ],
@@ -91,6 +91,14 @@ const CONFIG: Record<View, { title: string; description: string; icon: LucideIco
     ],
   },
 }
+
+// «الأصناف المباعة» مجمّعة حسب مجموعة الصنف
+const ITEM_GROUP_COLUMNS: Column[] = [
+  { key: "group_name", label: tr("مجموعة الصنف") }, { key: "items", label: tr("عدد الأصناف"), align: "center", format: "int", sum: true },
+  { key: "orders", label: tr("عدد الطلبات"), align: "center", format: "int", sum: true }, { key: "quantity", label: tr("الكمية"), align: "end", format: "qty", sum: true },
+  { key: "value", label: tr("القيمة"), align: "end", format: "money", sum: true },
+]
+const GROUP_BY_OPTIONS = [{ value: "item", label: "حسب الصنف" }, { value: "group", label: "حسب مجموعة الصنف" }] as const
 
 const money = (value: unknown) => Number(value || 0).toLocaleString("en-US", amountFractionOptions())
 const qty = (value: unknown) => Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: 3 })
@@ -130,18 +138,20 @@ function cell(column: Column, row: Record<string, any>, maxRevenue: number) {
 
 export function RestaurantReport({ view }: { view: View }) {
   const config = CONFIG[view]
-  const [meta, setMeta] = useState<{ locations: ReportOption[]; branches: ReportOption[]; users: ReportOption[] }>({ locations: [], branches: [], users: [] })
+  const [meta, setMeta] = useState<{ locations: ReportOption[]; branches: ReportOption[]; users: ReportOption[]; groups: ReportOption[] }>({ locations: [], branches: [], users: [], groups: [] })
   const [filters, setFilters] = useState({
     from: monthStart(), to: today(), locationIds: [] as number[], branchIds: [] as number[],
-    statuses: [] as string[], orderTypes: [] as string[], userIds: [] as string[],
+    statuses: [] as string[], orderTypes: [] as string[], userIds: [] as string[], groupIds: [] as number[], groupBy: "item" as "item" | "group",
   })
+  // التجميع الذي جُلبت به النتائج الحالية (تغيير الاختيار لا يغيّر الأعمدة قبل «عرض النتائج»)
+  const [shownGroupBy, setShownGroupBy] = useState<"item" | "group">("item")
   const [rows, setRows] = useState<Record<string, any>[] | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
 
   useEffect(() => {
     fetch(`/api/reports/restaurant?view=${view}&meta=1`, { cache: "no-store" }).then((response) => response.json())
-      .then((data) => setMeta({ locations: data.locations || [], branches: data.branches || [], users: data.users || [] })).catch(() => undefined)
+      .then((data) => setMeta({ locations: data.locations || [], branches: data.branches || [], users: data.users || [], groups: data.groups || [] })).catch(() => undefined)
   }, [view])
 
   const run = useCallback(async () => {
@@ -150,21 +160,25 @@ export function RestaurantReport({ view }: { view: View }) {
       const query = new URLSearchParams({
         view, from_date: filters.from, to_date: filters.to, location_ids: filters.locationIds.join(","), branch_ids: filters.branchIds.join(","),
         statuses: filters.statuses.join(","), order_types: filters.orderTypes.join(","), user_ids: filters.userIds.join(","),
+        ...(view === "items" ? { group_ids: filters.groupIds.join(","), group_by: filters.groupBy } : {}),
       })
       const response = await fetch(`/api/reports/restaurant?${query}`, { cache: "no-store" })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || tr("تعذر تحميل التقرير"))
       setRows(data.rows || [])
+      setShownGroupBy(filters.groupBy)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : tr("تعذر تحميل التقرير"))
     } finally { setLoading(false) }
   }, [filters, view])
 
+  const byGroup = view === "items" && shownGroupBy === "group"
+  const columns = byGroup ? ITEM_GROUP_COLUMNS : config.columns
   const totals = useMemo(() => {
     const result: Record<string, number> = {}
-    for (const column of config.columns) if (column.sum) result[column.key] = (rows || []).reduce((sum, row) => sum + Number(row[column.key] || 0), 0)
+    for (const column of columns) if (column.sum) result[column.key] = (rows || []).reduce((sum, row) => sum + Number(row[column.key] || 0), 0)
     return result
-  }, [rows, config])
+  }, [rows, columns])
   const maxRevenue = useMemo(() => Math.max(0, ...(rows || []).map((row) => Number(row.revenue || 0))), [rows])
   const valueKey = view === "items" ? "value" : view === "orders" ? "paid_amount" : "revenue"
   const countKey = view === "tables" ? "times_used" : view === "items" ? "quantity" : "orders"
@@ -190,6 +204,17 @@ export function RestaurantReport({ view }: { view: View }) {
           <ReportMultiChoice label={tr("الفرع")} options={meta.branches} selected={filters.branchIds} onChange={(branchIds) => setFilters({ ...filters, branchIds })} placeholder={tr("كل الفروع")} />
           {view !== "tables" && <ReportMultiChoice label={tr("نوع الطلب")} options={TYPE_OPTIONS} selected={filters.orderTypes as any} onChange={(orderTypes: any) => setFilters({ ...filters, orderTypes })} placeholder={tr("صالة وسفري")} />}
           <ReportMultiChoice label={tr("حالة الطلب")} options={STATUS_OPTIONS} selected={filters.statuses as any} onChange={(statuses: any) => setFilters({ ...filters, statuses })} placeholder={tr("كل الحالات")} />
+          {view === "items" && <ReportMultiChoice label={tr("مجموعة الصنف")} options={meta.groups} selected={filters.groupIds} onChange={(groupIds) => setFilters({ ...filters, groupIds })} placeholder={tr("كل المجموعات")} />}
+          {view === "items" && (
+            <div className="space-y-2"><Label>{tr("طريقة العرض")}</Label>
+              <div className="flex gap-1.5">
+                {GROUP_BY_OPTIONS.map((option) => (
+                  <button key={option.value} type="button" aria-pressed={filters.groupBy === option.value} onClick={() => setFilters({ ...filters, groupBy: option.value })}
+                    className={`h-10 flex-1 rounded-xl border px-3 text-sm font-bold transition ${filters.groupBy === option.value ? "border-emerald-600 bg-emerald-600 text-white shadow-sm" : "bg-background hover:bg-muted"}`}>{tr(option.label)}</button>
+                ))}
+              </div>
+            </div>
+          )}
           <ReportMultiChoice label={tr("النادل/المستخدم")} options={meta.users} selected={filters.userIds as any} onChange={(userIds: any) => setFilters({ ...filters, userIds })} placeholder={tr("الكل")} />
         </div>
         <div className="mt-4 flex justify-end">
@@ -202,14 +227,14 @@ export function RestaurantReport({ view }: { view: View }) {
       {rows && (
         <>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <ReportSummaryCard label={config.countLabel}>{String(rows.length)}</ReportSummaryCard>
+            <ReportSummaryCard label={byGroup ? tr("عدد المجموعات") : config.countLabel}>{String(rows.length)}</ReportSummaryCard>
             {countKey in totals && <ReportSummaryCard label={view === "tables" ? tr("إجمالي مرات الاستخدام") : view === "items" ? tr("إجمالي الكمية") : tr("إجمالي الطلبات")}>{view === "items" ? qty(totals[countKey]) : String(totals[countKey])}</ReportSummaryCard>}
             {valueKey in totals && <ReportSummaryCard label={tr("إجمالي الإيراد")}>{money(totals[valueKey])}</ReportSummaryCard>}
             {average !== null && <ReportSummaryCard label={tr("متوسط الطلب")}>{money(average)}</ReportSummaryCard>}
           </div>
 
           <ReportGrid rows={rows} exportFileName={config.title} emptyText={tr("لا توجد بيانات للفترة والفلاتر المحددة")}
-              columns={config.columns.map((column): ReportGridColumn => {
+              columns={columns.map((column): ReportGridColumn => {
                 const numeric = column.format === "money" || column.format === "qty" || column.format === "int"
                 return {
                   key: column.key, label: column.label, width: numeric ? 130 : "*", minWidth: numeric ? 110 : 130,

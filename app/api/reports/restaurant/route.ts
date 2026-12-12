@@ -34,13 +34,14 @@ export async function GET(request: NextRequest) {
     await ensureRestaurantTables()
 
     if (params.get("meta") === "1") {
-      const [locations, branches, users] = await Promise.all([
+      const [locations, branches, users, groups] = await Promise.all([
         sql`SELECT id, name, code FROM restaurant_locations_tbl WHERE status <> 3 ORDER BY sort_order, id`,
         sql`SELECT DISTINCT b.id, b.branch_name AS name FROM restaurant_locations_tbl l JOIN branches b ON b.id = l.branch_id WHERE l.status <> 3 ORDER BY 2`,
         sql`SELECT DISTINCT o.opened_by AS id, COALESCE(NULLIF(us.full_name, ''), NULLIF(us.username, ''), o.opened_by) AS name
             FROM restaurant_orders_tbl o LEFT JOIN user_settings us ON us.user_id::text = o.opened_by WHERE o.opened_by IS NOT NULL ORDER BY 2`,
+        view === "items" ? sql`SELECT id, group_name AS name, group_code AS code FROM item_groups ORDER BY group_name` : Promise.resolve([]),
       ])
-      return NextResponse.json({ locations, branches, users })
+      return NextResponse.json({ locations, branches, users, groups })
     }
 
     const today = new Date().toISOString().slice(0, 10)
@@ -119,14 +120,32 @@ export async function GET(request: NextRequest) {
         LEFT JOIN branches b ON b.id = f.branch_id
         ORDER BY f.opened_at DESC`
     } else if (view === "items") {
-      text = `WITH ${base}
-        SELECT i.product_id, MAX(i.product_code) AS product_code, MAX(i.product_name) AS product_name, MAX(i.unit_name) AS unit_name,
+      // مجموعة الصنف كما في كتالوج المطعم/الكاشير (api/pos/_catalog): تصنيف الصنف ثم مجموعته الرئيسية
+      const groupIds = ids(params.get("group_ids"))
+      const byGroup = params.get("group_by") === "group"
+      const groupJoin = `
+        LEFT JOIN products p ON p.id = i.product_id
+        LEFT JOIN item_groups ig ON ig.id = p.category_id
+        LEFT JOIN item_groups mg ON mg.id = p.main_stock_id`
+      const groupFilter = groupIds.length ? `AND COALESCE(ig.id, mg.id) = ANY(${bind(groupIds)}::int[])` : ""
+      if (byGroup) text = `WITH ${base}
+        SELECT COALESCE(ig.id, mg.id, 0) AS group_id, COALESCE(NULLIF(MAX(ig.group_name), ''), NULLIF(MAX(mg.group_name), ''), 'غير مصنف') AS group_name,
+          COUNT(DISTINCT i.product_id)::int AS items,
+          COUNT(DISTINCT i.order_id)::int AS orders,
+          ROUND(SUM(i.paid_quantity)::numeric, 3) AS quantity,
+          ROUND(SUM(i.paid_quantity * i.price * (1 - i.discount / 100))::numeric, 2) AS value
+        FROM restaurant_order_items_tbl i JOIN f ON f.id = i.order_id ${groupJoin}
+        WHERE f.status <> 'cancelled' AND i.paid_quantity > 0 ${groupFilter}
+        GROUP BY COALESCE(ig.id, mg.id, 0)
+        ORDER BY value DESC`
+      else text = `WITH ${base}
+        SELECT i.product_id, COALESCE(NULLIF(MAX(ig.group_name), ''), NULLIF(MAX(mg.group_name), ''), 'غير مصنف') AS group_name, MAX(i.product_code) AS product_code, MAX(i.product_name) AS product_name, MAX(i.unit_name) AS unit_name,
           COUNT(DISTINCT i.order_id)::int AS orders,
           ROUND(SUM(i.paid_quantity)::numeric, 3) AS quantity,
           ROUND(AVG(i.price)::numeric, 2) AS avg_price,
           ROUND(SUM(i.paid_quantity * i.price * (1 - i.discount / 100))::numeric, 2) AS value
-        FROM restaurant_order_items_tbl i JOIN f ON f.id = i.order_id
-        WHERE f.status <> 'cancelled' AND i.paid_quantity > 0
+        FROM restaurant_order_items_tbl i JOIN f ON f.id = i.order_id ${groupJoin}
+        WHERE f.status <> 'cancelled' AND i.paid_quantity > 0 ${groupFilter}
         GROUP BY i.product_id
         ORDER BY value DESC`
     } else if (view === "waiters") {

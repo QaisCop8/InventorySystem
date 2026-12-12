@@ -1,3 +1,4 @@
+import { orderLike } from "@/lib/attribute-order"
 import { type NextRequest, NextResponse } from "next/server"
 import { ensureAluminiumColumns, persistAluminiumFields } from "@/lib/aluminium"
 import sql, { getTenantPool, resolveCurrentDbName } from "@/lib/database"
@@ -576,8 +577,11 @@ export async function GET(request: NextRequest) {
           const source = stored.find((row: any) => String(row?.name || "") === attribute.name)
           if (source?.value_prices) attribute.value_prices = source.value_prices
           if (source?.base_price !== undefined) attribute.base_price = source.base_price
+          // ترتيب الخصائص كما رتّبها المستخدم في تعريف الصنف (عمود attributes) لا أبجدياً
+          attribute.values = orderLike(attribute.values, Array.isArray(source?.values) ? source.values.map(String) : [])
         }
-        product.attributes = joined
+        product.attributes = orderLike(joined.map((row) => row.name), stored.map((row: any) => String(row?.name || "")))
+          .map((name) => joined.find((row) => row.name === name)!)
       }
     }
 
