@@ -38,7 +38,7 @@ function Inc_Code(code: string, prefix: string): string {
 // لا تُغيَّر، هذا يُطبَّق فقط على نسخة العمل المحسوبة هنا لتوليد الكود التالي.
 const CODE_LENGTH = 10;
 
-const nextCodeAfter = (lastCode: string | null, defaultPrefix: string) => {
+const legacyNextCodeAfter = (lastCode: string | null, defaultPrefix: string) => {
     const prefix = lastCode ? lastCode[0] : defaultPrefix;
     let baseCode = lastCode;
     if (baseCode && baseCode.length < CODE_LENGTH) {
@@ -48,6 +48,17 @@ const nextCodeAfter = (lastCode: string | null, defaultPrefix: string) => {
     return baseCode
         ? `${prefix}${Inc_Code(baseCode, prefix)}`
         : `${prefix}${'0'.repeat(CODE_LENGTH - prefix.length - 1)}1`;
+}
+
+// بادئة أحرف + جزء رقمي (I0000000012، 0000001234، 1234): الزيادة رقمية مع الحفاظ على البادئة وعرض
+// 10 خانات — كانت الدالة القديمة تعامل أول خانة كبادئة حتى للأكواد الرقمية فيصبح «1234» ⇐ «1000000235»
+const nextCodeAfter = (lastCode: string | null, defaultPrefix: string) => {
+    const code = String(lastCode ?? '').trim().toUpperCase();
+    const m = code.match(/^([A-Z]*)(\d+)$/);
+    if (!m) return legacyNextCodeAfter(code || null, defaultPrefix);
+    const [, prefix, digits] = m;
+    const next = (BigInt(digits) + BigInt(1)).toString();
+    return prefix + next.padStart(Math.max(digits.length, CODE_LENGTH - prefix.length), '0');
 }
 
 // ?type=services: آخر رقم خدمة (products.type = 2) + 1؛ وإلا آخر رقم صنف (غير الخدمات) + 1.
@@ -79,10 +90,22 @@ export async function GET(request: Request) {
              WHERE ${isService ? 'COALESCE(type, 1) = 2' : 'COALESCE(type, 1) <> 2'} AND COALESCE(product_code, '') <> ''
              ORDER BY product_code DESC LIMIT 1`
         );
-        let newCode = nextCodeAfter(result.rows[0]?.product_code ?? null, defaultPrefix);
+        const isTaken = async (code: string) =>
+            (await pool.query('SELECT 1 FROM products WHERE UPPER(TRIM(product_code)) = UPPER($1) LIMIT 1', [code])).rows.length > 0;
+        // رقم المجموعة التالي (آخر رقم بالمجموعة + 1) إن لم يكن مستخدماً؛ وإن كان مستخدماً (أرقام المجموعات
+        // متداخلة) ⇐ أكبر رقم صنف عام + 1 كي لا يتكرر رقم الصنف
+        if (grouped?.rows.length) {
+            const candidate = nextCodeAfter(grouped.rows[0].product_code, defaultPrefix);
+            if (!(await isTaken(candidate))) return NextResponse.json({ lastCode: candidate });
+        }
+        const globalLast = grouped?.rows.length ? await pool.query(
+            `SELECT product_code FROM products
+             WHERE COALESCE(type, 1) <> 2 AND COALESCE(product_code, '') <> ''
+             ORDER BY product_code DESC LIMIT 1`
+        ) : result;
+        let newCode = nextCodeAfter(globalLast.rows[0]?.product_code ?? null, defaultPrefix);
         for (let attempt = 0; attempt < 50; attempt += 1) {
-            const taken = await pool.query('SELECT 1 FROM products WHERE UPPER(product_code) = UPPER($1) LIMIT 1', [newCode]);
-            if (!taken.rows.length) break;
+            if (!(await isTaken(newCode))) break;
             newCode = nextCodeAfter(newCode, defaultPrefix);
         }
 

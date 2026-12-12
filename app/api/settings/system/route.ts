@@ -10,9 +10,10 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 function serializeSettingValue(value: unknown): string | null {
   if (value === null || value === undefined) return null
-  if (typeof value === "string") return value
+  // PostgreSQL يرفض الحرف NUL (\u0000) في النصوص — يصل أحياناً من نص ملصوق ⇐ كان الحفظ يفشل بخطأ 500
+  if (typeof value === "string") return value.replace(/\u0000/g, "")
   if (typeof value === "number" || typeof value === "boolean") return String(value)
-  return JSON.stringify(value)
+  return JSON.stringify(value).replace(/\\u0000/g, "")
 }
 
 function deserializeSettingValue(value: unknown): unknown {
@@ -313,20 +314,37 @@ export async function saveSettingsPayload(payload: Record<string, unknown>, stor
 
   // فقط المفاتيح التي تغيّرت عن المحفوظ (مقارنة بالقيمة المخزنة نصاً)، ثم إدراج/تحديث جماعي باستعلام واحد —
   // كان كل مفتاح (مئات المفاتيح) يُحفظ باستعلام منفصل متتالٍ فيستغرق الحفظ ثوانٍ مع قاعدة بعيدة.
-  const changed = Object.entries(payload).filter(([key, value]) => !stored || !(key in stored)
-    || serializeSettingValue(value) !== serializeSettingValue(stored[key]))
+  const changed = Object.entries(payload).filter(([key, value]) => key.length <= 100 && (!stored || !(key in stored)
+    || serializeSettingValue(value) !== serializeSettingValue(stored[key])))
   if (!changed.length) return stored ? { ...stored } : loadStoredSettings()
 
   if (!idIsInteger) {
     const keys = changed.map(([key]) => key)
     const values = changed.map(([, value]) => serializeSettingValue(value))
-    await sql`
-      INSERT INTO system_settings (id, description, value)
-      SELECT k, k, v FROM unnest(${keys}::text[], ${values}::text[]) AS t(k, v)
-      ON CONFLICT (id) DO UPDATE SET
-        description = EXCLUDED.description,
-        value = EXCLUDED.value
-    `
+    try {
+      await sql`
+        INSERT INTO system_settings (id, description, value)
+        SELECT k, k, v FROM unnest(${keys}::text[], ${values}::text[]) AS t(k, v)
+        ON CONFLICT (id) DO UPDATE SET
+          description = EXCLUDED.description,
+          value = EXCLUDED.value
+      `
+    } catch (bulkError) {
+      // فشل الحفظ الجماعي ⇐ مفتاحاً مفتاحاً: يُحفظ كل ما يمكن، ويُذكر الإعداد الذي فشل وسببه (بدل «خطأ 500» بلا تفاصيل)
+      console.error("[settings/system] bulk save failed, retrying per key", bulkError)
+      const failed: string[] = []
+      for (let index = 0; index < keys.length; index += 1) {
+        try {
+          await sql`
+            INSERT INTO system_settings (id, description, value) VALUES (${keys[index]}, ${keys[index]}, ${values[index]})
+            ON CONFLICT (id) DO UPDATE SET description = EXCLUDED.description, value = EXCLUDED.value
+          `
+        } catch (keyError) {
+          failed.push(`${keys[index]}: ${keyError instanceof Error ? keyError.message : String(keyError)}`)
+        }
+      }
+      if (failed.length) throw new Error(`تعذر حفظ ${failed.length} إعداد: ${failed.slice(0, 5).join(" | ")}`)
+    }
     return loadStoredSettings()
   }
 
@@ -393,7 +411,7 @@ export async function PUT(request: NextRequest) {
     console.error("Database update error:", error)
     return NextResponse.json(
       {
-        error: "Failed to update system settings",
+        error: "تعذر حفظ إعدادات النظام",
         details: error instanceof Error ? error.message : String(error),
       },
       { status: 500 },

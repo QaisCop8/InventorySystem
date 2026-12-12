@@ -128,6 +128,16 @@ export async function GET(request: NextRequest) {
         : await client.query(productQuery, [query]);
       if (numberType && barcodeResult.rows.length) matchedNumber = String(query).trim();
 
+      // رقم صنف بصيغة مختلفة (أصفار بادئة/حالة الأحرف): «1234» ⇔ «0000001234»، «i12» ⇔ «I000000012» —
+      // كانت مغادرة حقل رقم الصنف لا تعرض الصنف الموجود إن خُزِّن رقمه بغير صيغة الـ10 خانات
+      if (!barcodeResult.rows.length && !numberType && /^[A-Za-z]*\d+$/.test(String(query).trim())) {
+        const norm = `UPPER(regexp_replace(TRIM(%s), '^([A-Za-z]*)0+(\\d)', '\\1\\2'))`
+        const loose = await client.query(
+          `SELECT id AS product_id FROM products p WHERE ${norm.replace('%s', 'p.product_code')} = ${norm.replace('%s', '$1::text')} ORDER BY COALESCE(deleted, false), id LIMIT 1`,
+          [query],
+        ).catch(() => ({ rows: [] as any[] }))
+        if (loose.rows.length) barcodeResult.rows.push({ ...loose.rows[0], loose_code: true })
+      }
       if (!barcodeResult.rows.length) {
         client.release();
         return NextResponse.json({ error: "No product found" }, { status: 404 });
@@ -147,7 +157,7 @@ export async function GET(request: NextRequest) {
       `;
         productResult = await client.query(productQuery, [barcodeResult.rows[0].product_id]);
         // بالرقم (مصنع/أصلي): الوحدة الافتراضية كالبحث بالكود — الرقم لا يحدد وحدة
-        is_barcode = !numberType;
+        is_barcode = !numberType && !barcodeResult.rows[0]?.loose_code;
       }
     }
 

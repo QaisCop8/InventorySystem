@@ -206,13 +206,12 @@ export function RestaurantReport({ view }: { view: View }) {
           <ReportMultiChoice label={tr("حالة الطلب")} options={STATUS_OPTIONS} selected={filters.statuses as any} onChange={(statuses: any) => setFilters({ ...filters, statuses })} placeholder={tr("كل الحالات")} />
           {view === "items" && <ReportMultiChoice label={tr("مجموعة الصنف")} options={meta.groups} selected={filters.groupIds} onChange={(groupIds) => setFilters({ ...filters, groupIds })} placeholder={tr("كل المجموعات")} />}
           {view === "items" && (
-            <div className="space-y-2"><Label>{tr("طريقة العرض")}</Label>
-              <div className="flex gap-1.5">
-                {GROUP_BY_OPTIONS.map((option) => (
-                  <button key={option.value} type="button" aria-pressed={filters.groupBy === option.value} onClick={() => setFilters({ ...filters, groupBy: option.value })}
-                    className={`h-10 flex-1 rounded-xl border px-3 text-sm font-bold transition ${filters.groupBy === option.value ? "border-emerald-600 bg-emerald-600 text-white shadow-sm" : "bg-background hover:bg-muted"}`}>{tr(option.label)}</button>
-                ))}
-              </div>
+            <div className="space-y-2"><Label htmlFor="restaurant-items-group-by">{tr("طريقة العرض")}</Label>
+              {/* قائمة منسدلة بنفس شكل باقي حقول الفلاتر (خط سفلي) بدل زرّين كانا يلتفّان بعرض العمود */}
+              <select id="restaurant-items-group-by" value={filters.groupBy} onChange={(event) => setFilters({ ...filters, groupBy: event.target.value as "item" | "group" })}
+                className="h-10 w-full rounded-xl border bg-background px-3 text-sm">
+                {GROUP_BY_OPTIONS.map((option) => <option key={option.value} value={option.value}>{tr(option.label)}</option>)}
+              </select>
             </div>
           )}
           <ReportMultiChoice label={tr("النادل/المستخدم")} options={meta.users} selected={filters.userIds as any} onChange={(userIds: any) => setFilters({ ...filters, userIds })} placeholder={tr("الكل")} />

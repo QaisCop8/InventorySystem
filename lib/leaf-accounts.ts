@@ -5,7 +5,7 @@ import sql from "@/lib/database"
 export const PARENT_ACCOUNT_SAVE_MESSAGE = "لا يمكن استخدام حساب رئيسي (له حسابات فرعية) — اختر حساباً فرعياً"
 
 const toIds = (values: unknown[]) =>
-  Array.from(new Set(values.map((value) => Number(value)).filter((id) => Number.isInteger(id) && id > 0)))
+  Array.from(new Set(values.map((value) => Number(value)).filter((id) => Number.isInteger(id) && id > 0 && id <= 2147483647)))
 
 export const findParentAccounts = async (accountIds: unknown[]): Promise<{ id: number; code: string; name: string }[]> => {
   const ids = toIds(accountIds)

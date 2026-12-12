@@ -329,7 +329,10 @@ export default function VouchersGeneralSettings({ embedded = false, registerSave
           working_months: settings.workingMonths,
         }),
       })
-      if (!response.ok) throw new Error("Failed to save")
+      if (!response.ok) {
+        const failure = await response.json().catch(() => null)
+        throw new Error(failure?.details || failure?.error || `${tr("فشل حفظ الإعدادات العامة")} (${response.status})`)
+      }
       // يُعيد تعبئة عدد الخانات العشرية بـlocalStorage فوراً (بدل انتظار إعادة تحميل الصفحة) —
       // يُطلِق أيضاً حدثاً تلتقطه كل شبكة DataGridView مفتوحة حالياً لإعادة تنسيق خلاياها المعروضة.
       void syncSystemSettingsToLocalStorage()
@@ -338,7 +341,7 @@ export default function VouchersGeneralSettings({ embedded = false, registerSave
       return true
     } catch (error) {
       console.error("Failed to save general voucher settings", error)
-      toast({ title: tr("خطأ"), description: tr("فشل حفظ الإعدادات العامة"), variant: "destructive" })
+      toast({ title: tr("خطأ"), description: error instanceof Error && error.message ? error.message : tr("فشل حفظ الإعدادات العامة"), variant: "destructive" })
       return false
     } finally {
       setSaving(false)
