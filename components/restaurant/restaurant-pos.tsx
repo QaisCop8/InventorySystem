@@ -11,7 +11,9 @@ import {
   applyOffline, cacheCustody, cachedCustody, cacheFloor, cacheOrder, discardFailedOps, hasOfflineChanges, hasQueuedOps, isNetworkError, OFFLINE_ACTIONS,
   offlineFloor, offlineOps, offlineOrder, setRestaurantOfflineScope, syncRestaurantOffline, type OfflineOp,
 } from "@/lib/restaurant-offline"
-import { ArrowRightLeft, Ban, Crown, Combine, ListPlus, Loader2, Lock, Minus, Plus, Printer, RefreshCw, Split, UserCog, Wallet } from "lucide-react"
+import { ArrowRightLeft, Ban, Crown, Combine, ListPlus, Loader2, Lock, Minus, Palette, Plus, Printer, RefreshCw, Split, UserCog, Wallet } from "lucide-react"
+import { PosThemeDialog } from "@/components/pos/pos-theme-dialog"
+import { DEFAULT_POS_THEME, applyPosThemeVars, cachePosTheme, readCachedPosTheme, sanitizePosTheme, type PosTheme } from "@/lib/pos-theme"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -143,6 +145,20 @@ export default function RestaurantPos() {
   const [statusFilter, setStatusFilter] = useState<FloorStatusFilter>("all")
   const [now, setNow] = useState(() => Date.now())
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null)
+  // مظهر الكاشير — نفس إعداد المستخدم في الكاشير (user_settings.pos_theme)
+  const [posTheme, setPosTheme] = useState<PosTheme>(DEFAULT_POS_THEME)
+  const [themeOpen, setThemeOpen] = useState(false)
+  useEffect(() => {
+    setPosTheme(readCachedPosTheme())
+    let alive = true
+    void fetch("/api/settings/pos-theme", { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((body) => {
+      if (!alive || !body?.theme) return
+      const theme = sanitizePosTheme(body.theme); cachePosTheme(theme); setPosTheme(theme)
+    }).catch(() => {})
+    return () => { alive = false }
+  }, [])
+  useEffect(() => { applyPosThemeVars(posTheme) }, [posTheme])
+  useEffect(() => () => applyPosThemeVars(null), [])
 
   const [order, setOrder] = useState<Order | null>(null)
   const [catalog, setCatalog] = useState<Catalog | null>(null)
@@ -1442,10 +1458,12 @@ export default function RestaurantPos() {
     <GuestRequestsButton busy={busy} onAccept={acceptGuest} variant="header" />
     <WaiterHeaderControls name={waiter?.user.name || floor?.me?.name || ""} switched={Boolean(waiter)} shared={sharedDevice}
       onSwitch={() => { setPinError(""); setPinDialog("switch") }} onSetPin={() => void openSetPin()} onLock={() => void lockWaiter()} onToggleShared={toggleShared} />
+    <Button variant="outline" className="h-10" title={tr("مظهر الكاشير")} onClick={() => setThemeOpen(true)}><Palette className="me-1 h-4 w-4" />{tr("المظهر")}</Button>
     </>
   )
   const waiterDialogs = (
     <>
+      <PosThemeDialog open={themeOpen} theme={posTheme} onPreview={setPosTheme} onClose={() => setThemeOpen(false)} notify={(text, type = "success") => setMessage({ type, text })} />
       <SwitchWaiterDialog open={pinDialog === "switch"} onOpenChange={(value) => { if (!value) setPinDialog(null) }} busy={pinBusy} error={pinError} onPin={(pin) => void switchWaiter(pin)} />
       <SetPinDialog open={pinDialog === "set"} onOpenChange={(value) => { if (!value) setPinDialog(null) }} hasPin={hasPin} busy={pinBusy} error={pinError} onSave={(pin) => void savePin(pin)} />
     </>
@@ -1558,7 +1576,8 @@ export default function RestaurantPos() {
         }, order.location_id)} onDiscount={gated("discount", () => setValueDialog("discount"), order.location_id)} onGuests={(delta) => void changeGuests(delta)}
         onUnmerge={(tableId, name) => gated("split", () => void confirmYesNo(tr("فك الطاولة {0} من الطلب؟", name)).then((ok) => { if (ok) void act("unmerge", { order_id: order.id, table_id: tableId }, tr("تم فك الطاولة {0}", name)) }), order.location_id)()}
         onRenameTakeaway={gated("takeaway", () => setValueDialog("takeaway_name"), order.location_id)}
-        billMode={waiterMode} onRequestBill={gated("printBill", () => void printBill(), order.location_id)} />
+        billMode={waiterMode} onRequestBill={gated("printBill", () => void printBill(), order.location_id)}
+        theme={posTheme} onTheme={() => setThemeOpen(true)} />
 
       <AssignWaiterDialog open={assignOpen} onOpenChange={setAssignOpen} waiters={waiters} currentId={order.waiter_id} loading={waitersLoading} busy={busy}
         onPick={(id) => void act("assign_waiter", { order_id: order.id, waiter_id: id }, tr("تم تحويل الطاولة")).then((data) => { if (data) setAssignOpen(false) })} />

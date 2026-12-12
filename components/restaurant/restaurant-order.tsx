@@ -2,7 +2,8 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import { memo, useEffect, useMemo, useRef, useState } from "react"
-import { ArrowRight, ChefHat, TextSearch as ListSearchIcon, Clock, CreditCard, Link2, Link2Off, ListPlus, Loader2, Minus, Pencil, Plus, ReceiptText, Search, Send, ShoppingBag, Sparkles, UserRound, Users, X } from "lucide-react"
+import { ArrowRight, ChefHat, TextSearch as ListSearchIcon, Clock, CreditCard, Link2, Link2Off, ListPlus, Loader2, Minus, Palette, Pencil, Plus, ReceiptText, Search, Send, ShoppingBag, Sparkles, UserRound, Users, X } from "lucide-react"
+import type { PosTheme } from "@/lib/pos-theme"
 import type { RestaurantPermission } from "@/lib/transaction-permission-definitions"
 import { elapsed } from "./restaurant-floor"
 import { EXTRAS_GROUP, money, qtyText, type Addon, type AddonGroup, type OrderItem } from "./restaurant-dialogs"
@@ -59,6 +60,8 @@ type Props = {
   onUnmerge: (tableId: number, name: string) => void; onRenameTakeaway: () => void
   /** النادل (بلا صلاحية الدفع): الزر الرئيسي «طلب الحساب» بدل «دفع الحساب» */
   billMode?: boolean; onRequestBill?: () => void
+  /** مظهر الكاشير (lib/pos-theme.ts): الخلفية والحواف هنا، والألوان من متغيرات --pos-t-* على :root */
+  theme?: PosTheme; onTheme?: () => void
 }
 
 const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("")
@@ -203,7 +206,7 @@ export function RestaurantOrder(p: Props) {
   const categories = [{ name: "all", label: tr("الكل"), count: p.totalProducts }, ...p.categories.map((row) => ({ name: row.name, label: row.name, count: row.count }))]
 
   return (
-    <div dir={appDir()} className="ro-root">
+    <div dir={appDir()} className="ro-root" data-bg={p.theme?.background} data-corners={p.theme?.corners}>
       {/* الشريط العلوي */}
       <header className="ro-top">
         <button type="button" className="ro-back" onClick={p.onBack}><ArrowRight className="h-5 w-5" />{tr("الطاولات")}</button>
@@ -235,6 +238,7 @@ export function RestaurantOrder(p: Props) {
             <button type="button" disabled={!can("openTable") || p.busy} onClick={() => p.onGuests(1)}><Plus className="h-4 w-4" /></button>
           </div>
         )}
+        {p.onTheme && <button type="button" className="ro-back ro-theme" title={tr("مظهر الكاشير")} aria-label={tr("مظهر الكاشير")} onClick={p.onTheme}><Palette className="h-4 w-4" /><span className="max-sm:hidden">{tr("المظهر")}</span></button>}
       </header>
 
       {/* RTL: المجموعات (يمين) | الأصناف | الطلب (يسار) */}

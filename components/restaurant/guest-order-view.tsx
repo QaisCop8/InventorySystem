@@ -191,8 +191,15 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
     if (rows.length) setKnown((current) => { const next = new Map(current); rows.forEach((row) => next.set(row.id, row)); return next })
   }, [])
   const pageRequest = useRef(0)
+  // pageKey = التصنيف+البحث الذي تخصّه pageItems الحالية؛ «عرض المزيد» لا يُلحق صفحة تصنيف جديد فوق أصناف التصنيف السابق
+  const currentKey = `${category}\u0001${query.trim()}`
+  const pageKey = useRef(`all\u0001`)
+  const pageBusy = useRef(false)
   const fetchPage = useCallback(async (offset: number) => {
+    const key = `${category}\u0001${query.trim()}`
+    if (offset && (pageBusy.current || pageKey.current !== key)) return
     const id = ++pageRequest.current
+    pageBusy.current = true
     setPageLoading(true)
     try {
       const response = await fetch(`${api}?items=1&category=${encodeURIComponent(category)}&q=${encodeURIComponent(query.trim())}&offset=${offset}`, { cache: "no-store" })
@@ -201,12 +208,13 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
       if (!response.ok) throw new Error(body?.error || "تعذر تحميل الأصناف")
       const rows: MenuItem[] = Array.isArray(body.items) ? body.items : []
       remember(rows)
+      pageKey.current = key
       setPageItems((current) => offset ? [...current, ...rows] : rows)
       setPageTotal(Number(body.total) || 0)
     } catch (err) {
       if (id === pageRequest.current) setToast({ type: "error", text: err instanceof Error ? err.message : "تعذر تحميل الأصناف" })
     } finally {
-      if (id === pageRequest.current) setPageLoading(false)
+      if (id === pageRequest.current) { pageBusy.current = false; setPageLoading(false) }
     }
   }, [api, category, query, remember])
   const firstPage = useRef(true)
@@ -217,6 +225,8 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
       firstPage.current = false
       if (category === "all" && !query.trim()) { setPageItems(data.items); setPageTotal(data.items_total || 0); remember(data.items); return }
     }
+    // تغيّر التصنيف ⇐ تُفرَّغ القائمة فوراً (هيكل تحميل) بدل بقاء أصناف التصنيف السابق
+    if (pageKey.current.split("\u0001")[0] !== category) { pageKey.current = ""; setPageItems([]); setPageTotal(0); setPageLoading(true) }
     const timer = window.setTimeout(() => void fetchPage(0), query.trim() ? 350 : 0)
     return () => window.clearTimeout(timer)
   }, [paged, fetchPage]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -246,7 +256,7 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
   const shown = paged ? visible : visible.slice(0, limit)
   const moreCount = paged ? Math.max(0, pageTotal - pageItems.length) : Math.max(0, visible.length - limit)
   const menuEmpty = paged ? !(data?.items_total) : !items.length
-  const showMore = () => { if (paged) { if (!pageLoading) void fetchPage(pageItems.length) } else setLimit((value) => value + 60) }
+  const showMore = () => { if (paged) { if (!pageLoading && pageKey.current === currentKey) void fetchPage(pageItems.length) } else setLimit((value) => value + 60) }
   // تحميل تلقائي للصفحة التالية عند ظهور زر «عرض المزيد» (تمرير لآخر القائمة)
   const showMoreRef = useRef(showMore)
   showMoreRef.current = showMore
@@ -459,30 +469,30 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
       <div className="mx-auto max-w-[1500px] px-4 pt-4 md:px-8 md:pt-6">
         {/* واجهة المتجر (في «الكل» بلا بحث): لافتة رئيسية + بطاقتا التوصيل/الاستلام والدفع */}
         {isStore && category === "all" && !query.trim() && (
-          <div className="mb-8 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            <section className="relative overflow-hidden rounded-[28px] bg-[#0b3d2e] px-6 py-8 text-white md:px-10 md:py-10">
+          <div className="mb-6 grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <section className="relative overflow-hidden rounded-3xl bg-[#0b3d2e] px-5 py-5 text-white md:px-7 md:py-6">
               <span aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:radial-gradient(#fff_1.2px,transparent_1.2px)] [background-size:18px_18px]" />
               <span aria-hidden className="pointer-events-none absolute -bottom-24 -end-10 h-72 w-72 rounded-full bg-emerald-400/25 blur-2xl" />
               <span aria-hidden className="pointer-events-none absolute -top-16 end-1/3 h-56 w-56 rounded-full bg-lime-300/15 blur-2xl" />
-              <span aria-hidden className="pointer-events-none absolute bottom-8 end-10 hidden h-40 w-40 rotate-[-8deg] place-items-center rounded-[36px] bg-white/10 ring-1 ring-white/20 backdrop-blur md:grid"><ShoppingBag className="h-20 w-20 text-lime-300" strokeWidth={1.4} /></span>
+              <span aria-hidden className="pointer-events-none absolute top-1/2 end-8 hidden h-24 w-24 -translate-y-1/2 rotate-[-8deg] place-items-center rounded-3xl bg-white/10 ring-1 ring-white/20 backdrop-blur md:grid"><ShoppingBag className="h-12 w-12 text-lime-300" strokeWidth={1.4} /></span>
               <div className="relative max-w-md">
-                <span className="inline-flex rounded-full bg-lime-300 px-3 py-1 text-xs font-black text-emerald-950">اطلب أونلاين</span>
-                <h2 className="mt-4 text-3xl font-black leading-[1.25] md:text-4xl">كل ما تحتاجه<br /><span className="text-lime-300">بضغطة واحدة</span></h2>
-                {storeName && <p className="mt-3 text-sm text-white/75">من {storeName} — اختر أصنافك ونجهّزها لك فوراً.</p>}
-                {data.store?.note && <p className="mt-3 rounded-2xl bg-white/10 px-4 py-2.5 text-sm leading-relaxed ring-1 ring-white/15">{data.store.note}</p>}
-                <button type="button" onClick={() => document.getElementById("store-products")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-black text-emerald-900 transition hover:bg-lime-100">تسوّق الآن <span aria-hidden>←</span></button>
+                <span className="inline-flex rounded-full bg-lime-300 px-2.5 py-0.5 text-[11px] font-black text-emerald-950">اطلب أونلاين</span>
+                <h2 className="mt-2 text-xl font-black leading-snug !text-white md:text-2xl">كل ما تحتاجه <span className="text-lime-300">بضغطة واحدة</span></h2>
+                {storeName && <p className="mt-1.5 text-xs md:text-sm text-white/75">من {storeName} — اختر أصنافك ونجهّزها لك فوراً.</p>}
+                {data.store?.note && <p className="mt-2 rounded-xl bg-white/10 px-3 py-1.5 text-xs leading-relaxed ring-1 ring-white/15">{data.store.note}</p>}
+                <button type="button" onClick={() => document.getElementById("store-products")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="mt-3 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-black text-emerald-900 transition hover:bg-lime-100">تسوّق الآن <span aria-hidden>←</span></button>
               </div>
             </section>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-              <div className="relative flex min-h-[130px] flex-col justify-center overflow-hidden rounded-[28px] bg-gradient-to-br from-amber-100 to-orange-200 p-6">
-                <span aria-hidden className="absolute -bottom-6 -end-4 grid h-28 w-28 place-items-center rounded-full bg-white/40">{delivers ? <Bike className="h-12 w-12 text-orange-600" strokeWidth={1.6} /> : <Store className="h-12 w-12 text-orange-600" strokeWidth={1.6} />}</span>
-                <b className="relative text-xl font-black text-orange-950">{delivers ? "توصيل لباب البيت" : "استلام سريع من المحل"}</b>
-                <p className="relative mt-1 text-sm text-orange-900/70">{delivers ? "أو استلم طلبك من المحل — كما تحب" : "نجهّز طلبك ونبلغك حين يصبح جاهزاً"}</p>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+              <div className="relative flex min-h-[76px] flex-col justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-amber-100 to-orange-200 px-4 py-3">
+                <span aria-hidden className="absolute -bottom-4 -end-3 grid h-16 w-16 place-items-center rounded-full bg-white/40">{delivers ? <Bike className="h-7 w-7 text-orange-600" strokeWidth={1.6} /> : <Store className="h-7 w-7 text-orange-600" strokeWidth={1.6} />}</span>
+                <b className="relative text-base font-black text-orange-950">{delivers ? "توصيل لباب البيت" : "استلام سريع من المحل"}</b>
+                <p className="relative mt-0.5 text-xs text-orange-900/70">{delivers ? "أو استلم طلبك من المحل — كما تحب" : "نجهّز طلبك ونبلغك حين يصبح جاهزاً"}</p>
               </div>
-              <div className="relative flex min-h-[130px] flex-col justify-center overflow-hidden rounded-[28px] bg-gradient-to-br from-sky-100 to-indigo-200 p-6">
-                <span aria-hidden className="absolute -bottom-6 -end-4 grid h-28 w-28 place-items-center rounded-full bg-white/40"><Wallet className="h-12 w-12 text-indigo-600" strokeWidth={1.6} /></span>
-                <b className="relative text-xl font-black text-indigo-950">الدفع عند الاستلام</b>
-                <p className="relative mt-1 text-sm text-indigo-900/70">بدون بطاقات — ادفع عند استلام طلبك</p>
+              <div className="relative flex min-h-[76px] flex-col justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-sky-100 to-indigo-200 px-4 py-3">
+                <span aria-hidden className="absolute -bottom-4 -end-3 grid h-16 w-16 place-items-center rounded-full bg-white/40"><Wallet className="h-7 w-7 text-indigo-600" strokeWidth={1.6} /></span>
+                <b className="relative text-base font-black text-indigo-950">الدفع عند الاستلام</b>
+                <p className="relative mt-0.5 text-xs text-indigo-900/70">بدون بطاقات — ادفع عند استلام طلبك</p>
               </div>
             </div>
           </div>

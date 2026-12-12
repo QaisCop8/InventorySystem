@@ -8,9 +8,9 @@
   --ro-card: #ffffff;
   --ro-ink: #24302b;
   --ro-muted: #8c958f;
-  --ro-forest: #3b7a66;
-  --ro-forest-2: #458a74;
-  --ro-mint: #dcefe6;
+  --ro-forest: var(--pos-t-strong, #3b7a66);
+  --ro-forest-2: var(--pos-t-accent, #458a74);
+  --ro-mint: var(--pos-t-soft, #dcefe6);
   --ro-coral: #ef6f4c;
   --ro-coral-soft: #fff4ef;
   --ro-shadow: 0 16px 30px -24px rgb(36 48 43 / 70%);
@@ -93,7 +93,7 @@
 .ro-empty { padding: 40px; color: var(--ro-muted); text-align: center; }
 
 /* ── بطاقة الطلب: أخضر داكن ── */
-.ro-ticket { flex-direction: column; min-height: 0; padding: 6px; border-radius: 28px; color: #fff; background: var(--ro-forest); box-shadow: 0 30px 50px -34px rgb(59 122 102 / 90%); }
+.ro-ticket { flex-direction: column; min-height: 0; padding: 6px; border-radius: 28px; color: #fff; background: var(--ro-forest); box-shadow: 0 30px 50px -34px var(--pos-t-shadow, rgb(59 122 102 / 90%)); }
 .ro-ticket-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 8px; }
 .ro-ticket-head b { font-size: 16px; font-weight: 900; }
 .ro-ticket-head span { color: var(--ro-mint); font-size: 12px; }
@@ -154,3 +154,9 @@
 .ro-tabs button { height: 48px; border-radius: 16px; color: var(--ro-mint); font-size: 14px; font-weight: 900; }
 .ro-tabs button[aria-pressed=true] { color: #fff; background: var(--ro-coral); }
 @media (min-width: 1024px) { .ro-tabs { display: none; } }
+
+/* ── مظهر الكاشير (lib/pos-theme.ts، 2026-12-12): الألوان عبر --pos-t-* أعلاه؛ هنا الخلفية والحواف ── */
+.ro-theme { margin-inline-start: auto; height: 38px; padding: 0 12px; font-size: 13px; }
+:root:not(.dark) .ro-root[data-bg=plain] { --ro-bg: var(--pos-t-tint, #f1faf6); }
+:root:not(.dark) .ro-root[data-bg=white] { --ro-bg: #f6f7f8; }
+.ro-root[data-corners=square] *, .ro-root[data-corners=square] *::before, .ro-root[data-corners=square] *::after { border-radius: 6px !important; }
