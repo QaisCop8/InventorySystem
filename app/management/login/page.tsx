@@ -4,9 +4,9 @@ import { tr } from "@/lib/i18n"
 import { useEffect } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { ManagementLogin } from "@/components/auth/management-login"
+import { ManagementLogin, type LoginCredentials } from "@/components/auth/management-login"
 import { loginOffline, rememberOfflinePassword } from "@/lib/offline-unlock"
-import { activateCompany } from "@/lib/tenant-client"
+import { activateCompany, loginWithCompanyCode } from "@/lib/tenant-client"
 
 export default function ManagementLoginPage() {
   const router = useRouter()
@@ -21,7 +21,22 @@ export default function ManagementLoginPage() {
     return () => { cancelled = true }
   }, [router])
 
-  const handleLogin = async (credentials: { username: string; password: string; rememberMe: boolean }) => {
+  const handleLogin = async (credentials: LoginCredentials) => {
+    // رمز الشركة + اسم المستخدم: دخول الشركة مباشرة بلا «شركاتي» (app/api/auth/company-login)
+    if (credentials.mode === "username") {
+      const result = await loginWithCompanyCode({ ...credentials, force: credentials.force })
+      if (!result.success && result.code === "offline") {
+        const offline = await loginOffline(credentials.username, credentials.password)
+        if (!offline.ok) throw new Error(tr(offline.error))
+        window.location.href = "/"
+        return
+      }
+      if (!result.success) throw Object.assign(new Error(tr(result.error || "حدث خطأ في تسجيل الدخول")), { code: result.code })
+      await rememberOfflinePassword(credentials.username, credentials.password)
+      window.location.href = `/?company=${result.companyId}`
+      return
+    }
+
     let response: Response
     try {
       response = await fetch("/api/management/auth/login", {

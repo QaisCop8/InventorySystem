@@ -10,7 +10,7 @@ type LoginRow = {
   user_name: string | null
   company_id: number | null
   company_name: string | null
-  login_type: "management" | "tenant" | "company-switch"
+  login_type: "management" | "tenant" | "company-switch" | "username"
   ip_address: string | null
   logged_at: string
 }
@@ -23,6 +23,7 @@ const loginTypeLabel: Record<LoginRow["login_type"], string> = {
   management: tr("دخول لوحة الإدارة"),
   tenant: tr("دخول مباشر للشركة"),
   "company-switch": tr("دخول عبر اختيار الشركة"),
+  username: tr("دخول برمز الشركة واسم المستخدم"),
 }
 
 function formatLoginDate(value: string) {

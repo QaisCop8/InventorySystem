@@ -32,6 +32,33 @@ export async function activateCompany(companyId: number, options: { force?: bool
     return { success: false, error: data.error || "تعذّر فتح الشركة", code: data.code, device: data.device, account: data.account }
   }
 
+  storeCompanySession(data, companyId)
+  return { success: true, dbName: data.dbName }
+}
+
+/** دخول برمز الشركة + اسم المستخدم (app/api/auth/company-login) — يدخل الشركة مباشرة بلا جلسة إدارة */
+export async function loginWithCompanyCode(
+  input: { companyCode: string; username: string; password: string; force?: boolean },
+): Promise<ActivateCompanyResult & { companyId?: number }> {
+  let res: Response
+  try {
+    res = await fetch("/api/auth/company-login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...input, force: input.force === true }),
+    })
+  } catch {
+    return { success: false, code: "offline", error: "تعذّر الاتصال بالخادم. تأكد من تشغيل النظام ثم حاول مرة أخرى." }
+  }
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    return { success: false, error: data.error || "تعذّر تسجيل الدخول", code: data.code, device: data.device, account: data.account }
+  }
+  storeCompanySession(data, Number(data.companyId))
+  return { success: true, dbName: data.dbName, companyId: Number(data.companyId) }
+}
+
+function storeCompanySession(data: { dbName: string; user?: unknown; token?: string }, companyId: number) {
   sessionStorage.setItem("active_tenant_db", data.dbName)
   sessionStorage.setItem("active_company_id", String(companyId))
 
@@ -53,6 +80,4 @@ export async function activateCompany(companyId: number, options: { force?: bool
     localStorage.setItem("erp_token", data.token)
     localStorage.setItem("erp_session", session)
   }
-
-  return { success: true, dbName: data.dbName }
 }

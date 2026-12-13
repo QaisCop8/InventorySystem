@@ -7,6 +7,7 @@ import { markLoggedOut, touchPresence } from "@/lib/user-presence"
 // مسارات الإدارة (/api/management) لها جلستها الخاصة (mgmt_session) وتتحقق منها بنفسها.
 const PUBLIC_API_PREFIXES = [
   "/api/auth/login",
+  "/api/auth/company-login", // رمز الشركة + اسم المستخدم (lib/company-login.ts)
   "/api/auth/logout",
   "/api/auth/password-reset",
   "/api/management/",

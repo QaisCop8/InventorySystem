@@ -189,6 +189,60 @@ export async function authenticateByEmail(email: string, opts: { ip?: string; us
   }
 }
 
+// دخول باسم المستخدم داخل شركة محددة (رمز الشركة ⇐ withTenantDb) — app/api/auth/company-login.
+// اسم المستخدم بلا حساسية لحالة الأحرف؛ تطابق أكثر من مستخدم (بيانات قديمة) ⇐ يُرفَض بدل اختيار أحدهم.
+export async function authenticateByUsername(
+  username: string,
+  password: string,
+  opts: { ip?: string; userAgent?: string } = {},
+): Promise<AuthResult & { managementUserId?: number | null }> {
+  if (!sql) return { success: false, error: "خطأ في الاتصال بقاعدة البيانات" }
+  const wanted = username.trim().toLowerCase()
+  if (!wanted || !password) return { success: false, error: "اسم المستخدم وكلمة المرور مطلوبان" }
+  await ensureBranchColumn()
+
+  const dbUsers = (await sql`
+    SELECT
+      us.user_id as id,
+      us.username,
+      us.full_name as "fullName",
+      us.email,
+      us.role,
+      us.department,
+      us.password_hash,
+      us.is_active as "isActive",
+      us.organization_id as "organizationId",
+      us.permissions,
+      us.dashboard_layout,
+      us.branch_id as "branchId",
+      (to_jsonb(us)->>'management_user_id')::int as "managementUserId", -- قواعد قديمة قد تخلو من العمود
+      b.branch_name as "branchName"
+    FROM user_settings us
+    LEFT JOIN branches b ON b.id = us.branch_id
+    WHERE LOWER(TRIM(us.username)) = ${wanted}
+    AND us.is_active = true
+  `) as any[]
+
+  const failed = async (reason: string) => {
+    await logFailedLoginAttempt({ username, failureReason: reason, ipAddress: opts.ip || "unknown", userAgent: opts.userAgent }).catch(() => undefined)
+    return { success: false, error: "رمز الشركة أو اسم المستخدم أو كلمة المرور غير صحيحة" }
+  }
+  if (dbUsers.length === 0) return failed("user_not_found")
+  if (dbUsers.length > 1) {
+    await logFailedLoginAttempt({ username, failureReason: "duplicate_username", ipAddress: opts.ip || "unknown", userAgent: opts.userAgent }).catch(() => undefined)
+    return { success: false, error: "اسم المستخدم مكرر في هذه الشركة — ادخل بالبريد الإلكتروني أو اطلب من المسؤول تغييره" }
+  }
+  const dbUser = dbUsers[0]
+  if (!dbUser.password_hash || !(await verifyPassword(password, dbUser.password_hash))) return failed("invalid_password")
+  if (needsPasswordRehash(dbUser.password_hash)) {
+    const upgraded = await hashPassword(password)
+    await sql`UPDATE user_settings SET password_hash = ${upgraded} WHERE user_id = ${dbUser.id}`.catch((error: unknown) =>
+      console.error("[auth] password rehash failed:", error))
+  }
+  const result = await finalizeLogin(dbUser, opts.ip, opts.userAgent)
+  return { ...result, managementUserId: dbUser.managementUserId ?? null }
+}
+
 export async function authenticateUser(credentials: LoginCredentials): Promise<AuthResult> {
   try {
 

@@ -25,7 +25,8 @@ export async function GET() {
              COALESCE(c.number_of_users, 1) AS number_of_users, COALESCE(c.number_of_branches, 1) AS number_of_branches, COALESCE(c.number_of_pos_points, 0) AS number_of_pos_points, COALESCE(c.number_of_restaurant_locations, 0) AS number_of_restaurant_locations,
              (c.status = 'approved' AND (c.expiry_date IS NULL OR c.expiry_date < CURRENT_TIMESTAMP + INTERVAL '30 days')) AS renewal_due,
              (c.status = 'provisioning' AND c.provisioning_started_at < CURRENT_TIMESTAMP - INTERVAL '10 minutes') AS provisioning_stale,
-             u.full_name AS requested_by_name, u.email AS requested_by_email
+             u.full_name AS requested_by_name, u.email AS requested_by_email,
+             COALESCE(c.company_code, c.id::text) AS login_code, uc.role AS member_role
       FROM companies c
       JOIN user_company uc ON uc.company_id = c.id
       LEFT JOIN users u ON u.id = c.created_by

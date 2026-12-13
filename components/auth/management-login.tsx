@@ -4,7 +4,7 @@ import { tr, appDir } from "@/lib/i18n"
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { PasswordReset } from "./password-reset"
 import { Switch } from "@/components/ui/switch"
-import { AlertCircle, ArrowLeft, BarChart3, Building2, CheckCircle2, Database, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Sparkles, TrendingUp } from "lucide-react"
+import { AlertCircle, ArrowLeft, BarChart3, Building2, CheckCircle2, Database, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Sparkles, TrendingUp, UserRound } from "lucide-react"
 import { NoonLogo } from "@/components/brand/noon-logo"
 import { PoweredBy } from "@/components/brand/powered-by"
 
@@ -13,8 +13,16 @@ import { PoweredBy } from "@/components/brand/powered-by"
 // over that rule, and plaintext bidi keeps the caret right after the last typed character.
 const credentialStyle: CSSProperties = { direction: "ltr", unicodeBidi: "plaintext", textAlign: "left" }
 
+export type LoginMode = "email" | "username"
+export type LoginCredentials = { mode: LoginMode; companyCode: string; username: string; password: string; rememberMe: boolean; force?: boolean }
+
+// آخر طريقة دخول ورمز شركة على هذا الجهاز — جهاز الكاشير يفتح جاهزاً على «اسم المستخدم» ورمز شركته
+const MODE_KEY = "login_mode"
+const COMPANY_CODE_KEY = "login_company_code"
+
 type Props = {
-  onLogin: (credentials: { username: string; password: string; rememberMe: boolean }) => void | Promise<void>
+  /** خطأ برمز active_elsewhere ⇐ رسالة «مسجَّل من جهاز آخر» بزر متابعة يعيد الإرسال بـforce */
+  onLogin: (credentials: LoginCredentials) => void | Promise<void>
   footer?: ReactNode
 }
 
@@ -120,7 +128,8 @@ function DashboardScene() {
 }
 
 export function ManagementLogin({ onLogin, footer }: Props) {
-  const [credentials, setCredentials] = useState({ username: "", password: "", rememberMe: false })
+  const [credentials, setCredentials] = useState<LoginCredentials>({ mode: "email", companyCode: "", username: "", password: "", rememberMe: false })
+  const [otherDevice, setOtherDevice] = useState<string | null>(null)
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
@@ -136,6 +145,20 @@ export function ManagementLogin({ onLogin, footer }: Props) {
     setShowReset(true)
   }, [])
 
+  useEffect(() => {
+    try {
+      const mode: LoginMode = localStorage.getItem(MODE_KEY) === "username" ? "username" : "email"
+      const companyCode = localStorage.getItem(COMPANY_CODE_KEY) || ""
+      setCredentials(current => ({ ...current, mode, companyCode }))
+    } catch { /* localStorage غير متاح */ }
+  }, [])
+
+  const setMode = (mode: LoginMode) => {
+    setError("")
+    setOtherDevice(null)
+    setCredentials(current => ({ ...current, mode, username: "" }))
+  }
+
   const onPointerMove = (event: React.PointerEvent<HTMLElement>) => {
     const root = rootRef.current
     if (!root) return
@@ -149,18 +172,29 @@ export function ManagementLogin({ onLogin, footer }: Props) {
 
   if (showReset) return <PasswordReset onBack={() => { setShowReset(false); if (inviteLink) { setInviteLink(null); window.history.replaceState(null, "", window.location.pathname) } }} initialEmail={inviteLink?.email} initialCode={inviteLink?.code} />
 
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault()
+  const runLogin = async (force: boolean) => {
     setError("")
+    setOtherDevice(null)
     setLoading(true)
     try {
-      await onLogin(credentials)
+      try {
+        localStorage.setItem(MODE_KEY, credentials.mode)
+        if (credentials.mode === "username") localStorage.setItem(COMPANY_CODE_KEY, credentials.companyCode.trim())
+      } catch { /* localStorage غير متاح */ }
+      await onLogin({ ...credentials, force })
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : tr("حدث خطأ في تسجيل الدخول"))
+      const message = caught instanceof Error ? caught.message : tr("حدث خطأ في تسجيل الدخول")
+      if ((caught as { code?: string })?.code === "active_elsewhere") setOtherDevice(message)
+      else setError(message)
     } finally {
       setLoading(false)
     }
   }
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault()
+    void runLogin(false)
+  }
+  const byUsername = credentials.mode === "username"
 
   return <main ref={rootRef} dir={appDir()} onPointerMove={onPointerMove} onPointerLeave={onPointerLeave} className="ml-root grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
     <style dangerouslySetInnerHTML={{ __html: css }} />
@@ -209,23 +243,50 @@ export function ManagementLogin({ onLogin, footer }: Props) {
             </div>
 
             <form onSubmit={submit} className="space-y-5" noValidate={false}>
+              <div role="tablist" className="grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1 text-sm font-bold">
+                {([["email", tr("البريد الإلكتروني")], ["username", tr("اسم المستخدم")]] as const).map(([mode, label]) =>
+                  <button key={mode} type="button" role="tab" aria-selected={credentials.mode === mode} onClick={() => setMode(mode)}
+                    className={`rounded-lg py-2 transition ${credentials.mode === mode ? "bg-white text-emerald-700 shadow-sm" : "text-stone-500 hover:text-slate-800"}`}>{label}</button>)}
+              </div>
+
               {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm font-medium text-rose-700">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}
               </div>}
 
-              <div className="space-y-2">
-                <label htmlFor="mgmt-username" className="text-sm font-bold text-slate-700">{tr("البريد الإلكتروني أو اسم المستخدم")}</label>
+              {otherDevice && <div role="alert" className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm text-amber-900">
+                <p className="flex items-start gap-2 font-medium"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{otherDevice}</p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" disabled={loading} onClick={() => void runLogin(true)} className="rounded-lg bg-amber-600 px-3 py-2 font-bold text-white hover:bg-amber-700 disabled:opacity-70">{tr("الدخول هنا وتسجيل الخروج من الجهاز الآخر")}</button>
+                  <button type="button" onClick={() => setOtherDevice(null)} className="rounded-lg border border-amber-300 bg-white px-3 py-2 font-semibold text-amber-800 hover:bg-amber-50">{tr("إلغاء")}</button>
+                </div>
+              </div>}
+
+              {byUsername && <div className="space-y-2">
+                <label htmlFor="login-company-code" className="text-sm font-bold text-slate-700">{tr("رمز الشركة")}</label>
                 <div className="relative" dir="ltr">
-                  <Mail className="pointer-events-none absolute end-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-stone-500" />
-                  <input id="mgmt-username" dir="ltr" style={credentialStyle} className="ml-field ps-4" autoComplete="username" autoFocus required spellCheck={false} autoCapitalize="none"
-                    placeholder="name@company.com" value={credentials.username} onChange={event => setCredentials(current => ({ ...current, username: event.target.value }))} />
+                  <Building2 className="pointer-events-none absolute end-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-stone-500" />
+                  <input id="login-company-code" dir="ltr" style={credentialStyle} className="ml-field ps-4" autoComplete="organization" required spellCheck={false} autoCapitalize="none"
+                    autoFocus={!credentials.companyCode} placeholder="12" value={credentials.companyCode} onChange={event => setCredentials(current => ({ ...current, companyCode: event.target.value }))} />
+                </div>
+              </div>}
+
+              <div className="space-y-2">
+                <label htmlFor="mgmt-username" className="text-sm font-bold text-slate-700">{byUsername ? tr("اسم المستخدم") : tr("البريد الإلكتروني")}</label>
+                <div className="relative" dir="ltr">
+                  {byUsername
+                    ? <UserRound className="pointer-events-none absolute end-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-stone-500" />
+                    : <Mail className="pointer-events-none absolute end-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-stone-500" />}
+                  <input key={credentials.mode} id="mgmt-username" dir="ltr" style={credentialStyle} className="ml-field ps-4" autoComplete="username" autoFocus={!byUsername || !!credentials.companyCode} required spellCheck={false} autoCapitalize="none"
+                    placeholder={byUsername ? "ahmad" : "name@company.com"} value={credentials.username} onChange={event => setCredentials(current => ({ ...current, username: event.target.value }))} />
                 </div>
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label htmlFor="mgmt-password" className="text-sm font-bold text-slate-700">{tr("كلمة المرور")}</label>
-                  <button type="button" onClick={() => setShowReset(true)} className="text-xs font-bold text-emerald-700 transition hover:text-emerald-800 hover:underline">{tr("نسيت كلمة المرور؟")}</button>
+                  {byUsername
+                    ? <span className="text-xs text-stone-500">{tr("نسيت كلمة المرور؟ اطلبها من مسؤول الشركة")}</span>
+                    : <button type="button" onClick={() => setShowReset(true)} className="text-xs font-bold text-emerald-700 transition hover:text-emerald-800 hover:underline">{tr("نسيت كلمة المرور؟")}</button>}
                 </div>
                 <div className="relative" dir="ltr">
                   <LockKeyhole className="pointer-events-none absolute end-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-stone-500" />

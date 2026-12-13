@@ -62,6 +62,9 @@ interface Company {
   db_name?: string | null
   requested_by_name?: string | null
   requested_by_email?: string | null
+  /** رمز الشركة للدخول باسم المستخدم (company_code أو رقم الشركة) */
+  login_code?: string | null
+  member_role?: string | null
 }
 
 // "شعار" بصري مميَّز لكل شركة (أول حرف من اسمها) بتدرّجات هوية شاشة الدخول (زمردي/سماوي/بنفسجي).
@@ -177,6 +180,25 @@ export default function ManagementCompaniesPage() {
   // تجديد الاشتراك / تحويل النسخة التجريبية إلى حقيقية (نافذة لحظة المنبثقة — تتطلب المفتاح العام)
   const [paymentPopup, setPaymentPopup] = useState(false)
   const [subscription, setSubscription] = useState<{ company: Company; purpose: "renewal" | "upgrade" } | null>(null)
+  // تغيير «رمز الشركة» (الدخول برمز الشركة + اسم المستخدم) — مالك الشركة فقط
+  const [codeEdit, setCodeEdit] = useState<{ company: Company; code: string; error: string; saving: boolean } | null>(null)
+  const saveLoginCode = async () => {
+    if (!codeEdit) return
+    setCodeEdit({ ...codeEdit, saving: true, error: "" })
+    try {
+      const res = await fetch(`/api/management/companies/${codeEdit.company.id}/login-code`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: codeEdit.code }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) { setCodeEdit((current) => current && { ...current, saving: false, error: tr(data.error || "تعذّر حفظ رمز الشركة") }); return }
+      setCompanies((list) => list.map((item) => (item.id === codeEdit.company.id ? { ...item, login_code: data.code } : item)))
+      setCodeEdit(null)
+    } catch {
+      setCodeEdit((current) => current && { ...current, saving: false, error: tr("تعذّر حفظ رمز الشركة") })
+    }
+  }
 
   useEffect(() => {
     fetch("/api/management/me")
@@ -555,6 +577,17 @@ export default function ManagementCompaniesPage() {
                         {tr("ينتهي الاشتراك ")}{new Date(company.expiry_date).toLocaleDateString("en-GB", { year: "numeric", month: "long", day: "numeric" })}
                       </div>
                     )}
+                    {company.status === "approved" && company.login_code && (
+                      <div className="flex items-center gap-1.5 text-stone-500">
+                        <KeyRound className="h-3.5 w-3.5" />
+                        {tr("رمز الشركة للدخول باسم المستخدم: ")}<b dir="ltr" className="font-mono text-slate-800">{company.login_code}</b>
+                        {(company.member_role === "owner" || isPlatformAdmin) && (
+                          <button type="button" onClick={(event) => { event.stopPropagation(); setCodeEdit({ company, code: company.login_code || "", error: "", saving: false }) }}
+                            onKeyDown={(event) => event.stopPropagation()}
+                            className="ms-1 rounded-md px-1.5 py-0.5 font-bold text-emerald-700 hover:bg-emerald-50">{tr("تغيير")}</button>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {company.status === "provisioning" && !company.provisioning_stale && (
@@ -803,6 +836,33 @@ export default function ManagementCompaniesPage() {
             </button>
             <button type="button" onClick={handleAddTrialCompany} disabled={trialSaving || !trialCompanyName.trim() || !trialMobileValid} className="cp-btn is-trial inline-flex h-11 items-center justify-center gap-2 px-6 text-sm font-black text-white">
               {trialSaving ? <><Loader2 className="h-4 w-4 animate-spin" />{tr("جاري الإنشاء...")}</> : tr("إنشاء")}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!codeEdit} onOpenChange={(open) => { if (!open) setCodeEdit(null) }}>
+        <DialogContent dir={appDir()} className="cp-dialog max-w-md">
+          <style dangerouslySetInnerHTML={{ __html: css }} />
+          <DialogHeader className="text-start">
+            <DialogTitle className="flex items-center gap-2 text-xl font-black text-slate-900"><KeyRound className="h-5 w-5 text-emerald-700" />{tr("رمز الشركة")}</DialogTitle>
+            <DialogDescription className="text-stone-500">{tr("يدخل به موظفو الشركة مع اسم المستخدم وكلمة المرور. اتركه فارغاً ليعود رقم الشركة رمزاً.")}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <label htmlFor="company-login-code" className="text-sm font-bold text-slate-700">{codeEdit?.company.name}</label>
+            <input id="company-login-code" dir="ltr" autoFocus value={codeEdit?.code ?? ""} placeholder={String(codeEdit?.company.id ?? "")}
+              onChange={(e) => setCodeEdit((current) => current && { ...current, code: e.target.value, error: "" })}
+              onKeyDown={(e) => { if (e.key === "Enter" && !codeEdit?.saving) void saveLoginCode() }}
+              className="cp-field text-start font-mono" />
+            <p className="text-xs text-stone-500">{tr("أحرف إنجليزية وأرقام و - و _ (من 2 إلى 30)")}</p>
+            {codeEdit?.error && <p role="alert" className="text-xs font-semibold text-rose-600">{codeEdit.error}</p>}
+          </div>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <button type="button" onClick={() => setCodeEdit(null)} className="h-11 rounded-xl border border-[#ece3d3] px-5 text-sm font-bold text-slate-700 transition hover:bg-stone-100">
+              {tr("إلغاء")}
+            </button>
+            <button type="button" onClick={() => void saveLoginCode()} disabled={codeEdit?.saving} className="cp-btn inline-flex h-11 items-center justify-center gap-2 px-6 text-sm font-black text-white">
+              {codeEdit?.saving ? <><Loader2 className="h-4 w-4 animate-spin" />{tr("جاري الحفظ...")}</> : tr("حفظ")}
             </button>
           </DialogFooter>
         </DialogContent>

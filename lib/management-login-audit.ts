@@ -7,7 +7,7 @@ export type ManagementLoginAuditInput = {
   tenantUserId?: number | string | null
   companyId?: number | null
   dbName?: string | null
-  loginType: "management" | "tenant" | "company-switch"
+  loginType: "management" | "tenant" | "company-switch" | "username"
   ipAddress?: string | null
   userAgent?: string | null
 }

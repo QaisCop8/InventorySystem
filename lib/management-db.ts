@@ -115,6 +115,10 @@ export function ensureManagementTables(): Promise<void> {
       // بالتاريخ لكن تُعامَل بنفس المنع تماماً عند اختيار الشركة (select-company).
       await sql`ALTER TABLE companies ADD COLUMN IF NOT EXISTS expiry_date TIMESTAMP`
       await sql`ALTER TABLE companies ADD COLUMN IF NOT EXISTS number_of_users INTEGER DEFAULT 1`
+      // رمز الشركة لتسجيل الدخول باسم المستخدم (رمز الشركة + اسم المستخدم + كلمة المرور — app/api/auth/company-login).
+      // فارغ ⇐ رقم الشركة (id) هو الرمز؛ عند ضبطه يجب أن يكون فريداً ولا يطابق رقم شركة أخرى (lib/company-login.ts).
+      await sql`ALTER TABLE companies ADD COLUMN IF NOT EXISTS company_code VARCHAR(30)`
+      await sql`CREATE UNIQUE INDEX IF NOT EXISTS companies_company_code_uq ON companies (LOWER(company_code)) WHERE company_code IS NOT NULL`
       await sql`
         CREATE TABLE IF NOT EXISTS user_company (
           id SERIAL PRIMARY KEY,
