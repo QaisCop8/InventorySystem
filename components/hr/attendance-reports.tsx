@@ -2,6 +2,7 @@
 
 import { tr } from "@/lib/i18n"
 import { ReportFilters } from "@/components/reports/report-filters"
+import { ReportMultiChoice } from "@/components/reports/account-statement-report"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { BarChart3, RefreshCw } from "lucide-react"
@@ -44,7 +45,7 @@ function ReportFiltersBar({ value, lookups, onChange, onLoad }: { value: ReportF
   return <ReportFilters><div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-2 xl:grid-cols-5">
     <div><Label>{tr("من تاريخ")}</Label><Input type="date" className={inputClass} value={value.from} onChange={e => onChange({ ...value, from: e.target.value })} /></div>
     <div><Label>{tr("إلى تاريخ")}</Label><Input type="date" className={inputClass} value={value.to} onChange={e => onChange({ ...value, to: e.target.value })} /></div>
-    <div><Label>{tr("الموظفون")}</Label><select multiple className={`${selectClass} h-24`} value={value.employee_ids} onChange={e => onChange({ ...value, employee_ids: Array.from(e.target.selectedOptions, option => option.value) })}>{lookups.employees.map(employee => <option key={employee.id} value={employee.id}>{employee.employee_code} - {employee.full_name}</option>)}</select></div>
+    <div><ReportMultiChoice label={tr("الموظفون")} placeholder={tr("كل الموظفين")} options={lookups.employees.map(employee => ({ id: Number(employee.id), code: employee.employee_code, name: employee.full_name }))} selected={value.employee_ids.map(Number)} onChange={ids => onChange({ ...value, employee_ids: ids.map(String) })} /></div>
     <div><Label>{tr("القسم")}</Label><select className={selectClass} value={value.department_id} onChange={e => onChange({ ...value, department_id: e.target.value })}><option value="">{tr("كل الأقسام")}</option>{lookups.departments.map(item => <option key={item.id} value={item.id}>{item.department_name}</option>)}</select></div>
     <div><Label>{tr("الفرع")}</Label><select className={selectClass} value={value.branch_id} onChange={e => onChange({ ...value, branch_id: e.target.value })}><option value="">{tr("كل الفروع")}</option>{lookups.branches.map(item => <option key={item.id} value={item.id}>{item.branch_name}</option>)}</select></div>
     <div className="flex items-end"><Button data-report-apply onClick={onLoad}><RefreshCw className="me-2 h-4 w-4" />{tr("تحديث التقرير")}</Button></div>
