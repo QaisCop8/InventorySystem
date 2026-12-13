@@ -99,6 +99,8 @@ export default function UnifiedProductGroups({
 }: UnifiedProductGroupsProps) {
   const workspaceTabActive = useWorkspaceTabActive()
   const [navLoading, setNavLoading] = useState(false)
+  // تظليل في الشجرة فقط — لا يغيّر المجموعة الأب
+  const [treeHighlightId, setTreeHighlightId] = useState<number | null>(null)
   const combinedLoading = Boolean(isSaving || loading || navLoading)
   const codeInputRef = useRef<HTMLInputElement | null>(null)
   const nameInputRef = useRef<HTMLInputElement | null>(null)
@@ -302,13 +304,13 @@ export default function UnifiedProductGroups({
 
           <ItemGroupTree
             groups={groups}
-            selectedId={form.parent_id ?? null}
+            selectedId={treeHighlightId}
             currentId={form.id > 0 ? form.id : null}
-            selectedLabel={tr("المجموعة الأب:")}
-            onSelect={(id) => { if (id !== form.id) onFormChange("parent_id", id) }}
+            onSelect={setTreeHighlightId}
+            onSetParent={(group) => { if (Number(group.id) !== form.id) onFormChange("parent_id", Number(group.id)) }}
             onOpen={onOpenGroup}
             onAddChild={onAddChildGroup}
-            hint={tr("نقرة = اختيار المجموعة الأب، نقر مزدوج = فتح المجموعة، زر الفأرة الأيمن = مجموعة فرعية جديدة.")}
+            hint={tr("نقر مزدوج = فتح المجموعة، زر الفأرة الأيمن = مجموعة فرعية جديدة أو تعيين كمجموعة أب.")}
             className="h-[45dvh] lg:h-auto lg:max-h-none lg:w-[300px] xl:w-[340px]"
           />
           </div>

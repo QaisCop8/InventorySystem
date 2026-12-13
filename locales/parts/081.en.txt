@@ -1,0 +1,2 @@
+Set as parent group
+Double-click = open group, right-click = new sub-group or set as parent.

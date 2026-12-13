@@ -26,7 +26,7 @@ interface GroupTreeNode<T extends TreeItemGroup> {
  * نقرة = اختيار، نقر مزدوج = فتح المجموعة، زر الفأرة الأيمن = إضافة مجموعة فرعية / تعديل / تجميد.
  */
 export function ItemGroupTree<T extends TreeItemGroup>({
-  groups, selectedId, currentId, onSelect, onOpen, onAddChild, onToggleFreeze, selectedLabel, hint, className = "",
+  groups, selectedId, currentId, onSelect, onOpen, onAddChild, onSetParent, onToggleFreeze, selectedLabel, hint, className = "",
 }: {
   groups: T[]
   /** المجموعة المحددة (تظهر مظللة بالأخضر) */
@@ -36,6 +36,8 @@ export function ItemGroupTree<T extends TreeItemGroup>({
   onSelect: (id: number | null) => void
   onOpen?: (group: T) => void
   onAddChild?: (group: T) => void
+  /** خيار في قائمة الزر الأيمن لتعيين المجموعة كمجموعة أب */
+  onSetParent?: (group: T) => void
   onToggleFreeze?: (group: T) => void
   /** نص شريط الاختيار — الافتراضي «المجموعة المحددة:» */
   selectedLabel?: string
@@ -147,6 +149,7 @@ export function ItemGroupTree<T extends TreeItemGroup>({
           </ContextMenuTrigger>
           <ContextMenuContent className="min-w-[14rem]">
             {onAddChild && <ContextMenuItem onSelect={() => { setExpanded((previous) => new Set(previous).add(id)); onAddChild(group) }}><FolderPlus className="h-4 w-4" />{tr("إضافة مجموعة فرعية تحت «{0}»", group.group_name)}</ContextMenuItem>}
+            {onSetParent && currentId !== id && <ContextMenuItem onSelect={() => onSetParent(group)}><FolderTree className="h-4 w-4" />{tr("تعيين كمجموعة أب")}</ContextMenuItem>}
             {onOpen && <ContextMenuItem onSelect={() => onOpen(group)}><Edit className="h-4 w-4" />{tr("تعديل المجموعة")}</ContextMenuItem>}
             {hasChildren && <ContextMenuItem onSelect={() => toggle(id)}>{open ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />}{open ? tr("طي الفروع") : tr("توسيع الفروع")}</ContextMenuItem>}
             {onToggleFreeze && <><ContextMenuSeparator /><ContextMenuItem onSelect={() => onToggleFreeze(group)}><Snowflake className="h-4 w-4" />{frozen ? tr("الغاء التجميد") : tr("تجميد")}</ContextMenuItem></>}
