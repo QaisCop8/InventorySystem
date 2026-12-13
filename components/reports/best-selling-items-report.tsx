@@ -115,13 +115,12 @@ export function BestSellingItemsReport() {
     </section>
     <section className="report-results">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
-        <div><h2 className="font-bold">{tr("الأصناف الأكثر مبيعاً")}</h2><p className="text-xs text-muted-foreground">{rows.length.toLocaleString("en-US")}{tr(" صنف")} — {fromDate} → {toDate}</p></div>
+        <div><h2 className="font-bold">{tr("الأصناف الأكثر مبيعاً")}</h2><p className="text-xs text-muted-foreground">{rows.length.toLocaleString("en-US")}{tr(" صنف")} · {tr("من")} <span dir="ltr" className="tabular-nums">{fromDate}</span> {tr("إلى")} <span dir="ltr" className="tabular-nums">{toDate}</span></p></div>
         <div className="relative w-full sm:w-80"><Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={tr("ابحث داخل النتائج...")} className="rounded-xl bg-muted/40 ps-9" /></div>
       </div>
       <ReportGrid rows={rows} exportFileName={tr("الأصناف الأكثر مبيعاً")} emptyText={loading ? undefined : tr("لا توجد نتائج لعرضها")}
         onRowDoubleClick={(row: any) => openSectionInNewTab("item-card-report", { item_card_product_id: String(row.product_id) })}
         columns={[
-          { key: "rank", label: "#", type: "number", width: 60, decimals: 0 },
           { key: "product_code", label: tr("رقم الصنف"), width: 140, render: (row: any) => <span className="font-mono font-bold text-teal-700" dir="ltr">{row.product_code}</span> },
           { key: "product_name", label: tr("الصنف"), width: "*", minWidth: 220 },
           { key: "group_name", label: tr("المجموعة"), width: 140 },
