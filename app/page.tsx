@@ -236,6 +236,7 @@ const AttendanceTransactionsPage = lazyNamed(() => import("@/components/hr/atten
 const SalaryAdvancesPage = lazyNamed(() => import("@/components/hr/salary-deductions-page"), "SalaryAdvancesPage")
 const SalaryLoansPage = lazyNamed(() => import("@/components/hr/salary-deductions-page"), "SalaryLoansPage")
 const CashDeductionsPage = lazyNamed(() => import("@/components/hr/salary-deductions-page"), "CashDeductionsPage")
+const EmployeeLeavesPage = lazyNamed(() => import("@/components/hr/employee-leaves-page"), "EmployeeLeavesPage")
 const AttendanceEditorPage = lazyNamed(() => import("@/components/hr/attendance-workbench"), "AttendanceEditorPage")
 const OfficialHolidaysPage = lazyNamed(() => import("@/components/hr/official-holidays-page"), "OfficialHolidaysPage")
 const componentMap: Record<string, React.ComponentType<any>> = {
@@ -523,6 +524,7 @@ const componentMap: Record<string, React.ComponentType<any>> = {
   "salary-advances": SalaryAdvancesPage,
   "salary-loans": SalaryLoansPage,
   "cash-deductions": CashDeductionsPage,
+  "employee-leaves": EmployeeLeavesPage,
   "attendance-editor": AttendanceEditorPage,
   "attendance-detailed-report": AttendanceDetailedReportPage,
   "attendance-summary-report": AttendanceSummaryReportPage,

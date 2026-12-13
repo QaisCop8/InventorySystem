@@ -51,16 +51,30 @@ export async function saveAttendancePayrollSettings(input: Record<string, unknow
 const round3 = (value: number) => Math.round(value * 1000) / 1000
 
 /** قيمة حركة واحدة بالعملة: موجبة دائماً، والإشارة من kind (استحقاق/خصم). info = 0. */
-export function attendanceTransactionValue(row: { trans_type: string; quantity: number; amount: number }, basicSalary: number, settings: AttendancePayrollSettings) {
+// يومي/بالساعة: الأساسي = الأجر × أيام/ساعات العمل الفعلية، فما لم يُعمل غير مدفوع أصلاً ⇒ لا تُخصم هذه الحركات مرة ثانية
+const UNPAID_BY_WORK: Record<string, string[]> = {
+  daily: ["absence_deduction", "unpaid_leave", "sick_leave_deduction"],
+  hourly: ["absence_deduction", "unpaid_leave", "sick_leave_deduction", "late_deduction", "early_leave_deduction", "private_departure"],
+}
+export type PayBasis = { salary_type?: string; pay_rate?: number }
+
+export function attendanceTransactionValue(row: { trans_type: string; quantity: number; amount: number; rate?: number | null }, basicSalary: number, settings: AttendancePayrollSettings, basis: PayBasis = {}) {
   const meta = ATTENDANCE_TRANSACTION_TYPES[row.trans_type]
   if (!meta || meta.kind === "info") return 0
+  const salaryType = basis.salary_type || "monthly"
+  if (UNPAID_BY_WORK[salaryType]?.includes(row.trans_type)) return 0
   if (Number(row.amount) > 0) return round3(Number(row.amount))
-  const daily = basicSalary / settings.monthDays
-  const hourly = daily / settings.hoursPerDay
+  const payRate = Number(basis.pay_rate) || 0
+  const daily = salaryType === "daily" ? payRate : salaryType === "hourly" ? payRate * settings.hoursPerDay : basicSalary / settings.monthDays
+  const hourly = salaryType === "hourly" ? payRate : daily / settings.hoursPerDay
   const quantity = Number(row.quantity) || 0
+  // نسبة على الحركة نفسها (150% ⇒ 1.5) تتقدّم على المعامل العام
+  const rate = Number(row.rate) > 0 ? Number(row.rate) / 100 : null
   switch (row.trans_type) {
-    case "overtime": return round3(quantity * hourly * settings.overtimeRate)
-    case "holiday_overtime": return round3(quantity * hourly * settings.holidayRate)
+    case "overtime": return round3(quantity * hourly * (rate ?? settings.overtimeRate))
+    case "holiday_overtime": return round3(quantity * hourly * (rate ?? settings.holidayRate))
+    case "private_departure": return round3(quantity * hourly * (rate ?? 1))
+    case "sick_leave_deduction": return round3(quantity * daily * (rate ?? 1))
     case "late_deduction":
     case "early_leave_deduction": return round3(quantity * hourly)
     case "absence_deduction":
@@ -74,7 +88,7 @@ export type AttendancePayrollLine = { trans_type: string; label: string; kind: "
 export type AttendancePayrollTotals = { earnings: number; deductions: number; lines: AttendancePayrollLine[] }
 
 /** مجاميع حركات الدوام المعتمدة لكل موظف في شهر (مجمّعة حسب النوع). */
-export async function attendancePayrollTotals(year: number, month: number, employees: Array<{ id: number; basic_salary: number }>) {
+export async function attendancePayrollTotals(year: number, month: number, employees: Array<{ id: number; basic_salary: number } & PayBasis>) {
   await ensureAttendanceSchema()
   const result = new Map<number, AttendancePayrollTotals>()
   const settings = await attendancePayrollSettings()
@@ -82,8 +96,9 @@ export async function attendancePayrollTotals(year: number, month: number, emplo
   const monthStart = `${year}-${String(month).padStart(2, "0")}-01`
   const monthEnd = `${year}-${String(month).padStart(2, "0")}-${String(new Date(year, month, 0).getDate()).padStart(2, "0")}`
   const basicById = new Map(employees.map((row) => [Number(row.id), Number(row.basic_salary) || 0]))
+  const basisById = new Map(employees.map((row) => [Number(row.id), { salary_type: row.salary_type, pay_rate: row.pay_rate }]))
   const rows = (await sql`
-    SELECT employee_id, trans_type, quantity::float AS quantity, amount::float AS amount
+    SELECT employee_id, trans_type, quantity::float AS quantity, amount::float AS amount, rate::float AS rate
     FROM attendance_transactions_tbl
     WHERE status = 'approved' AND trans_date BETWEEN ${monthStart}::date AND ${monthEnd}::date
       AND employee_id = ANY(${[...basicById.keys()]}::int[])
@@ -91,7 +106,7 @@ export async function attendancePayrollTotals(year: number, month: number, emplo
   for (const row of rows) {
     const meta = ATTENDANCE_TRANSACTION_TYPES[row.trans_type]
     if (!meta || meta.kind === "info") continue
-    const value = attendanceTransactionValue(row, basicById.get(Number(row.employee_id)) || 0, settings)
+    const value = attendanceTransactionValue(row, basicById.get(Number(row.employee_id)) || 0, settings, basisById.get(Number(row.employee_id)))
     if (!value) continue
     const totals = result.get(Number(row.employee_id)) || { earnings: 0, deductions: 0, lines: [] }
     if (meta.kind === "earning") totals.earnings = round3(totals.earnings + value)

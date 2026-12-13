@@ -76,6 +76,7 @@ export const TRANSACTION_FAMILIES = {
   hr_salary_advances: "السلف",
   hr_salary_loans: "القروض",
   hr_cash_deductions: "خصم نقدي",
+  hr_employee_leaves: "الإجازات والمغادرات والعمل الإضافي",
   hr_salary_journal: "إغلاق وتنفيذ قيد الراتب",
   // نظام ادارة محطات الوقود (محطات الوقود، lib/fuel.ts) — الأسماء مطابقة لعناوين القائمة الجانبية
   fuel_station: "محطات المحروقات",
@@ -533,6 +534,7 @@ const TRANSACTION_SECTIONS: Record<string, TransactionFamily> = {
   "salary-advances": "hr_salary_advances",
   "salary-loans": "hr_salary_loans",
   "cash-deductions": "hr_cash_deductions",
+  "employee-leaves": "hr_employee_leaves",
   "salary-journal": "hr_salary_journal",
   "fuel-stations": "fuel_station",
   "fuel-items": "fuel_item",

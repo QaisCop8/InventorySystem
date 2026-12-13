@@ -51,6 +51,10 @@ export const TRANSACTION_TYPES: Record<string, { label: string; unit: "hours" | 
   bonus: { label: tr("مكافأة"), unit: "amount", kind: "earning" },
   penalty: { label: tr("جزاء / خصم إداري"), unit: "amount", kind: "deduction" },
   night_allowance: { label: tr("بدل مناوبة ليلية"), unit: "days", kind: "earning" },
+  annual_leave: { label: tr("إجازة سنوية"), unit: "days", kind: "info" },
+  sick_leave_deduction: { label: tr("خصم إجازة مرضية"), unit: "days", kind: "deduction" },
+  private_departure: { label: tr("مغادرة خاصة (مع خصم)"), unit: "hours", kind: "deduction" },
+  official_departure: { label: tr("مغادرة رسمية"), unit: "hours", kind: "info" },
 }
 const UNIT_LABEL = { hours: tr("ساعة"), days: tr("يوم"), amount: tr("مبلغ") }
 const today = () => new Date().toISOString().slice(0, 10)

@@ -15,6 +15,7 @@ import { attendancePayrollSettings, closedPayrollEmployees, saveAttendancePayrol
 const ids = (value: string | null) => String(value || "").split(",").map(Number).filter((id) => Number.isInteger(id) && id > 0)
 const isoDate = (value: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(value || "")) ? String(value) : null)
 const round2 = (value: number) => Math.round((Number(value) || 0) * 100) / 100
+const LEAVE_MANAGED = "هذه الحركة من شاشة الإجازات والمغادرات والعمل الإضافي — عدّلها أو احذفها من هناك"
 
 export async function GET(request: NextRequest) {
   try {
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest) {
     const status = String(p.get("status") || "")
     const rows = await sql`
       SELECT t.id, t.employee_id, e.employee_code, e.full_name AS employee_name, dep.department_name, t.trans_date::text AS trans_date,
-        t.trans_type, t.quantity::float AS quantity, t.unit, t.amount::float AS amount, t.status, t.source, t.source_day_id, t.notes,
+        t.trans_type, t.quantity::float AS quantity, t.unit, t.amount::float AS amount, t.rate::float AS rate, t.leave_id, t.status, t.source, t.source_day_id, t.notes,
         to_char(t.created_at, 'YYYY-MM-DD HH24:MI') AS created_at, to_char(t.approved_at, 'YYYY-MM-DD HH24:MI') AS approved_at
       FROM attendance_transactions_tbl t
       JOIN employees_tbl e ON e.id = t.employee_id
@@ -90,7 +91,8 @@ export async function POST(request: NextRequest) {
       const list = (Array.isArray(body.ids) ? body.ids : []).map(Number).filter((id: number) => id > 0)
       if (!status || !list.length) return NextResponse.json({ error: "حدد الحركات والحالة" }, { status: 400 })
       // حركة دخلت راتباً مغلقاً لا يتغير اعتمادها
-      const targets = (await sql`SELECT employee_id, trans_date::text AS trans_date FROM attendance_transactions_tbl WHERE id = ANY(${list}::int[])`) as any[]
+      const targets = (await sql`SELECT employee_id, trans_date::text AS trans_date, leave_id FROM attendance_transactions_tbl WHERE id = ANY(${list}::int[])`) as any[]
+      if (targets.some((row) => row.leave_id)) return NextResponse.json({ error: LEAVE_MANAGED }, { status: 400 })
       const closed = await closedPayrollEmployees(targets)
       if (targets.some((row) => closed.has(`${row.employee_id}|${String(row.trans_date).slice(0, 7)}`))) return NextResponse.json({ error: "بعض الحركات تخص راتب شهر مغلق — لا يمكن تغيير اعتمادها" }, { status: 400 })
       await sql`
@@ -164,8 +166,9 @@ export async function PUT(request: NextRequest) {
     const valid = validate(body)
     if (!id) return NextResponse.json({ error: "الحركة غير محددة" }, { status: 400 })
     if ("error" in valid) return NextResponse.json({ error: valid.error }, { status: 400 })
-    const current = ((await sql`SELECT status FROM attendance_transactions_tbl WHERE id = ${id}`) as any[])[0]
+    const current = ((await sql`SELECT status, leave_id FROM attendance_transactions_tbl WHERE id = ${id}`) as any[])[0]
     if (!current) return NextResponse.json({ error: "الحركة غير موجودة" }, { status: 404 })
+    if (current.leave_id) return NextResponse.json({ error: LEAVE_MANAGED }, { status: 400 })
     if (current.status === "approved") return NextResponse.json({ error: "لا يمكن تعديل حركة معتمدة — ألغِ اعتمادها أولاً" }, { status: 400 })
     await sql`
       UPDATE attendance_transactions_tbl SET employee_id = ${valid.employeeId}, trans_date = ${valid.date}, trans_type = ${valid.type},
@@ -186,8 +189,9 @@ export async function DELETE(request: NextRequest) {
     if (!authorization.ok) return authorization.response
     await ensureAttendanceSchema()
     const id = Number(request.nextUrl.searchParams.get("id")) || 0
-    const current = ((await sql`SELECT status FROM attendance_transactions_tbl WHERE id = ${id}`) as any[])[0]
+    const current = ((await sql`SELECT status, leave_id FROM attendance_transactions_tbl WHERE id = ${id}`) as any[])[0]
     if (!current) return NextResponse.json({ error: "الحركة غير موجودة" }, { status: 404 })
+    if (current.leave_id) return NextResponse.json({ error: LEAVE_MANAGED }, { status: 400 })
     if (current.status === "approved") return NextResponse.json({ error: "لا يمكن حذف حركة معتمدة" }, { status: 400 })
     await sql`DELETE FROM attendance_transactions_tbl WHERE id = ${id}`
     return NextResponse.json({ deleted: true })

@@ -375,6 +375,7 @@ export const menuItems: MenuItem[] = [
           { title: tr("السلف"), section: "salary-advances", icon: HandCoins },
           { title: tr("القروض"), section: "salary-loans", icon: Landmark },
           { title: tr("خصم نقدي"), section: "cash-deductions", icon: MinusCircle },
+          { title: tr("الإجازات والمغادرات والعمل الإضافي"), section: "employee-leaves", icon: CalendarCheck2 },
           { title: tr("إغلاق وتنفيذ قيد الراتب"), section: "salary-journal", icon: Receipt },
         ],
       },

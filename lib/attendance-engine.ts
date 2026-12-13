@@ -89,6 +89,10 @@ export async function ensureAttendanceSchema() {
         approved_at TIMESTAMP
       )`
       await sql`CREATE INDEX IF NOT EXISTS idx_attendance_trans_date ON attendance_transactions_tbl(trans_date)`
+      // rate: نسبة الحركة (إضافي 150%، خصم مرضية 50%...) — فارغة = المعامل العام. leave_id: حركة مولّدة من شاشة الإجازات والمغادرات (تُدار هناك فقط)
+      await sql`ALTER TABLE attendance_transactions_tbl ADD COLUMN IF NOT EXISTS rate NUMERIC(8,2)`
+      await sql`ALTER TABLE attendance_transactions_tbl ADD COLUMN IF NOT EXISTS leave_id INTEGER`
+      await sql`CREATE INDEX IF NOT EXISTS idx_attendance_trans_leave ON attendance_transactions_tbl(leave_id) WHERE leave_id IS NOT NULL`
     })().catch((error) => { ready.delete(dbName); throw error })
     ready.set(dbName, pending)
   }
@@ -325,4 +329,9 @@ export const ATTENDANCE_TRANSACTION_TYPES: Record<string, { label: string; unit:
   bonus: { label: "مكافأة", unit: "amount", kind: "earning" },
   penalty: { label: "جزاء / خصم إداري", unit: "amount", kind: "deduction" },
   night_allowance: { label: "بدل مناوبة ليلية", unit: "days", kind: "earning" },
+  // من شاشة الإجازات والمغادرات والعمل الإضافي (lib/employee-leaves.ts)
+  annual_leave: { label: "إجازة سنوية", unit: "days", kind: "info" },
+  sick_leave_deduction: { label: "خصم إجازة مرضية", unit: "days", kind: "deduction" },
+  private_departure: { label: "مغادرة خاصة (مع خصم)", unit: "hours", kind: "deduction" },
+  official_departure: { label: "مغادرة رسمية", unit: "hours", kind: "info" },
 }
