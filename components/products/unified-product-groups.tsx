@@ -11,6 +11,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import ProgressSpinner from "@/components/ProgressSpinner/ProgressSpinner"
 import { useEffect, useRef, useState } from "react"
 import { useWorkspaceTabActive } from "@/contexts/workspace-tab-context"
+import { Layers } from "lucide-react"
+import { ItemGroupTree } from "@/components/products/item-group-tree"
 
 interface ItemGroup {
   id: number
@@ -59,6 +61,10 @@ interface UnifiedProductGroupsProps {
   isFirstRecord?: boolean
   isLastRecord?: boolean
   isNewMode?: boolean
+  /** نقر مزدوج في الشجرة ⇐ فتح المجموعة في النموذج (مع فحص التغييرات غير المحفوظة) */
+  onOpenGroup?: (group: ItemGroup) => void
+  /** زر الفأرة الأيمن في الشجرة ⇐ مجموعة فرعية جديدة تحت المجموعة */
+  onAddChildGroup?: (group: ItemGroup) => void
 }
 
 export default function UnifiedProductGroups({
@@ -88,6 +94,8 @@ export default function UnifiedProductGroups({
   isFirstRecord,
   isLastRecord,
   isNewMode,
+  onOpenGroup,
+  onAddChildGroup,
 }: UnifiedProductGroupsProps) {
   const workspaceTabActive = useWorkspaceTabActive()
   const [navLoading, setNavLoading] = useState(false)
@@ -189,7 +197,7 @@ export default function UnifiedProductGroups({
       <ProgressSpinner loading={combinedLoading} />
       <Dialog open={dialogOpen} onOpenChange={handleDialogOpenChange}>
         <DialogContent
-          className="w-full max-w-5xl overflow-hidden p-0"
+          className="flex h-[min(88dvh,720px)] w-full max-w-6xl flex-col overflow-hidden p-0"
           dir={appDir()}
           onOpenAutoFocus={(event) => event.preventDefault()}
           onCloseAutoFocus={(event) => event.preventDefault()}
@@ -211,81 +219,98 @@ export default function UnifiedProductGroups({
             isLastRecord={isLastRecord}
           />
 
-          <div className="rounded-b-3xl bg-background px-6 py-6">
-            <DialogHeader className="mb-4">
-              <DialogTitle className="text-xl font-semibold">{form.id > 0 ? tr("تعديل مجموعة الأصناف") : tr("إضافة مجموعة جديدة")}</DialogTitle>
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-4 pt-2 sm:px-5 lg:flex-row lg:overflow-hidden">
+          <main className="flex min-w-0 flex-col lg:min-h-0 lg:flex-1">
+            <DialogHeader className="shrink-0 space-y-0">
+              <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-gradient-to-l from-emerald-600 via-emerald-600 to-teal-600 px-5 py-3 text-white shadow-lg">
+                <Layers className="h-5 w-5" />
+                <DialogTitle className="text-lg font-extrabold tracking-tight text-white sm:text-xl">{form.id > 0 ? tr("تعديل مجموعة الأصناف") : tr("إضافة مجموعة جديدة")}</DialogTitle>
+                <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-mono text-xs font-semibold ring-1 ring-white/30" dir="ltr">{form.group_code || "—"}</span>
+                {form.id > 0 && form.group_name && <span className="truncate text-sm font-semibold text-emerald-50">{form.group_name}</span>}
+                {form.status !== "نشط" && <span className="rounded-full bg-amber-400/90 px-2 py-0.5 text-xs font-bold text-amber-950">{tr("مجمّد")}</span>}
+              </div>
             </DialogHeader>
 
-            <div className="grid gap-4 py-4">
+            <div className="customer-definition-form space-y-4 px-1 py-4 sm:px-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
               {visibleValidationMessage && (
                 <Alert variant="destructive" className="border-red-200 bg-red-50 text-red-700" role="alert">
                   <AlertDescription>{visibleValidationMessage}</AlertDescription>
                 </Alert>
               )}
 
-              <div className="grid gap-2">
-                <Label htmlFor="group-code">{tr("رقم المجموعة")}</Label>
-                <Input
-                  id="group-code"
-                  value={form.group_code}
-                  onChange={(e) => onFormChange("group_code", e.target.value)}
-                  onBlur={() => {
-                    if (focusTimerRef.current) {
-                      clearTimeout(focusTimerRef.current)
-                      focusTimerRef.current = null
-                    }
-                    onCodeBlur?.(form.group_code)
-                  }}
-                  ref={codeInputRef}
-                  maxLength={10}
-                />
+              <div className="grid items-end gap-4 border-b pb-4 md:grid-cols-2">
+                <div>
+                  <Label htmlFor="group-code" className="mb-2 block text-sm font-medium">{tr("رقم المجموعة")}</Label>
+                  <Input
+                    id="group-code"
+                    value={form.group_code}
+                    onChange={(e) => onFormChange("group_code", e.target.value)}
+                    onBlur={() => {
+                      if (focusTimerRef.current) {
+                        clearTimeout(focusTimerRef.current)
+                        focusTimerRef.current = null
+                      }
+                      onCodeBlur?.(form.group_code)
+                    }}
+                    ref={codeInputRef}
+                    maxLength={10}
+                    dir="ltr"
+                    className="text-start font-mono text-lg font-semibold tracking-widest"
+                  />
+                </div>
+                <div>
+                  <Label className="mb-2 block text-sm font-medium">{tr("المجموعة الأب")}</Label>
+                  <Select
+                    value={form.parent_id ? String(form.parent_id) : "none"}
+                    onValueChange={(value) => onFormChange("parent_id", value === "none" ? null : Number(value))}
+                  >
+                    <SelectTrigger><SelectValue placeholder={tr("بدون مجموعة أب")} /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">{tr("بدون مجموعة أب")}</SelectItem>
+                      {groups.filter((group) => group.id !== form.id).map((group) => (
+                        <SelectItem key={group.id} value={String(group.id)}>{group.group_code} - {group.group_name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
 
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="group-name">{tr("اسم المجموعة")}</Label>
-                <Input
-                  id="group-name"
-                  ref={nameInputRef}
-                  value={form.group_name}
-                  onChange={(e) => onFormChange("group_name", e.target.value)}
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="group-description">{tr("الوصف")}</Label>
-                <Input
-                  id="group-description"
-                  value={form.description}
-                  onChange={(e) => onFormChange("description", e.target.value)}
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="group-printer">{tr("الطابعة")}</Label>
-                <Input
-                  id="group-printer"
-                  dir="ltr"
-                  value={form.default_printer || ""}
-                  onChange={(e) => onFormChange("default_printer", e.target.value)}
-                  placeholder={tr("اسم الطابعة في Windows — تُطبع عليها أصناف المجموعة في نقطة البيع")}
-                  maxLength={150}
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label>{tr("المجموعة الأب")}</Label>
-                <Select
-                  value={form.parent_id ? String(form.parent_id) : "none"}
-                  onValueChange={(value) => onFormChange("parent_id", value === "none" ? null : Number(value))}
-                >
-                  <SelectTrigger><SelectValue placeholder={tr("بدون مجموعة أب")} /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">{tr("بدون مجموعة أب")}</SelectItem>
-                    {groups.filter((group) => group.id !== form.id).map((group) => (
-                      <SelectItem key={group.id} value={String(group.id)}>{group.group_code} - {group.group_name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <Label htmlFor="group-name" className="mb-2 block text-sm font-medium">{tr("اسم المجموعة")}</Label>
+                  <Input id="group-name" ref={nameInputRef} value={form.group_name} onChange={(e) => onFormChange("group_name", e.target.value)} />
+                </div>
+                <div>
+                  <Label htmlFor="group-description" className="mb-2 block text-sm font-medium">{tr("الوصف")}</Label>
+                  <Input id="group-description" value={form.description} onChange={(e) => onFormChange("description", e.target.value)} />
+                </div>
+                <div className="md:col-span-2">
+                  <Label htmlFor="group-printer" className="mb-2 block text-sm font-medium">{tr("الطابعة")}</Label>
+                  <Input
+                    id="group-printer"
+                    dir="ltr"
+                    value={form.default_printer || ""}
+                    onChange={(e) => onFormChange("default_printer", e.target.value)}
+                    placeholder={tr("اسم الطابعة في Windows — تُطبع عليها أصناف المجموعة في نقطة البيع")}
+                    maxLength={150}
+                  />
+                </div>
               </div>
               {deleteError && <p className="text-sm text-destructive">{deleteError}</p>}
             </div>
+          </main>
+
+          <ItemGroupTree
+            groups={groups}
+            selectedId={form.parent_id ?? null}
+            currentId={form.id > 0 ? form.id : null}
+            selectedLabel={tr("المجموعة الأب:")}
+            onSelect={(id) => { if (id !== form.id) onFormChange("parent_id", id) }}
+            onOpen={onOpenGroup}
+            onAddChild={onAddChildGroup}
+            hint={tr("نقرة = اختيار المجموعة الأب، نقر مزدوج = فتح المجموعة، زر الفأرة الأيمن = مجموعة فرعية جديدة.")}
+            className="h-[45dvh] lg:h-auto lg:max-h-none lg:w-[300px] xl:w-[340px]"
+          />
           </div>
         </DialogContent>
       </Dialog>

@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Plus, Search, Download, Package, Layers, BarChart3, TrendingUp, Trash2, Edit, FolderPlus, Snowflake, FolderTree, Folder, FolderOpen, FileText, Minus, X } from "lucide-react"
+import { VoucherListHero } from "@/components/common/voucher-list-shell"
+import { ItemGroupTree } from "@/components/products/item-group-tree"
 import UnifiedProductGroups from "@/components/products/unified-product-groups"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from "@/components/ui/context-menu"
@@ -44,11 +46,6 @@ const buildEmptyForm = (): FormData => ({
   status: "نشط",
 })
 
-interface GroupTreeNode extends ItemGroup {
-  children: GroupTreeNode[]
-  totalProducts: number
-}
-
 const normalizeGroupStatus = (value?: string | null): FormData["status"] => (value === "غير نشط" ? "غير نشط" : "نشط")
 
 const formatGroupCode = (code: string): string => {
@@ -67,6 +64,8 @@ const formatGroupCode = (code: string): string => {
 
 export default function ProductGroups() {
   const [itemGroups, setItemGroups] = useState<ItemGroup[]>([])
+  const itemGroupsRef = useRef<ItemGroup[]>([])
+  itemGroupsRef.current = itemGroups
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -83,7 +82,9 @@ export default function ProductGroups() {
   const [freezeAction, setFreezeAction] = useState<"freeze" | "unfreeze" | null>(null)
   const [validationError, setValidationError] = useState("")
   const [showUnsavedConfirm, setShowUnsavedConfirm] = useState(false)
-  const [pendingAction, setPendingAction] = useState<"new" | "close" | null>(null)
+  const [pendingAction, setPendingAction] = useState<"new" | "close" | "open" | null>(null)
+  // نقر مزدوج على مجموعة في شجرة النافذة مع تغييرات غير محفوظة ⇐ تُفتح بعد حفظ/عدم حفظ
+  const pendingOpenRef = useRef<ItemGroup | null>(null)
   const navigationContinuationRef = useRef<(() => void) | null>(null)
   const initialFormHashRef = useRef("")
 
@@ -107,35 +108,9 @@ export default function ProductGroups() {
   }, [form, getFormHash])
 
   // شجرة المجموعات (مثل شجرة الحسابات): اختيار مجموعة يحصر الجدول بها وبفروعها، و«إضافة مجموعة» تنشئ فرعاً تحتها
-  const [treeSearch, setTreeSearch] = useState("")
-  const [expandedTreeIds, setExpandedTreeIds] = useState<Set<number>>(() => new Set())
   const [selectedTreeId, setSelectedTreeId] = useState<number | null>(null)
   const selectedTreeIdRef = useRef<number | null>(null)
   selectedTreeIdRef.current = selectedTreeId
-
-  const groupTree = useMemo(() => {
-    const nodes = new Map<number, GroupTreeNode>()
-    for (const group of itemGroups) nodes.set(Number(group.id), { ...group, children: [], totalProducts: 0 })
-    const roots: GroupTreeNode[] = []
-    for (const node of nodes.values()) {
-      const parent = node.parent_id ? nodes.get(Number(node.parent_id)) : undefined
-      if (parent && parent !== node) parent.children.push(node)
-      else roots.push(node)
-    }
-    const finish = (list: GroupTreeNode[], seen: Set<number>): number => {
-      list.sort((a, b) => String(a.group_code).localeCompare(String(b.group_code), "en", { numeric: true }))
-      let total = 0
-      for (const node of list) {
-        if (seen.has(node.id)) continue
-        seen.add(node.id)
-        node.totalProducts = (Number(node.product_count) || 0) + finish(node.children, seen)
-        total += node.totalProducts
-      }
-      return total
-    }
-    finish(roots, new Set())
-    return roots
-  }, [itemGroups])
 
   const subtreeIds = useMemo(() => {
     if (selectedTreeId == null) return null
@@ -147,17 +122,6 @@ export default function ProductGroups() {
     }
     return ids
   }, [itemGroups, selectedTreeId])
-
-  const filteredGroupTree = useMemo(() => {
-    const query = treeSearch.trim().toLocaleLowerCase()
-    if (!query) return groupTree
-    const filterNodes = (nodes: GroupTreeNode[]): GroupTreeNode[] => nodes.flatMap((node) => {
-      const children = filterNodes(node.children)
-      const matches = `${node.group_code} ${node.group_name}`.toLocaleLowerCase().includes(query)
-      return matches || children.length ? [{ ...node, children }] : []
-    })
-    return filterNodes(groupTree)
-  }, [groupTree, treeSearch])
 
   const filteredGroups = useMemo(() => {
     const search = searchTerm.trim().toLowerCase()
@@ -297,7 +261,7 @@ export default function ProductGroups() {
 
   const canSaveForm = !!form.group_name.trim() && !!normalizedGroupCode && !hasDuplicateCode && !hasDuplicateName
 
-  const saveGroup = useCallback(async (options?: { afterSaveAction?: "new" | "close" }) => {
+  const saveGroup = useCallback(async (options?: { afterSaveAction?: "new" | "close" | "stay" }) => {
     if (!canSaveForm) {
       if (hasDuplicateName) {
         setValidationError(tr("اسم المجموعة مكرر لا يمكن الاستمرار"))
@@ -343,6 +307,7 @@ export default function ProductGroups() {
         setDialogOpen(false)
         return true
       }
+      if (options?.afterSaveAction === "stay") return true
 
       await initializeNewGroupForm()
       setDialogOpen(true)
@@ -420,6 +385,17 @@ export default function ProductGroups() {
     setDialogOpen(true)
   }, [filteredGroups, syncInitialFormHash])
 
+  const handleOpenFromTree = useCallback((group: ItemGroup) => {
+    if (group.id === form.id) return
+    if (hasUnsavedChanges) {
+      pendingOpenRef.current = group
+      setPendingAction("open")
+      setShowUnsavedConfirm(true)
+      return
+    }
+    handleNavigateRecord(group)
+  }, [form.id, hasUnsavedChanges, handleNavigateRecord])
+
   const handleRequestNew = useCallback(() => {
     // Only prompt about unsaved changes when the editor popup is currently open.
     if (dialogOpen && hasUnsavedChanges) {
@@ -449,6 +425,11 @@ export default function ProductGroups() {
     setShowUnsavedConfirm(false)
     if (pendingAction === "new") {
       await saveGroup({ afterSaveAction: "new" })
+    } else if (pendingAction === "open") {
+      const target = pendingOpenRef.current
+      pendingOpenRef.current = null
+      const saved = await saveGroup({ afterSaveAction: "stay" })
+      if (saved && target) handleNavigateRecord(itemGroupsRef.current.find((group) => group.id === target.id) || target)
     } else if (pendingAction === "close") {
       const saved = await saveGroup({ afterSaveAction: "close" })
       const continuation = navigationContinuationRef.current
@@ -456,13 +437,17 @@ export default function ProductGroups() {
       if (saved && continuation) continuation()
     }
     setPendingAction(null)
-  }, [pendingAction, saveGroup])
+  }, [pendingAction, saveGroup, handleNavigateRecord])
 
   const handleDiscardUnsaved = useCallback(() => {
     setShowUnsavedConfirm(false)
     setPendingAction(null)
     if (pendingAction === "new") {
       void openNewGroupDialog()
+    } else if (pendingAction === "open") {
+      const target = pendingOpenRef.current
+      pendingOpenRef.current = null
+      if (target) handleNavigateRecord(target)
     } else if (pendingAction === "close") {
       void fetchItemGroups()
       setDialogOpen(false)
@@ -470,7 +455,7 @@ export default function ProductGroups() {
       navigationContinuationRef.current = null
       continuation?.()
     }
-  }, [fetchItemGroups, pendingAction, syncInitialFormHash])
+  }, [fetchItemGroups, pendingAction, syncInitialFormHash, handleNavigateRecord])
 
   // تبديل الشاشة من القائمة/إغلاق التبويب/رجوع المتصفح/تحديث الصفحة مع تغييرات غير محفوظة ⇐ نفس نافذة
   // التحقق (حفظ/عدم حفظ/إلغاء) — كما في كاشير نقطة البيع (lib/navigation-guard.ts)
@@ -582,77 +567,8 @@ export default function ProductGroups() {
     setFreezeConfirmMessage("")
   }, [])
 
-  const toggleTreeNode = (id: number) => setExpandedTreeIds((previous) => {
-    const next = new Set(previous)
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
-    return next
-  })
-  const allParentIds = useMemo(() => itemGroups.filter((group) => itemGroups.some((child) => Number(child.parent_id) === Number(group.id))).map((group) => Number(group.id)), [itemGroups])
   const selectedTreeGroup = useMemo(() => itemGroups.find((group) => Number(group.id) === selectedTreeId) ?? null, [itemGroups, selectedTreeId])
 
-  const renderGroupNode = (node: GroupTreeNode, depth = 0, seen = new Set<number>()): React.ReactNode => {
-    if (seen.has(node.id)) return null
-    const path = new Set(seen).add(node.id)
-    const expanded = Boolean(treeSearch.trim()) || expandedTreeIds.has(Number(node.id))
-    const selected = selectedTreeId === Number(node.id)
-    const hasChildren = node.children.length > 0
-    const editNode = () => {
-      setSelectedTreeId(Number(node.id))
-      const index = filteredGroups.findIndex((group) => Number(group.id) === Number(node.id))
-      openEditGroupDialog(node, index >= 0 ? index : 0)
-    }
-    // زر الفأرة الأيمن ⇐ مجموعة فرعية جديدة أبوها هذه المجموعة
-    const addChild = () => {
-      setSelectedTreeId(Number(node.id))
-      selectedTreeIdRef.current = Number(node.id)
-      setExpandedTreeIds((previous) => new Set(previous).add(Number(node.id)))
-      handleRequestNew()
-    }
-    return (
-      <div key={node.id}>
-        <ContextMenu>
-        <ContextMenuTrigger asChild>
-        <div className={`flex min-h-7 min-w-0 items-center gap-1 rounded-sm px-1 ${selected ? "bg-emerald-100 text-emerald-900 ring-1 ring-emerald-300" : "hover:bg-slate-100"}`} style={{ paddingInlineEnd: `${depth * 13}px` }}>
-          <button
-            type="button"
-            className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[2px] border border-slate-400 bg-white text-slate-700 ${hasChildren ? "visible" : "invisible"}`}
-            aria-label={expanded ? tr("طي") : tr("توسيع")}
-            onClick={() => toggleTreeNode(Number(node.id))}
-          >
-            {expanded ? <Minus className="h-2.5 w-2.5" strokeWidth={2.5} /> : <Plus className="h-2.5 w-2.5" strokeWidth={2.5} />}
-          </button>
-          {hasChildren ? (expanded ? <FolderOpen className="h-4 w-4 shrink-0 text-emerald-600" /> : <Folder className="h-4 w-4 shrink-0 text-emerald-600" />) : <FileText className="h-3.5 w-3.5 shrink-0 text-slate-500" />}
-          <button
-            type="button"
-            onClick={() => setSelectedTreeId(selected ? null : Number(node.id))}
-            onDoubleClick={editNode}
-            className="flex min-w-0 flex-1 items-center gap-1.5 py-1 text-start text-xs"
-            title={`${node.group_code} - ${node.group_name}`}
-            dir={appDir()}
-          >
-            <span className={`min-w-0 flex-1 truncate text-start ${hasChildren ? "font-bold text-emerald-700" : "font-medium"} ${node.status !== "نشط" ? "text-slate-400 line-through" : ""}`}>{node.group_name}</span>
-            <span className="shrink-0 rounded bg-slate-100 px-1 text-[10px] font-semibold text-slate-600" title={tr("عدد الأصناف مع المجموعات الفرعية")}>{node.totalProducts}</span>
-            <span className="shrink-0 font-mono text-[12px] font-bold text-slate-700" dir="ltr">{node.group_code}</span>
-          </button>
-        </div>
-        </ContextMenuTrigger>
-        <ContextMenuContent className="min-w-[14rem]">
-          <ContextMenuItem onSelect={addChild}><FolderPlus className="h-4 w-4" />{tr("إضافة مجموعة فرعية تحت «{0}»", node.group_name)}</ContextMenuItem>
-          <ContextMenuItem onSelect={editNode}><Edit className="h-4 w-4" />{tr("تعديل المجموعة")}</ContextMenuItem>
-          {hasChildren && <ContextMenuItem onSelect={() => toggleTreeNode(Number(node.id))}>{expanded ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />}{expanded ? tr("طي الفروع") : tr("توسيع الفروع")}</ContextMenuItem>}
-          <ContextMenuSeparator />
-          <ContextMenuItem onSelect={() => handleFreeze(node, Math.max(0, filteredGroups.findIndex((group) => Number(group.id) === Number(node.id))))}><Snowflake className="h-4 w-4" />{node.status === "نشط" ? tr("تجميد") : tr("الغاء التجميد")}</ContextMenuItem>
-        </ContextMenuContent>
-        </ContextMenu>
-        {expanded && hasChildren && (
-          <div className="me-[7px] border-e border-emerald-300 pe-0.5">
-            {node.children.map((child) => renderGroupNode(child, depth + 1, path))}
-          </div>
-        )}
-      </div>
-    )
-  }
 
   if (loading) {
     return (
@@ -677,159 +593,79 @@ export default function ProductGroups() {
   }
 
   return (
-    <div className="w-full space-y-6 p-6" dir={appDir()}>
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <Card className="border-blue-200 bg-gradient-to-br from-blue-50 to-blue-100">
-          <CardContent className="flex items-center justify-between p-6">
-            <div>
-              <p className="text-sm font-medium text-blue-700">{tr("إجمالي المجموعات")}</p>
-              <p className="text-3xl font-bold text-blue-900">{statistics.totalGroups}</p>
-            </div>
-            <Layers className="h-10 w-10 text-blue-600" />
-          </CardContent>
-        </Card>
-        <Card className="border-green-200 bg-gradient-to-br from-green-50 to-green-100">
-          <CardContent className="flex items-center justify-between p-6">
-            <div>
-              <p className="text-sm font-medium text-green-700">{tr("إجمالي الأصناف")}</p>
-              <p className="text-3xl font-bold text-green-900">{statistics.totalProducts}</p>
-            </div>
-            <Package className="h-10 w-10 text-green-600" />
-          </CardContent>
-        </Card>
-        <Card className="border-orange-200 bg-gradient-to-br from-orange-50 to-orange-100">
-          <CardContent className="flex items-center justify-between p-6">
-            <div>
-              <p className="text-sm font-medium text-orange-700">{tr("أكبر مجموعة")}</p>
-              <p className="truncate text-lg font-bold text-orange-900">{statistics.largestGroup.group_name}</p>
-              <p className="text-sm text-orange-600">{statistics.largestGroup.product_count}{tr(" صنف")}</p>
-            </div>
-            <BarChart3 className="h-10 w-10 text-orange-600" />
-          </CardContent>
-        </Card>
-        <Card className="border-purple-200 bg-gradient-to-br from-purple-50 to-purple-100">
-          <CardContent className="flex items-center justify-between p-6">
-            <div>
-              <p className="text-sm font-medium text-purple-700">{tr("متوسط الأصناف")}</p>
-              <p className="text-3xl font-bold text-purple-900">{statistics.averageProducts}</p>
-            </div>
-            <TrendingUp className="h-10 w-10 text-purple-600" />
-          </CardContent>
-        </Card>
+    <div className="voucher-list-page min-h-full w-full space-y-4 p-3 sm:p-5" dir={appDir()}>
+      <VoucherListHero
+        title={tr("مجموعات الأصناف")}
+        subtitle={tr("إدارة مجموعات الأصناف ورموزها الأساسية")}
+        icon={Layers}
+        category={tr("الأصناف")}
+        onNew={() => void handleRequestNew()}
+        addLabel={selectedTreeGroup ? tr("مجموعة فرعية جديدة") : tr("إضافة مجموعة جديدة")}
+      />
+
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm shadow-sm">
+        <span className="flex items-center gap-2 text-slate-500"><Layers className="h-4 w-4 text-sky-600" />{tr("إجمالي المجموعات")}<b className="text-base text-slate-900">{statistics.totalGroups}</b></span>
+        <span className="flex items-center gap-2 text-slate-500"><Package className="h-4 w-4 text-emerald-600" />{tr("إجمالي الأصناف")}<b className="text-base text-slate-900">{statistics.totalProducts}</b></span>
+        <span className="flex min-w-0 items-center gap-2 text-slate-500"><BarChart3 className="h-4 w-4 text-amber-600" />{tr("أكبر مجموعة")}<b className="max-w-[14rem] truncate text-slate-900">{statistics.largestGroup.product_count ? statistics.largestGroup.group_name : "—"}</b>{statistics.largestGroup.product_count ? <span className="text-xs text-slate-400">({statistics.largestGroup.product_count})</span> : null}</span>
+        <span className="flex items-center gap-2 text-slate-500"><TrendingUp className="h-4 w-4 text-violet-600" />{tr("متوسط الأصناف")}<b className="text-base text-slate-900">{statistics.averageProducts}</b></span>
       </div>
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-2">
-          <div className="text-xl font-semibold">{tr("مجموعات الأصناف")}</div>
-          <div className="text-sm text-muted-foreground">{tr("إدارة مجموعات الأصناف ورموزها الأساسية")}</div>
-        </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-2">
-            <Input
-              placeholder={tr("بحث برقم أو اسم المجموعة")}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="min-w-[260px]"
-              disabled={loading}
-            />
-            <Button variant="outline" size="sm" disabled={loading} onClick={() => setSearchTerm(searchTerm)}>
-              <Search className="h-4 w-4" />
-              {tr("بحث")}
-            </Button>
+      <div className="flex flex-col gap-4 lg:flex-row-reverse lg:items-start">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-3 py-2">
+          <div className="relative min-w-[16rem] flex-1 sm:max-w-sm">
+            <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Input placeholder={tr("بحث برقم أو اسم المجموعة")} value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="h-9 ps-9 text-sm" />
           </div>
-          <Button onClick={() => void handleRequestNew()} className="whitespace-nowrap" disabled={loading}>
-            <Plus className="me-2 h-4 w-4" />{tr(" إضافة مجموعة جديدة")}
-          </Button>
+          {selectedTreeGroup && <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs text-emerald-800"><FolderTree className="h-3.5 w-3.5" />{selectedTreeGroup.group_name}<button type="button" onClick={() => setSelectedTreeId(null)} aria-label={tr("مسح اختيار المجموعة")} className="rounded-full p-0.5 hover:bg-emerald-100"><X className="h-3 w-3" /></button></span>}
+          <span className="ms-auto text-xs text-slate-500">{tr("{0} مجموعة", filteredGroups.length)}</span>
         </div>
-      </div>
-
-      <div className="flex flex-col gap-4 lg:flex-row">
-      <div className="min-w-0 flex-1 overflow-auto rounded-lg border border-slate-200">
-        <table className="w-full">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="p-4 text-start font-semibold">{tr("رقم المجموعة")}</th>
-              <th className="p-4 text-start font-semibold">{tr("اسم المجموعة")}</th>
-              <th className="p-4 text-start font-semibold">{tr("الوصف")}</th>
-              <th className="p-4 text-start font-semibold">{tr("المجموعة الأب")}</th>
-              <th className="p-4 text-start font-semibold">{tr("عدد الأصناف")}</th>
-              <th className="p-4 text-start font-semibold">{tr("الحالة")}</th>
-              <th className="p-4 text-start font-semibold">{tr("إجراءات")}</th>
+        <div className="max-h-[calc(100dvh-19rem)] min-h-64 overflow-auto">
+        <table className="w-full text-sm">
+          <thead className="sticky top-0 z-10 bg-slate-50 text-xs text-slate-600">
+            <tr className="border-b border-slate-200">
+              <th className="px-3 py-2.5 text-start font-semibold">{tr("رقم المجموعة")}</th>
+              <th className="px-3 py-2.5 text-start font-semibold">{tr("اسم المجموعة")}</th>
+              <th className="px-3 py-2.5 text-start font-semibold">{tr("المجموعة الأب")}</th>
+              <th className="px-3 py-2.5 text-start font-semibold">{tr("الوصف")}</th>
+              <th className="px-3 py-2.5 text-center font-semibold">{tr("عدد الأصناف")}</th>
+              <th className="px-3 py-2.5 text-center font-semibold">{tr("الحالة")}</th>
+              <th className="w-24 px-3 py-2.5 text-center font-semibold">{tr("إجراءات")}</th>
             </tr>
           </thead>
           <tbody>
+            {filteredGroups.length === 0 && <tr><td colSpan={7} className="px-3 py-10 text-center text-slate-500">{tr("لا توجد مجموعات مطابقة")}</td></tr>}
             {filteredGroups.map((group, index) => (
-              <tr key={group.id} className="cursor-pointer border-b transition hover:bg-slate-50" onClick={() => openEditGroupDialog(group, index)}>
-                <td className="p-4 font-mono">{group.group_code}</td>
-                <td className="p-4 font-semibold">{group.group_name}</td>
-                <td className="p-4">{group.description || "-"}</td>
-                <td className="p-4">{itemGroups.find((parent) => parent.id === group.parent_id)?.group_name || "-"}</td>
-                <td className="p-4 font-medium">{group.product_count || 0}</td>
-                <td className="p-4">{group.status === "نشط" ? <Badge className="bg-green-100 text-green-800">{tr("نشط")}</Badge> : <Badge className="bg-red-100 text-red-800">{tr("غير نشط")}</Badge>}</td>
-                <td className="p-4">
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        openEditGroupDialog(group, index)
-                      }}
-                    >
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        handleFreeze(group, index)
-                      }}
-                      className="whitespace-nowrap"
-                    >
-                      {group.status === "نشط" ? tr("تجميد") : tr("الغاء التجميد")}
-                    </Button>
-                    {/* Delete button removed per user request */}
+              <tr key={group.id} className={`cursor-pointer border-b border-slate-100 transition hover:bg-sky-50/60 ${selectedTreeId === Number(group.id) ? "bg-emerald-50/70" : ""}`} onClick={() => openEditGroupDialog(group, index)}>
+                <td className="px-3 py-2 font-mono text-[13px] text-slate-700" dir="ltr">{group.group_code}</td>
+                <td className="px-3 py-2 font-semibold text-slate-900">{group.group_name}</td>
+                <td className="px-3 py-2 text-slate-600">{itemGroups.find((parent) => parent.id === group.parent_id)?.group_name || <span className="text-slate-300">—</span>}</td>
+                <td className="max-w-[16rem] truncate px-3 py-2 text-slate-500">{group.description || <span className="text-slate-300">—</span>}</td>
+                <td className="px-3 py-2 text-center tabular-nums">{group.product_count ? <span className="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">{group.product_count}</span> : <span className="text-slate-300">0</span>}</td>
+                <td className="px-3 py-2 text-center">{group.status === "نشط" ? <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />{tr("نشط")}</span> : <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500"><span className="h-1.5 w-1.5 rounded-full bg-slate-400" />{tr("مجمّد")}</span>}</td>
+                <td className="px-3 py-2">
+                  <div className="flex justify-center gap-1">
+                    <button type="button" title={tr("تعديل")} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-sky-700" onClick={(e) => { e.stopPropagation(); openEditGroupDialog(group, index) }}><Edit className="h-4 w-4" /></button>
+                    <button type="button" title={group.status === "نشط" ? tr("تجميد") : tr("الغاء التجميد")} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-amber-700" onClick={(e) => { e.stopPropagation(); handleFreeze(group, index) }}><Snowflake className="h-4 w-4" /></button>
                   </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+        </div>
       </div>
 
-      <aside className="flex max-h-[70dvh] min-w-0 shrink-0 flex-col overflow-hidden rounded-md border border-slate-300 bg-white shadow-sm lg:max-h-[calc(100dvh-16rem)] lg:w-[340px] xl:w-[380px]">
-        <div className="border-b border-slate-200 bg-white p-2">
-          <div className="mb-2 flex items-center gap-2 font-bold text-slate-800">
-            <FolderTree className="h-4 w-4 text-emerald-700" />
-            <span>{tr("شجرة المجموعات")}</span>
-            <span className="text-xs font-normal text-slate-500">{itemGroups.length.toLocaleString("en-US")}</span>
-            <div className="ms-auto flex overflow-hidden rounded-md border border-slate-200 text-[11px] font-medium">
-              <button type="button" className="bg-white px-2 py-1 text-slate-600 hover:bg-slate-50" onClick={() => setExpandedTreeIds(new Set(allParentIds))}>{tr("توسيع الكل")}</button>
-              <button type="button" className="border-s border-slate-200 bg-white px-2 py-1 text-slate-600 hover:bg-slate-50" onClick={() => setExpandedTreeIds(new Set())}>{tr("طي الكل")}</button>
-            </div>
-          </div>
-          <div className="relative">
-            <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <Input value={treeSearch} onChange={(event) => setTreeSearch(event.target.value)} placeholder={tr("بحث برقم أو اسم المجموعة")} className="h-9 ps-9 text-sm" />
-          </div>
-          {selectedTreeGroup && (
-            <div className="mt-2 flex min-w-0 items-center gap-2 rounded-lg bg-emerald-50 px-2.5 py-2 text-xs text-emerald-900">
-              <span className="shrink-0">{tr("المجموعة المحددة:")}</span>
-              <span className="min-w-0 flex-1 truncate font-semibold">{selectedTreeGroup.group_code} - {selectedTreeGroup.group_name}</span>
-              <button type="button" onClick={() => setSelectedTreeId(null)} className="shrink-0 rounded p-0.5 hover:bg-emerald-100" aria-label={tr("مسح اختيار المجموعة")}><X className="h-3.5 w-3.5" /></button>
-            </div>
-          )}
-        </div>
-        <div className="min-h-0 flex-1 overflow-auto p-1 font-sans text-[11px]" dir="ltr">
-          {filteredGroupTree.length ? filteredGroupTree.map((node) => renderGroupNode(node)) : (
-            <p className="px-2 py-6 text-center text-xs text-slate-500">{tr("لا توجد مجموعات مطابقة")}</p>
-          )}
-        </div>
-        <div className="border-t border-slate-100 px-3 py-2 text-[11px] text-slate-500">
-          {tr("اختر مجموعة لعرضها مع فروعها، ثم «إضافة مجموعة جديدة» لإنشاء مجموعة فرعية. نقر مزدوج للتعديل.")}
-        </div>
-      </aside>
+      <ItemGroupTree
+        groups={itemGroups}
+        selectedId={selectedTreeId}
+        onSelect={setSelectedTreeId}
+        onOpen={(group) => { setSelectedTreeId(Number(group.id)); const index = filteredGroups.findIndex((row) => Number(row.id) === Number(group.id)); openEditGroupDialog(group, index >= 0 ? index : 0) }}
+        onAddChild={(group) => { setSelectedTreeId(Number(group.id)); selectedTreeIdRef.current = Number(group.id); handleRequestNew() }}
+        onToggleFreeze={(group) => handleFreeze(group, Math.max(0, filteredGroups.findIndex((row) => Number(row.id) === Number(group.id))))}
+        hint={tr("اختر مجموعة لعرضها مع فروعها. زر الفأرة الأيمن لإضافة مجموعة فرعية، ونقر مزدوج للتعديل.")}
+        className="max-h-[70dvh] lg:max-h-[calc(100dvh-14rem)] lg:w-[320px] xl:w-[360px]"
+      />
       </div>
 
       <UnifiedProductGroups
@@ -847,6 +683,8 @@ export default function ProductGroups() {
         onNavigateRecord={handleNavigateRecord}
         onFormChange={handleFormChange}
         groups={itemGroups}
+        onOpenGroup={handleOpenFromTree}
+        onAddChildGroup={(group) => { setSelectedTreeId(Number(group.id)); selectedTreeIdRef.current = Number(group.id); handleRequestNew() }}
         onCodeBlur={handleGroupCodeBlur}
         canSave={true}
         hasDuplicateCode={hasDuplicateCode}

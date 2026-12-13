@@ -86,11 +86,19 @@ export async function GET(request: NextRequest) {
       WHERE status <> 3
       ORDER BY group_code ASC NULLS LAST, id
     `
+    // عدد الأصناف الفعلي لكل مجموعة (products.main_stock_id) — كان 0 ثابتاً
+    const counts = new Map<string, number>()
+    try {
+      for (const row of await query`SELECT main_stock_id::text AS group_id, COUNT(*)::int AS count FROM products WHERE main_stock_id IS NOT NULL GROUP BY main_stock_id::text` as any[])
+        counts.set(String(row.group_id), Number(row.count) || 0)
+    } catch (error) {
+      console.error("item group product counts:", error)
+    }
 
     const formattedGroups: ItemGroup[] = itemGroups.map((group) => ({
       ...group,
       status: toDisplayStatus(group.status),
-      product_count: 0,
+      product_count: counts.get(String(group.id)) || 0,
     }))
 
     return NextResponse.json(formattedGroups)

@@ -8,3 +8,8 @@ Add sub-group under "{0}"
 Edit group
 Collapse sub-groups
 Expand sub-groups
+New sub-group
+{0} groups
+Select a group to show it with its sub-groups. Right-click to add a sub-group, double-click to edit.
+Parent group:
+Click = choose parent group, double-click = open the group, right-click = new sub-group.
