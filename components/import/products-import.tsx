@@ -26,6 +26,8 @@ type Lookups = {
 
 const list = (data: any, key?: string) => (Array.isArray(data) ? data : key && Array.isArray(data?.[key]) ? data[key] : [])
 const lookupKey = (value: unknown) => String(value ?? "").trim().toLowerCase()
+// رموز المجموعات تُحفظ مُكمَّلة بأصفار (0000000005 / A000000005) ⇐ «5» أو «A5» في ملف الإكسل يطابق الرمز قبل رقم المعرّف الداخلي
+const compactGroupCode = (code: unknown) => String(code ?? "").trim().replace(/^([A-Za-z]*)0+(?=\d)/, "$1")
 
 function createLookupResolver<T extends { id: number }>(records: T[], url: string, names: (record: T) => unknown[], payload: (name: string) => Record<string, unknown>, label: string, signal: AbortSignal) {
   const resolved = new Map<string, number>()
@@ -240,7 +242,7 @@ export function ProductsImportDialog({ open, onOpenChange, onImported }: { open:
         const groups = [...lookups.groups]
         const priceCategories = [...lookups.priceCategories]
         const ensureUnit = createLookupResolver(units, "/api/units", (unit) => [unit.unit_name, unit.unit_name_en, unit.unit_code, unit.id], (name) => ({ unit_name: name, unit_name_en: name, description: "", is_active: true, status: 1 }), "الوحدة", signal)
-        const resolveGroup = createLookupResolver(groups, "/api/item-groups", (group) => [group.group_name, group.group_code, group.id], (name) => ({ group_name: name, status: "نشط" }), "مجموعة الصنف", signal)
+        const resolveGroup = createLookupResolver(groups, "/api/item-groups", (group) => [group.group_name, group.group_code, compactGroupCode(group.group_code), group.id], (name) => ({ group_name: name, status: "نشط" }), "مجموعة الصنف", signal)
         const resolvePriceCategory = createLookupResolver(priceCategories, "/api/pricecategory", (category) => [category.name, category.name_en, category.id], (name) => ({ name, name_en: name, status: 1 }), "فئة السعر", signal)
         const ensureGroup = async (text: string) => {
           return text.trim() ? resolveGroup(text) : null

@@ -1,0 +1,10 @@
+Groups tree
+Selected group:
+Clear selected group
+No matching groups
+Select a group to show it with its sub-groups, then "Add new group" to create a sub-group. Double-click to edit.
+Items including sub-groups
+Add sub-group under "{0}"
+Edit group
+Collapse sub-groups
+Expand sub-groups

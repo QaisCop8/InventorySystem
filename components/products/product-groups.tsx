@@ -6,9 +6,10 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Plus, Search, Download, Package, Layers, BarChart3, TrendingUp, Trash2, Edit } from "lucide-react"
+import { Plus, Search, Download, Package, Layers, BarChart3, TrendingUp, Trash2, Edit, FolderPlus, Snowflake, FolderTree, Folder, FolderOpen, FileText, Minus, X } from "lucide-react"
 import UnifiedProductGroups from "@/components/products/unified-product-groups"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from "@/components/ui/context-menu"
 import { useNavigationGuard } from "@/lib/navigation-guard"
 
 interface ItemGroup {
@@ -42,6 +43,11 @@ const buildEmptyForm = (): FormData => ({
   parent_id: null,
   status: "نشط",
 })
+
+interface GroupTreeNode extends ItemGroup {
+  children: GroupTreeNode[]
+  totalProducts: number
+}
 
 const normalizeGroupStatus = (value?: string | null): FormData["status"] => (value === "غير نشط" ? "غير نشط" : "نشط")
 
@@ -100,9 +106,63 @@ export default function ProductGroups() {
     return initialFormHashRef.current !== getFormHash(form)
   }, [form, getFormHash])
 
+  // شجرة المجموعات (مثل شجرة الحسابات): اختيار مجموعة يحصر الجدول بها وبفروعها، و«إضافة مجموعة» تنشئ فرعاً تحتها
+  const [treeSearch, setTreeSearch] = useState("")
+  const [expandedTreeIds, setExpandedTreeIds] = useState<Set<number>>(() => new Set())
+  const [selectedTreeId, setSelectedTreeId] = useState<number | null>(null)
+  const selectedTreeIdRef = useRef<number | null>(null)
+  selectedTreeIdRef.current = selectedTreeId
+
+  const groupTree = useMemo(() => {
+    const nodes = new Map<number, GroupTreeNode>()
+    for (const group of itemGroups) nodes.set(Number(group.id), { ...group, children: [], totalProducts: 0 })
+    const roots: GroupTreeNode[] = []
+    for (const node of nodes.values()) {
+      const parent = node.parent_id ? nodes.get(Number(node.parent_id)) : undefined
+      if (parent && parent !== node) parent.children.push(node)
+      else roots.push(node)
+    }
+    const finish = (list: GroupTreeNode[], seen: Set<number>): number => {
+      list.sort((a, b) => String(a.group_code).localeCompare(String(b.group_code), "en", { numeric: true }))
+      let total = 0
+      for (const node of list) {
+        if (seen.has(node.id)) continue
+        seen.add(node.id)
+        node.totalProducts = (Number(node.product_count) || 0) + finish(node.children, seen)
+        total += node.totalProducts
+      }
+      return total
+    }
+    finish(roots, new Set())
+    return roots
+  }, [itemGroups])
+
+  const subtreeIds = useMemo(() => {
+    if (selectedTreeId == null) return null
+    const ids = new Set<number>([selectedTreeId])
+    let changed = true
+    while (changed) {
+      changed = false
+      for (const group of itemGroups) if (group.parent_id && ids.has(Number(group.parent_id)) && !ids.has(Number(group.id))) { ids.add(Number(group.id)); changed = true }
+    }
+    return ids
+  }, [itemGroups, selectedTreeId])
+
+  const filteredGroupTree = useMemo(() => {
+    const query = treeSearch.trim().toLocaleLowerCase()
+    if (!query) return groupTree
+    const filterNodes = (nodes: GroupTreeNode[]): GroupTreeNode[] => nodes.flatMap((node) => {
+      const children = filterNodes(node.children)
+      const matches = `${node.group_code} ${node.group_name}`.toLocaleLowerCase().includes(query)
+      return matches || children.length ? [{ ...node, children }] : []
+    })
+    return filterNodes(groupTree)
+  }, [groupTree, treeSearch])
+
   const filteredGroups = useMemo(() => {
     const search = searchTerm.trim().toLowerCase()
     return itemGroups.filter((group) => {
+      if (subtreeIds && !subtreeIds.has(Number(group.id))) return false
       if (!search) return true
       return (
         group.group_name?.toLowerCase().includes(search) ||
@@ -110,7 +170,7 @@ export default function ProductGroups() {
         (group.description || "").toLowerCase().includes(search)
       )
     })
-  }, [itemGroups, searchTerm])
+  }, [itemGroups, searchTerm, subtreeIds])
 
   const statistics = useMemo(() => {
     const totalGroups = itemGroups.length
@@ -147,7 +207,8 @@ export default function ProductGroups() {
 
   const initializeNewGroupForm = useCallback(async () => {
     setDeleteError("")
-    let nextForm = buildEmptyForm()
+    // مجموعة محددة في الشجرة ⇐ المجموعة الجديدة فرع تحتها
+    let nextForm = { ...buildEmptyForm(), parent_id: selectedTreeIdRef.current }
     try {
       const response = await fetch("/api/item-groups/generate-number")
       const data = await response.json()
@@ -521,6 +582,78 @@ export default function ProductGroups() {
     setFreezeConfirmMessage("")
   }, [])
 
+  const toggleTreeNode = (id: number) => setExpandedTreeIds((previous) => {
+    const next = new Set(previous)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    return next
+  })
+  const allParentIds = useMemo(() => itemGroups.filter((group) => itemGroups.some((child) => Number(child.parent_id) === Number(group.id))).map((group) => Number(group.id)), [itemGroups])
+  const selectedTreeGroup = useMemo(() => itemGroups.find((group) => Number(group.id) === selectedTreeId) ?? null, [itemGroups, selectedTreeId])
+
+  const renderGroupNode = (node: GroupTreeNode, depth = 0, seen = new Set<number>()): React.ReactNode => {
+    if (seen.has(node.id)) return null
+    const path = new Set(seen).add(node.id)
+    const expanded = Boolean(treeSearch.trim()) || expandedTreeIds.has(Number(node.id))
+    const selected = selectedTreeId === Number(node.id)
+    const hasChildren = node.children.length > 0
+    const editNode = () => {
+      setSelectedTreeId(Number(node.id))
+      const index = filteredGroups.findIndex((group) => Number(group.id) === Number(node.id))
+      openEditGroupDialog(node, index >= 0 ? index : 0)
+    }
+    // زر الفأرة الأيمن ⇐ مجموعة فرعية جديدة أبوها هذه المجموعة
+    const addChild = () => {
+      setSelectedTreeId(Number(node.id))
+      selectedTreeIdRef.current = Number(node.id)
+      setExpandedTreeIds((previous) => new Set(previous).add(Number(node.id)))
+      handleRequestNew()
+    }
+    return (
+      <div key={node.id}>
+        <ContextMenu>
+        <ContextMenuTrigger asChild>
+        <div className={`flex min-h-7 min-w-0 items-center gap-1 rounded-sm px-1 ${selected ? "bg-emerald-100 text-emerald-900 ring-1 ring-emerald-300" : "hover:bg-slate-100"}`} style={{ paddingInlineEnd: `${depth * 13}px` }}>
+          <button
+            type="button"
+            className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[2px] border border-slate-400 bg-white text-slate-700 ${hasChildren ? "visible" : "invisible"}`}
+            aria-label={expanded ? tr("طي") : tr("توسيع")}
+            onClick={() => toggleTreeNode(Number(node.id))}
+          >
+            {expanded ? <Minus className="h-2.5 w-2.5" strokeWidth={2.5} /> : <Plus className="h-2.5 w-2.5" strokeWidth={2.5} />}
+          </button>
+          {hasChildren ? (expanded ? <FolderOpen className="h-4 w-4 shrink-0 text-emerald-600" /> : <Folder className="h-4 w-4 shrink-0 text-emerald-600" />) : <FileText className="h-3.5 w-3.5 shrink-0 text-slate-500" />}
+          <button
+            type="button"
+            onClick={() => setSelectedTreeId(selected ? null : Number(node.id))}
+            onDoubleClick={editNode}
+            className="flex min-w-0 flex-1 items-center gap-1.5 py-1 text-start text-xs"
+            title={`${node.group_code} - ${node.group_name}`}
+            dir={appDir()}
+          >
+            <span className={`min-w-0 flex-1 truncate text-start ${hasChildren ? "font-bold text-emerald-700" : "font-medium"} ${node.status !== "نشط" ? "text-slate-400 line-through" : ""}`}>{node.group_name}</span>
+            <span className="shrink-0 rounded bg-slate-100 px-1 text-[10px] font-semibold text-slate-600" title={tr("عدد الأصناف مع المجموعات الفرعية")}>{node.totalProducts}</span>
+            <span className="shrink-0 font-mono text-[12px] font-bold text-slate-700" dir="ltr">{node.group_code}</span>
+          </button>
+        </div>
+        </ContextMenuTrigger>
+        <ContextMenuContent className="min-w-[14rem]">
+          <ContextMenuItem onSelect={addChild}><FolderPlus className="h-4 w-4" />{tr("إضافة مجموعة فرعية تحت «{0}»", node.group_name)}</ContextMenuItem>
+          <ContextMenuItem onSelect={editNode}><Edit className="h-4 w-4" />{tr("تعديل المجموعة")}</ContextMenuItem>
+          {hasChildren && <ContextMenuItem onSelect={() => toggleTreeNode(Number(node.id))}>{expanded ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />}{expanded ? tr("طي الفروع") : tr("توسيع الفروع")}</ContextMenuItem>}
+          <ContextMenuSeparator />
+          <ContextMenuItem onSelect={() => handleFreeze(node, Math.max(0, filteredGroups.findIndex((group) => Number(group.id) === Number(node.id))))}><Snowflake className="h-4 w-4" />{node.status === "نشط" ? tr("تجميد") : tr("الغاء التجميد")}</ContextMenuItem>
+        </ContextMenuContent>
+        </ContextMenu>
+        {expanded && hasChildren && (
+          <div className="me-[7px] border-e border-emerald-300 pe-0.5">
+            {node.children.map((child) => renderGroupNode(child, depth + 1, path))}
+          </div>
+        )}
+      </div>
+    )
+  }
+
   if (loading) {
     return (
       <div className="flex h-64 items-center justify-center">
@@ -610,7 +743,8 @@ export default function ProductGroups() {
         </div>
       </div>
 
-      <div className="overflow-auto rounded-lg border border-slate-200">
+      <div className="flex flex-col gap-4 lg:flex-row">
+      <div className="min-w-0 flex-1 overflow-auto rounded-lg border border-slate-200">
         <table className="w-full">
           <thead className="bg-gray-50">
             <tr>
@@ -662,6 +796,40 @@ export default function ProductGroups() {
             ))}
           </tbody>
         </table>
+      </div>
+
+      <aside className="flex max-h-[70dvh] min-w-0 shrink-0 flex-col overflow-hidden rounded-md border border-slate-300 bg-white shadow-sm lg:max-h-[calc(100dvh-16rem)] lg:w-[340px] xl:w-[380px]">
+        <div className="border-b border-slate-200 bg-white p-2">
+          <div className="mb-2 flex items-center gap-2 font-bold text-slate-800">
+            <FolderTree className="h-4 w-4 text-emerald-700" />
+            <span>{tr("شجرة المجموعات")}</span>
+            <span className="text-xs font-normal text-slate-500">{itemGroups.length.toLocaleString("en-US")}</span>
+            <div className="ms-auto flex overflow-hidden rounded-md border border-slate-200 text-[11px] font-medium">
+              <button type="button" className="bg-white px-2 py-1 text-slate-600 hover:bg-slate-50" onClick={() => setExpandedTreeIds(new Set(allParentIds))}>{tr("توسيع الكل")}</button>
+              <button type="button" className="border-s border-slate-200 bg-white px-2 py-1 text-slate-600 hover:bg-slate-50" onClick={() => setExpandedTreeIds(new Set())}>{tr("طي الكل")}</button>
+            </div>
+          </div>
+          <div className="relative">
+            <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Input value={treeSearch} onChange={(event) => setTreeSearch(event.target.value)} placeholder={tr("بحث برقم أو اسم المجموعة")} className="h-9 ps-9 text-sm" />
+          </div>
+          {selectedTreeGroup && (
+            <div className="mt-2 flex min-w-0 items-center gap-2 rounded-lg bg-emerald-50 px-2.5 py-2 text-xs text-emerald-900">
+              <span className="shrink-0">{tr("المجموعة المحددة:")}</span>
+              <span className="min-w-0 flex-1 truncate font-semibold">{selectedTreeGroup.group_code} - {selectedTreeGroup.group_name}</span>
+              <button type="button" onClick={() => setSelectedTreeId(null)} className="shrink-0 rounded p-0.5 hover:bg-emerald-100" aria-label={tr("مسح اختيار المجموعة")}><X className="h-3.5 w-3.5" /></button>
+            </div>
+          )}
+        </div>
+        <div className="min-h-0 flex-1 overflow-auto p-1 font-sans text-[11px]" dir="ltr">
+          {filteredGroupTree.length ? filteredGroupTree.map((node) => renderGroupNode(node)) : (
+            <p className="px-2 py-6 text-center text-xs text-slate-500">{tr("لا توجد مجموعات مطابقة")}</p>
+          )}
+        </div>
+        <div className="border-t border-slate-100 px-3 py-2 text-[11px] text-slate-500">
+          {tr("اختر مجموعة لعرضها مع فروعها، ثم «إضافة مجموعة جديدة» لإنشاء مجموعة فرعية. نقر مزدوج للتعديل.")}
+        </div>
+      </aside>
       </div>
 
       <UnifiedProductGroups
