@@ -6,9 +6,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Plus, Search, Download, Package, Layers, BarChart3, TrendingUp, Trash2, Edit, FolderPlus, Snowflake, FolderTree, Folder, FolderOpen, FileText, Minus, X } from "lucide-react"
+import { Plus, Search, Download, Package, Layers, BarChart3, TrendingUp, Trash2, Edit, FolderPlus, Snowflake, Folder, FolderOpen, FileText, Minus } from "lucide-react"
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
-import { ItemGroupTree } from "@/components/products/item-group-tree"
 import UnifiedProductGroups from "@/components/products/unified-product-groups"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from "@/components/ui/context-menu"
@@ -107,26 +106,12 @@ export default function ProductGroups() {
     return initialFormHashRef.current !== getFormHash(form)
   }, [form, getFormHash])
 
-  // شجرة المجموعات (مثل شجرة الحسابات): اختيار مجموعة يحصر الجدول بها وبفروعها، و«إضافة مجموعة» تنشئ فرعاً تحتها
-  const [selectedTreeId, setSelectedTreeId] = useState<number | null>(null)
-  const selectedTreeIdRef = useRef<number | null>(null)
-  selectedTreeIdRef.current = selectedTreeId
-
-  const subtreeIds = useMemo(() => {
-    if (selectedTreeId == null) return null
-    const ids = new Set<number>([selectedTreeId])
-    let changed = true
-    while (changed) {
-      changed = false
-      for (const group of itemGroups) if (group.parent_id && ids.has(Number(group.parent_id)) && !ids.has(Number(group.id))) { ids.add(Number(group.id)); changed = true }
-    }
-    return ids
-  }, [itemGroups, selectedTreeId])
+  // «مجموعة فرعية» من شجرة النافذة: الأب يُضبط مرة واحدة للمجموعة الجديدة التالية
+  const newParentRef = useRef<number | null>(null)
 
   const filteredGroups = useMemo(() => {
     const search = searchTerm.trim().toLowerCase()
     return itemGroups.filter((group) => {
-      if (subtreeIds && !subtreeIds.has(Number(group.id))) return false
       if (!search) return true
       return (
         group.group_name?.toLowerCase().includes(search) ||
@@ -134,7 +119,7 @@ export default function ProductGroups() {
         (group.description || "").toLowerCase().includes(search)
       )
     })
-  }, [itemGroups, searchTerm, subtreeIds])
+  }, [itemGroups, searchTerm])
 
   const statistics = useMemo(() => {
     const totalGroups = itemGroups.length
@@ -172,7 +157,8 @@ export default function ProductGroups() {
   const initializeNewGroupForm = useCallback(async () => {
     setDeleteError("")
     // مجموعة محددة في الشجرة ⇐ المجموعة الجديدة فرع تحتها
-    let nextForm = { ...buildEmptyForm(), parent_id: selectedTreeIdRef.current }
+    let nextForm = { ...buildEmptyForm(), parent_id: newParentRef.current }
+    newParentRef.current = null
     try {
       const response = await fetch("/api/item-groups/generate-number")
       const data = await response.json()
@@ -567,7 +553,6 @@ export default function ProductGroups() {
     setFreezeConfirmMessage("")
   }, [])
 
-  const selectedTreeGroup = useMemo(() => itemGroups.find((group) => Number(group.id) === selectedTreeId) ?? null, [itemGroups, selectedTreeId])
 
 
   if (loading) {
@@ -600,7 +585,7 @@ export default function ProductGroups() {
         icon={Layers}
         category={tr("الأصناف")}
         onNew={() => void handleRequestNew()}
-        addLabel={selectedTreeGroup ? tr("مجموعة فرعية جديدة") : tr("إضافة مجموعة جديدة")}
+        addLabel={tr("إضافة مجموعة جديدة")}
       />
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm shadow-sm">
@@ -610,14 +595,12 @@ export default function ProductGroups() {
         <span className="flex items-center gap-2 text-slate-500"><TrendingUp className="h-4 w-4 text-violet-600" />{tr("متوسط الأصناف")}<b className="text-base text-slate-900">{statistics.averageProducts}</b></span>
       </div>
 
-      <div className="flex flex-col gap-4 lg:flex-row-reverse lg:items-start">
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-3 py-2">
           <div className="relative min-w-[16rem] flex-1 sm:max-w-sm">
             <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <Input placeholder={tr("بحث برقم أو اسم المجموعة")} value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="h-9 ps-9 text-sm" />
           </div>
-          {selectedTreeGroup && <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs text-emerald-800"><FolderTree className="h-3.5 w-3.5" />{selectedTreeGroup.group_name}<button type="button" onClick={() => setSelectedTreeId(null)} aria-label={tr("مسح اختيار المجموعة")} className="rounded-full p-0.5 hover:bg-emerald-100"><X className="h-3 w-3" /></button></span>}
           <span className="ms-auto text-xs text-slate-500">{tr("{0} مجموعة", filteredGroups.length)}</span>
         </div>
         <div className="max-h-[calc(100dvh-19rem)] min-h-64 overflow-auto">
@@ -636,8 +619,8 @@ export default function ProductGroups() {
           <tbody>
             {filteredGroups.length === 0 && <tr><td colSpan={7} className="px-3 py-10 text-center text-slate-500">{tr("لا توجد مجموعات مطابقة")}</td></tr>}
             {filteredGroups.map((group, index) => (
-              <tr key={group.id} className={`cursor-pointer border-b border-slate-100 transition hover:bg-sky-50/60 ${selectedTreeId === Number(group.id) ? "bg-emerald-50/70" : ""}`} onClick={() => openEditGroupDialog(group, index)}>
-                <td className="px-3 py-2 font-mono text-[13px] text-slate-700" dir="ltr">{group.group_code}</td>
+              <tr key={group.id} className={`cursor-pointer border-b border-slate-100 transition hover:bg-sky-50/60`} onClick={() => openEditGroupDialog(group, index)}>
+                <td className="px-3 py-2 text-start font-mono text-[13px] text-slate-700"><span dir="ltr" className="inline-block">{group.group_code}</span></td>
                 <td className="px-3 py-2 font-semibold text-slate-900">{group.group_name}</td>
                 <td className="px-3 py-2 text-slate-600">{itemGroups.find((parent) => parent.id === group.parent_id)?.group_name || <span className="text-slate-300">—</span>}</td>
                 <td className="max-w-[16rem] truncate px-3 py-2 text-slate-500">{group.description || <span className="text-slate-300">—</span>}</td>
@@ -656,17 +639,6 @@ export default function ProductGroups() {
         </div>
       </div>
 
-      <ItemGroupTree
-        groups={itemGroups}
-        selectedId={selectedTreeId}
-        onSelect={setSelectedTreeId}
-        onOpen={(group) => { setSelectedTreeId(Number(group.id)); const index = filteredGroups.findIndex((row) => Number(row.id) === Number(group.id)); openEditGroupDialog(group, index >= 0 ? index : 0) }}
-        onAddChild={(group) => { setSelectedTreeId(Number(group.id)); selectedTreeIdRef.current = Number(group.id); handleRequestNew() }}
-        onToggleFreeze={(group) => handleFreeze(group, Math.max(0, filteredGroups.findIndex((row) => Number(row.id) === Number(group.id))))}
-        hint={tr("اختر مجموعة لعرضها مع فروعها. زر الفأرة الأيمن لإضافة مجموعة فرعية، ونقر مزدوج للتعديل.")}
-        className="max-h-[70dvh] lg:max-h-[calc(100dvh-14rem)] lg:w-[320px] xl:w-[360px]"
-      />
-      </div>
 
       <UnifiedProductGroups
         dialogOpen={dialogOpen}
@@ -684,7 +656,7 @@ export default function ProductGroups() {
         onFormChange={handleFormChange}
         groups={itemGroups}
         onOpenGroup={handleOpenFromTree}
-        onAddChildGroup={(group) => { setSelectedTreeId(Number(group.id)); selectedTreeIdRef.current = Number(group.id); handleRequestNew() }}
+        onAddChildGroup={(group) => { newParentRef.current = Number(group.id); handleRequestNew() }}
         onCodeBlur={handleGroupCodeBlur}
         canSave={true}
         hasDuplicateCode={hasDuplicateCode}

@@ -624,17 +624,46 @@ export async function processBankAccounts(rows: Row[], ctx: StepContext) {
 
 // ---------- مجموعات الأصناف والأصناف ----------
 
+/**
+ * رقم مجموعة الأصناف 10 خانات (نفس قاعدة شاشة المجموعات): أحرف كبيرة بلا فواصل، البادئة + الرقم مكمّلاً بالأصفار
+ * MS000002 ⇐ MS00000002، 12 ⇐ 0000000012، ms-0000000012 ⇐ MS00000012. ما لا يطابق (أحرف فقط/مختلط/بنقاط) يبقى كما هو.
+ */
+export function itemGroupCode10(raw: unknown) {
+  const code = text(raw).toUpperCase()
+  // فاصل بين البادئة والرقم (مسافة/شرطة) يُحذف؛ أرقام بنقاط (1.5) لا تُدمج حتى لا تصطدم بمجموعة 15
+  const match = /^([A-Z]*)[\s_-]*(\d+)$/.exec(code)
+  if (match) {
+    const digits = match[2].replace(/^0+(?=\d)/, "")
+    if (match[1].length + digits.length <= 10) return match[1] + digits.padStart(10 - match[1].length, "0")
+  }
+  return code
+}
+
+// المجموعات المرحّلة سابقاً بأرقام أقصر (قبل التكميل) تُصحَّح إلى 10 خانات إن كان الرقم الجديد غير مستخدم
+async function normalizeItemGroupCodes() {
+  const groups = (await sql`SELECT id, group_code FROM item_groups WHERE COALESCE(status, 1) <> 3`) as any[]
+  const taken = new Set(groups.map((group) => String(group.group_code || "")))
+  let fixed = 0
+  for (const group of groups) {
+    const current = String(group.group_code || "")
+    const target = itemGroupCode10(current)
+    if (!target || target === current || taken.has(target)) continue
+    await sql`UPDATE item_groups SET group_code = ${target} WHERE id = ${Number(group.id)}`
+    taken.delete(current)
+    taken.add(target)
+    fixed++
+  }
+  return fixed
+}
+
 export async function processItemGroups(rows: Row[], ctx: StepContext) {
+  await normalizeItemGroupCodes()
   await eachRow(rows, ctx, (r) => r.code, async (r) => {
     const shamelCode = text(r.code)
     if (!shamelCode || (await mapOne("item_group", shamelCode))) return "skipped"
     const name = text(r.name) || shamelCode
     const parentId = text(r.father_code) ? await mapOne("item_group", text(r.father_code)) : null
-    // رقم المجموعة 10 خانات كمجموعات النظام (MS000002 ⇐ MS00000002): البادئة + الرقم مكمّلاً بالأصفار
-    const prefixed = /^([A-Za-z]*)(\d+)$/.exec(shamelCode)
-    const groupCode = prefixed && prefixed[1].length + prefixed[2].replace(/^0+(?=\d)/, "").length <= 10
-      ? prefixed[1] + prefixed[2].replace(/^0+(?=\d)/, "").padStart(10 - prefixed[1].length, "0")
-      : shamelCode
+    const groupCode = itemGroupCode10(shamelCode) || shamelCode
     const existing = (await sql`SELECT id FROM item_groups WHERE group_code IN (${shamelCode}, ${groupCode}) LIMIT 1`)[0] as any
     if (existing) { await mapSet("item_group", shamelCode, Number(existing.id)); return "updated" }
     const id = await insertRow("item_groups", { group_code: await fitCode("item_groups", "group_code", groupCode, shamelCode), group_name: name, parent_group_id: parentId, parent_id: parentId, is_active: true, status: 1 })
