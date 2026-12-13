@@ -5,6 +5,7 @@ import { projectFileLookup } from "@/lib/file-permissions"
 
 import { type NextRequest, NextResponse } from "next/server"
 import { getTenantPool } from "@/lib/database"
+import { purgeLegacyDeletedProducts } from "@/lib/product-delete"
 import { pickRoleUnit, type UnitRole } from "@/lib/product-unit-roles"
 import { ensureProductUnitRoleColumns } from "@/lib/product-unit-roles-schema"
 
@@ -41,6 +42,8 @@ async function hasDefaultStoreColumn(client: any) {
 }
 
 export async function GET(request: NextRequest) {
+  // قواعد سابقة: أصناف محذوفة منطقياً ⇐ تُحذف فعلياً أو يُحرَّر رقمها (مرة لكل قاعدة)
+  await purgeLegacyDeletedProducts().catch((error) => console.error("purge legacy deleted products:", error))
   try {
     let is_barcode = false;
     const { searchParams } = new URL(request.url);
@@ -86,12 +89,14 @@ export async function GET(request: NextRequest) {
       FROM products p
       LEFT JOIN warehouses w ON w.id = p.default_store
       WHERE p.product_code = TRIM($1::text)
+      ORDER BY COALESCE(p.deleted, false)
       LIMIT 1
     `
       : `
       SELECT p.*, 'بلا تحديد' AS default_store_name
       FROM products p
       WHERE p.product_code = TRIM($1::text)
+      ORDER BY COALESCE(p.deleted, false)
       LIMIT 1
     `;
     let productResult = await client.query(productQuery, [query]);
@@ -165,9 +170,10 @@ export async function GET(request: NextRequest) {
     const permission = await authorizeStoredProduct(request, product?.id, "lookup")
     if (!permission.ok) { client.release(); return permission.response }
 
+    // صنف محذوف (منطقياً قبل اعتماد الحذف الفعلي): رقمه متاح ⇐ كأنه غير موجود، فيُنشأ صنف جديد بالرقم نفسه
     if (product.deleted) {
       client.release();
-      return NextResponse.json({ error: "Product deleted" }, { status: 403 });
+      return NextResponse.json({ error: "No product found" }, { status: 404 });
     }
 
     // 2️⃣ Get units for this product

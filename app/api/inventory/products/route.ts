@@ -15,6 +15,7 @@ import { resolvePriceCategoryId } from "@/lib/price-category"
 import { ensureLastPurchaseColumns } from "@/lib/last-purchase"
 import { UNIT_ROLE_COLUMNS, UNIT_ROLE_LABELS, type UnitRole } from "@/lib/product-unit-roles"
 import { ensureComponentUnitColumns, loadComponentUnits, resolveComponentUnit } from "@/lib/manufacturing-component-units"
+import { deleteProductPhysically, productUsageMessage, productUsages, ProductInUseError, purgeLegacyDeletedProducts } from "@/lib/product-delete"
 
 
 
@@ -378,6 +379,8 @@ async function ensureProductsGetSchema() { return runSchemaOnce("app/api/invento
 
 export async function GET(request: NextRequest) {
   if (!sql) return NextResponse.json({ error: 'Database client not initialized' }, { status: 500 })
+  // قواعد سابقة: أصناف محذوفة منطقياً ⇐ تُحذف فعلياً أو يُحرَّر رقمها (مرة لكل قاعدة)
+  await purgeLegacyDeletedProducts().catch((error) => console.error("purge legacy deleted products:", error))
 
   try {
     // أعمدة وتعبئة أولى لآخر سعر/تاريخ/عملة شراء (مرة لكل عملية خادم)
@@ -950,6 +953,8 @@ const productAccountsError = async (data: any, productId?: number) => {
 }
 
 export async function POST(request: NextRequest) {
+  // قواعد سابقة: أصناف محذوفة منطقياً ⇐ تُحذف فعلياً أو يُحرَّر رقمها (مرة لكل قاعدة)
+  await purgeLegacyDeletedProducts().catch((error) => console.error("purge legacy deleted products:", error))
   const client = await (await getTenantPool()).connect();
 
   try {
@@ -1065,13 +1070,23 @@ export async function POST(request: NextRequest) {
     }
 
     const uniqueBarcodes = Array.from(barcodeByKey.values());
+    // أصناف حُذفت منطقياً قبل اعتماد الحذف الفعلي: تُحرَّر أرقامها وباركوداتها ليُعاد استخدامها
+    if (productData.product_code) {
+      await client.query("UPDATE products SET product_code = '~' || id WHERE deleted = true AND TRIM(product_code) = TRIM($1::text) AND id <> $2", [productData.product_code, productData.id || 0]);
+    }
+    if (uniqueBarcodes.length > 0) {
+      const lowered = uniqueBarcodes.map((barcode) => barcode.toLocaleLowerCase("en"));
+      await client.query("DELETE FROM product_unit_barcodes WHERE LOWER(TRIM(barcode)) = ANY($1::text[]) AND product_id IN (SELECT id FROM products WHERE deleted = true)", [lowered]);
+      await client.query("UPDATE products SET barcode = NULL WHERE deleted = true AND LOWER(TRIM(COALESCE(barcode, ''))) = ANY($1::text[])", [lowered]);
+    }
     if (uniqueBarcodes.length > 0) {
       const barcodeCheck = await client.query(
         `SELECT TRIM(barcode) AS barcode FROM product_unit_barcodes
          WHERE LOWER(TRIM(barcode)) = ANY($1::text[]) AND product_id <> $2
+           AND product_id NOT IN (SELECT id FROM products WHERE deleted = true)
          UNION ALL
          SELECT TRIM(barcode) AS barcode FROM products
-         WHERE LOWER(TRIM(COALESCE(barcode, ''))) = ANY($1::text[]) AND id <> $2
+         WHERE LOWER(TRIM(COALESCE(barcode, ''))) = ANY($1::text[]) AND id <> $2 AND COALESCE(deleted, false) = false
          LIMIT 1`,
         [uniqueBarcodes.map((barcode) => barcode.toLocaleLowerCase("en")), productData.id]
       );
@@ -1089,7 +1104,7 @@ export async function POST(request: NextRequest) {
     let unitId: number;
     const existingProduct = productData.id > 0
       ? await client.query("SELECT id FROM products WHERE id = $1", [productData.id])
-      : await client.query("SELECT id FROM products WHERE product_code = $1", [productData.product_code])
+      : await client.query("SELECT id FROM products WHERE product_code = $1 AND COALESCE(deleted, false) = false", [productData.product_code])
 
     let update = existingProduct.rows.length > 0
     if (update === true && productData.id === 0) {
@@ -1668,33 +1683,27 @@ export async function POST(request: NextRequest) {
 }
 
 // الجداول التي تجعل الصنف "مرتبطاً بحركات" (السندات، الطلبيات، مسودات الطلبيات، الجرد، مكوّن تصنيع لصنف آخر)
-const PRODUCT_USAGE_TABLES: Array<[table: string, column: string]> = [
-  ["voucher_items_tbl", "item_id"],
-  ["order_items", "product_id"],
-  ["sales_order_draft_items", "product_id"],
-  ["stock_count_items", "item_id"],
-  ["product_manufacturing_components", "component_id"],
-]
-
-/** حذف صنف (?id=): يُرفض إن كان مرتبطاً بأي حركة، وإلا يُعلَّم محذوفاً (deleted) ولا يُمحى فعلياً. */
+/**
+ * حذف صنف (?id=): يُرفض إن كان مرتبطاً بأي حركة، وإلا يُحذف فعلياً مع جداول تعريفه — فيصبح رقمه وباركوده
+ * متاحين لصنف جديد (lib/product-delete.ts).
+ */
 export async function DELETE(request: NextRequest) {
   try {
     const id = Number(new URL(request.url).searchParams.get("id"))
     const permission = await authorizeStoredProduct(request, id, "delete")
     if (!permission.ok) return permission.response
-    for (const [table, column] of PRODUCT_USAGE_TABLES) {
-      const [exists] = await sql`SELECT to_regclass(${table}) IS NOT NULL AS ok`
-      if (!exists?.ok) continue
-      const used = await sql`SELECT 1 FROM ${sql.unsafe(table)} WHERE ${sql.unsafe(column)} = ${id} LIMIT 1`
-      if (used.length) {
-        return NextResponse.json({ error: "لا يمكن حذف الصنف لارتباطه بحركات", code: "PRODUCT_HAS_TRANSACTIONS" }, { status: 409 })
-      }
+    // حركات أو أي ارتباط آخر (عروض، نماذج عملاء، صنف تابع/بديل/مكوّن…) ⇐ لا يُحذف شيء
+    const usages = await productUsages(id)
+    if (usages.length) {
+      const [row] = await sql`SELECT product_name FROM products WHERE id = ${id}`
+      return NextResponse.json({ error: productUsageMessage(String(row?.product_name || ""), usages), code: "PRODUCT_HAS_TRANSACTIONS", usages }, { status: 409 })
     }
-    await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS deleted BOOLEAN DEFAULT false`
-    const result = await sql`UPDATE products SET deleted = true WHERE id = ${id} RETURNING id`
-    if (!result.length) return NextResponse.json({ error: "الصنف غير موجود" }, { status: 404 })
+    if (!(await deleteProductPhysically(id))) return NextResponse.json({ error: "الصنف غير موجود" }, { status: 404 })
     return NextResponse.json({ success: true, id })
   } catch (error) {
+    if (error instanceof ProductInUseError) {
+      return NextResponse.json({ error: `لا يمكن حذف الصنف لارتباطه ببيانات أخرى (${error.table || "جدول مرتبط"})`, code: "PRODUCT_HAS_TRANSACTIONS" }, { status: 409 })
+    }
     console.error("Delete product error:", error)
     return NextResponse.json({ error: "تعذر حذف الصنف" }, { status: 500 })
   }
