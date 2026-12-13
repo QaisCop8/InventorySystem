@@ -1,5 +1,6 @@
 import { ensureBranchCodeIndexes } from "@/lib/branch-codes"
 import sql, { resolveCurrentDbName } from "@/lib/database"
+import { findUsedIds } from "@/lib/delete-guard"
 import { runSchemaOnce } from "@/lib/schema-once"
 import { ensureUsersCurrenciesDefaultTable } from "@/lib/users-currencies-default"
 import { ensureCustomerAccount, resolveAccountType, resolveRequiredParentAccount } from "@/app/api/customers/_lib"
@@ -50,17 +51,22 @@ export async function processLookups(rows: Row[], ctx: StepContext) {
     return existing ? "updated" : "created"
   })
 
-  // فئات الأسعار: سعر البيع 1..6 بالشامل ⇐ فئة بنفس الاسم، وإلا الفئة بنفس الترتيب، وإلا فئة جديدة باسم الشامل
-  const existingCategories = (await sql`SELECT id, name FROM pricecategory ORDER BY id`) as any[]
+  // فئات الأسعار: سعر البيع 1 بالشامل ⇐ الفئة رقم 1 دائماً (تُسمّى باسم الشامل — كانت الفئة الافتراضية «مفرق» للشركة
+  // الجديدة تبقى بجانب «مفرق» الشامل فتظهر فئتان «مفرق»، 2026-12-13)؛ 2..6 ⇐ فئة بنفس الاسم، وإلا بنفس الترتيب، وإلا جديدة
   const priceNames = byType.get(81) || new Map()
-  for (let pos = 0; pos < 6; pos++) {
+  if (text(priceNames.get(0))) await mapSet("price_class", "0", await ensurePrimaryPriceCategory(text(priceNames.get(0))))
+  const existingCategories = (await sql`SELECT id, name FROM pricecategory ORDER BY id`) as any[]
+  const mappedIds = new Set<number>(text(priceNames.get(0)) ? [1] : [])
+  for (let pos = text(priceNames.get(0)) ? 1 : 0; pos < 6; pos++) {
     const name = text(priceNames.get(pos)) || `فئة ${pos + 1}`
-    const byName = existingCategories.find((category) => text(category.name) === name)
-    const target = byName || existingCategories[pos]
+    const free = existingCategories.filter((category) => !mappedIds.has(Number(category.id)))
+    const target = free.find((category) => text(category.name) === name)
+      || (existingCategories[pos] && !mappedIds.has(Number(existingCategories[pos].id)) ? existingCategories[pos] : undefined)
     // الفئات الإضافية تُنشأ عند الحاجة فقط (صنف له سعر بها) — انظر priceCategoryFor
-    if (target) await mapSet("price_class", String(pos), Number(target.id))
+    if (target) { await mapSet("price_class", String(pos), Number(target.id)); mappedIds.add(Number(target.id)) }
     else if (text(priceNames.get(pos))) priceClassNames.set(pos, name)
   }
+  await removeDuplicatePriceCategories(ctx, mappedIds)
   ctx.info(`فئات الأسعار: ${[...priceNames.values()].filter(Boolean).join("، ") || "—"}`)
 
   // أنواع مراكز التكلفة: الاسم العربي (93) وإلا الإنجليزي (43) وإلا «مركز تكلفة n»
@@ -72,6 +78,29 @@ export async function processLookups(rows: Row[], ctx: StepContext) {
     const existing = (await sql`SELECT id FROM cost_center_types WHERE TRIM(name) = ${name} LIMIT 1`)[0] as any
     const id = existing ? Number(existing.id) : Number((await sql`INSERT INTO cost_center_types (name) VALUES (${name}) RETURNING id`)[0].id)
     await mapSet("costcenter_type", String(pos), id)
+  }
+}
+
+/**
+ * فئة سعر غير مربوطة بفئة شامل، اسمها مكرر لفئة مربوطة (أو لفئة ستُنشأ باسم الشامل) وغير مستخدمة في أي جدول ⇐ تُحذف
+ * قبل ترحيل الأسعار، فلا تبقى فئتان بنفس الاسم (الفئة الافتراضية «مفرق» للشركة الجديدة مثلاً). المستخدمة تبقى مع تنبيه.
+ */
+async function removeDuplicatePriceCategories(ctx: StepContext, mappedIds: Set<number>) {
+  const all = (await sql`SELECT id, name FROM pricecategory`) as any[]
+  const wanted = new Set<string>([
+    ...all.filter((category) => mappedIds.has(Number(category.id))).map((category) => text(category.name)),
+    ...[...priceClassNames.values()].map((name) => text(name)),
+  ].filter(Boolean))
+  const duplicates = all.filter((category) => !mappedIds.has(Number(category.id)) && wanted.has(text(category.name)))
+  if (!duplicates.length) return
+  const used = await findUsedIds(duplicates.map((category) => Number(category.id)), {
+    idColumns: /^(pricecategory|pricecategory_id|price_category_id|price_category)$/, excludeTables: ["pricecategory"],
+  })
+  for (const category of duplicates) {
+    const tables = used.get(Number(category.id))
+    if (tables) { ctx.warn(category.name, `فئة سعر مكررة لم تُحذف لأنها مستخدمة في ${tables.slice(0, 4).join("، ")}`); continue }
+    await sql`DELETE FROM pricecategory WHERE id = ${Number(category.id)}`
+    ctx.info(`حُذفت فئة السعر المكررة «${text(category.name)}» (رقم ${category.id})`)
   }
 }
 

@@ -576,6 +576,8 @@ export const menuItems: MenuItem[] = [
           { title: tr("أرصدة المخزون بتاريخ معين"), section: "item-balances-report", icon: BarChart3 },
           { title: tr("تقييم المخزون بتاريخ معين"), section: "item-valuation-report", icon: DollarSign },
           { title: tr("أرصدة الأصناف حسب تاريخ الصلاحية"), section: "expiry-balances-report", icon: CalendarDays },
+          { title: tr("الأصناف الأكثر مبيعاً"), section: "best-selling-items-report", icon: TrendingUp },
+          { title: tr("أصناف لم تتحرك منذ"), section: "stagnant-items-report", icon: CalendarDays },
           { title: tr("أرشفة الرقم التشغيلي"), section: "batch-log-report", icon: Package },
           { title: tr("تقرير حركات السيريال"), section: "serial-movements-report", icon: Package },
           {

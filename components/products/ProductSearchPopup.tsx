@@ -883,7 +883,7 @@ const ProductSearchPopup: React.FC<ProductSearchPopupProps> = ({ visible: visibl
           <div className="flex flex-col gap-2 lg:flex-row lg:items-end">
             <div ref={filterContainerRef} className="grid min-w-0 flex-1 grid-cols-2 items-end gap-2 sm:grid-cols-3 lg:grid-cols-[1fr_1.8fr_0.8fr_1.1fr_1.3fr]">
               <SearchFilterField label={tr("رقم الصنف")}>
-                <Input ref={searchCodeRef} className={searchInputClassName} placeholder={tr("رقم الصنف")} value={searchCode} onChange={(e) => setSearchCode(e.target.value)} />
+                <Input ref={searchCodeRef} className={searchInputClassName} placeholder={tr("رقم الصنف")} maxLength={10} value={searchCode} onChange={(e) => setSearchCode(e.target.value.slice(0, 10))} />
               </SearchFilterField>
               <SearchFilterField label={tr("اسم الصنف")} className="col-span-2 sm:col-span-1">
                 <Input ref={searchNameRef} className={searchInputClassName} placeholder={tr("يمكن كتابة أكثر من كلمة")} value={searchName} onChange={(e) => setSearchName(e.target.value)} />

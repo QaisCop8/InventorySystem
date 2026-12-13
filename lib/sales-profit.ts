@@ -185,14 +185,28 @@ export async function computeSalesProfitLines(filters: ProfitFilters): Promise<P
   const balances = parallelBalances ?? await replay([...new Set(sales.map((line: any) => Number(line.product_id)))])
   const finalCosts = new Map<number, LineCost>(balances.map((row: any) => [Number(row.id), { average: num(row.average_cost), last: num(row.last_incoming_cost), fifo: num(row.fifo_cost) }]))
   return sales.map((line: any) => {
-    const type = Number(line.vch_type)
-    const sign = type === SALES_RETURN ? -1 : 1
     // سطر فاتورة مرتبط بإرسالية: البضاعة خرجت مع الإرسالية، فكلفته هي كلفة سطر الإرسالية.
     const cost = lineCosts.get(Number(line.delivery_item_id) || Number(line.line_id)) || lineCosts.get(Number(line.line_id)) || finalCosts.get(Number(line.product_id))
     const factor = num(line.unit_factor) || 1
     const mainUnitCost = Math.max(0, num(cost?.[filters.pricingWay])) * num(line.product_rate || 1)
+    return buildProfitLine(line, mainUnitCost * factor)
+  })
+}
+
+/**
+ * أسطر المبيعات/المرتجعات بصافي قيمتها وكمياتها دون حساب الكلفة (بلا إعادة حركة المخزون) — لتقرير الأصناف الأكثر
+ * مبيعاً. نفس فلاتر وصافي قيمة computeSalesProfitLines؛ الكلفة والربح صفر.
+ */
+export async function computeSalesAmountLines(filters: ProfitFilters): Promise<ProfitLine[]> {
+  const sales = await loadSalesLines(filters)
+  return sales.map((line: any) => buildProfitLine(line, 0))
+}
+
+function buildProfitLine(line: any, costRate: number): ProfitLine {
+    const type = Number(line.vch_type)
+    const sign = type === SALES_RETURN ? -1 : 1
+    const factor = num(line.unit_factor) || 1
     const quantity = sign * num(line.qnty), bonus = sign * num(line.bonus)
-    const costRate = mainUnitCost * factor
     const saleTotal = sign * netSaleAmount(line)
     const costTotal = quantity * costRate, bonusCost = bonus * costRate
     return {
@@ -207,7 +221,6 @@ export async function computeSalesProfitLines(filters: ProfitFilters): Promise<P
       sale_total: saleTotal, cost_rate: costRate, cost_total: costTotal, bonus_cost: bonusCost,
       profit: saleTotal - costTotal - bonusCost, priced: costRate > 0,
     }
-  })
 }
 
 const GROUP_KEYS: Record<ProfitGroupBy, (line: ProfitLine) => { key: string; label: string; code?: string; extra?: Record<string, unknown> }> = {

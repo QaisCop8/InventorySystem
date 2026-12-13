@@ -9,6 +9,8 @@ export const REPORT_DEFINITIONS: ReportDefinition[] = [
   { section: "item-card-report", title: "بطاقة صنف" },
   { section: "item-balances-report", title: "أرصدة المخزون بتاريخ معين" },
   { section: "item-valuation-report", title: "تقييم المخزون بتاريخ معين" },
+  { section: "best-selling-items-report", title: "الأصناف الأكثر مبيعاً" },
+  { section: "stagnant-items-report", title: "أصناف لم تتحرك منذ" },
   { section: "expiry-balances-report", title: "أرصدة الأصناف حسب تاريخ الصلاحية" },
   { section: "items-profit-report", title: "تقرير نسبة أرباح المخزون" },
   { section: "period-profit-report", title: "تقرير ارباح فترة معينة" },
