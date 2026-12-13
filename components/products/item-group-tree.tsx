@@ -1,7 +1,7 @@
 "use client"
 
 import { tr, appDir } from "@/lib/i18n"
-import { useMemo, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { Edit, FileText, Folder, FolderOpen, FolderPlus, FolderTree, Minus, Plus, Search, Snowflake, X } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from "@/components/ui/context-menu"
@@ -98,6 +98,16 @@ export function ItemGroupTree<T extends TreeItemGroup>({
     return ids
   }, [groups, selectedId, currentId])
 
+  // الفروع التي فُتحت تلقائياً تبقى مفتوحة — لو طُويت عند تغيّر التحديد لانزاحت الصفوف بين نقرتي النقر المزدوج ففُتحت مجموعة أخرى
+  useEffect(() => {
+    if (!ancestorIds.size) return
+    setExpanded((previous) => {
+      let next: Set<number> | null = null
+      for (const id of ancestorIds) if (!previous.has(id) && !previous.has(-id)) (next ??= new Set(previous)).add(id)
+      return next ?? previous
+    })
+  }, [ancestorIds])
+
   const parentIds = useMemo(() => groups.filter((group) => groups.some((child) => Number(child.parent_id) === Number(group.id))).map((group) => Number(group.id)), [groups])
   const selected = useMemo(() => groups.find((group) => Number(group.id) === selectedId) ?? null, [groups, selectedId])
   const toggle = (id: number) => setExpanded((previous) => {
@@ -135,7 +145,7 @@ export function ItemGroupTree<T extends TreeItemGroup>({
               {hasChildren ? (open ? <FolderOpen className="h-4 w-4 shrink-0 text-emerald-600" /> : <Folder className="h-4 w-4 shrink-0 text-emerald-600" />) : <FileText className="h-3.5 w-3.5 shrink-0 text-slate-500" />}
               <button
                 type="button"
-                onClick={() => onSelect(isSelected ? null : id)}
+                onClick={(event) => { if (event.detail > 1) return; onSelect(isSelected ? null : id) }}
                 onDoubleClick={() => onOpen?.(group)}
                 className="flex min-w-0 flex-1 items-center gap-1.5 py-1 text-start text-xs"
                 title={`${group.group_code} - ${group.group_name}`}
