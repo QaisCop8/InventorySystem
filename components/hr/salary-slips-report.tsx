@@ -36,36 +36,41 @@ const STATE: Record<string, { label: string; tone: string }> = {
 }
 
 const SLIP_CSS = `
-.slip{direction:rtl;font-family:"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;color:#0f172a;background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:14px 16px;margin:0 0 16px;font-size:11.5px;line-height:1.45}
-.slip h2{margin:0;font-size:16px}
-.slip .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:8px}
-.slip .company{font-weight:700;font-size:13px}
-.slip .muted{color:#64748b}
-.slip .badge{display:inline-block;border-radius:999px;padding:1px 9px;font-size:10.5px;font-weight:700;border:1px solid}
-.slip .badge.open{color:#1d4ed8;border-color:#93c5fd;background:#eff6ff}
-.slip .badge.closed{color:#047857;border-color:#6ee7b7;background:#ecfdf5}
-.slip .badge.estimate{color:#b45309;border-color:#fcd34d;background:#fffbeb}
-.slip .info{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 14px;margin-bottom:10px}
-.slip .info b{font-weight:600}
-.slip .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
-.slip table{width:100%;border-collapse:collapse}
-.slip th,.slip td{border:1px solid #e2e8f0;padding:3px 6px;text-align:start;vertical-align:top}
-.slip th{background:#f1f5f9;font-weight:700;font-size:10.5px}
-.slip td.n,.slip th.n{text-align:end;direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap}
-.slip tr.off td{background:#f8fafc;color:#94a3b8}
-.slip tr.mark td{background:#fefce8}
-.slip tfoot td{font-weight:700;background:#f8fafc}
-.slip .net{font-size:14px;font-weight:800;background:#0f172a!important;color:#fff}
-.slip .section{font-weight:700;margin:8px 0 4px;font-size:12px}
-.slip .ded{color:#be123c}.slip .ear{color:#047857}
-.slip .sign{display:flex;justify-content:space-between;margin-top:18px;padding-top:6px}
-.slip .sign span{border-top:1px dashed #94a3b8;padding-top:4px;min-width:160px;text-align:center}
+.slip-root .slip{direction:rtl;font-family:"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;color:#0f172a;background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:14px 16px;margin:0 0 16px;font-size:11.5px;line-height:1.45}
+.slip-root .slip h2{margin:0;font-size:16px}
+.slip-root .slip .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:8px}
+.slip-root .slip .company{font-weight:700;font-size:13px}
+.slip-root .slip .muted{color:#64748b}
+.slip-root .slip .badge{display:inline-block;border-radius:999px;padding:1px 9px;font-size:10.5px;font-weight:700;border:1px solid}
+.slip-root .slip .badge.open{color:#1d4ed8;border-color:#93c5fd;background:#eff6ff}
+.slip-root .slip .badge.closed{color:#047857;border-color:#6ee7b7;background:#ecfdf5}
+.slip-root .slip .badge.estimate{color:#b45309;border-color:#fcd34d;background:#fffbeb}
+.slip-root .slip .info{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 14px;margin-bottom:10px}
+.slip-root .slip .info b{font-weight:600}
+.slip-root .slip .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
+.slip-root .slip table{width:100%;border-collapse:collapse}
+.slip-root .slip th,.slip-root .slip td{border:1px solid #e2e8f0;padding:3px 6px;text-align:start;vertical-align:top}
+.slip-root .slip th{background:#f1f5f9;font-weight:700;font-size:10.5px}
+.slip-root .slip td.n,.slip-root .slip th.n{text-align:end;direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap}
+.slip-root .slip tr.off td{background:#f8fafc;color:#94a3b8}
+.slip-root .slip tr.mark td{background:#fefce8}
+.slip-root .slip tfoot td{font-weight:700;background:#f8fafc}
+.slip-root .slip .net{font-size:14px;font-weight:800;background:#0f172a!important;color:#fff}
+.slip-root .slip .section{font-weight:700;margin:8px 0 4px;font-size:12px}
+.slip-root .slip .ded{color:#be123c}.slip .ear{color:#047857}
+.slip-root .slip .sign{display:flex;justify-content:space-between;margin-top:18px;padding-top:6px}
+.slip-root .slip .sign span{border-top:1px dashed #94a3b8;padding-top:4px;min-width:160px;text-align:center}
+.slip-root .slip table thead{background:none;color:inherit}
+.slip-root .slip tbody tr,.slip-root .slip tbody tr:hover{background:transparent}
+.slip-root .slip th{color:#0f172a;padding:3px 6px;border-bottom:1px solid #e2e8f0}
+.slip-root .slip td{padding:3px 6px}
+.slip-root .slip .warn{margin:0 0 8px;padding:6px 10px;border-radius:8px;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;font-weight:600}
 `
 const SECTION = "salary-slips-report"
-const PDF_CSS = `body{margin:0;background:#fff}.slip{border:none;border-radius:0;padding:0;margin:0}`
+const PDF_CSS = `body{margin:0;background:#fff}.slip-root .slip{border:none;border-radius:0;padding:0;margin:0}`
 /** قسيمة موظف واحد كـPDF (A4) من نفس عنصر الشاشة. */
 async function slipPdf(element: HTMLElement, title: string) {
-  const html = `<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>${title}</title><style>${SLIP_CSS}${PDF_CSS}</style></head><body>${element.outerHTML}</body></html>`
+  const html = `<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>${title}</title><style>${SLIP_CSS}${PDF_CSS}</style></head><body><div class="slip-root">${element.outerHTML}</div></body></html>`
   return reportPdfBlob({ html, title, landscape: false, paper: { widthMm: 210, heightMm: 297 }, margins: { top: 9, right: 9, bottom: 9, left: 9 } } as any)
 }
 const downloadBlob = (blob: Blob, filename: string) => {
@@ -75,7 +80,7 @@ const downloadBlob = (blob: Blob, filename: string) => {
   document.body.appendChild(link); link.click(); link.remove()
   window.setTimeout(() => URL.revokeObjectURL(url), 30_000)
 }
-const PRINT_CSS = `@page{size:A4;margin:9mm}body{margin:0}.slip{border:none;border-radius:0;padding:0;margin:0;page-break-after:always;break-after:page}.slip:last-child{page-break-after:auto;break-after:auto}.slip tr{break-inside:avoid}`
+const PRINT_CSS = `@page{size:A4;margin:9mm}body{margin:0}.slip-root .slip{border:none;border-radius:0;padding:0;margin:0;page-break-after:always;break-after:page}.slip-root .slip:last-child{page-break-after:auto;break-after:auto}.slip-root .slip tr{break-inside:avoid}`
 
 function Slip({ slip, year, month, company, showDays }: { slip: any; year: number; month: number; company: string; showDays: boolean }) {
   const e = slip.employee
@@ -93,6 +98,7 @@ function Slip({ slip, year, month, company, showDays }: { slip: any; year: numbe
         </div>
         <span className={`badge ${state.tone}`}>{tr(state.label)}</span>
       </div>
+      {slip.warning && <div className="warn">{tr(slip.warning)}</div>}
       <div className="info">
         <div><span className="muted">{tr("الموظف")}: </span><b>{e.employee_code} — {e.full_name}</b></div>
         <div><span className="muted">{tr("القسم")}: </span><b>{e.department_name || ""}</b></div>
@@ -289,7 +295,7 @@ export function SalarySlipsReport() {
     if (!slipsRef.current) return
     const html = Array.from(slipsRef.current.querySelectorAll<HTMLElement>(".slip")).map((node) => node.outerHTML).join("")
     if (!html) return
-    printInFrame(`<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>${tr("كشف الراتب")}</title><style>${SLIP_CSS}${PRINT_CSS}</style></head><body>${html}</body></html>`)
+    printInFrame(`<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>${tr("كشف الراتب")}</title><style>${SLIP_CSS}${PRINT_CSS}</style></head><body><div class="slip-root">${html}</div></body></html>`)
   }
 
   return <ReportPage loading={loading}>
@@ -312,7 +318,7 @@ export function SalarySlipsReport() {
       </div>
     </ReportFilters>
     {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</p>}
-    <section className="report-results overflow-auto p-4">
+    <section className="slip-root shrink-0 rounded-xl border border-slate-200 bg-white p-4">
       {!data && !loading && <p className="py-14 text-center text-slate-500">{tr("اختر الشهر ثم اضغط عرض التقرير")}</p>}
       {data && !data.slips.length && <p className="py-14 text-center text-slate-500">{tr("لا يوجد موظفون لهذا الشهر")}</p>}
       <div ref={slipsRef}>

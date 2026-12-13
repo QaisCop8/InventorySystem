@@ -13,9 +13,11 @@
    والعناوين ضخمة. --ui-scale يضرب حجم خط المستخدم (--font-size-custom، lib/user-font.ts) وحجم rem الجذري فتصغر
    مسافات Tailwind (h-9، p-4…) بنفس النسبة. الجوال (<768px) لا يتأثر. */
 :root { --ui-scale: 1; }
-@media (min-width: 768px) and (max-width: 1679px), (min-width: 768px) and (max-height: 860px) { :root { --ui-scale: 0.92; } }
-@media (min-width: 768px) and (max-width: 1439px), (min-width: 768px) and (max-height: 760px) { :root { --ui-scale: 0.86; } }
-@media (min-width: 768px) and (max-width: 1279px), (min-width: 768px) and (max-height: 680px) { :root { --ui-scale: 0.8; } }
+/* 2026-12-13: «أنعم وأصغر» — كل الدرجات أصغر بنحو 8% على الحاسوب (الهاتف دون 768px بلا تغيير) */
+@media (min-width: 768px) { :root { --ui-scale: 0.92; } }
+@media (min-width: 768px) and (max-width: 1679px), (min-width: 768px) and (max-height: 860px) { :root { --ui-scale: 0.86; } }
+@media (min-width: 768px) and (max-width: 1439px), (min-width: 768px) and (max-height: 760px) { :root { --ui-scale: 0.8; } }
+@media (min-width: 768px) and (max-width: 1279px), (min-width: 768px) and (max-height: 680px) { :root { --ui-scale: 0.75; } }
 html { font-size: calc(16px * var(--ui-scale)); }
 /* أيقونات الاتجاه صُممت للواجهة العربية (← = التالي/الدخول): تنعكس في LTR. scale لا يتعارض مع transform/rotate */
 :root[dir="ltr"] :is(.lucide-arrow-left, .lucide-arrow-right, .lucide-chevron-left, .lucide-chevron-right, .lucide-chevrons-left, .lucide-chevrons-right, .lucide-arrow-left-right, .lucide-move-left, .lucide-move-right) { scale: -1 1; }

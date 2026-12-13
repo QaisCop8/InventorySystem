@@ -73,10 +73,35 @@ export async function GET(request: NextRequest) {
           GROUP BY d.id, d.employee_id, d.deduction_type, d.amount`,
     ])
 
-    // راتب لم يُفتح بعد ⇒ احتساب تقديري بنفس محرك فتح الراتب
+    // المغلق/المصروف يُعرض كما حُفظ؛ المفتوح ولم يُفتح يُحتسب الآن بنفس محرك فتح الراتب (أحدث الحركات والإجازات)
     const payrollOf = new Map((payrolls as any[]).map((row) => [Number(row.employee_id), row]))
-    const missing = idList.filter((id) => !payrollOf.has(id))
-    const estimates = missing.length ? new Map(((await getSalaryOpeningRows(year, month, false, missing)) as any[]).map((row) => [Number(row.id), row])) : new Map()
+    const isLocked = (row: any) => Boolean(row && (row.is_closed || row.journal_id))
+    const live = idList.filter((id) => !isLocked(payrollOf.get(id)))
+    const estimates = live.length ? new Map(((await getSalaryOpeningRows(year, month, false, live)) as any[]).map((row) => [Number(row.id), row])) : new Map()
+    // سبب عدم احتساب الراتب (شروط محرك فتح الراتب) لمن لم يُحتسب
+    const notCalculated = live.filter((id) => !estimates.has(id))
+    const reasons = new Map<number, string>()
+    if (notCalculated.length) {
+      const checks = (await sql`
+        SELECT e.id,
+          (SELECT COUNT(*) FROM employee_salary_items_tbl esi JOIN salary_items_tbl si ON si.id = esi.salary_item_id AND si.is_active WHERE esi.employee_id = e.id)::int AS items,
+          COALESCE(e.salary_currency, '') <> '' AS has_currency,
+          EXISTS (SELECT 1 FROM departments d WHERE d.id = e.department_id AND COALESCE(d.is_active, true)) AS has_department,
+          EXISTS (SELECT 1 FROM employee_jobs_tbl j WHERE j.id = e.job_id AND j.is_active) AS has_job,
+          EXISTS (SELECT 1 FROM tax_laws_tbl t WHERE t.id = e.tax_law_id AND t.is_active) AS has_tax_law,
+          COALESCE(e.status, 1) = 1 AS active
+        FROM employees_tbl e WHERE e.id = ANY(${notCalculated}::int[])
+      `) as any[]
+      for (const row of checks) {
+        const missingParts = [
+          !row.items && "بنود الراتب", !row.has_currency && "عملة الراتب", !row.has_department && "القسم",
+          !row.has_job && "الوظيفة", !row.has_tax_law && "قانون الضريبة", !row.active && "الحالة (على رأس العمل)",
+        ].filter(Boolean)
+        reasons.set(Number(row.id), missingParts.length
+          ? `لا يمكن احتساب راتب هذا الموظف — أكمل في بطاقة الموظف: ${missingParts.join("، ")}`
+          : "لا يمكن احتساب راتب هذا الموظف — تحقق من بيانات الراتب في بطاقة الموظف")
+      }
+    }
     const balances = new Map(((await leaveBalancesFor(year, idList)) as any[]).map((row) => [Number(row.id), row]))
 
     const dates: string[] = []
@@ -87,8 +112,8 @@ export async function GET(request: NextRequest) {
       const id = Number(employee.id)
       const stored = payrollOf.get(id)
       const estimate = estimates.get(id)
-      const pay = stored || estimate || null
-      const state = stored ? (stored.is_closed || stored.journal_id ? (stored.journal_id ? "paid" : "closed") : "open") : estimate ? "estimate" : "none"
+      const pay = isLocked(stored) ? stored : estimate || stored || null
+      const state = isLocked(stored) ? (stored.journal_id ? "paid" : "closed") : stored ? "open" : estimate ? "estimate" : "none"
       const salaryType = String(pay?.salary_type || employee.salary_type || "monthly")
       const byWork = ["daily", "hourly"].includes(salaryType)
       const basic = Number(pay?.basic_salary) || 0
@@ -99,7 +124,7 @@ export async function GET(request: NextRequest) {
       const itemLines = employeeItems.map((item, index) => {
         const amount = index === 0 ? basic : item.method === "percentage" ? basic * Math.min(100, Number(item.amount) || 0) / 100 : (Number(item.amount) || 0) * (item.period === "daily" ? dayFactor : 1)
         return { name: item.name, kind: index === 0 ? "basic" : item.item_type, amount: round3(amount), counted: index === 0 || item.item_type === "deduction" || item.add_to_total !== false }
-      }).filter((line) => line.amount)
+      })
 
       // يوميات الشهر
       const employeeDays = new Map((days as any[]).filter((row) => Number(row.employee_id) === id).map((row) => [row.work_date, row]))
@@ -147,6 +172,7 @@ export async function GET(request: NextRequest) {
       return {
         employee: { ...employee, salary_type: salaryType },
         state,
+        warning: reasons.get(id) || null,
         pay: pay ? {
           pay_rate: Number(pay.pay_rate) || 0, worked_days: Number(pay.worked_days) || 0, worked_hours: Number(pay.worked_hours) || 0,
           basic_salary: basic, earnings, deductions: deductionsTotal, income_tax: Number(pay.income_tax) || 0,
