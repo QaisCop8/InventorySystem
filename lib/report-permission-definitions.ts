@@ -93,6 +93,8 @@ export const REPORT_DEFINITIONS: ReportDefinition[] = [
   { section: "income-tax-report", title: "ضريبة دخل الموظفين" },
   { section: "attendance-detailed-report", title: "دخول الموظفين تفصيلي" },
   { section: "attendance-summary-report", title: "دخول الموظفين إجمالي" },
+  { section: "employee-leave-balances-report", title: "أرصدة إجازات الموظفين" },
+  { section: "salary-slips-report", title: "طباعة كشف الراتب" },
   { section: "fuel-counters-report", title: "العدادات إجمالي" },
   { section: "fuel-custody-report", title: "تسليم عهدة مندوب - محروقات" },
   { section: "fuel-stock-report", title: "أرصدة مخزون المحروقات" },

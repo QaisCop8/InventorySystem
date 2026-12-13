@@ -8,7 +8,7 @@ import { BarChart3, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Grid, HrPage, inputClass, selectClass, type Column } from "./hr-shared"
+import { Grid, HrPage, PrintableGrid, inputClass, selectClass, type Column } from "./hr-shared"
 
 type ReportFilters = { from: string; to: string; employee_ids: string[]; department_id: string; branch_id: string }
 type LookupData = { employees: any[]; departments: any[]; branches: any[] }
@@ -20,7 +20,7 @@ const signedMinutes = (value: number) => `${value >= 0 ? "+" : "-"}${minutes(Mat
 const timeOnly = (value?: string | null) => value ? new Date(value).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "-"
 const dailyColumns: Column[] = [
   { key: "employee_code", label: tr("رقم الموظف"), width: 115 },
-  { key: "full_name", label: tr("اسم الموظف"), width: 155 },
+  { key: "full_name", label: tr("اسم الموظف"), width: "*" },
   { key: "department_name", label: tr("القسم"), width: 140 },
   { key: "branch_name", label: tr("الفرع"), width: 140 },
   { key: "work_date", label: tr("التاريخ"), width: 105 },
@@ -81,7 +81,7 @@ export function AttendanceDetailedReportPage() {
     sessionTotals.forEach((total, index) => { totalRow[`session_${index}_entry_type`] = ""; totalRow[`session_${index}_entry_time`] = ""; totalRow[`session_${index}_exit_type`] = ""; totalRow[`session_${index}_exit_time`] = ""; totalRow[`session_${index}_worked_display`] = minutes(total.worked); totalRow[`session_${index}_difference_display`] = signedMinutes(total.difference); totalRow[`session_${index}_required_display`] = minutes(total.required) })
     return { rows: [...rows, totalRow], pairCount }
   }, [data.detail, selectedEmployee])
-  return <HrPage report loading={loading} title={tr("دخول الموظفين تفصيلي")} subtitle={tr("تفاصيل جميع أزواج الدخول والخروج والمدة والفرق مقارنة بالساعات المطلوبة")}><ReportFiltersBar value={filters} lookups={lookups} onChange={setFilters} onLoad={() => void load()} /><div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]"><section className="order-2 xl:order-1"><h2 className="mb-2 flex items-center gap-2 text-lg font-bold"><BarChart3 className="h-5 w-5 text-emerald-600" />{tr("تفاصيل الموظف")}</h2><Grid rows={details.rows} columns={detailColumns(details.pairCount)} height="58vh" /></section><section className="order-1 xl:order-2"><h2 className="mb-2 text-lg font-bold">{tr("الموظفون")}</h2><Grid rows={employees} columns={summaryColumns} height="58vh" onSelect={row => setSelectedEmployee(Number(row.employee_id))} /></section></div>{loading && <p className="text-sm text-slate-500">{tr("جاري تحميل التقرير...")}</p>}</HrPage>
+  return <HrPage report loading={loading} title={tr("دخول الموظفين تفصيلي")} subtitle={tr("تفاصيل جميع أزواج الدخول والخروج والمدة والفرق مقارنة بالساعات المطلوبة")}><ReportFiltersBar value={filters} lookups={lookups} onChange={setFilters} onLoad={() => void load()} /><div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]"><section className="order-2 xl:order-1"><h2 className="mb-2 flex items-center gap-2 text-lg font-bold"><BarChart3 className="h-5 w-5 text-emerald-600" />{tr("تفاصيل الموظف")}</h2><PrintableGrid rows={details.rows} columns={detailColumns(details.pairCount)} height="58vh" /></section><section className="order-1 xl:order-2"><h2 className="mb-2 text-lg font-bold">{tr("الموظفون")}</h2><Grid rows={employees} columns={summaryColumns} height="58vh" onSelect={row => setSelectedEmployee(Number(row.employee_id))} /></section></div>{loading && <p className="text-sm text-slate-500">{tr("جاري تحميل التقرير...")}</p>}</HrPage>
 }
 
 export function AttendanceSummaryReportPage() {
@@ -102,5 +102,5 @@ export function AttendanceSummaryReportPage() {
       difference_display: signedMinutes(totals.difference),
     }
   }), [data.detail])
-  return <HrPage report loading={loading} title={tr("دخول الموظفين إجمالي")} subtitle={tr("سجل الحضور اليومي للموظفين")}><ReportFiltersBar value={filters} lookups={lookups} onChange={setFilters} onLoad={() => void load()} /><Grid rows={rows} columns={dailyColumns} height="65vh" />{loading && <p className="text-sm text-slate-500">{tr("جاري تحميل التقرير...")}</p>}</HrPage>
+  return <HrPage report loading={loading} title={tr("دخول الموظفين إجمالي")} subtitle={tr("سجل الحضور اليومي للموظفين")}><ReportFiltersBar value={filters} lookups={lookups} onChange={setFilters} onLoad={() => void load()} /><PrintableGrid rows={rows} columns={dailyColumns} height="65vh" />{loading && <p className="text-sm text-slate-500">{tr("جاري تحميل التقرير...")}</p>}</HrPage>
 }

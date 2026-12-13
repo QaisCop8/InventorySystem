@@ -18,7 +18,7 @@ import { useReportAccess } from "@/components/auth/use-report-access"
 type Contact = { name: string; phone: string }
 
 // رقم واتساب دولي بلا رموز: 05xxxxxxxx ⇐ 9705xxxxxxxx (نفس قاعدة lib/whatsapp-service.ts)
-const waNumber = (phone: string) => {
+export const waNumber = (phone: string) => {
   let digits = phone.replace(/[^\d+]/g, "")
   if (digits.startsWith("+")) return digits.slice(1)
   if (digits.startsWith("00")) return digits.slice(2)

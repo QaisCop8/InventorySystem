@@ -228,6 +228,54 @@ export async function usedLeaveDays(year: number, employeeIds: number[], exclude
   return result
 }
 
+
+/** أرصدة الإجازات لكل موظف في سنة (المخزن أو المحسوب من الإعدادات) + المستخدم من كل نوع وساعات المغادرات والإضافي. */
+export async function leaveBalancesFor(year: number, employeeIds: number[] = [], departmentId = 0, settingsInput?: LeaveSettings) {
+  const settings = settingsInput || (await leaveSettings())
+  const employees = (await sql`
+    SELECT e.id, e.employee_code, e.full_name, e.hire_date::text AS hire_date, dep.department_name, j.name AS job_name
+    FROM employees_tbl e LEFT JOIN departments dep ON dep.id = e.department_id LEFT JOIN employee_jobs_tbl j ON j.id = e.job_id
+    WHERE e.hire_date <= ${`${year}-12-31`}::date AND (e.end_date IS NULL OR e.end_date >= ${`${year}-01-01`}::date)
+      AND (e.status = 1 OR EXISTS (SELECT 1 FROM employee_leaves_tbl l WHERE l.employee_id = e.id AND EXTRACT(YEAR FROM l.from_date) = ${year}))
+      AND (${employeeIds.length === 0} OR e.id = ANY(${employeeIds}::int[]))
+      AND (${departmentId} = 0 OR e.department_id = ${departmentId})
+    ORDER BY e.employee_code
+  `) as any[]
+  const stored = (await sql`
+    SELECT employee_id, balance_type, entitled_days::float AS entitled_days, carried_days::float AS carried_days, sick_tiers, sick_beyond_percent::float AS sick_beyond_percent, notes
+    FROM employee_leave_balances_tbl WHERE year = ${year}
+  `) as any[]
+  const storedOf = (employeeId: number, type: string) => stored.find((row) => Number(row.employee_id) === employeeId && row.balance_type === type)
+  const used = await usedLeaveDays(year, employees.map((row) => Number(row.id)))
+  const hours = (await sql`
+    SELECT employee_id, leave_type, SUM(hours)::float AS hours FROM employee_leaves_tbl
+    WHERE EXTRACT(YEAR FROM from_date) = ${year} AND leave_type IN ('private_departure','official_departure','overtime')
+    GROUP BY employee_id, leave_type
+  `) as any[]
+  const hoursOf = (employeeId: number, type: string) => Number(hours.find((row) => Number(row.employee_id) === employeeId && row.leave_type === type)?.hours) || 0
+  return employees.map((employee) => {
+    const id = Number(employee.id)
+    const annual = storedOf(id, "annual")
+    const sick = storedOf(id, "sick")
+    const sickTiers = sick?.sick_tiers ? normalizeSickTiers(sick.sick_tiers) : settings.sickTiers
+    const sickBeyond = sick?.sick_beyond_percent ?? settings.sickBeyondPercent
+    const entitled = annual ? Number(annual.entitled_days) : annualEntitlement(employee.hire_date, year, settings.annualTiers)
+    const carried = annual ? Number(annual.carried_days) : 0
+    const annualUsed = used.get(`${id}|annual`) || 0
+    const sickUsed = used.get(`${id}|sick`) || 0
+    return {
+      ...employee,
+      service_years: serviceYears(employee.hire_date, `${year}-01-01`),
+      annual_stored: Boolean(annual), annual_entitled: entitled, annual_carried: carried, annual_used: annualUsed, annual_remaining: round2(entitled + carried - annualUsed),
+      annual_notes: annual?.notes || "",
+      sick_stored: Boolean(sick), sick_tiers: sickTiers, sick_beyond_percent: sickBeyond, sick_used: sickUsed,
+      sick_next_percent: sickPercentForDay(sickUsed + 1, sickTiers, sickBeyond),
+      unpaid_used: used.get(`${id}|unpaid`) || 0,
+      private_departure_hours: hoursOf(id, "private_departure"), official_departure_hours: hoursOf(id, "official_departure"), overtime_hours: hoursOf(id, "overtime"),
+    }
+  })
+}
+
 // ── توليد حركات الدوام من حركة إجازة ──
 export type LeaveRecord = { id: number; employee_id: number; leave_type: LeaveType; from_date: string; to_date: string; days: number; hours: number; rate: number | null; notes: string | null }
 export type PlannedTransaction = { trans_date: string; trans_type: string; quantity: number; rate: number | null }

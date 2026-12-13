@@ -385,10 +385,12 @@ export const menuItems: MenuItem[] = [
         icon: BarChart3,
         submenu: [
           { title: tr("كشف الرواتب"), section: "payroll", icon: Receipt },
+          { title: tr("طباعة كشف الراتب"), section: "salary-slips-report", icon: FileText },
           { title: tr("تقرير بنود الرواتب"), section: "salary-items-report", icon: BarChart3 },
           { title: tr("ضريبة دخل الموظفين"), section: "income-tax-report", icon: BarChart3 },
           { title: tr("دخول الموظفين تفصيلي"), section: "attendance-detailed-report", icon: BarChart3 },
           { title: tr("دخول الموظفين إجمالي"), section: "attendance-summary-report", icon: BarChart3 },
+          { title: tr("أرصدة إجازات الموظفين"), section: "employee-leave-balances-report", icon: CalendarCheck2 },
         ],
       },
     ],

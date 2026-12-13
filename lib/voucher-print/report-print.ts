@@ -188,7 +188,7 @@ function findReportRoot(from: HTMLElement | null) {
   return node ?? document.querySelector<HTMLElement>(".report-page") ?? document.body
 }
 
-function printInFrame(html: string) {
+export function printInFrame(html: string) {
   const frame = document.createElement("iframe")
   frame.setAttribute("aria-hidden", "true")
   Object.assign(frame.style, { position: "fixed", right: "0", bottom: "0", width: "0", height: "0", border: "0", visibility: "hidden" })

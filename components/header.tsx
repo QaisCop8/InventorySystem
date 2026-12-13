@@ -304,6 +304,8 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
     "product-reports": tr("تقارير الأصناف والخدمات"),
     "item-balances-report": tr("أرصدة الأصناف بتاريخ معين"),
     "best-selling-items-report": tr("الأصناف الأكثر مبيعاً"),
+    "employee-leave-balances-report": tr("أرصدة إجازات الموظفين"),
+    "salary-slips-report": tr("طباعة كشف الراتب"),
     "stagnant-items-report": tr("أصناف لم تتحرك منذ"),
     "item-valuation-report": tr("تقييم البضاعة بتاريخ معين"),
     "item-card-report": tr("بطاقة صنف"),

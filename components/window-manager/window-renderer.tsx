@@ -53,6 +53,8 @@ const componentMap: Record<string, React.ComponentType<any>> = {
   "order-reports": OrderReports,
   "product-reports": ProductReports,
   "item-balances-report": ItemBalancesReport,
+  "salary-slips-report": dynamic(() => import("@/components/hr/salary-slips-report").then((m) => m.SalarySlipsReport), { ssr: false }),
+  "employee-leave-balances-report": dynamic(() => import("@/components/hr/employee-leave-balances-report").then((m) => m.EmployeeLeaveBalancesReport), { ssr: false }),
   "best-selling-items-report": dynamic(() => import("@/components/reports/best-selling-items-report").then((m) => m.BestSellingItemsReport), { ssr: false }),
   "stagnant-items-report": dynamic(() => import("@/components/reports/stagnant-items-report").then((m) => m.StagnantItemsReport), { ssr: false }),
   "item-valuation-report": ItemValuationReport,
