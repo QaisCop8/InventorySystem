@@ -8,6 +8,7 @@ import { ensureTables, generateSalesVoucherCode, SALES_INVOICE_VCH_TYPE, RETURN_
 import { canUsePosCashierPermission, ensurePosTables, getOpenPosSession, getPosPoint, requestUserId } from "./_lib"
 import { getPosCurrencies } from "@/lib/pos-currencies"
 import { itemLevelVatEnabled, itemVatRates } from "@/lib/item-vat-server"
+import { computeVoucherTax } from "@/lib/item-vat"
 import { needsPosReceipt } from "@/lib/pos-receipt"
 import { validatePosAccounts } from "@/lib/pos-account-validation"
 import { resolvePosCashAccount } from "@/lib/pos-accounts"
@@ -329,11 +330,31 @@ export async function savePosSaleCore(request: NextRequest, data: any, ctx: { us
       const vchCode = await generateSalesVoucherCode(request.url, vchType, vchBookId, Number(point.branch_id) || null)
       if (!vchCode) return NextResponse.json({ error: "تعذر توليد رقم فاتورة المبيعات" }, { status: 400 })
 
+      // مطابقة الإجمالي للدفعات: الكاشير يعرض الإجمالي من الأسعار الشاملة (مثلاً 9.50 − 5% = 9.025 ⇐ 9.03)، أما فاتورة المبيعات
+      // فتفكّ الأسعار إلى صافٍ (4 خانات) ثم تضيف الضريبة ⇐ قد يخرج 9.02 فيُرفض الحفظ «مجموع الدفعات يجب أن يساوي إجمالي الفاتورة».
+      // خصم الفاتورة (صافٍ) يُضبط بأقل قدر (حتى 0.05) ليطابق إجمالي الفاتورة ما عرضه الكاشير وقبضه بالضبط.
+      let invoiceDiscountNet=Math.round(totalInvoiceDiscount*100)/100
+      const paidTotal=Math.round(payments.filter((payment:any)=>Number(payment.amount)>0).reduce((sum:number,payment:any)=>sum+Math.round(Number(payment.amount)*100)/100,0)*100)/100
+      if(paidTotal>0){
+        const exempt=[2,3].includes(Number(data.vat_classification_id))
+        const taxLines=invoiceItems.map((item:any)=>({quantity:Number(item.quantity??item.qnty??0),unitPrice:Number(item.unit_price||0),discountPercent:Number(item.discount_percent||0),discountAmount:Number(item.campaign_discount||0),vatRate:itemRates&&!exempt?itemRates.get(Number(item.product_id??item.item_id))??null:null}))
+        const rawTotal=(discount:number)=>computeVoucherTax(taxLines,{discountType:"amount",discountValue:discount,vatPercent:exempt?0:taxRate,itemLevel:Boolean(itemRates)&&!exempt}).total
+        const shown=(discount:number)=>Math.round(rawTotal(discount)*100)/100
+        if(Math.abs(shown(invoiceDiscountNet)-paidTotal)>0.009){
+          const perUnit=rawTotal(0)-rawTotal(1)
+          if(perUnit>0){
+            const target=Math.round(((rawTotal(0)-paidTotal)/perUnit)*10000)/10000
+            const candidates=[0,1,-1,2,-2,3,-3].map((step)=>Math.round((target+step/10000)*10000)/10000).filter((value)=>value>=0)
+            const fit=candidates.find((value)=>Math.abs(shown(value)-paidTotal)<0.005)
+            if(fit!==undefined&&Math.abs(fit-totalInvoiceDiscount)<=0.05)invoiceDiscountNet=fit
+          }
+        }
+      }
       const forwarded = new NextRequest(new URL("/api/sales-vouchers", request.url), {
         method: "POST",
         headers: request.headers,
         body: JSON.stringify({
-          ...data,discount_type:"amount",discount_value:Math.round(totalInvoiceDiscount*100)/100,campaign_discount_amount:Math.round(campaignResult.invoiceDiscount/campaignTaxFactor*100)/100,campaign_discount_id:campaignResult.campaignId,vch_type:vchType,vch_code:vchCode,vch_book_id:vchBookId,branch_id:Number(point.branch_id),rate:pointRate,
+          ...data,discount_type:"amount",discount_value:invoiceDiscountNet,campaign_discount_amount:Math.round(campaignResult.invoiceDiscount/campaignTaxFactor*100)/100,campaign_discount_id:campaignResult.campaignId,vch_type:vchType,vch_code:vchCode,vch_book_id:vchBookId,branch_id:Number(point.branch_id),rate:pointRate,
           currency_id:Number(point.currency_id),to_store_id:Number(point.main_warehouse_id),cash_account_id:Number(point.cash_account_id),
           tax_account_id:Number(point.tax_account_id)||null,vat_percent:taxRate,pos_payments:payments,
           items:invoiceItems.map((item:any)=>({...item,account_id:isReturn?(returnAccountByProduct.get(Number(item.item_id||item.product_id))||Number(point.return_account_id)||item.account_id):item.account_id||defaultSellingAccountId,warehouse_id:Number(point.main_warehouse_id),store_id:Number(point.main_warehouse_id)})),
