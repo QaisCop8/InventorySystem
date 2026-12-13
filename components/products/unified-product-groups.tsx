@@ -101,6 +101,18 @@ export default function UnifiedProductGroups({
   const [navLoading, setNavLoading] = useState(false)
   // تظليل في الشجرة فقط — لا يغيّر المجموعة الأب
   const [treeHighlightId, setTreeHighlightId] = useState<number | null>(null)
+  // بعد «مجموعة فرعية» أو فتح مجموعة من الشجرة: التركيز على حقل الاسم عند تحميل السجل المطلوب
+  const focusNameForRef = useRef<"new" | number | null>(null)
+  const [focusTick, setFocusTick] = useState(0)
+  useEffect(() => {
+    const target = focusNameForRef.current
+    if (target == null) return
+    const reached = target === "new" ? form.id <= 0 : form.id === target
+    if (!reached) return
+    focusNameForRef.current = null
+    const timer = setTimeout(() => { nameInputRef.current?.focus(); nameInputRef.current?.select() }, 150)
+    return () => clearTimeout(timer)
+  }, [form.id, form.group_code, form.parent_id, focusTick])
   const combinedLoading = Boolean(isSaving || loading || navLoading)
   const codeInputRef = useRef<HTMLInputElement | null>(null)
   const nameInputRef = useRef<HTMLInputElement | null>(null)
@@ -308,8 +320,8 @@ export default function UnifiedProductGroups({
             currentId={form.id > 0 ? form.id : null}
             onSelect={setTreeHighlightId}
             onSetParent={(group) => { if (Number(group.id) !== form.id) onFormChange("parent_id", Number(group.id)) }}
-            onOpen={onOpenGroup}
-            onAddChild={onAddChildGroup}
+            onOpen={onOpenGroup ? (group) => { focusNameForRef.current = Number(group.id); setFocusTick((tick) => tick + 1); setTreeHighlightId(Number(group.id)); onOpenGroup(group) } : undefined}
+            onAddChild={onAddChildGroup ? (group) => { focusNameForRef.current = "new"; setFocusTick((tick) => tick + 1); onAddChildGroup(group) } : undefined}
             hint={tr("نقر مزدوج = فتح المجموعة، زر الفأرة الأيمن = مجموعة فرعية جديدة أو تعيين كمجموعة أب.")}
             className="h-[45dvh] lg:h-auto lg:max-h-none lg:w-[300px] xl:w-[340px]"
           />
