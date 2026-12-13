@@ -1,0 +1,5 @@
+Reopen closed payroll
+Reopen payroll
+There are no closed salaries to reopen
+Reopened {0} salaries
+Reopen the closed salaries shown? They will become open again and be recalculated when closed.

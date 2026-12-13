@@ -270,7 +270,13 @@ export async function POST(request: NextRequest, { params }: { params: { resourc
     const authorization = await authorizeFile(request, "employees", "create")
     if (!authorization.ok) return authorization.response
   }
-  const denied = await authorizeHrResource(request, resource, "POST")
+  // إلغاء إغلاق الرواتب صلاحية مستقلة («إلغاء إغلاق الرواتب») بدل صلاحية الإغلاق/القيد
+  const salaryJournalAction = resource === "salary-journal" ? String((await request.clone().json().catch(() => ({})))?.action || "") : ""
+  let denied: NextResponse | null
+  if (salaryJournalAction === "reopen") {
+    const reopenAuthorization = await authorizeAnyTransaction(request, ["hr_salary_journal"], "delete")
+    denied = reopenAuthorization.ok ? null : reopenAuthorization.response
+  } else denied = await authorizeHrResource(request, resource, "POST")
   if (denied) return denied
   await ensureHrSchema(); const body = await request.json()
   try {
@@ -382,6 +388,24 @@ export async function POST(request: NextRequest, { params }: { params: { resourc
         const closed = await sql`UPDATE payroll_tbl SET is_closed=true,closed_at=${closedAt}::timestamp WHERE id=ANY(${payrollIds}::int[]) AND COALESCE(is_closed,false)=false RETURNING id`
         await sql`UPDATE salary_periods_tbl SET status='closed',closed_at=${closedAt}::timestamp WHERE id=${periodIds[0]} AND NOT EXISTS (SELECT 1 FROM payroll_tbl p WHERE p.period_id=${periodIds[0]} AND COALESCE(p.is_closed,false)=false)`
         return NextResponse.json({ ok: true, closed_count: closed.length, all_closed: true, closed_at: closedAt })
+      }
+      if (action === "reopen") {
+        const selected = await sql`SELECT p.id,p.period_id,p.journal_id,COALESCE(p.is_closed,false) is_closed,e.full_name,jv.vch_code journal_code
+          FROM payroll_tbl p JOIN employees_tbl e ON e.id=p.employee_id LEFT JOIN voucher_header_tbl jv ON jv.id=p.journal_id
+          WHERE p.id=ANY(${payrollIds}::int[])`
+        if (selected.length !== payrollIds.length) return NextResponse.json({ error: "تعذر العثور على جميع الرواتب المعروضة" }, { status: 400 })
+        const periodIds = [...new Set(selected.map((row: any) => Number(row.period_id)))]
+        if (periodIds.length !== 1) return NextResponse.json({ error: "يجب أن تكون الرواتب لشهر واحد" }, { status: 400 })
+        // راتب عليه قيد ⇒ لا يُلغى إغلاقه قبل حذف القيد (حذف القيد يفك الربط تلقائياً)
+        const posted = (selected as any[]).filter((row) => Number(row.journal_id))
+        if (posted.length) return NextResponse.json({
+          error: `لا يمكن إلغاء إغلاق راتب مرتبط بقيد — احذف قيد الراتب أولاً (${[...new Set(posted.map((row) => row.journal_code || row.journal_id))].join("، ")})`,
+          row_errors: posted.map((row) => ({ payroll_id: Number(row.id), error: `مرتبط بقيد ${row.journal_code || row.journal_id}` })),
+        }, { status: 400 })
+        const reopened = await sql`UPDATE payroll_tbl SET is_closed=false,closed_at=NULL WHERE id=ANY(${payrollIds}::int[]) AND COALESCE(is_closed,false)=true AND journal_id IS NULL RETURNING id`
+        if (!reopened.length) return NextResponse.json({ error: "لا توجد رواتب مغلقة لإلغاء إغلاقها" }, { status: 400 })
+        await sql`UPDATE salary_periods_tbl SET status='open',closed_at=NULL WHERE id=${periodIds[0]}`
+        return NextResponse.json({ ok: true, reopened_count: reopened.length })
       }
       if (action === "post") {
         const payrollRows = await sql`
