@@ -166,7 +166,6 @@ export default function JobRoles() {
                   <Input
                     required
                     className="text-start"
-                    placeholder={tr("مثال: مشرف مبيعات")}
                     dir={appDir()}
                     maxLength={100}
                     value={form.name}

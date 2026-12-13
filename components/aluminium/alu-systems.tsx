@@ -487,7 +487,7 @@ export default function AluSystems() {
                                     {row.units.map((unit) => <option key={unit.unit_id} value={String(unit.unit_id)}>{unit.unit_name}</option>)}
                                   </select>
                                 </td>
-                                <td className="w-36 px-2 py-2"><Input value={row.label} disabled={readOnly} placeholder={tr("مثل: إطار أفقي")} onChange={(event) => setRow(row.key, { label: event.target.value })} className="h-9 rounded-lg text-xs" /></td>
+                                <td className="w-36 px-2 py-2"><Input value={row.label} disabled={readOnly} onChange={(event) => setRow(row.key, { label: event.target.value })} className="h-9 rounded-lg text-xs" /></td>
                                 <td className="w-32 px-2 py-2"><FormulaInput value={row.qty_formula} disabled={readOnly} placeholder="1" onChange={(value) => setRow(row.key, { qty_formula: value })} /></td>
                                 <td className="w-64 px-2 py-2">
                                   {basis === "length" && <FormulaInput value={row.length_formula} disabled={readOnly} placeholder="W - 90" onChange={(value) => setRow(row.key, { length_formula: value })} />}

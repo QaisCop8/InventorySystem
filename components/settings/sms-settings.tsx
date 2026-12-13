@@ -156,7 +156,7 @@ function TemplatesTab({ templates, placeholders, busy, onSave, onDelete }: { tem
       <Card>
         <CardContent className="space-y-3 pt-5">
           <h3 className="font-bold">{editing.id ? tr("تعديل قالب") : tr("قالب جديد")}</h3>
-          <div className="space-y-1.5"><Label>{tr("اسم القالب")}</Label><Input value={editing.name || ""} onChange={event => setEditing({ ...editing, name: event.target.value })} placeholder={tr("مثلاً: إشعار فاتورة")} /></div>
+          <div className="space-y-1.5"><Label>{tr("اسم القالب")}</Label><Input value={editing.name || ""} onChange={event => setEditing({ ...editing, name: event.target.value })} /></div>
           <div className="space-y-1.5">
             <Label>{tr("نص الرسالة")}</Label>
             <Textarea ref={textRef} rows={6} value={editing.message_text || ""} onChange={event => setEditing({ ...editing, message_text: event.target.value })} placeholder={tr("عزيزي [CustomerName]، تم إصدار [TransactionType] رقم [Code] بقيمة [TransactionValue] [TransactionCurrency]. رصيدكم: [CustomerBalance]")} />

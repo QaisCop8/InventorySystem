@@ -262,7 +262,7 @@ function LandedCostEditor({ meta, onBack, onSaved }: { meta: Meta; onBack: () =>
           <div className="space-y-1.5">
             <AutoCompleteAccount label={tr("حساب المخزون/المشتريات (مدين)")} value={debitAccountId} valueMode="id" onValueChange={setDebitAccountId} showCostCenterButton={false} placeholder={tr("كود الحساب")} />
           </div>
-          <div className="space-y-1.5 sm:col-span-2 lg:col-span-4"><Label>{tr("ملاحظة")}</Label><Input value={note} onChange={(event) => setNote(event.target.value)} placeholder={tr("مثلاً: بوليصة شحن رقم ...")} /></div>
+          <div className="space-y-1.5 sm:col-span-2 lg:col-span-4"><Label>{tr("ملاحظة")}</Label><Input value={note} onChange={(event) => setNote(event.target.value)} /></div>
         </CardContent>
       </Card>
 

@@ -183,7 +183,6 @@ export default function Brands() {
                   <Input
                     required
                     className="text-start"
-                    placeholder={tr("مثال: سامسونج")}
                     dir={appDir()}
                     maxLength={100}
                     value={form.name}

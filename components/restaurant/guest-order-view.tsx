@@ -593,7 +593,7 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
                         <button type="button" aria-label="زيادة" onClick={() => changeQty(line.key, 1)} className="grid h-8 w-8 place-items-center rounded-full bg-emerald-700 text-white"><Plus className="h-4 w-4" /></button>
                       </div>
                     </div>
-                    <input value={line.note} maxLength={200} onChange={(event) => setCart((rows) => rows.map((row) => row.key === line.key ? { ...row, note: event.target.value } : row))} placeholder="ملاحظة (مثال: بدون بصل)" className="mt-2 h-9 w-full rounded-xl bg-white px-3 text-sm outline-none ring-1 ring-stone-200 focus:ring-emerald-500" />
+                    <input value={line.note} maxLength={200} onChange={(event) => setCart((rows) => rows.map((row) => row.key === line.key ? { ...row, note: event.target.value } : row))} placeholder="ملاحظة" className="mt-2 h-9 w-full rounded-xl bg-white px-3 text-sm outline-none ring-1 ring-stone-200 focus:ring-emerald-500" />
                   </div>
                 )
               })}

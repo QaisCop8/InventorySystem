@@ -185,7 +185,6 @@ export function MessageTemplates() {
                 <Input
                   value={formData.template_name}
                   onChange={(e) => setFormData({ ...formData, template_name: e.target.value })}
-                  placeholder={tr("مثال: تنبيه إعادة طلب المخزون")}
                 />
               </div>
               <div>

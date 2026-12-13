@@ -155,7 +155,7 @@ export function DayEditDialog({ open, onOpenChange, day, employeeId, date, emplo
             </select>
           </div>
           <div><Label>{tr("ملاحظات")}</Label><Input className={inputClass} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></div>
-          <div className="sm:col-span-2"><Label>{tr("سبب التعديل *")}</Label><Input className={inputClass} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} placeholder={tr("مثال: نسي البصمة عند الخروج — تأكيد المسؤول")} /></div>
+          <div className="sm:col-span-2"><Label>{tr("سبب التعديل *")}</Label><Input className={inputClass} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} /></div>
         </div>
         <p className="text-xs text-slate-500">{tr("التأخير والخروج المبكر والعمل الإضافي تُحتسب تلقائياً من الوردية والأوقات. السجل المعدّل يدوياً لا يُستبدل عند إعادة المعالجة إلا بطلب.")}</p>
         <Message text={error} />

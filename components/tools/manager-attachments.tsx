@@ -201,7 +201,7 @@ export default function ManagerAttachments() {
 
           <div className="grid gap-1.5">
             <Label>{tr("ملاحظة")}</Label>
-            <Textarea value={note} onChange={(event) => setNote(event.target.value)} maxLength={500} rows={2} placeholder={tr("اختياري — مثل رقم الفاتورة أو المبلغ")} />
+            <Textarea value={note} onChange={(event) => setNote(event.target.value)} maxLength={500} rows={2} placeholder={tr("اختياري")} />
           </div>
 
           <div className="flex justify-end">

@@ -179,7 +179,7 @@ export default function APISettings() {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <Label>{tr("اسم المفتاح *")}</Label>
-                          <Input placeholder={tr("مثال: تطبيق الموبايل")} required />
+                          <Input required />
                         </div>
                         <div className="space-y-2">
                           <Label>{tr("نوع التطبيق *")}</Label>
@@ -473,7 +473,7 @@ export default function APISettings() {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <Label>{tr("اسم Webhook *")}</Label>
-                          <Input placeholder={tr("مثال: تحديث المخزون")} required />
+                          <Input required />
                         </div>
                         <div className="space-y-2">
                           <Label>{tr("عنوان URL *")}</Label>

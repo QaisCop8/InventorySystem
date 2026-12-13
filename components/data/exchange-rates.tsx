@@ -767,7 +767,7 @@ function ExchangeRatesContent() {
                 </div>
                 <div>
                   <Label htmlFor="editSubCurrency" className="text-start block">{tr("العملة الفرعية")}</Label>
-                  <Input id="editSubCurrency" className="text-start" dir={appDir()} maxLength={50} placeholder={tr("مثال: أغورة، سنت، فلس")} value={currencyEdit.subCurrencyName} onChange={(e) => setCurrencyEdit({ ...currencyEdit, subCurrencyName: e.target.value })} />
+                  <Input id="editSubCurrency" className="text-start" dir={appDir()} maxLength={50} value={currencyEdit.subCurrencyName} onChange={(e) => setCurrencyEdit({ ...currencyEdit, subCurrencyName: e.target.value })} />
                 </div>
               </div>
               <p className="text-xs text-muted-foreground text-start">
@@ -836,7 +836,7 @@ function ExchangeRatesContent() {
               </div>
               <div>
                 <Label htmlFor="newSubCurrency" className="text-start block">{tr("العملة الفرعية")}</Label>
-                <Input id="newSubCurrency" className="text-start" dir={appDir()} maxLength={50} placeholder={tr("مثال: أغورة، سنت، فلس")} value={newCurrencyForm.subCurrencyName} onChange={(e) => setNewCurrencyForm({ ...newCurrencyForm, subCurrencyName: e.target.value })} />
+                <Input id="newSubCurrency" className="text-start" dir={appDir()} maxLength={50} value={newCurrencyForm.subCurrencyName} onChange={(e) => setNewCurrencyForm({ ...newCurrencyForm, subCurrencyName: e.target.value })} />
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -869,7 +869,6 @@ function ExchangeRatesContent() {
                 </Label>
                 <Input
                   id="currencyName"
-                  placeholder={tr("مثال: دولار أمريكي")}
                   className="text-start"
                   dir={appDir()}
                   value={newCurrencyForm.currencyName}

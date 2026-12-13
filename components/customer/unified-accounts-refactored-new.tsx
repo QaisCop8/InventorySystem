@@ -819,7 +819,7 @@ export default function UnifiedAccounts({ action, onOpenChange, inWindowManager,
                 </div>
                 <div>
                   <Label className="mb-2 block text-sm font-medium">{tr("ملاحظات")}</Label>
-                  <Textarea value={formData.notes} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} placeholder={tr("أدخل الملاحظات هنا")} className="text-start" />
+                  <Textarea value={formData.notes} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} className="text-start" />
                 </div>
                 <div className="flex items-center gap-2">
                   <Checkbox 
@@ -1297,7 +1297,7 @@ export default function UnifiedAccounts({ action, onOpenChange, inWindowManager,
                   </div>
                   <div>
                     <Label className="mb-2 block text-sm font-medium">{tr("ملاحظات")}</Label>
-                    <Textarea value={formData.notes} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} placeholder={tr("أدخل الملاحظات هنا")} className="text-start" />
+                    <Textarea value={formData.notes} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} className="text-start" />
                   </div>
                   <div className="flex items-center gap-2">
                     <Checkbox 

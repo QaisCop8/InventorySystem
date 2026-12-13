@@ -147,7 +147,7 @@ export function GuestRequestsButton({ onAccept, busy, variant = "floating" }: {
         <DialogContent dir={appDir()} className="w-[calc(100vw-1rem)] max-w-sm">
           <DialogTitle>{tr("رفض طلب طاولة {0}", rejecting?.table_name || "")}</DialogTitle>
           <DialogDescription>{tr("السبب يظهر للزبون على جواله (اختياري)")}</DialogDescription>
-          <Input value={reason} maxLength={200} onChange={(event) => setReason(event.target.value)} placeholder={tr("مثال: الصنف غير متوفر حالياً")} />
+          <Input value={reason} maxLength={200} onChange={(event) => setReason(event.target.value)} />
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setRejecting(null)}>{tr("إلغاء")}</Button>
             <Button onClick={reject} className="bg-rose-600 text-white hover:bg-rose-700">{tr("رفض")}</Button>

@@ -109,6 +109,28 @@ export function UserSettings() {
   const [newOpenScreensFullscreen, setNewOpenScreensFullscreen] = useState(false)
   const [newJobRoleId, setNewJobRoleId] = useState<number | null>(null)
 
+  // رمز الشركة للدخول باسم المستخدم (app/api/auth/company-login) — للعرض فقط هنا
+  const [companyLoginCode, setCompanyLoginCode] = useState<string | null>(null)
+  useEffect(() => {
+    fetch("/api/settings/company-login-code", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => setCompanyLoginCode(data?.code ? String(data.code) : null))
+      .catch(() => undefined)
+  }, [])
+
+  // اسم المستخدم الجديد يُقترح من بداية البريد (قبل @) ما لم يكتبه المسؤول بنفسه
+  const suggestUsername = (form: HTMLFormElement | null, email: string) => {
+    const input = form?.elements.namedItem("username") as HTMLInputElement | null
+    if (!input || input.dataset.touched === "1") return
+    input.value = email.split("@")[0]?.trim() || ""
+  }
+  const usernameProblem = (value: string) => {
+    if (!value) return tr("اسم المستخدم مطلوب")
+    if (/\s/.test(value)) return tr("اسم المستخدم بلا مسافات")
+    if (value.length < 2 || value.length > 50) return tr("اسم المستخدم من 2 إلى 50 حرفاً")
+    return null
+  }
+
   const loadBranches = async () => {
     try {
       const response = await fetch("/api/branches")
@@ -462,6 +484,16 @@ export function UserSettings() {
                 <Plus className="h-4 w-4 me-2" />
                 {tr("مستخدم جديد")}
               </Button>
+              {companyLoginCode && (
+                <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-100"
+                  title={tr("يدخل به الموظفون مع اسم المستخدم وكلمة المرور (تبويب «اسم المستخدم» في شاشة الدخول). يغيّره مالك الشركة من «شركاتي».")}>
+                  <Key className="h-4 w-4 shrink-0" />
+                  {tr("رمز الشركة للدخول:")}
+                  <b dir="ltr" className="font-mono text-base">{companyLoginCode}</b>
+                  <button type="button" onClick={() => void navigator.clipboard?.writeText(companyLoginCode).catch(() => undefined)}
+                    className="rounded px-1.5 py-0.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 dark:text-emerald-300 dark:hover:bg-emerald-500/20">{tr("نسخ")}</button>
+                </div>
+              )}
             </div>
             <div className="flex gap-2 flex-wrap">
               <div className="relative">
@@ -593,6 +625,12 @@ export function UserSettings() {
                 }
 
                 const email = formData.get("email") as string
+                const username = String(formData.get("username") || "").trim()
+                const editUsernameProblem = usernameProblem(username)
+                if (editUsernameProblem) {
+                  showMessage(editUsernameProblem)
+                  return
+                }
                 const dashboardLayout = {
                   ...selectedUser.dashboard_layout,
                   default_screen: editDefaultScreen,
@@ -600,7 +638,7 @@ export function UserSettings() {
                 }
                 const userData = {
                   user_id: Number(selectedUser.user_id) || selectedUser.id,
-                  username: email,
+                  username,
                   full_name: formData.get("fullName") as string,
                   email,
                   phone: formData.get("phone") as string,
@@ -630,13 +668,16 @@ export function UserSettings() {
               <div className="user-dialog-body min-h-0 flex-1 space-y-4 overflow-y-auto bg-gradient-to-b from-emerald-50/40 via-slate-50/70 to-slate-50/70 p-3 pb-8 sm:p-5 sm:pb-10 dark:from-slate-950/40 dark:via-slate-950/40 dark:to-slate-950/40">
                 <Messages innerRef={editMessages} />
 
-                <FormSection icon={Key} title={tr("معلومات الدخول")} description={tr("البريد الإلكتروني يُستخدم اسماً للدخول")} tone="sky">
+                <FormSection icon={Key} title={tr("معلومات الدخول")} description={tr("الدخول بالبريد الإلكتروني، أو برمز الشركة واسم المستخدم")} tone="sky">
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <FieldBox label={tr("رقم المستخدم")} hint={tr("يتم توليد رقم المستخدم تلقائياً بشكل تسلسلي")}>
                       <Input id="userIdDisplay" value={selectedUser.user_id} disabled className={`${FIELD_CLASS} bg-slate-100 text-slate-500`} dir={appDir()} />
                     </FieldBox>
                     <FieldBox label={tr("البريد الإلكتروني *")} htmlFor="email">
                       <Input id="email" name="email" type="email" defaultValue={selectedUser.email} required className={FIELD_CLASS} dir={appDir()} />
+                    </FieldBox>
+                    <FieldBox label={tr("اسم المستخدم *")} htmlFor="username" hint={companyLoginCode ? `${tr("للدخول برمز الشركة")} ${companyLoginCode} — ${tr("بلا مسافات، فريد في الشركة")}` : tr("بلا مسافات، فريد في الشركة")}>
+                      <Input id="username" name="username" defaultValue={selectedUser.username || ""} autoComplete="off" spellCheck={false} className={FIELD_CLASS} dir="ltr" />
                     </FieldBox>
 
                     {/* كلمة المرور لا تُغيَّر من تعريف المستخدم: يغيّرها المستخدم بنفسه من شاشة الدخول عبر "نسيت كلمة المرور" (رمز على بريده) */}
@@ -752,12 +793,18 @@ export function UserSettings() {
               }
 
               const newEmail = formData.get("email") as string
+              const newUsername = String(formData.get("username") || "").trim()
+              const newUsernameProblem = usernameProblem(newUsername)
+              if (newUsernameProblem) {
+                showMessage(newUsernameProblem)
+                return
+              }
               const dashboardLayout = {
                 default_screen: newDefaultScreen || "dashboard",
                 open_screens_fullscreen: newOpenScreensFullscreen,
               }
               const userData = {
-                username: newEmail,
+                username: newUsername,
                 full_name: formData.get("fullName") as string,
                 email: newEmail,
                 phone: formData.get("phone") as string,
@@ -784,13 +831,18 @@ export function UserSettings() {
             <div className="user-dialog-body min-h-0 flex-1 space-y-4 overflow-y-auto bg-gradient-to-b from-emerald-50/40 via-slate-50/70 to-slate-50/70 p-3 pb-8 sm:p-5 sm:pb-10 dark:from-slate-950/40 dark:via-slate-950/40 dark:to-slate-950/40">
               <Messages innerRef={newMessages} />
 
-              <FormSection icon={Key} title={tr("معلومات الدخول")} description={tr("البريد الإلكتروني يُستخدم اسماً للدخول")} tone="sky">
+              <FormSection icon={Key} title={tr("معلومات الدخول")} description={tr("الدخول بالبريد الإلكتروني، أو برمز الشركة واسم المستخدم")} tone="sky">
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <FieldBox label={tr("رقم المستخدم")}>
                     <Input value="سيتم توليده تلقائياً" disabled className={`${FIELD_CLASS} bg-slate-100 text-slate-500`} dir={appDir()} />
                   </FieldBox>
                   <FieldBox label={tr("البريد الإلكتروني *")} htmlFor="newEmail">
-                    <Input id="newEmail" name="email" type="email" placeholder="user@company.com" required className={FIELD_CLASS} dir={appDir()} />
+                    <Input id="newEmail" name="email" type="email" placeholder="user@company.com" required className={FIELD_CLASS} dir={appDir()}
+                      onChange={(event) => suggestUsername(event.currentTarget.form, event.currentTarget.value)} />
+                  </FieldBox>
+                  <FieldBox label={tr("اسم المستخدم *")} htmlFor="newUsername" hint={companyLoginCode ? `${tr("للدخول برمز الشركة")} ${companyLoginCode} — ${tr("بلا مسافات، فريد في الشركة")}` : tr("بلا مسافات، فريد في الشركة")}>
+                    <Input id="newUsername" name="username" autoComplete="off" spellCheck={false} className={FIELD_CLASS} dir="ltr"
+                      onChange={(event) => { event.currentTarget.dataset.touched = event.currentTarget.value ? "1" : "" }} />
                   </FieldBox>
                   <div className="flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50/80 p-3 text-sm text-sky-900 md:col-span-2 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-100">
                     <Mail className="mt-0.5 h-4 w-4 shrink-0" />

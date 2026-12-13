@@ -3592,7 +3592,7 @@ export function CompactProductForm({
                           return (
                             <div key={index} className="space-y-3 rounded-xl border bg-card p-3">
                               <div className={`grid items-end gap-3 ${multi ? "sm:grid-cols-[minmax(0,1fr)_180px_44px]" : "sm:grid-cols-[minmax(0,1fr)_180px_140px_44px]"}`}>
-                                <div className="min-w-0"><Label>{tr("الاضافة *")}</Label><Input className="mt-1" maxLength={50} value={extra.name} placeholder={multi ? tr("مثال: صوص") : tr("مثال: بندورة")} onChange={(event) => updateExtra({ name: event.target.value.slice(0, 50) })} /></div>
+                                <div className="min-w-0"><Label>{tr("الاضافة *")}</Label><Input className="mt-1" maxLength={50} value={extra.name} onChange={(event) => updateExtra({ name: event.target.value.slice(0, 50) })} /></div>
                                 <div>
                                   <Label>{tr("طريقة الاختيار")}</Label>
                                   <select className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100" value={multi ? "multi" : "toggle"}
@@ -3609,7 +3609,7 @@ export function CompactProductForm({
                                   <div className="text-xs font-bold text-orange-700 dark:text-orange-300">{tr("خيارات {0}", extra.name || tr("الإضافة"))}</div>
                                   {options.map((option, optionIndex) => (
                                     <div key={optionIndex} className="grid items-center gap-2 sm:grid-cols-[minmax(0,1fr)_140px_36px]">
-                                      <Input maxLength={50} value={option.name} placeholder={tr("مثال: كاتشب")} aria-label={tr("اسم الخيار")} onChange={(event) => updateOption(optionIndex, { name: event.target.value.slice(0, 50) })} />
+                                      <Input maxLength={50} value={option.name} aria-label={tr("اسم الخيار")} onChange={(event) => updateOption(optionIndex, { name: event.target.value.slice(0, 50) })} />
                                       <Input type="number" min={0} max={1000} step="0.01" value={option.price} aria-label={tr("سعر الخيار")} onChange={(event) => updateOption(optionIndex, { price: event.target.value === "" ? "" : Math.min(1000, Math.max(0, Number(event.target.value))) })} />
                                       <Button type="button" size="icon" variant="ghost" className="h-9 w-9 text-red-600" title={tr("حذف الخيار")} onClick={() => updateExtra({ options: options.filter((_, i) => i !== optionIndex) })}><X className="h-4 w-4" /></Button>
                                     </div>
@@ -3679,7 +3679,7 @@ export function CompactProductForm({
                               </div>
                               {material && <>
                                 <div><Label htmlFor="alu_series">{tr("السلسلة / النظام")}</Label><Input id="alu_series" maxLength={80} value={formData.alu_series || ""} onChange={(event) => setAlu({ alu_series: event.target.value })} placeholder={tr("مثال: 4500")} /></div>
-                                <div><Label htmlFor="alu_color">{tr("اللون / التشطيب")}</Label><Input id="alu_color" maxLength={60} value={formData.alu_color || ""} onChange={(event) => setAlu({ alu_color: event.target.value })} placeholder={tr("مثال: أبيض، أنودايز، خشبي")} /></div>
+                                <div><Label htmlFor="alu_color">{tr("اللون / التشطيب")}</Label><Input id="alu_color" maxLength={60} value={formData.alu_color || ""} onChange={(event) => setAlu({ alu_color: event.target.value })} /></div>
                                 <div><Label htmlFor="alu_thickness_mm">{tr(isProfile ? "سماكة الجدار (مم)" : "السماكة (مم)")}</Label><Input id="alu_thickness_mm" type="number" step="0.01" min={0} dir="ltr" value={formData.alu_thickness_mm ?? ""} onChange={(event) => setAlu({ alu_thickness_mm: event.target.value })} /></div>
                               </>}
                               {material === "glass" && (
@@ -4253,7 +4253,6 @@ export function CompactProductForm({
                             onChange={(e) => updateFormData("notes", e.target.value)}
                             className="text-start"
                             rows={3}
-                            placeholder={tr("أي ملاحظات أو تفاصيل إضافية حول الصنف")}
                           />
                           <Label htmlFor="transaction_notes" className="mt-4 block text-sm font-medium">
                             {tr("ملاحظات تظهر في الحركات")}

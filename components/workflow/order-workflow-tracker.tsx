@@ -317,7 +317,6 @@ export function OrderWorkflowTracker({
                     <Textarea
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
-                      placeholder={tr("أضف أي ملاحظات حول تقديم الطلبية...")}
                       className="mt-1"
                     />
                   </div>
@@ -378,7 +377,6 @@ export function OrderWorkflowTracker({
                     <Textarea
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
-                      placeholder={tr("أضف تفاصيل إضافية حول سبب الرفض...")}
                       className="mt-1"
                     />
                   </div>

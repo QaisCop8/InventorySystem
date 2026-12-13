@@ -266,7 +266,7 @@ export function ManagementLogin({ onLogin, footer }: Props) {
                 <div className="relative" dir="ltr">
                   <Building2 className="pointer-events-none absolute end-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-stone-500" />
                   <input id="login-company-code" dir="ltr" style={credentialStyle} className="ml-field ps-4" autoComplete="organization" required spellCheck={false} autoCapitalize="none"
-                    autoFocus={!credentials.companyCode} placeholder="12" value={credentials.companyCode} onChange={event => setCredentials(current => ({ ...current, companyCode: event.target.value }))} />
+                    autoFocus={!credentials.companyCode} value={credentials.companyCode} onChange={event => setCredentials(current => ({ ...current, companyCode: event.target.value }))} />
                 </div>
               </div>}
 
@@ -277,7 +277,7 @@ export function ManagementLogin({ onLogin, footer }: Props) {
                     ? <UserRound className="pointer-events-none absolute end-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-stone-500" />
                     : <Mail className="pointer-events-none absolute end-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-stone-500" />}
                   <input key={credentials.mode} id="mgmt-username" dir="ltr" style={credentialStyle} className="ml-field ps-4" autoComplete="username" autoFocus={!byUsername || !!credentials.companyCode} required spellCheck={false} autoCapitalize="none"
-                    placeholder={byUsername ? "ahmad" : "name@company.com"} value={credentials.username} onChange={event => setCredentials(current => ({ ...current, username: event.target.value }))} />
+                    placeholder={byUsername ? undefined : "name@company.com"} value={credentials.username} onChange={event => setCredentials(current => ({ ...current, username: event.target.value }))} />
                 </div>
               </div>
 

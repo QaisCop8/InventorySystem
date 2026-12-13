@@ -272,7 +272,7 @@ function StoreShare({ store, onSave, onRegenerate, busy }: { store: StoreInfo | 
         <div className="space-y-3 rounded-xl border p-4">
           <label className="flex items-center justify-between gap-3"><span className="flex items-center gap-2 font-semibold"><Globe className="h-4 w-4 text-emerald-600" />{tr("تفعيل الطلب أونلاين لهذه النقطة")}</span><Switch checked={enabled} onCheckedChange={setEnabled} /></label>
           <label className="flex items-center justify-between gap-3"><span className="flex items-center gap-2 font-semibold"><Bike className="h-4 w-4 text-emerald-600" />{tr("السماح بالتوصيل (الزبون يكتب عنوانه)")}</span><Switch checked={delivery} onCheckedChange={setDelivery} /></label>
-          <Input value={note} maxLength={300} onChange={(event) => setNote(event.target.value)} placeholder={tr("ملاحظة تظهر للزبون (مثال: التوصيل داخل المدينة فقط)")} />
+          <Input value={note} maxLength={300} onChange={(event) => setNote(event.target.value)} placeholder={tr("ملاحظة تظهر للزبون")} />
           <p className="text-xs text-slate-500">{tr("الأصناف والأسعار من فئة سعر نقطة البيع ومستودعها؛ الأصناف النافدة لا تظهر إلا إن سُمح بالرصيد السالب.")}</p>
           <Button disabled={!dirty || busy} onClick={() => onSave({ online_ordering: enabled, online_delivery: delivery, note })} className="gap-1 bg-emerald-600 text-white hover:bg-emerald-700">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{tr("حفظ")}</Button>
         </div>

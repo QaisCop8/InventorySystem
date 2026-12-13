@@ -119,7 +119,7 @@ export default function PeriodLocks() {
             </div>
             <div className="space-y-1.5"><Label>{tr("من تاريخ")}</Label><Input type="date" value={form.from_date} onChange={(event) => setForm({ ...form, from_date: event.target.value })} /></div>
             <div className="space-y-1.5"><Label>{tr("إلى تاريخ")}</Label><Input type="date" value={form.to_date} onChange={(event) => setForm({ ...form, to_date: event.target.value })} /></div>
-            <div className="space-y-1.5"><Label>{tr("ملاحظة")}</Label><Input value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} placeholder={tr("مثلاً: إقفال بعد التدقيق")} /></div>
+            <div className="space-y-1.5"><Label>{tr("ملاحظة")}</Label><Input value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} /></div>
             <Button disabled={saving || !form.from_date || !form.to_date} onClick={() => void lockPeriod()}><Plus className="me-1.5 h-4 w-4" />{tr("إقفال الفترة")}</Button>
           </div>
         </CardContent>

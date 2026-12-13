@@ -213,7 +213,7 @@ function MemberDetailDialog({ id, canUpdate, onClose, onEdit, onChanged }: { id:
             {canUpdate && (
               <div className="flex flex-wrap items-end gap-2 rounded-xl border bg-slate-50 p-3">
                 <Field label={tr("تعديل يدوي (+ إضافة / − خصم)")}><Input dir="ltr" type="number" className="w-36" value={adjust.points} onChange={(e) => setAdjust({ ...adjust, points: e.target.value })} /></Field>
-                <Field label={tr("السبب *")} className="min-w-56 flex-1"><Input value={adjust.note} onChange={(e) => setAdjust({ ...adjust, note: e.target.value })} placeholder={tr("مثال: تعويض عن خطأ في فاتورة")} /></Field>
+                <Field label={tr("السبب *")} className="min-w-56 flex-1"><Input value={adjust.note} onChange={(e) => setAdjust({ ...adjust, note: e.target.value })} /></Field>
                 <Button onClick={() => void submitAdjust()} disabled={busy || !Number(adjust.points) || !adjust.note.trim()} className="bg-emerald-700 text-white hover:bg-emerald-800">{tr("تنفيذ")}</Button>
                 <Button variant="outline" onClick={() => onEdit(member)} className="gap-1"><Pencil className="h-4 w-4" />{tr("تعديل البيانات")}</Button>
               </div>

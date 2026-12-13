@@ -429,7 +429,6 @@ export default function ProductCategoriesPage() {
                       value={formData.group_name}
                       onChange={(e) => setFormData({ ...formData, group_name: e.target.value })}
                       className="erp-input text-start"
-                      placeholder={tr("مثال: مواد غذائية")}
                       dir={appDir()}
                     />
                   </div>

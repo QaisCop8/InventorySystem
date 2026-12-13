@@ -214,7 +214,7 @@ function RemindersDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
       </div>
 
       {draft && <div className="reminders-form">
-        <Input ref={titleRef} autoFocus value={draft.title} onChange={(event) => { setDraft({ ...draft, title: event.target.value }); if (error) setError("") }} placeholder={tr("بماذا أذكّرك؟ مثال: الاتصال بالمورد لتأكيد الشحنة")} className="reminders-title-input"
+        <Input ref={titleRef} autoFocus value={draft.title} onChange={(event) => { setDraft({ ...draft, title: event.target.value }); if (error) setError("") }} placeholder={tr("بماذا أذكّرك؟")} className="reminders-title-input"
           onKeyDown={(event) => { if (event.key === "Enter" && draft.title.trim()) void save() }} />
         <div className="reminders-quick">
           {QUICK.map((option) => <button key={option.label} type="button" aria-pressed={draft.at === toLocalInput(option.at())} onClick={() => setDraft({ ...draft, at: toLocalInput(option.at()) })}>{tr(option.label)}</button>)}

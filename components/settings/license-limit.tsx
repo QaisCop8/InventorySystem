@@ -161,7 +161,7 @@ export function useLicenseRequestDialog(onSent?: () => void) {
                   <input type="number" min={1} max={1000} value={quantity} onChange={(event) => setQuantity(event.target.value)} className="mt-1 block w-32 rounded-lg border border-slate-200 px-3 py-1.5" />
                 </label>
                 <label className="block text-slate-600">{tr("سبب الطلب (اختياري)")}
-                  <textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={3} className="mt-1 block w-full rounded-lg border border-slate-200 px-3 py-2" placeholder={tr("مثال: افتتاح {0} جديد", label.single)} />
+                  <textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={3} className="mt-1 block w-full rounded-lg border border-slate-200 px-3 py-2" />
                 </label>
                 {salesCard && (
                   <div className="grid gap-3 sm:grid-cols-2">

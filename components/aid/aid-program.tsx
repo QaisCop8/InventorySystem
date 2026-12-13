@@ -261,7 +261,7 @@ export default function AidProgram() {
             <div className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5 sm:col-span-2"><Label>{tr("اسم النشاط *")}</Label><Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></div>
-                <div className="space-y-1.5"><Label>{tr("الجهة المانحة")}</Label><Input value={draft.donor_name} placeholder={tr("مثال: CRS")} onChange={(e) => setDraft({ ...draft, donor_name: e.target.value })} /></div>
+                <div className="space-y-1.5"><Label>{tr("الجهة المانحة")}</Label><Input value={draft.donor_name} onChange={(e) => setDraft({ ...draft, donor_name: e.target.value })} /></div>
                 <div className="space-y-1.5"><Label>{tr("حساب الجهة المانحة *")}</Label>
                   <AutoCompleteAccount label="" value={draft.donor_account_id ? String(draft.donor_account_id) : ""} valueMode="id" onValueChange={() => undefined}
                     onAccountSelect={(account: any) => setDraft((current) => current && ({ ...current, donor_account_id: account ? Number(account.id) : null, donor_account_label: account ? `${account.code} — ${account.name}` : "" }))}

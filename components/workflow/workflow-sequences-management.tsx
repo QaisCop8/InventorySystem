@@ -219,7 +219,6 @@ export function WorkflowSequencesManagement() {
                     value={formData.sequence_name}
                     onChange={(e) => updateFormField("sequence_name", e.target.value)}
                     className="erp-input"
-                    placeholder={tr("مثال: تسلسل أوامر البيع الافتراضي")}
                     required
                   />
                 </div>
@@ -250,7 +249,6 @@ export function WorkflowSequencesManagement() {
                   value={formData.description}
                   onChange={(e) => updateFormField("description", e.target.value)}
                   className="erp-input"
-                  placeholder={tr("وصف تفصيلي للتسلسل...")}
                   rows={3}
                 />
               </div>

@@ -278,7 +278,7 @@ export function ChequeOperationsPage() {
                 placeholder={tr("رقم الحساب أو افتح البحث")}
                 inputClassName="bg-white dark:bg-slate-950"
               />}
-              <div><Label>{tr("ملاحظة العملية")}</Label><Input className="mt-1 bg-white dark:bg-slate-950" value={note} onChange={event => setNote(event.target.value)} placeholder={tr("ملاحظة اختيارية...")}/></div>
+              <div><Label>{tr("ملاحظة العملية")}</Label><Input className="mt-1 bg-white dark:bg-slate-950" value={note} onChange={event => setNote(event.target.value)}/></div>
               <Button onClick={execute} disabled={saving || (operation.needsDate && !newDueDate) || (operation.needsAccount && !accountId)} className="w-full gap-2 bg-emerald-700 hover:bg-emerald-800">
                 {saving ? <Loader2 className="h-4 w-4 animate-spin"/> : <ShieldCheck className="h-4 w-4"/>}{tr("تنفيذ العملية")}
               </Button>

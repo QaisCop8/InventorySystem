@@ -354,7 +354,6 @@ export default function MobileOrderEntry() {
           <Textarea
             value={orderForm.notes}
             onChange={(e) => setOrderForm((prev) => ({ ...prev, notes: e.target.value }))}
-            placeholder={tr("ملاحظات إضافية...")}
             rows={3}
           />
         </CardContent>

@@ -586,7 +586,6 @@ export function WhatsAppDashboard() {
               <div className="space-y-2">
                 <Label>{tr("اسم النموذج")}</Label>
                 <Input
-                  placeholder={tr("مثال: ترحيب بالعملاء")}
                   value={templateForm.template_name}
                   onChange={(e) => setTemplateForm({ ...templateForm, template_name: e.target.value })}
                 />

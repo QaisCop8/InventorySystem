@@ -405,7 +405,6 @@ export function StockMovements() {
                 value={formData.notes}
                 onChange={(e) => setFormData((prev) => ({ ...prev, notes: e.target.value }))}
                 rows={3}
-                placeholder={tr("أدخل أي ملاحظات إضافية...")}
               />
             </div>
 

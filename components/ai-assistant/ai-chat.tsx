@@ -1087,7 +1087,7 @@ export function AIChat() {
                     void handleSubmit()
                   }
                 }}
-                placeholder={tr("اكتب طلبك... مثال: سند قبض من الزبون أحمد نقدي 200")}
+                placeholder={tr("اكتب طلبك...")}
                 disabled={isLoading}
                 rows={1}
                 className="block max-h-[200px] min-h-10 flex-1 resize-none border-0 bg-transparent px-2 py-2 text-[15px] leading-6 text-slate-800 outline-none placeholder:text-slate-400 disabled:opacity-60 dark:text-slate-100"

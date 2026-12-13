@@ -276,7 +276,7 @@ export default function AluCutting() {
                 <button type="button" onClick={() => setProductPicker(true)} className="flex h-9 items-center gap-1.5 rounded-lg border bg-background px-2 text-start text-sm"><PackageSearch className="h-3.5 w-3.5 opacity-60" /><span className="truncate">{newOffcut.product_label || tr("اختر الصنف...")}</span></button></div>
               <div className="grid gap-1"><Label className="text-xs">{tr("الطول (مم)")}</Label><Input type="number" dir="ltr" value={newOffcut.length_mm} onChange={(event) => setNewOffcut({ ...newOffcut, length_mm: event.target.value })} className="h-9 font-mono" /></div>
               <div className="grid gap-1"><Label className="text-xs">{tr("العدد")}</Label><Input type="number" dir="ltr" min={1} value={newOffcut.count} onChange={(event) => setNewOffcut({ ...newOffcut, count: event.target.value })} className="h-9 font-mono" /></div>
-              <div className="grid gap-1"><Label className="text-xs">{tr("المكان")}</Label><Input value={newOffcut.location} placeholder={tr("مثل: رف 3")} onChange={(event) => setNewOffcut({ ...newOffcut, location: event.target.value })} className="h-9" /></div>
+              <div className="grid gap-1"><Label className="text-xs">{tr("المكان")}</Label><Input value={newOffcut.location} onChange={(event) => setNewOffcut({ ...newOffcut, location: event.target.value })} className="h-9" /></div>
               <div className="grid gap-1"><Label className="text-xs">{tr("ملاحظات")}</Label><Input value={newOffcut.notes} onChange={(event) => setNewOffcut({ ...newOffcut, notes: event.target.value })} className="h-9" /></div>
               <div className="flex items-end gap-1"><Button size="sm" className="h-9" onClick={() => void saveOffcut()}><Plus className="me-1 h-4 w-4" />{tr("إضافة")}</Button><Button size="sm" variant="ghost" className="h-9" onClick={() => setNewOffcut(null)}><X className="h-4 w-4" /></Button></div>
             </div>
@@ -339,7 +339,7 @@ export default function AluCutting() {
                 {plan.status === "confirmed" && canPost && executeLocation === null && <Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700" disabled={!!busy} onClick={() => setExecuteLocation("")}><Scissors className="me-1 h-3.5 w-3.5" />{tr("تنفيذ القص")}</Button>}
                 {executeLocation !== null && (
                   <span className="flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs dark:bg-emerald-950/30">
-                    {tr("مكان تخزين الفضلات الناتجة:")}<Input value={executeLocation} onChange={(event) => setExecuteLocation(event.target.value)} placeholder={tr("مثل: رف 3")} className="h-7 w-32 text-xs" />
+                    {tr("مكان تخزين الفضلات الناتجة:")}<Input value={executeLocation} onChange={(event) => setExecuteLocation(event.target.value)} className="h-7 w-32 text-xs" />
                     <Button size="sm" className="h-7 bg-emerald-600" disabled={!!busy} onClick={() => void post({ action: "execute", id: plan.id, location: executeLocation }, "")}>{tr("تأكيد التنفيذ")}</Button>
                     <Button size="sm" variant="ghost" className="h-7" onClick={() => setExecuteLocation(null)}><X className="h-3.5 w-3.5" /></Button>
                   </span>

@@ -269,7 +269,6 @@ export function WorkflowStagesManagement() {
                     value={formData.stage_name}
                     onChange={(e) => updateFormField("stage_name", e.target.value)}
                     className="erp-input"
-                    placeholder={tr("مثال: مراجعة الطلبية")}
                     required
                   />
                 </div>
@@ -355,7 +354,6 @@ export function WorkflowStagesManagement() {
                   value={formData.description}
                   onChange={(e) => updateFormField("description", e.target.value)}
                   className="erp-input"
-                  placeholder={tr("وصف تفصيلي للمرحلة...")}
                   rows={3}
                 />
               </div>

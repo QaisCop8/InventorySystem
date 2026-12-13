@@ -292,7 +292,7 @@ function NewCountDialog({ open, onOpenChange, onCreated }: { open: boolean; onOp
           </label>
           <div>
             <Label>{tr("ملاحظات")}</Label>
-            <Input className="mt-1" value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} placeholder={tr("مثال: جرد نهاية الربع")} />
+            <Input className="mt-1" value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>{tr("إلغاء")}</Button>

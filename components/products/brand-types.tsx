@@ -159,7 +159,6 @@ export default function BrandTypes() {
                   <Input
                     required
                     className="text-start"
-                    placeholder={tr("مثال: أجهزة كهربائية")}
                     dir={appDir()}
                     maxLength={100}
                     value={form.name}

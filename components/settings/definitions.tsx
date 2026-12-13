@@ -2583,7 +2583,6 @@ function Definitions() {
                           <Input
                             required
                             className="erp-input text-start"
-                            placeholder={tr("مثال: فرع رام الله")}
                             dir={appDir()}
                             maxLength={30}
                             value={branchForm.branch_name}
@@ -2741,7 +2740,6 @@ function Definitions() {
                           <Input
                             required
                             className="erp-input text-start"
-                            placeholder={tr("مثال: المحاسبة")}
                             dir={appDir()}
                             maxLength={30}
                             value={departmentForm.department_name}
@@ -2854,7 +2852,7 @@ function Definitions() {
                       <div className="text-start grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div>
                           <Label className="erp-label text-sm text-start block">{tr("اسم التصنيف الضريبي")}</Label>
-                          <Input className="erp-input text-start" placeholder={tr("مثال: ضريبة سنوية")} dir={appDir()}
+                          <Input className="erp-input text-start" dir={appDir()}
                             value={taxClassificationForm.name}
                             onChange={(e) => setTaxClassificationForm({ ...taxClassificationForm, name: e.target.value })}
                           />
@@ -2967,7 +2965,6 @@ function Definitions() {
                         <Input
                           required
                           className="erp-input text-start"
-                          placeholder={tr("مثال: كرتونة")}
                           dir={appDir()}
                           value={unitForm.unit_name}
                           onChange={(e) => setUnitForm({ ...unitForm, unit_name: e.target.value })}
@@ -3075,7 +3072,6 @@ function Definitions() {
                         <Input
                           required
                           className="erp-input text-start"
-                          placeholder={tr("مثال: طولكرم")}
                           dir={appDir()}
                           value={cityForm.name}
                           maxLength={30}
@@ -3299,7 +3295,7 @@ function Definitions() {
                     <form className="space-y-3" onSubmit={handleAddCustomerCategories}>
                       <div className="text-start">
                         <Label className="erp-label text-sm text-start block">{tr("اسم التصنيف")}</Label>
-                        <Input className="erp-input text-start" placeholder={tr("مثال: العملاء الجملة")} dir={appDir()}
+                        <Input className="erp-input text-start" dir={appDir()}
                           value={customercategoryForm.name}
                           onChange={(e) => setCustomercategoryForm({ ...customercategoryForm, name: e.target.value })}
                         />
@@ -3404,14 +3400,14 @@ function Definitions() {
                     <form className="space-y-3" onSubmit={handleAddSupplierCategories}>
                       <div className="text-start">
                         <Label className="erp-label text-sm text-start block">{tr("اسم التصنيف")}</Label>
-                        <Input className="erp-input text-start" placeholder={tr("مثال: موردين أوروبيين")} dir={appDir()}
+                        <Input className="erp-input text-start" dir={appDir()}
                           value={suppliercategoryForm.name}
                           onChange={(e) => setSuppliercategoryForm({ ...suppliercategoryForm, name: e.target.value })}
                         />
                       </div>
                       <div className="text-start">
                         <Label className="erp-label text-sm text-start block">{tr("شروط الدفع")}</Label>
-                        <Input className="erp-input text-start" placeholder={tr("مثال: 30 يوم")} dir={appDir()}
+                        <Input className="erp-input text-start" dir={appDir()}
                           value={suppliercategoryForm.paymentterms}
                           onChange={(e) => setSuppliercategoryForm({ ...suppliercategoryForm, paymentterms: e.target.value })}
                         />
@@ -3495,7 +3491,7 @@ function Definitions() {
                     <form className="space-y-3" onSubmit={handleAddProductCategories}>
                       <div className="text-start">
                         <Label className="erp-label text-sm text-start block">{tr("اسم التصنيف")}</Label>
-                        <Input className="erp-input text-start" placeholder={tr("مثال: مواد غذائية")} dir={appDir()}
+                        <Input className="erp-input text-start" dir={appDir()}
                           value={productcategoryForm.name}
                           onChange={(e) => setProductcategoryForm({ ...productcategoryForm, name: e.target.value })}
                         />
@@ -3579,7 +3575,6 @@ function Definitions() {
                         <Label className="erp-label text-sm text-start block">{tr("اسم نوع الرخصة")}</Label>
                         <Input
                           className="erp-input text-start"
-                          placeholder={tr("مثال: رخصة عمومي")}
                           dir={appDir()}
                           maxLength={30}
                           value={licenseTypeForm.name}
@@ -3661,7 +3656,6 @@ function Definitions() {
                         <Label className="erp-label text-sm text-start block">{tr("اسم تصنيف الدفعة")}</Label>
                         <Input
                           className="erp-input text-start"
-                          placeholder={tr("مثال: تحويل بنكي")}
                           dir={appDir()}
                           maxLength={100}
                           autoFocus
@@ -3770,7 +3764,6 @@ function Definitions() {
                         <Input
                           required
                           className="erp-input text-start"
-                          placeholder={tr("مثال: إيرادات المبيعات")}
                           dir={appDir()}
                           maxLength={100}
                           value={incomeStatementItemForm.name}
@@ -3877,7 +3870,6 @@ function Definitions() {
                         <Input
                           required
                           className="erp-input text-start"
-                          placeholder={tr("مثال: الصندوق")}
                           dir={appDir()}
                           maxLength={100}
                           value={balanceSheetAssetItemForm.name}
@@ -3984,7 +3976,6 @@ function Definitions() {
                         <Input
                           required
                           className="erp-input text-start"
-                          placeholder={tr("مثال: ذمم دائنة")}
                           dir={appDir()}
                           maxLength={100}
                           value={balanceSheetLiabilityItemForm.name}
@@ -4092,7 +4083,6 @@ function Definitions() {
                         <Input
                           required
                           className="erp-input text-start"
-                          placeholder={tr("مثال: مركز تكلفة إداري")}
                           dir={appDir()}
                           maxLength={100}
                           value={costCenterTypeForm.name}
@@ -4199,7 +4189,6 @@ function Definitions() {
                         <Input
                           required
                           className="erp-input text-start"
-                          placeholder={tr("مثال: إدارة المبيعات")}
                           dir={appDir()}
                           maxLength={100}
                           value={costCenterForm.name}
@@ -4353,7 +4342,6 @@ function Definitions() {
                         <Input
                           required
                           className="erp-input text-start"
-                          placeholder={tr("مثال: تصنيف أصول")}
                           dir={appDir()}
                           maxLength={100}
                           value={accountClassificationTypeForm.name}
@@ -4460,7 +4448,6 @@ function Definitions() {
                         <Input
                           required
                           className="erp-input text-start"
-                          placeholder={tr("مثال: حسابات العملاء")}
                           dir={appDir()}
                           maxLength={100}
                           value={accountClassificationForm.name}

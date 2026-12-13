@@ -553,7 +553,7 @@ export default function AluProjects() {
                         <FormErrorMessages error={openingError} />
                         <div className="grid grid-cols-2 gap-x-3 gap-y-2 md:grid-cols-4 xl:grid-cols-8">
                           <Field label={tr("الرمز *")}><Input dir="ltr" value={opening.ref_code} onChange={(event) => setO({ ref_code: event.target.value })} className="h-9 rounded-lg font-mono" /></Field>
-                          <Field label={tr("المكان")}><Input value={opening.location} placeholder={tr("مثل: غرفة النوم")} onChange={(event) => setO({ location: event.target.value })} className="h-9 rounded-lg" /></Field>
+                          <Field label={tr("المكان")}><Input value={opening.location} onChange={(event) => setO({ location: event.target.value })} className="h-9 rounded-lg" /></Field>
                           <div className="col-span-2">
                             <Field label={tr("النظام *")}>
                               <select className={selectClass} value={opening.system_id} onChange={(event) => { const system = systems.find((row) => str(row.id) === event.target.value); setO({ system_id: event.target.value, sashes: system ? str(system.default_sashes) : opening.sashes }) }}>
@@ -566,7 +566,7 @@ export default function AluProjects() {
                           <Field label={tr("الارتفاع (مم) *")}><Input type="number" dir="ltr" min={1} value={opening.height_mm} onChange={(event) => setO({ height_mm: event.target.value })} className="h-9 rounded-lg font-mono" /></Field>
                           <Field label={tr("الدرف")}><Input type="number" dir="ltr" min={1} value={opening.sashes} onChange={(event) => setO({ sashes: event.target.value })} className="h-9 rounded-lg font-mono" /></Field>
                           <Field label={tr("الكمية *")}><Input type="number" dir="ltr" min={1} value={opening.quantity} onChange={(event) => setO({ quantity: event.target.value })} className="h-9 rounded-lg font-mono" /></Field>
-                          <Field label={tr("اللون")}><Input value={opening.color} placeholder={tr("مثل: أبيض، خشبي")} onChange={(event) => setO({ color: event.target.value })} className="h-9 rounded-lg" /></Field>
+                          <Field label={tr("اللون")}><Input value={opening.color} onChange={(event) => setO({ color: event.target.value })} className="h-9 rounded-lg" /></Field>
                           <div className="col-span-2">
                             <Field label={tr("الزجاج (اختياري — بدل زجاج النظام)")}>
                               <div className="flex gap-1">
@@ -709,7 +709,7 @@ export default function AluProjects() {
                   <div className="space-y-3">
                     {canUpdate && (
                       <div className="flex flex-wrap items-end gap-2 rounded-xl border border-dashed p-3">
-                        <Field label={tr("وصف (اختياري)")}><Input value={fileNote} onChange={(event) => setFileNote(event.target.value)} placeholder={tr("مثل: مخطط الطابق الأول")} className="h-9 w-64 rounded-lg" /></Field>
+                        <Field label={tr("وصف (اختياري)")}><Input value={fileNote} onChange={(event) => setFileNote(event.target.value)} className="h-9 w-64 rounded-lg" /></Field>
                         <input ref={fileInputRef} type="file" multiple accept="image/*,application/pdf,.dwg,.dxf" className="hidden" onChange={(event) => void upload(event.target.files)} />
                         <Button size="sm" className="h-9 rounded-lg" disabled={uploading} onClick={() => fileInputRef.current?.click()}>{uploading ? <Loader2 className="me-1 h-4 w-4 animate-spin" /> : <Upload className="me-1 h-4 w-4" />}{tr("رفع ملفات")}</Button>
                         <p className="text-[11px] text-muted-foreground">{tr("صور، PDF، مخططات DWG/DXF — حتى 10 ميغابايت للملف")}</p>

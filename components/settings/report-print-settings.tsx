@@ -211,7 +211,7 @@ export function ReportPrintSettingsPanel({ onDirtyChange }: { onDirtyChange?: (d
         <TabsContent value="footer" className="mt-0 space-y-4">
           <Toggle label={tr("إظهار التذييل")} hint={tr("يتكرر أسفل كل صفحة")} checked={form.show_footer} onChange={value => update({ show_footer: value })} />
           {form.show_footer && <>
-            <Field label={tr("نص التذييل")} htmlFor="rp-footer"><Textarea id="rp-footer" rows={2} value={form.footer_text} onChange={event => update({ footer_text: event.target.value })} placeholder={tr("مثال: تقرير داخلي — غير مخصص للتداول")} /></Field>
+            <Field label={tr("نص التذييل")} htmlFor="rp-footer"><Textarea id="rp-footer" rows={2} value={form.footer_text} onChange={event => update({ footer_text: event.target.value })} /></Field>
             <div className="grid gap-2 sm:grid-cols-3">
               <Toggle label={tr("تاريخ الطباعة")} checked={form.show_print_date} onChange={value => update({ show_print_date: value })} />
               <Toggle label={tr("اسم المستخدم")} checked={form.show_printed_by} onChange={value => update({ show_printed_by: value })} />

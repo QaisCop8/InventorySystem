@@ -68,6 +68,21 @@ function ensureFontColumns(): Promise<void> { return runSchemaOnce("app/api/sett
   await sql`ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS datagrid_settings JSONB DEFAULT '{}'::jsonb`
 }) }
 
+// اسم المستخدم للدخول برمز الشركة (app/api/auth/company-login): فريد داخل الشركة بلا حساسية لحالة الأحرف، بلا مسافات.
+// يُرجع رسالة الخطأ أو null.
+async function usernameError(raw: unknown, excludeUserId: number | null): Promise<string | null> {
+  const username = String(raw ?? "").trim()
+  if (!username) return "اسم المستخدم مطلوب"
+  if (username.length < 2 || username.length > 50) return "اسم المستخدم من 2 إلى 50 حرفاً"
+  if (/\s/.test(username)) return "اسم المستخدم بلا مسافات"
+  const taken = await sql`
+    SELECT user_id FROM user_settings
+    WHERE LOWER(TRIM(username)) = ${username.toLowerCase()} AND user_id <> ${excludeUserId ?? 0}
+    LIMIT 1
+  `
+  return taken.length ? "اسم المستخدم مستخدَم لمستخدم آخر في هذه الشركة" : null
+}
+
 export async function GET(request: NextRequest) {
   try {
     console.log("[v0] User API GET request started")
@@ -182,6 +197,11 @@ export async function POST(request: NextRequest) {
     if (existingEmailUser.length > 0) {
       return NextResponse.json({ error: "البريد الإلكتروني مستخدَم بالفعل لمستخدم آخر في هذه الشركة" }, { status: 400 })
     }
+    // واجهات قديمة لا ترسل اسم مستخدم ⇐ البريد اسماً كما كان
+    if (!String(data.username ?? "").trim()) data.username = String(data.email).trim()
+    data.username = String(data.username).trim()
+    const newUsernameError = await usernameError(data.username, null)
+    if (newUsernameError) return NextResponse.json({ error: newUsernameError }, { status: 400 })
 
     try {
       await assertLicenseAllows("users")
@@ -453,6 +473,11 @@ export async function PUT(request: NextRequest) {
         return NextResponse.json({ error: "البريد الإلكتروني مستخدَم بالفعل لمستخدم آخر في هذه الشركة" }, { status: 400 })
       }
     }
+    if (data.username !== undefined) {
+      data.username = String(data.username ?? "").trim()
+      const editUsernameError = await usernameError(data.username, Number(data.user_id) || null)
+      if (editUsernameError) return NextResponse.json({ error: editUsernameError }, { status: 400 })
+    }
 
     const rawPassword =
       typeof data.password_hash === "string" && data.password_hash.trim().length > 0
@@ -470,7 +495,7 @@ export async function PUT(request: NextRequest) {
     const result = await sql`
       UPDATE user_settings
       SET
-        username = ${data.username ?? null},
+        username = COALESCE(NULLIF(${data.username ?? null}, ''), username), -- اسم الدخول لا يُمحى بطلب لا يرسله
         email = ${data.email ?? null},
         full_name = ${data.full_name ?? null},
         role = ${data.role ?? null},

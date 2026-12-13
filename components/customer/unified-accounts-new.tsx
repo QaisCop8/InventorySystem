@@ -464,7 +464,6 @@ export default function UnifiedAccounts() {
                     <Textarea
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
-                      placeholder={tr("أضف ملاحظات")}
                       disabled={!editMode && !!currentAccount}
                       className="h-20"
                     />

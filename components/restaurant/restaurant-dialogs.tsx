@@ -134,7 +134,7 @@ export function ItemEditDialog(props: {
             </div>
           )}
           {canDiscount && <div className="flex items-center justify-between gap-2"><Label>{tr("خصم %")}</Label><Input type="number" min={0} max={100} className="w-24" value={discount} onChange={(e) => setDiscount(Math.min(100, Math.max(0, Number(e.target.value) || 0)))} /></div>}
-          <div className="space-y-1"><Label>{tr("ملاحظة للمطبخ")}</Label><Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr("بدون بصل، حار...")} /></div>
+          <div className="space-y-1"><Label>{tr("ملاحظة للمطبخ")}</Label><Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></div>
         </div>
         <DialogFooter className="flex-row flex-wrap gap-2 sm:justify-between">
           {canDelete ? <Button variant="outline" className="text-red-600" disabled={busy} onClick={onDelete}><Trash2 className="me-1 h-4 w-4" />{tr("حذف")}</Button> : <span />}
@@ -449,7 +449,7 @@ export function AddonsDialog(props: {
           ))}
           {!groups.length && <p className="rounded-lg bg-muted p-4 text-center text-sm text-muted-foreground">{tr("لا توجد إضافات معرّفة لهذا الصنف (تُعرّف من تبويب \"المتغيرات والخصائص\" في تعريف الصنف)")}</p>}
           {error && <p className="rounded-md bg-red-50 p-2 text-sm font-semibold text-red-700">{error}</p>}
-          <div className="space-y-1"><Label>{tr("ملاحظة للمطبخ")}</Label><Textarea rows={2} value={text} onChange={(event) => setText(event.target.value)} placeholder={tr("بدون بصل، حار...")} /></div>
+          <div className="space-y-1"><Label>{tr("ملاحظة للمطبخ")}</Label><Textarea rows={2} value={text} onChange={(event) => setText(event.target.value)} /></div>
         </div>
         <DialogFooter className="gap-2 sm:items-center">
           {basePrice !== undefined && groups.some(priced) && (
