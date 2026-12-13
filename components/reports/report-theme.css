@@ -21,199 +21,174 @@
 .report-header-actions>button { height:34px; padding:6px 12px; border:1px solid #ffffff59; border-radius:8px; background:#ffffff1f; color:#fff; font-size:11px; box-shadow:none; }
 .report-header-actions>button:hover:not(:disabled) { background:#ffffff38; border-color:#fff; }
 .report-page :is(button,input,select):focus-visible { outline-color:var(--report-accent); }
-/* ───── فلاتر التقارير (2026-12-01، التصميم C «طبقتان»): إطار متدرّج، الفترة (حقلا التاريخ) بطاقات خضراء داكنة بارزة،
-   باقي الحقول بلا صناديق — عنوان صغير وقيمة عريضة وخط سفلي فقط، الخيارات (checkbox/switch) حبوب تبديل؛ فترات سريعة؛
-   ملخص شرائح عند الطي. كل شيء CSS فوق ترميز ReportFilters (الشبكة ابن مباشر للجسم) ───── */
+/* ───── فلاتر التقارير (2026-12-13، التصميم A «صناديق ناعمة»): إطار رفيع هادئ بلا تدرّج، عنوان صغير فوق كل حقل،
+   والحقل صندوق رمادي فاتح بلا حدود (32px) يصبح أبيض بحد أخضر عند التركيز؛ الخيارات مربعات اختيار بسيطة؛ زر عرض بلون واحد.
+   كل شيء CSS فوق ترميز ReportFilters (الشبكة ابن مباشر للجسم). الصندوق على الابن المباشر للخلية غير الـlabel،
+   وكل عنصر تحكّم بداخله يُسطَّح (بلا حدود/خلفية) — فتعمل البنى المختلفة بين التقارير ───── */
 .report-filters {
-  --rf-ink:#14302b; --rf-muted:#7a8f89; --rf-line:#e3ecea; --rf-box:#f2f6f5; --rf-box-hover:#e9f1ef; --rf-focus:#e6f7f4; --rf-set:#e6f7f4; --rf-set-ink:#0f766e;
-  --rf-accent:#0f9b85; --rf-accent-2:#0f766e; --rf-ring:rgba(15,155,133,.16); --rf-chip:#eef4f6;
-  --rf-period-1:#0f766e; --rf-period-2:#115e59; --rf-surface:#fff;
-  position:relative; border:2px solid transparent; border-radius:16px; color:var(--rf-ink);
-  background:linear-gradient(var(--rf-surface), var(--rf-surface)) padding-box, linear-gradient(135deg,#14b8a6,#0f766e 45%,#164e63) border-box;
-  box-shadow:0 18px 40px -30px rgba(10,60,50,.55);
+  --rf-ink:#1e293b; --rf-muted:#64748b; --rf-faint:#94a3b8; --rf-line:#e5eaee; --rf-box:#f5f7f9; --rf-box-hover:#eef2f5; --rf-set:#ecfdf5; --rf-set-ink:#0f766e;
+  --rf-accent:#0f9488; --rf-accent-2:#0f766e; --rf-ring:rgba(15,148,136,.12); --rf-surface:#fff; --rf-chip:#f1f5f9;
+  position:relative; border:1px solid var(--rf-line); border-radius:12px; background:var(--rf-surface); color:var(--rf-ink);
+  box-shadow:0 1px 2px rgba(15,23,42,.04);
 }
-.report-filters-bar { display:flex; align-items:center; gap:8px; padding:8px 14px 0; }
-.report-filters.is-closed .report-filters-bar { padding-bottom:8px; }
-.report-filters-toggle { display:flex; width:100%; align-items:center; gap:8px; min-height:26px; border-radius:10px; text-align:start; outline:none; }
+.report-filters-bar { display:flex; align-items:center; gap:8px; padding:7px 12px; }
+.report-filters.is-open .report-filters-bar { padding-bottom:2px; }
+.report-filters-toggle { display:flex; width:100%; align-items:center; gap:8px; min-height:24px; border-radius:8px; text-align:start; outline:none; }
 .report-filters-toggle:focus-visible { box-shadow:0 0 0 3px var(--rf-ring); }
-.report-filters-icon { display:grid; place-items:center; flex-shrink:0; width:24px; height:24px; border-radius:7px; color:#fff; background:linear-gradient(135deg,#14b8a6,#0f766e); box-shadow:0 4px 10px -6px #0f766e; }
-.report-filters-title { display:inline; font-size:13px; font-weight:750; }
-.report-filters-hint { display:inline; margin-inline-start:8px; font-size:10.5px; font-weight:500; color:var(--rf-muted); }
-.report-filters-hint kbd { display:inline-block; margin-inline-start:4px; padding:0 6px; border:1px solid var(--rf-line); border-bottom-width:2px; border-radius:6px; background:#fff; font:600 9px/14px ui-monospace,monospace; color:var(--rf-muted); }
-.report-filters-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
-.report-filter-chip { display:inline-flex; align-items:center; gap:6px; max-width:100%; height:24px; padding:0 10px; border-radius:999px; background:var(--rf-set); font-size:10.5px; color:var(--rf-muted); white-space:nowrap; }
-.report-filter-chip b { overflow:hidden; text-overflow:ellipsis; font-size:11px; font-weight:700; color:var(--rf-set-ink); }
-.report-filters-chevron { display:grid; place-items:center; flex-shrink:0; width:24px; height:24px; border-radius:7px; color:var(--rf-muted); transition:transform .25s ease, background .2s; }
+.report-filters-icon { display:grid; place-items:center; flex-shrink:0; width:22px; height:22px; border-radius:6px; color:var(--rf-accent-2); background:var(--rf-set); }
+.report-filters-title { display:inline; font-size:12.5px; font-weight:650; }
+.report-filters-hint { display:inline; margin-inline-start:8px; font-size:11px; font-weight:400; color:var(--rf-faint); }
+.report-filters-hint kbd { display:inline-block; margin-inline-start:4px; padding:0 5px; border:1px solid var(--rf-line); border-radius:4px; background:#fff; font:500 9.5px/14px ui-monospace,monospace; color:var(--rf-muted); }
+.report-filters-chips { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+.report-filter-chip { display:inline-flex; align-items:center; gap:5px; max-width:100%; height:22px; padding:0 8px; border-radius:6px; background:var(--rf-chip); font-size:10.5px; color:var(--rf-muted); white-space:nowrap; }
+.report-filter-chip b { overflow:hidden; text-overflow:ellipsis; font-size:11px; font-weight:600; color:var(--rf-ink); }
+.report-filters-chevron { display:grid; place-items:center; flex-shrink:0; width:22px; height:22px; border-radius:6px; color:var(--rf-faint); transition:transform .2s ease, background .2s; }
 .report-filters.is-open .report-filters-chevron { transform:rotate(180deg); }
-.report-filters-toggle:hover .report-filters-chevron { background:var(--rf-box); color:var(--rf-accent-2); }
-.report-filters-pin { display:inline-flex; align-items:center; gap:6px; flex-shrink:0; height:24px; padding:0 10px; border-radius:999px; background:var(--rf-box); font-size:10.5px; font-weight:650; color:var(--rf-muted); transition:all .18s ease; }
-.report-filters-pin:hover { color:var(--rf-accent-2); }
+.report-filters-toggle:hover .report-filters-chevron { background:var(--rf-box); color:var(--rf-muted); }
+.report-filters-pin { display:inline-flex; align-items:center; gap:5px; flex-shrink:0; height:22px; padding:0 8px; border-radius:6px; font-size:11px; font-weight:500; color:var(--rf-faint); transition:all .15s ease; }
+.report-filters-pin:hover { background:var(--rf-box); color:var(--rf-muted); }
 .report-filters-pin[aria-pressed=true] { background:var(--rf-set); color:var(--rf-set-ink); }
 
-.report-filters-body { padding:8px 14px 12px; animation:rf-in .2s ease; }
-@keyframes rf-in { from { opacity:0; transform:translateY(-3px); } to { opacity:1; transform:none; } }
+.report-filters-body { padding:6px 12px 10px; animation:rf-in .18s ease; }
+@keyframes rf-in { from { opacity:0; transform:translateY(-2px); } to { opacity:1; transform:none; } }
 /* شبكة موحّدة: أعمدة تملأ العرض (تتقدّم على grid-cols الخاصة بكل تقرير) */
-.report-filters-body > .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:6px 18px; margin:0; align-items:end; }
+.report-filters-body > .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:8px 10px; margin:0; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; align-items:end; }
 
 /* حقول عامة خارج الشبكة (تقارير بنية مختلفة) — :where لخصوصية منخفضة */
 .report-filters-body :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not(.date-time-control-input), button[role=combobox], button[data-filter-value], .date-time-control, textarea, select) {
-  min-height:40px; border:0; border-bottom:1.5px solid var(--rf-line); border-radius:0; background:transparent; color:var(--rf-ink); font-size:13.5px; font-weight:650; box-shadow:none;
-  transition:border-color .16s ease;
+  min-height:32px; border:1px solid transparent; border-radius:8px; background:var(--rf-box); color:var(--rf-ink); font-size:12.5px; font-weight:500; box-shadow:none;
+  transition:background .15s, border-color .15s, box-shadow .15s;
 }
 .report-filters-body :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not(.date-time-control-input), textarea, select):focus,
 .report-filters-body :where(button[role=combobox], button[data-filter-value]):is(:focus-visible,[data-state=open],[aria-expanded=true]),
-.report-filters-body :where(.date-time-control):focus-within { border-bottom-color:var(--rf-accent); outline:none; box-shadow:none; }
-.report-filters-body label { font-size:11px; font-weight:700; color:var(--rf-muted); }
+.report-filters-body :where(.date-time-control):focus-within { background:#fff; border-color:var(--rf-accent); box-shadow:0 0 0 3px var(--rf-ring); outline:none; }
+.report-filters-body label { font-size:11px; font-weight:500; color:var(--rf-muted); }
 
-/* ── الحقل: كل عنصر مباشر من الشبكة — بلا صندوق، خط سفلي فقط ── */
-.report-filters-body > .grid > * {
-  position:relative; display:flex; flex-direction:column; justify-content:flex-end; gap:0; min-width:0; min-height:46px; margin:0; padding:3px 2px 2px;
-  border-bottom:1.5px solid var(--rf-line); border-radius:0; background:transparent; cursor:text;
-  transition:border-color .16s ease;
-}
-.report-filters-body > .grid > *:hover { border-bottom-color:#5eead4; }
-.report-filters-body > .grid > *:is(:focus-within, :has([data-state=open], [aria-expanded=true])) { border-bottom-color:var(--rf-accent); }
-.report-filters-body > .grid > *:is(:focus-within, :has([data-state=open], [aria-expanded=true])) > label { color:var(--rf-accent-2); }
-/* حقل مختار (اختيار متعدد له قيمة): الخط والقيمة بلون التمييز */
-.report-filters-body > .grid > *:has([data-active=true]) { border-bottom-color:var(--rf-accent); }
-.report-filters-body > .grid > *:has([data-active=true]) > label { color:var(--rf-accent-2); }
-.report-filters-body > .grid > *:has([data-active=true]) :is(button[data-filter-value], button[role=combobox]) { color:var(--rf-accent-2); }
+/* ── الخلية: عنوان صغير فوق الحقل ── */
+.report-filters-body > .grid > * { position:relative; display:flex; flex-direction:column; justify-content:flex-end; gap:3px; min-width:0; margin:0; padding:0; border:0; background:transparent; }
 .report-filters-body > .grid > * > * { margin:0 !important; }
-/* العنوان: صغير مع شرطة ملوّنة */
-.report-filters-body > .grid > * > label { display:flex; align-items:center; gap:6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:10.5px; font-weight:700; line-height:14px; letter-spacing:.2px; color:var(--rf-muted); }
-.report-filters-body > .grid > * > label::before { content:""; flex-shrink:0; width:3px; height:11px; border-radius:2px; background:#5eead4; }
-/* القيمة: بلا إطار، بعرض الحقل */
-.report-filters-body > .grid > * :is(button[role=combobox], button[data-filter-value], button[data-slot=button], input:not([type=checkbox]):not([type=radio]):not(.date-time-control-input), select, .date-time-control) {
-  width:100%; min-height:0; height:26px; padding:0; gap:6px; border:0; border-radius:0; background:transparent; box-shadow:none;
-  color:var(--rf-ink); font-size:13px; font-weight:700; justify-content:space-between;
+.report-filters-body > .grid > * > label { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; font-weight:500; line-height:15px; color:var(--rf-muted); }
+.report-filters-body > .grid > *:is(:focus-within, :has([data-state=open], [aria-expanded=true])) > label { color:var(--rf-accent-2); }
+.report-filters-body > .grid > *:has([data-active=true]) > label { color:var(--rf-accent-2); }
+
+/* كل عنصر تحكّم داخل الخلية يُسطَّح — الصندوق يرسمه الابن المباشر (أدناه) */
+.report-filters-body > .grid > * :is(button[role=combobox], button[data-filter-value], input:not([type=checkbox]):not([type=radio]):not(.date-time-control-input), select, .date-time-control) {
+  width:100%; min-height:0; height:100%; padding:0; gap:6px; border:0; border-radius:0; background:transparent; box-shadow:none;
+  color:var(--rf-ink); font-size:12.5px; font-weight:500; justify-content:space-between;
 }
+.report-filters-body > .grid > * :is(button[role=combobox], button[data-filter-value], input, select, .date-time-control):is(:focus, :focus-visible) { outline:none; box-shadow:none; }
 .report-filters-body > .grid > * select { cursor:pointer; }
-.report-filters-body > .grid > * :is(button[role=combobox], button[data-filter-value], button[data-slot=button]):focus-visible { outline:none; }
-.report-filters-body > .grid > * :is(button[role=combobox], button[data-filter-value], button[data-slot=button]) svg { width:15px; height:15px; color:#a8bbb6; opacity:1; }
-.report-filters-body > .grid > * input:not([type=checkbox]):not([type=radio]):not(.date-time-control-input)::placeholder { color:#a3b4be; font-weight:500; }
-/* قوائم PrimeReact داخل الحقل (طريقة التسعير، تجميع حسب…) */
-.report-filters-body > .grid > * .p-dropdown { width:100%; height:26px; border:0 !important; border-radius:0; background:transparent !important; box-shadow:none !important; }
-.report-filters-body > .grid > * .p-dropdown .p-dropdown-label { padding:0; display:flex; align-items:center; font-size:13px; font-weight:700; color:var(--rf-ink); background:transparent; }
-.report-filters-body > .grid > * .p-dropdown .p-dropdown-trigger { width:22px; color:#a8bbb6; background:transparent; }
-.report-filters-body > .grid > * .p-dropdown .p-dropdown-trigger svg { width:13px; height:13px; }
-.report-filters-body > .grid > * :is(div:has(> .date-time-control), .relative) { width:100%; padding:0; }
+.report-filters-body > .grid > * :is(button[role=combobox], button[data-filter-value]) svg { width:14px; height:14px; color:var(--rf-faint); opacity:1; }
+.report-filters-body > .grid > * input::placeholder { color:var(--rf-faint); font-weight:400; }
+.report-filters-body > .grid > * .p-dropdown { width:100%; height:100%; border:0 !important; border-radius:0; background:transparent !important; box-shadow:none !important; }
+.report-filters-body > .grid > * .p-dropdown .p-dropdown-label { padding:0; display:flex; align-items:center; font-size:12.5px; font-weight:500; color:var(--rf-ink); background:transparent; }
+.report-filters-body > .grid > * .p-dropdown .p-dropdown-trigger { width:20px; color:var(--rf-faint); background:transparent; }
+.report-filters-body > .grid > * .p-dropdown .p-dropdown-trigger svg { width:12px; height:12px; }
 .report-filters-body > .grid > * .relative:has(.date-time-control) > svg { display:none; }
-.report-filters-body > .grid > * .relative > svg.absolute { inset-inline-start:0; color:#a8bbb6; }
-.report-filters-body > .grid > * .relative > input { padding-inline-start:22px; }
-.report-filters-body > .grid > * .date-time-control { flex-direction:row-reverse; padding:0; overflow:visible; }
-.report-filters-body > .grid > * .date-time-control-input { flex:1; height:26px; padding:0; background:transparent; font-size:13px; font-weight:700; color:var(--rf-ink); }
-.report-filters-body > .grid > * .date-time-control-icon { width:22px; height:26px; border-radius:8px; color:#a8bbb6; }
+.report-filters-body > .grid > * .relative > svg.absolute { inset-inline-start:9px; width:14px; height:14px; color:var(--rf-faint); }
+.report-filters-body > .grid > * .relative > input { padding-inline-start:28px !important; }
+.report-filters-body > .grid > * .date-time-control { flex-direction:row-reverse; overflow:visible; }
+.report-filters-body > .grid > * .date-time-control-input { flex:1; min-width:0; height:100%; padding:0; background:transparent; font-size:12.5px; font-weight:500; font-variant-numeric:tabular-nums; color:var(--rf-ink); }
+.report-filters-body > .grid > * .date-time-control-icon { width:20px; height:100%; color:var(--rf-faint); }
 .report-filters-body > .grid > * .date-time-control-icon:hover { background:transparent; color:var(--rf-accent-2); }
 .report-filters-body > .grid > * .date-time-control-error-text { display:none; }
+.report-filters-body > .grid > * input[type=date] { font-variant-numeric:tabular-nums; }
 
-/* ── الفترة: حقول التاريخ (2026-12-08 — بدل البطاقات الداكنة الكبيرة): بارتفاع باقي الحقول، خلفية فاتحة ونص داكن ── */
-.report-filters-body > .grid > *:has(input[type=date], .date-time-control) {
-  min-height:46px; justify-content:flex-end; padding:3px 8px 2px; border:1px solid var(--rf-line); border-radius:8px;
-  background:var(--rf-box); box-shadow:none; cursor:pointer;
+/* الصندوق: الابن المباشر غير العنوان في خلية حقل (لا خلايا الخيارات ولا خلية الأزرار ولا الخلايا المزدوجة) */
+.report-filters-body > .grid > :is(div, label):not(.grid):not(:has([role=checkbox], [role=switch])):not(:has(button[data-report-apply]):not(:has(input, select, button[role=combobox], button[data-filter-value]))) > :not(label, p, small, span, button[data-slot=button]:not([role=combobox]):not([data-filter-value])),
+.report-filters-body > .grid > .grid > * > :not(label, p, small, span) {
+  display:flex; align-items:center; width:100%; height:32px; min-height:32px; padding:0 10px; border:1px solid var(--rf-f-border, transparent); border-radius:8px; background:var(--rf-f-bg, var(--rf-box));
+  color:var(--rf-f-ink, var(--rf-ink)); font-size:12.5px; font-weight:500; box-shadow:var(--rf-f-ring, none); transition:background .15s, border-color .15s, box-shadow .15s;
 }
-.report-filters-body > .grid > *:has(input[type=date], .date-time-control):hover { border-color:#99e6d6; }
-.report-filters-body > .grid > *:has(input[type=date], .date-time-control):focus-within { border-color:var(--rf-accent); box-shadow:0 0 0 3px var(--rf-ring); }
-.report-filters-body > .grid > *:has(input[type=date], .date-time-control) > label { color:var(--rf-muted) !important; }
-.report-filters-body > .grid > *:has(input[type=date], .date-time-control) :is(input, .date-time-control-input) { color:var(--rf-ink) !important; font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; }
-.report-filters-body > .grid > *:has(input[type=date], .date-time-control) :is(svg, .date-time-control-icon) { color:var(--rf-accent-2) !important; }
+/* حالات الصندوق عبر متغيرات (قاعدة الصندوق أعلى خصوصية من :hover/:focus) */
+.report-filters-body > .grid > * > :not(label):hover, .report-filters-body > .grid > .grid > * > :not(label):hover { --rf-f-bg:var(--rf-box-hover); }
+.report-filters-body > .grid > * > :not(label):is(:focus, :focus-within, :has([data-state=open], [aria-expanded=true])),
+.report-filters-body > .grid > .grid > * > :not(label):focus-within { --rf-f-bg:var(--rf-surface); --rf-f-border:var(--rf-accent); --rf-f-ring:0 0 0 3px var(--rf-ring); outline:none; }
+/* قيمة مختارة (اختيار متعدد): صندوق أخضر فاتح */
+.report-filters-body > .grid > * > :is([data-active=true], :has([data-active=true])) { --rf-f-bg:var(--rf-set); --rf-f-ink:var(--rf-set-ink); }
+.report-filters-body > .grid > * [data-active=true] { color:var(--rf-set-ink); }
+.report-filters-body > .grid > * > select { padding-inline-end:6px; }
 
-/* ── خيارات (checkbox / switch): حبوب تبديل ── */
-.report-filters-body > .grid > *:has([role=checkbox], button[role=switch]):not(:has(input[type=date], button[data-filter-value], button[role=combobox], select, .p-dropdown)) {
-  flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:flex-start; gap:6px; min-height:46px; padding:3px 0; border-bottom-color:transparent; cursor:default;
-}
-.report-filters-body :is(.grid > label, .grid > * label):has([role=checkbox]) {
-  display:inline-flex; align-items:center; gap:7px; height:28px; padding:0 10px; border-radius:999px; background:var(--rf-box);
-  font-size:11.5px; font-weight:650; line-height:1; color:#5b7069; white-space:nowrap; cursor:pointer; transition:background .15s, color .15s;
-}
-.report-filters-body > .grid > label:has([role=checkbox]) { align-self:center; justify-self:start; border-bottom:0; min-height:0; }
-.report-filters-body :is(.grid > label, .grid > * label):has([role=checkbox])::before { display:none; }
-.report-filters-body :is(.grid > label, .grid > * label):has([role=checkbox]):hover { color:var(--rf-accent-2); }
-.report-filters-body :is(.grid > label, .grid > * label):has([role=checkbox][data-state=checked]) { background:var(--rf-set); color:var(--rf-set-ink); }
-.report-filters-body [role=checkbox] { border-radius:6px; border-color:#b9cbc7; }
-.report-filters-body [role=checkbox][data-state=checked] { background:var(--rf-accent); border-color:var(--rf-accent); color:#fff; }
-/* مفتاح تبديل: حبة بسطر واحد */
-.report-filters-body > .grid > * > label:has(button[role=switch]) {
-  display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; height:38px; padding:0 8px 0 14px; border-radius:999px; background:var(--rf-box);
-  white-space:normal; font-size:12px; font-weight:650; line-height:1.3; color:#5b7069; cursor:pointer;
-}
-.report-filters-body > .grid > * > label:has(button[role=switch])::before { display:none; }
-.report-filters-body > .grid > * > label:has(button[role=switch][data-state=checked]) { background:var(--rf-set); color:var(--rf-set-ink); }
-.report-filters-body button[role=switch][data-state=checked] { background:var(--rf-accent); }
+/* خلية فيها حقلان (من قيمة/إلى قيمة) */
+.report-filters-body > .grid > .grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0 8px; padding:0; border:0; }
+.report-filters-body > .grid > .grid > * { display:flex; flex-direction:column; justify-content:flex-end; gap:3px; min-width:0; margin:0 !important; }
+.report-filters-body > .grid > .grid > * > label { font-size:11px; font-weight:500; line-height:15px; color:var(--rf-muted); margin:0 !important; }
 
-/* ── حالات بنية مختلفة بين التقارير ── */
-/* شبكة تحمل تنسيق بطاقة خاص بها (CardContent p-4، أو حدود/خلفية) */
-.report-filters-body > .grid { padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
-/* خلية فيها حقلان (من قيمة/إلى قيمة): كل حقل بخطه */
-.report-filters-body > .grid > .grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0 14px; padding:0; border:0; cursor:default; }
-.report-filters-body > .grid > .grid > * { display:flex; flex-direction:column; justify-content:flex-end; min-width:0; min-height:46px; margin:0 !important; padding:6px 2px 4px; border-bottom:1.5px solid var(--rf-line); transition:border-color .16s ease; }
-.report-filters-body > .grid > .grid > *:focus-within { border-bottom-color:var(--rf-accent); }
-.report-filters-body > .grid > .grid > * > label { display:flex; align-items:center; gap:6px; font-size:11px; font-weight:700; line-height:16px; color:var(--rf-muted); margin:0 !important; }
-.report-filters-body > .grid > .grid > * > label::before { content:""; flex-shrink:0; width:3px; height:11px; border-radius:2px; background:#5eead4; }
-/* بطاقة الفترة عندما يكون الحقل نفسه label (نص مباشر قبل الحقل) */
-.report-filters-body > .grid > *:has(input[type=date], .date-time-control) { color:var(--rf-muted); font-size:11px; font-weight:700; }
-/* زر بحث/اختيار بجانب حقل (رقم الصنف، رقم الفاتورة…): زر صغير وليس قيمة بعرض الحقل */
+/* زر بحث/اختيار بجانب حقل (رقم الصنف، رقم الفاتورة…) */
 .report-filters-body > .grid > * :is(button[data-slot=button]):not([data-report-apply]):not([role=combobox]):not([data-filter-value]) {
-  width:auto; flex-shrink:0; height:24px; padding:0 8px; border-radius:8px; background:var(--rf-box); color:var(--rf-accent-2); font-size:12px; font-weight:650; justify-content:center;
+  width:auto; flex-shrink:0; height:24px; min-height:0; padding:0 8px; border:0; border-radius:6px; background:transparent; color:var(--rf-accent-2); font-size:12px; font-weight:500; justify-content:center; box-shadow:none;
 }
 .report-filters-body > .grid > * :is(button[data-slot=button]):not([data-report-apply]):not([role=combobox]):not([data-filter-value]):hover { background:var(--rf-set); }
 .report-filters-body > .grid > * :is(button[data-slot=button]):not([data-report-apply]):not([role=combobox]):not([data-filter-value]) svg { color:var(--rf-accent-2); }
-/* زر عرض التقرير داخل الشبكة (خلية أخيرة، أو الزر نفسه ابن للشبكة): خلية إجراءات بلا خط */
-.report-filters-body > .grid > *:has(button[data-report-apply]):not(:has(input, select, button[role=combobox], button[data-filter-value])) {
-  flex-direction:row; flex-wrap:wrap; align-items:flex-end; justify-content:flex-end; gap:8px; border-bottom:0; cursor:default;
+
+/* ── الخيارات (checkbox / switch): مربعات بسيطة بلا حبوب ── */
+.report-filters-body > .grid > *:has([role=checkbox], button[role=switch]):not(:has(input[type=date], button[data-filter-value], button[role=combobox], select, .p-dropdown)) {
+  flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:flex-start; gap:4px 12px; min-height:32px; padding:0; cursor:default;
 }
-.report-filters-body > .grid button[data-report-apply], .report-filters-body > .grid > button[data-report-apply] {
-  width:auto !important; height:34px !important; padding:0 16px !important; border:0 !important; border-radius:10px !important; color:#fff !important; font-size:12.5px !important; font-weight:750 !important; justify-content:center !important;
-  background:linear-gradient(135deg,#14b8a6,#0f766e) !important; box-shadow:0 8px 16px -10px #0f766e !important;
+.report-filters-body :is(.grid > label, .grid > * label):has([role=checkbox]) {
+  display:inline-flex; align-items:center; gap:6px; height:auto; min-height:24px; padding:0; border:0; border-radius:0; background:transparent;
+  font-size:12px; font-weight:500; line-height:1.3; color:var(--rf-muted); white-space:nowrap; cursor:pointer; transition:color .15s;
+}
+.report-filters-body > .grid > label:has([role=checkbox]) { align-self:center; justify-self:start; min-height:32px; }
+.report-filters-body :is(.grid > label, .grid > * label):has([role=checkbox]):hover { color:var(--rf-ink); }
+.report-filters-body :is(.grid > label, .grid > * label):has([role=checkbox][data-state=checked]) { color:var(--rf-ink); }
+.report-filters-body [role=checkbox] { border-radius:4px; border-color:#cbd5e1; }
+.report-filters-body [role=checkbox][data-state=checked] { background:var(--rf-accent); border-color:var(--rf-accent); color:#fff; }
+/* مفتاح تبديل */
+.report-filters-body > .grid > * > label:has(button[role=switch]) {
+  display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; height:32px; padding:0 6px 0 10px; border-radius:8px; background:var(--rf-box);
+  white-space:normal; font-size:12px; font-weight:500; line-height:1.3; color:var(--rf-muted); cursor:pointer;
+}
+.report-filters-body > .grid > * > label:has(button[role=switch][data-state=checked]) { color:var(--rf-ink); }
+.report-filters-body button[role=switch][data-state=checked] { background:var(--rf-accent); }
+/* مفاتيح التبديل والخيارات خارج الشبكة */
+.report-filters-body label:has(> button[role=switch], > [role=switch]) {
+  display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:32px; padding:0 6px 0 10px; border:0; border-radius:8px; background:var(--rf-box);
+  font-size:12px; font-weight:500; color:var(--rf-muted); cursor:pointer; box-shadow:none;
+}
+.report-filters-body label:has(> button[role=switch][data-state=checked]) { color:var(--rf-ink); }
+.report-filters-body label:has(> [role=checkbox]):not(.grid > * > label) {
+  display:inline-flex; align-items:center; gap:6px; min-height:28px; padding:0; border:0; background:transparent; font-size:12px; font-weight:500; color:var(--rf-muted); cursor:pointer;
+}
+.report-filters-body label:has(> [role=checkbox][data-state=checked]) { color:var(--rf-ink); }
+
+/* زر عرض التقرير داخل الشبكة: خلية إجراءات بلا صندوق */
+.report-filters-body > .grid > *:has(button[data-report-apply]):not(:has(input, select, button[role=combobox], button[data-filter-value])) {
+  flex-direction:row; flex-wrap:wrap; align-items:flex-end; justify-content:flex-end; gap:6px; cursor:default;
 }
 .report-filters-body > .grid > button { align-self:end; justify-self:end; min-height:0; }
-.report-filters-body > .grid button[data-report-apply] svg { color:#fff; }
-/* مفاتيح التبديل والخيارات خارج الشبكة أو بتصميم خاص بالتقرير (حدود/خلفية) — حبوب موحّدة */
-.report-filters-body label:has(> button[role=switch], > [role=switch]) {
-  display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:40px; padding:4px 8px 4px 14px; border:0; border-radius:14px; background:var(--rf-box);
-  font-size:12px; font-weight:650; color:#5b7069; cursor:pointer; box-shadow:none;
-}
-.report-filters-body label:has(> button[role=switch][data-state=checked]) { background:var(--rf-set); color:var(--rf-set-ink); }
-.report-filters-body label:has(> button[role=switch])::before { display:none; }
-.report-filters-body label:has(> [role=checkbox]):not(.grid > * > label) {
-  display:inline-flex; align-items:center; gap:7px; min-height:34px; padding:0 12px; border:0; border-radius:999px; background:var(--rf-box);
-  font-size:12px; font-weight:650; color:#5b7069; cursor:pointer;
-}
-.report-filters-body label:has(> [role=checkbox][data-state=checked]) { background:var(--rf-set); color:var(--rf-set-ink); }
 
 /* فترات سريعة: فوق الشبكة */
-.report-filter-presets { display:inline-flex; align-items:center; gap:3px; margin-bottom:8px; }
-.report-filter-presets::before { content:"فترة سريعة"; margin-inline-end:3px; font-size:9px; font-weight:600; color:var(--rf-muted); }
-html[lang=en] .report-filter-presets::before { content:"Quick period"; }
-.report-filter-presets button { height:24px; padding:0 9px; border-radius:7px; background:var(--rf-box); font-size:11px; line-height:24px; font-weight:600; color:#5b7069; transition:all .16s ease; }
-.report-filter-presets button:hover { color:var(--rf-accent-2); }
-.report-filter-presets button[aria-pressed=true] { background:#ccfbf1; color:var(--rf-accent-2); font-weight:750; }
+.report-filter-presets { display:flex; flex-wrap:wrap; align-items:center; gap:2px; margin-bottom:8px; }
+.report-filter-presets button { height:24px; padding:0 9px; border-radius:6px; font-size:11.5px; line-height:24px; font-weight:500; color:var(--rf-muted); transition:all .15s ease; }
+.report-filter-presets button:hover { background:var(--rf-box); color:var(--rf-ink); }
+.report-filter-presets button[aria-pressed=true] { background:var(--rf-set); color:var(--rf-set-ink); font-weight:600; }
 
 /* الإجراءات: سطر سفلي */
-.report-filters-body > :is(:last-child:has(button[data-report-apply]), .report-filter-actions):not(.grid) { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; margin:10px 0 0 !important; padding:0; border:0; }
-.report-filters-body > :is(:last-child:has(button[data-report-apply]), .report-filter-actions):not(.grid) button[data-slot=button]:not([data-report-apply]) { height:34px; padding-inline:10px; border:0; border-radius:10px; background:none; color:var(--rf-accent-2); font-size:12px; font-weight:650; box-shadow:none; }
-.report-filters-body > :is(:last-child:has(button[data-report-apply]), .report-filter-actions):not(.grid) button[data-slot=button]:not([data-report-apply]):hover { background:var(--rf-set); }
+.report-filters-body > :is(:last-child:has(button[data-report-apply]), .report-filter-actions):not(.grid) { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px; margin:10px 0 0 !important; padding:0; border:0; }
+.report-filters-body > :is(:last-child:has(button[data-report-apply]), .report-filter-actions):not(.grid) button[data-slot=button]:not([data-report-apply]) { height:30px; padding-inline:10px; border:0; border-radius:7px; background:none; color:var(--rf-muted); font-size:12px; font-weight:500; box-shadow:none; }
+.report-filters-body > :is(:last-child:has(button[data-report-apply]), .report-filter-actions):not(.grid) button[data-slot=button]:not([data-report-apply]):hover { background:var(--rf-box); color:var(--rf-ink); }
 .report-filters button[data-report-apply], .report-page button[data-report-apply] {
-  height:34px; min-width:0; padding-inline:16px; border:0; border-radius:10px; color:#fff; font-size:12.5px; font-weight:750;
-  background:linear-gradient(135deg,#14b8a6,#0f766e); box-shadow:0 8px 16px -10px #0f766e;
-  transition:transform .15s ease, box-shadow .15s ease, filter .15s ease;
+  width:auto; height:30px !important; min-width:0; padding:0 14px !important; border:0 !important; border-radius:7px !important; justify-content:center;
+  background:var(--rf-accent-2, #0f766e) !important; color:#fff !important; font-size:12px !important; font-weight:600 !important; box-shadow:none !important;
+  transition:background .15s ease;
 }
-.report-filters button[data-report-apply]::after { content:"F5"; margin-inline-start:4px; padding:1px 5px; border-radius:5px; background:rgba(255,255,255,.2); font:600 10px ui-monospace,monospace; }
-.report-filters button[data-report-apply]:hover:not(:disabled), .report-page button[data-report-apply]:hover:not(:disabled) { filter:brightness(1.06); transform:translateY(-1px); box-shadow:0 10px 18px -10px #0f766e; }
-.report-filters button[data-report-apply]:active:not(:disabled), .report-page button[data-report-apply]:active:not(:disabled) { transform:none; }
-.report-filters button[data-report-apply]:disabled, .report-page button[data-report-apply]:disabled { opacity:.55; box-shadow:none; }
+.report-filters button[data-report-apply]::after { content:"F5"; margin-inline-start:6px; padding:0 4px; border-radius:4px; background:rgba(255,255,255,.18); font:500 9.5px ui-monospace,monospace; }
+.report-filters button[data-report-apply]:hover:not(:disabled), .report-page button[data-report-apply]:hover:not(:disabled) { background:#115e59 !important; }
+.report-filters button[data-report-apply] svg { color:#fff; }
+.report-filters button[data-report-apply]:disabled, .report-page button[data-report-apply]:disabled { opacity:.55; }
 
 /* داكن */
-.dark .report-filters { --rf-ink:#e2edf3; --rf-muted:#93aab9; --rf-line:#2b4352; --rf-box:#132634; --rf-box-hover:#172d3c; --rf-focus:#123430; --rf-set:#173d3a; --rf-set-ink:#8ee7c5;
-  --rf-ring:rgba(94,234,212,.16); --rf-accent-2:#14a38b; --rf-chip:#1b3344; --rf-surface:#182c3a; --rf-period-1:#0f5f58; --rf-period-2:#0c4a46;
-  box-shadow:0 18px 40px -30px rgba(0,0,0,.7); }
+.dark .report-filters { --rf-ink:#e2e8f0; --rf-muted:#94a3b8; --rf-faint:#64748b; --rf-line:#2b3e4c; --rf-box:#1c3040; --rf-box-hover:#213849; --rf-set:#173d3a; --rf-set-ink:#8ee7c5;
+  --rf-ring:rgba(94,234,212,.14); --rf-accent-2:#14a38b; --rf-chip:#1c3040; --rf-surface:#182c3a; box-shadow:none; }
 .dark .report-filters-hint kbd { background:#0f202c; }
-.dark .report-filter-presets button[aria-pressed=true] { background:#173d3a; color:#8ee7c5; }
+.dark .report-filters-body :where(input, textarea, select):focus { background:#132634; }
 .dark .report-filters-body > .grid > * .date-time-control { background:transparent !important; border:0 !important; }
 .dark .report-filters-body > .grid > * .p-dropdown .p-dropdown-label { color:var(--rf-ink); }
 
 @media(max-width:700px) {
-  .report-filters-pin span, .report-filters-hint, .report-filter-presets::before { display:none; }
-  .report-filters-body > .grid { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px 14px; }
+  .report-filters-pin span, .report-filters-hint { display:none; }
+  .report-filters-body > .grid { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
   .report-filters-body > :is(:last-child:has(button[data-report-apply]), .report-filter-actions):not(.grid) > * { flex:1; }
 }
 .report-summary-card { position:relative; display:flex; flex-direction:column; justify-content:center; min-height:68px; min-width:0; padding:11px 14px; border:1px solid var(--report-border,#dce5e9); border-radius:10px; background:var(--report-surface,#fff); box-shadow:0 2px 6px #17334a05; text-align:start; }
