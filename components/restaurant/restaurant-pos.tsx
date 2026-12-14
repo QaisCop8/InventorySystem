@@ -541,7 +541,7 @@ export default function RestaurantPos() {
   }, [refreshQueue, runSync])
 
   useNavigationGuard(() => pending.length > 0, (continueNavigation) => {
-    void confirmYesNo(tr("توجد أصناف لم تُرسل للطاولة بعد. هل تريد المتابعة وتجاهلها؟")).then((ok) => { if (ok) { logPendingDiscard(); setPending([]); continueNavigation() } })
+    void confirmYesNo(tr("توجد أصناف لم تُرسل للطاولة بعد. هل تريد المتابعة وتجاهلها؟")).then((ok) => { if (ok) { logPendingDiscard("تحديث أو إغلاق التبويب / الانتقال لشاشة أخرى"); setPending([]); continueNavigation() } })
   })
 
   // مراقبة المطعم: حركات على أسطر لم تُرسل بعد (كـ«حذف صنف من فاتورة» في الكاشير) — تسجيل بلا انتظار
@@ -556,22 +556,44 @@ export default function RestaurantPos() {
     if (nextQuantity > 0) logPending("pending_reduce", { ...pendingLine(row, nextQuantity), from: row.quantity })
     else logPending("pending_remove", pendingLine(row))
   }
-  const logPendingDiscard = (reason = "", keepalive = false) => {
+  // مرجع ثابت لمجموعة الأسطر غير المرسلة الحالية: نفس «الخروج» يصل مرة واحدة حتى لو أُرسل من أكثر من مكان (الخادم يتجاهل المكرر)
+  const discardRefId = useRef("")
+  const pendingDiscardDetails = (reason: string) => {
     const rows = pending.filter((row) => !row.extrasOf)
-    if (!rows.length) return
-    logPending("pending_discard", { items: rows.map((row) => pendingLine(row)), total: round4(rows.reduce((sum, row) => sum + row.price * row.quantity * (1 - Number(row.discount || 0) / 100), 0)), ...(reason ? { reason } : {}) }, keepalive)
+    if (!rows.length) return null
+    if (!discardRefId.current) discardRefId.current = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+    return { items: rows.map((row) => pendingLine(row)), total: round4(rows.reduce((sum, row) => sum + row.price * row.quantity * (1 - Number(row.discount || 0) / 100), 0)), ...(reason ? { reason } : {}), client_ref: discardRefId.current }
   }
-  // 2026-12-14: تحديث الصفحة أو إغلاقها/إغلاق المتصفح مع أصناف لم تُرسل ⇐ يُسجَّل أيضاً (keepalive يكمل الطلب بعد مغادرة الصفحة)
-  const logDiscardRef = useRef(logPendingDiscard)
-  logDiscardRef.current = logPendingDiscard
+  const logPendingDiscard = (reason = "", keepalive = false) => {
+    const details = pendingDiscardDetails(reason)
+    if (details) logPending("pending_discard", details, keepalive)
+  }
+  // 2026-12-14: تحديث الصفحة/إغلاقها مع أصناف لم تُرسل (الأسطر غير المرسلة لا تُحفظ على الجهاز فتضيع):
+  //  • عند مغادرة الصفحة: محاولة إرسال فورية (keepalive) — قد يُسقطها المتصفح
+  //  • وتبقى نسخة في sessionStorage (تخص هذا التبويب وتبقى بعد التحديث) تُرسل عند فتح الشاشة مجدداً
+  //  الخادم يتجاهل الثانية إن وصلت الأولى (client_ref)
+  const DISCARD_MARK = "restaurant:pending-discard"
+  // أولاً: قراءة نسخة الجلسة السابقة (قبل أن يمسحها تأثير المزامنة التالي)
   useEffect(() => {
+    let saved: { order_id?: number; details?: unknown } | null = null
+    try { saved = JSON.parse(sessionStorage.getItem(DISCARD_MARK) || "null"); sessionStorage.removeItem(DISCARD_MARK) } catch { saved = null }
+    if (saved?.order_id && saved.details) void fetch("/api/restaurant/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "log", order_id: saved.order_id, event: "pending_discard", details: saved.details }) }).catch(() => {})
     const onPageHide = () => logDiscardRef.current("تحديث أو إغلاق الصفحة", true)
     window.addEventListener("pagehide", onPageHide)
     return () => window.removeEventListener("pagehide", onPageHide)
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    try {
+      const details = order && order.id > 0 ? pendingDiscardDetails("تحديث أو إغلاق الصفحة") : null
+      if (details) sessionStorage.setItem(DISCARD_MARK, JSON.stringify({ order_id: order!.id, details }))
+      else { sessionStorage.removeItem(DISCARD_MARK); if (!pending.length) discardRefId.current = "" }
+    } catch { /* بلا تخزين */ }
+  }, [pending, order?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  const logDiscardRef = useRef(logPendingDiscard)
+  logDiscardRef.current = logPendingDiscard
   const backToFloor = async () => {
     if (pending.length && !(await confirmYesNo(tr("توجد أصناف لم تُرسل بعد. هل تريد تجاهلها والعودة للطاولات؟")))) return
-    logPendingDiscard()
+    logPendingDiscard("العودة للطاولات")
     releaseGuest()
     setOrder(null); setPending([]); setPayLines(null); void loadFloor(true)
   }

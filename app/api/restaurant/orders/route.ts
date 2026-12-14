@@ -726,8 +726,11 @@ export async function POST(request: NextRequest) {
       const raw = data?.details && typeof data.details === "object" ? data.details : {}
       const line = (item: any) => ({ product_id: positiveId(item?.product_id) || null, product_name: String(item?.product_name || "").slice(0, 200), quantity: Number(item?.quantity) || 0, price: Number(item?.price) || 0, unit_name: String(item?.unit_name || "").slice(0, 60) })
       const details = event === "pending_discard"
-        ? { items: (Array.isArray(raw.items) ? raw.items : []).slice(0, 200).map(line), total: Number(raw.total) || 0, reason: String(raw.reason || "").slice(0, 60) || undefined }
+        ? { items: (Array.isArray(raw.items) ? raw.items : []).slice(0, 200).map(line), total: Number(raw.total) || 0, reason: String(raw.reason || "").slice(0, 60) || undefined, client_ref: String(raw.client_ref || "").slice(0, 80) || undefined }
         : { ...line(raw), from: Number(raw.from) || 0, discount: Number(raw.discount) || 0, discount_from: Number(raw.discount_from) || 0 }
+      // 2026-12-14: نفس الحركة قد تصل مرتين (عند إغلاق الصفحة ثم عند فتحها التالي من الجهاز) ⇐ client_ref يمنع التكرار
+      const clientRef = (details as any).client_ref
+      if (clientRef && (await sql`SELECT 1 FROM restaurant_order_log_tbl WHERE order_id = ${positiveId(data.order_id)} AND action = ${event} AND details->>'client_ref' = ${clientRef} LIMIT 1`).length) return NextResponse.json({ ok: true, duplicate: true })
       await logRestaurant(positiveId(data.order_id), event, details, auth.userId)
       return NextResponse.json({ ok: true })
     }

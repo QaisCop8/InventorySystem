@@ -52,6 +52,7 @@ import { buildGroupTree, useGroupMenu, type ItemGroupRow } from "@/lib/group-tre
 import { DEFAULT_POS_THEME, applyPosThemeVars, cachePosTheme, readCachedPosTheme, sanitizePosTheme, type PosTheme } from "@/lib/pos-theme"
 import { Palette, Mic, MicOff } from "lucide-react"
 import { useVoiceSearch } from "@/lib/use-voice-search"
+import { useNavigationGuard } from "@/lib/navigation-guard"
 import { printCustodyHandover } from "@/lib/pos-custody-print"
 import { ensurePermissionBefore, setApprovalScopeProvider, storedPermissionGranted } from "@/lib/permission-approval-client"
 import { POS_CASHIER_PERMISSIONS, type PosCashierPermission } from "@/lib/transaction-permission-definitions"
@@ -459,13 +460,15 @@ export default function PosCashier(){
  }
  const cancelTransactionAction=()=>{pendingActionRef.current=null;discardReasonRef.current="جديد";setUnsavedActionOpen(false)}
  const resumeTransactionAction=()=>{const action=pendingActionRef.current;pendingActionRef.current=null;action?.()}
- // مراقبة الكاشير (2026-12-14): «جديد بدون تخزين» — فاتورة فيها أصناف أُهملت (جديد / انتقال لشاشة أو تبويب / تحديث أو إغلاق الصفحة) مع إجماليها
+ // مراقبة الكاشير (2026-12-14): «جديد بدون تخزين» — فاتورة فيها أصناف أُهملت (جديد / انتقال لشاشة / تحديث أو إغلاق التبويب) مع إجماليها.
+ // تحديث المتصفح أو إغلاقه لا يُسجَّل: السلة محفوظة على الجهاز وتعود عند الفتح التالي (لم تُهمل)
  const discardReasonRef=useRef("جديد")
  const discardNotes=(reason:string)=>{const items=cart.map(line=>`${line.name} × ${line.quantity}`).join("، ");return `${reason} · الإجمالي ${round(total).toFixed(2)} ${point?.currency_code||""} · ${cart.length} صنف: ${items}`.slice(0,900)}
  const logDiscard=(reason:string,keepalive=false)=>{if(!cart.length||saleCommittedRef.current)return;logCashierAction("جديد بدون تخزين","",discardNotes(reason),keepalive)}
- const logDiscardRef=useRef(logDiscard);logDiscardRef.current=logDiscard
- useEffect(()=>{const onPageHide=()=>logDiscardRef.current("تحديث أو إغلاق الصفحة",true);window.addEventListener("pagehide",onPageHide);return()=>window.removeEventListener("pagehide",onPageHide)},[])
- const discardAndContinue=()=>{logDiscard(discardReasonRef.current);discardReasonRef.current="جديد";resetTransaction();setUnsavedActionOpen(false);resumeTransactionAction()}
+ // تبويب الكاشير: زر التحديث/الإغلاق ⇐ نفس نافذة «حفظ / تجاهل» (lib/navigation-guard.ts)
+ useNavigationGuard(()=>hasUnsavedChanges&&!saving&&!draftSaving&&!pricingBusy,continueNavigation=>{pendingActionRef.current=continueNavigation;discardReasonRef.current="تحديث أو إغلاق التبويب";setUnsavedActionOpen(true)})
+ // التجاهل يمسح السلة المحفوظة على الجهاز أيضاً — وإلا أعادها تحديث التبويب فوراً
+ const discardAndContinue=()=>{logDiscard(discardReasonRef.current);discardReasonRef.current="جديد";if(pointId){try{localStorage.removeItem(baseKey+":workspace:"+pointId)}catch{}}resetTransaction();setUnsavedActionOpen(false);resumeTransactionAction()}
  const saveAndContinue=()=>{setUnsavedActionOpen(false);openCheckout()}
  useEffect(()=>{
   const onNavigationRequest=(event:Event)=>{
