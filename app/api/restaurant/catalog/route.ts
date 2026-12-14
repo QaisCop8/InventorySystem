@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
       : null
     // شجرة مجموعات الأصناف (الأب ⇐ الأبناء) لعمود المجموعات في شاشة الطلب
     await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS parent_id INTEGER`
-    const itemGroups = await sql`SELECT id, group_name AS name, parent_id FROM item_groups WHERE COALESCE(status, 1) <> 3 ORDER BY group_name`
+    const itemGroups = await sql`SELECT id, group_name AS name, parent_id FROM item_groups WHERE COALESCE(status, 1) <> 3 ORDER BY CASE WHEN group_code::text ~ '^[0-9]+$' THEN group_code::text::numeric END NULLS LAST, group_code::text NULLS LAST, id`
     return NextResponse.json({ ...catalog, products, item_groups: itemGroups, session: null, can_pay: auth.permissions.pay, extras_service: extrasService, settings_at: location.updated_at })
   } catch (error) {
     if (errorStatus(error) >= 500) console.error("restaurant catalog GET", error)
