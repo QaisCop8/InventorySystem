@@ -30,7 +30,7 @@ import { playPosBeep } from "@/lib/pos-beeps"
 import {PosReturnFromInvoiceDialog,type ReturnSourceInvoice,type SelectedReturnItem} from "./pos-return-from-invoice-dialog"
 
 import {useCallback,useEffect,useMemo,useRef,useState} from "react"
-import {PackagePlus,Crown,Camera,Sparkles,ArrowDownToLine,ArrowUpFromLine,ArrowLeft,Banknote,Barcode,Bookmark,ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight,Clock3,CreditCard,FolderOpen,Gift,HandCoins,HeartHandshake,History,Minus,PackageOpen,Pencil,Percent,BadgePercent,Plus,Printer,RefreshCw,RotateCcw,Save,Search,ShoppingBag,ShoppingCart,StickyNote,Trash2,UserRound,WalletCards,Warehouse,Wifi,WifiOff,X,PanelRightClose,PanelRightOpen,Tags} from "lucide-react"
+import {PackagePlus,Crown,Camera,Sparkles,ArrowDownToLine,ArrowUpFromLine,ArrowLeft,Banknote,Barcode,Bookmark,ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight,Clock3,CreditCard,FolderOpen,Gift,HandCoins,HeartHandshake,History,Minus,PackageOpen,Pencil,Percent,BadgePercent,Plus,Printer,RefreshCw,RotateCcw,Save,Search,ShoppingBag,ShoppingCart,StickyNote,Trash2,UserRound,WalletCards,Warehouse,Wifi,WifiOff,X,Tags} from "lucide-react"
 import {useAuth} from "@/components/auth/auth-context"
 import {Button} from "@/components/ui/button"
 import {Dialog,DialogContent,DialogDescription,DialogFooter,DialogHeader,DialogTitle} from "@/components/ui/dialog"
@@ -621,7 +621,6 @@ export default function PosCashier(){
     <button type="button" onClick={()=>void saveDraft()} disabled={!cart.length||saving||draftSaving||editingInvoiceId!==null} title={editingInvoiceId!==null?tr("لا يمكن حفظ فاتورة محفوظة كمسودة"):tr("حفظ كمسودة")}><Bookmark size={16}/>{tr("حفظ كمسودة")}</button>
     <button type="button" title={tr("بحث المسودات")} onClick={()=>requestTransactionAction(()=>void loadDrafts())} disabled={draftLoading}><FolderOpen size={16}/>{tr("بحث المسودات")}</button>
     <button type="button" title={tr("العهدة")} onClick={()=>requestTransactionAction(()=>void openCustodyDialog())}><HandCoins size={16}/>{tr("العهدة ")}<kbd>F2</kbd></button>
-    <button type="button" className="pos-view-toggle" aria-pressed={!catalogHidden} onClick={toggleCatalog} title={catalogHidden?tr("إظهار الأصناف والتصنيفات"):tr("إخفاء الأصناف والتصنيفات (توسيع الفاتورة)")}>{catalogHidden?<PanelRightOpen size={16}/>:<PanelRightClose size={16}/>}{catalogHidden?tr("إظهار الأصناف والتصنيفات"):tr("إخفاء الأصناف والتصنيفات")}</button>
     <PosOnlineOrdersButton variant="nav" pointId={pointId} activeOrderId={onlineOrderId} onLoad={loadOnlineOrder}/>
     <button type="button" title={tr("مزامنة")} onClick={()=>void syncPending()} disabled={syncing||!online}><RefreshCw size={16} className={cn(syncing&&"animate-spin")}/>{tr("مزامنة")}{pendingCount>0&&<span className="pos-badge">{pendingCount}</span>}</button>
    </nav>
@@ -639,6 +638,7 @@ export default function PosCashier(){
   <PosThemeDialog open={themeOpen} theme={posTheme} onPreview={setPosTheme} onClose={()=>setThemeOpen(false)} notify={(text,type="success")=>setMessage({type,text})}/>
   {message&&<div role="status" className={cn("pos-message",message.type==="error"&&"is-error")}><span>{message.text}</span><button aria-label={tr("إغلاق الرسالة")} onClick={()=>setMessage(null)}><X size={16}/></button></div>}
   <main className="pos-layout" data-mobile-pane={mobilePane} data-catalog={catalogHidden?"hidden":"shown"}>
+   <button type="button" className="pos-catalog-handle" aria-pressed={!catalogHidden} onClick={toggleCatalog} aria-label={catalogHidden?tr("إظهار الأصناف والتصنيفات"):tr("إخفاء الأصناف والتصنيفات (توسيع الفاتورة)")} title={catalogHidden?tr("إظهار الأصناف والتصنيفات"):tr("إخفاء الأصناف والتصنيفات (توسيع الفاتورة)")}>{catalogHidden?<ChevronLeft size={18}/>:<ChevronRight size={18}/>}</button>
    <section className="pos-catalog">
     <div className="pos-catalog-head">
      <div className="pos-search-field"><Search size={19}/><Input aria-label={tr("البحث باسم الصنف")} value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="F10"){e.preventDefault();e.stopPropagation();openItemSearch(e.currentTarget.value)}}} placeholder={tr("ابحث باسم الصنف… (F10 بحث)")}/>{query&&<button type="button" aria-label={tr("مسح البحث")} onClick={()=>setQuery("")}><X size={16}/></button>}{voice.supported&&<button type="button" className={`pos-item-search-btn pos-mic-btn${voice.listening?" is-listening":""}`} aria-pressed={voice.listening} aria-label={voice.listening?tr("إيقاف البحث الصوتي"):tr("بحث صوتي")} title={voice.listening?tr("تحدّث الآن… قل اسم الصنف"):tr("بحث صوتي")} onClick={voice.toggle}>{voice.listening?<MicOff size={16}/>:<Mic size={16}/>}</button>}<button type="button" className="pos-item-search-btn" aria-label={tr("بحث الأصناف (F10)")} title={tr("بحث الأصناف (F10)")} onClick={()=>openItemSearch(query)} disabled={pricingBusy||Boolean(historySelected)}><Search size={16}/><span>{tr("بحث")}</span></button></div>
