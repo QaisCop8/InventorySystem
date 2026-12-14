@@ -1,7 +1,7 @@
 "use client"
 
 import { addonsPriceDelta } from "@/lib/attribute-prices"
-import { normalizeArabicSearch } from "@/lib/arabic-search"
+import { normalizeArabicSearch, smartWordsMatch } from "@/lib/arabic-search"
 import { playPosBeep } from "@/lib/pos-beeps"
 import { tr, appDir } from "@/lib/i18n"
 import { LoyaltyMemberDialog, loyaltyRedeemCap, useLoyaltyConfig, type LoyaltyMemberInfo } from "@/components/loyalty/loyalty-member-dialog"
@@ -790,7 +790,7 @@ export default function RestaurantPos() {
     if (!terms.length && category === "all") return products
     const allowed = category === "all" ? null : groupTree.subtree.get(category) || new Set<number>()
     const groupOf = (product: Product) => product.groupId && groupTree.known.has(product.groupId) ? product.groupId : 0
-    return products.filter((product) => (!allowed || allowed.has(groupOf(product))) && terms.every((term) => product.search.includes(term)))
+    return products.filter((product) => (!allowed || allowed.has(groupOf(product))) && (!terms.length || smartWordsMatch(product.search, deferredQuery)))
   }, [products, category, deferredQuery, groupTree])
 
   /**

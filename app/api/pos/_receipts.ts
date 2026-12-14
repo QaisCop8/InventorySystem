@@ -2,7 +2,7 @@ import { NextRequest } from "next/server"
 import sql from "@/lib/database"
 import { withBranchSymbol } from "@/lib/branch-symbol"
 import { POST as createReceipt, PUT as updateReceipt } from "@/app/api/receipts/route"
-import { PAYMENT_VCH_TYPE, RECEIPT_VCH_TYPE, buildVoucherCode, getVoucherNumberSettings, nextVoucherSequence } from "@/app/api/receipts/_lib"
+import { PAYMENT_VCH_TYPE, RECEIPT_VCH_TYPE, applyDefaultCostCenters, buildVoucherCode, getVoucherNumberSettings, nextVoucherSequence } from "@/app/api/receipts/_lib"
 import { groupPosReceiptPayments, isPosReceiptPayment, posReceiptAmounts, type PosReceiptPayment } from "@/lib/pos-receipt"
 
 async function receiptResult(response: Response) {
@@ -149,8 +149,10 @@ async function createPosReceiptGroup(request: NextRequest, invoice: any, point: 
   }
   for (const payment of payments.filter(row => Number(row.amount) > 0)) {
     if (!isPosReceiptPayment(payment)) continue
-    await sql`UPDATE voucher_journal_detail_tbl SET account_id=${settlementAccountId},note=${`فاتورة العميل ${invoice.vch_code}`}
-      WHERE voucher_id=${Number(invoice.id)} AND note=${invoicePaymentNotes[payment.payment_method]}`
+    const moved = await sql`UPDATE voucher_journal_detail_tbl SET account_id=${settlementAccountId},note=${`فاتورة العميل ${invoice.vch_code}`}
+      WHERE voucher_id=${Number(invoice.id)} AND note=${invoicePaymentNotes[payment.payment_method]} RETURNING id`
+    // الحساب تغيّر ⇐ مراكز التكلفة الافتراضية للحساب الجديد بدل مراكز حساب الصندوق/البطاقة
+    await applyDefaultCostCenters(moved.map((row: any) => Number(row.id)))
   }
   await sql`UPDATE voucher_header_tbl SET pos_invoice_voucher_id=${Number(invoice.id)} WHERE id=${Number(receipt.id)}`
   return receipt

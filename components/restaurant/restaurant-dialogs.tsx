@@ -423,7 +423,13 @@ export function AddonsDialog(props: {
   }
   const has = (group: string, value: string) => picked.some((addon) => addon.group === group && addon.value === value)
   // قيمة واحدة فقط لكل مجموعة: اختيار قيمة يستبدل السابقة في نفس المجموعة
-  const toggle = (group: string, value: string) => { setError(""); setPicked((current) => [...current.filter((addon) => addon.group !== group), { group, value }]) }
+  // 2026-12-14: الاختيار الذي يُكمل كل المجموعات يحفظ مباشرة (بلا ضغط «حفظ») — مع الملاحظة إن كُتبت
+  const toggle = (group: string, value: string) => {
+    setError("")
+    const next = [...picked.filter((addon) => addon.group !== group), { group, value }]
+    setPicked(next)
+    if (!busy && groups.every((row) => next.some((addon) => addon.group === row.name))) onSave(next, text.trim())
+  }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent dir={appDir()} className="flex max-h-[calc(100%-1.5rem)] w-[calc(100vw-1rem)] max-w-lg flex-col">

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { isEnglish } from "@/lib/i18n"
+import { snapToVocabulary, type SearchVocabulary } from "@/lib/arabic-search"
 
 // بحث صوتي (Web Speech API — كروم/إيدج/سفاري؛ يحتاج HTTPS أو localhost وإذن الميكروفون).
 // جملة واحدة: النص يصل مباشرةً أثناء الكلام (onText) ثم يتوقف تلقائياً عند الصمت.
@@ -24,7 +25,8 @@ function recognitionClass(): RecognitionConstructor | null {
 /** نص مُملى ⇐ صالح للبحث: بلا نقطة/علامات في آخره */
 const clean = (text: string) => text.replace(/[.,،؟?!]+$/g, "").replace(/\s+/g, " ").trim()
 
-export function useVoiceSearch(onText: (text: string) => void, onError?: (message: string) => void) {
+/** vocabulary: قاموس كلمات الأصناف (vocabularyOf) — كل كلمة مسموعة تُصحَّح لأقرب كلمة في أسماء الأصناف قبل كتابتها */
+export function useVoiceSearch(onText: (text: string) => void, onError?: (message: string) => void, vocabulary?: () => SearchVocabulary | null) {
   const [supported, setSupported] = useState(false)
   const [listening, setListening] = useState(false)
   const recognitionRef = useRef<RecognitionLike | null>(null)
@@ -32,6 +34,8 @@ export function useVoiceSearch(onText: (text: string) => void, onError?: (messag
   const onErrorRef = useRef(onError)
   onTextRef.current = onText
   onErrorRef.current = onError
+  const vocabularyRef = useRef(vocabulary)
+  vocabularyRef.current = vocabulary
 
   useEffect(() => { setSupported(Boolean(recognitionClass())) }, [])
   useEffect(() => () => { recognitionRef.current?.abort() }, [])
@@ -49,7 +53,8 @@ export function useVoiceSearch(onText: (text: string) => void, onError?: (messag
     recognition.onresult = (event) => {
       let text = ""
       for (let index = 0; index < event.results.length; index += 1) text += event.results[index][0]?.transcript || ""
-      const value = clean(text)
+      // 2026-12-14: الكلمات تُطابَق مع أسماء الأصناف قبل الكتابة؛ وفي الواجهة العربية تُكتب الكلمة الإنجليزية بلا مقابل بحروف عربية (french ⇐ فرينش)
+      const value = snapToVocabulary(clean(text), vocabularyRef.current?.() ?? null, !isEnglish())
       if (value) onTextRef.current(value)
     }
     recognition.onerror = (event) => {

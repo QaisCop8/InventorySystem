@@ -840,6 +840,21 @@ export const validateJournalCostCenters = async (journalRows: { account_id: numb
   return null
 }
 
+/** 2026-12-14: سطور قيد تغيّر حسابها بعد الحفظ (الكاشير/المطعم) ⇐ مراكز التكلفة = الافتراضية للحساب الجديد */
+export const applyDefaultCostCenters = async (journalIds: number[]) => {
+  const ids = [...new Set(journalIds.filter((id) => Number.isInteger(id) && id > 0))]
+  if (!ids.length) return
+  await sql`DELETE FROM voucher_costcenter_tbl WHERE voucher_journal_id = ANY(${ids}::int[])`
+  await sql`
+    INSERT INTO voucher_costcenter_tbl (voucher_journal_id, cost_center_id)
+    SELECT j.id, acc.default_cost_center_id
+    FROM voucher_journal_detail_tbl j
+    JOIN account_costcenters_tbl acc ON acc.account_id = j.account_id AND acc.default_cost_center_id IS NOT NULL
+    WHERE j.id = ANY(${ids}::int[])
+    ORDER BY j.id, acc.id
+  `
+}
+
 export const saveJournalRows = async (voucherId: number, journalRows: any[]) => {
   await sql`DELETE FROM voucher_journal_detail_tbl WHERE voucher_id = ${voucherId}`
 

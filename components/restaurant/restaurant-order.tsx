@@ -5,6 +5,7 @@ import { memo, useEffect, useMemo, useRef, useState } from "react"
 import { ArrowRight, ChefHat, TextSearch as ListSearchIcon, Clock, CreditCard, Link2, Link2Off, ListPlus, Loader2, Mic, MicOff, Minus, Palette, Pencil, Plus, ReceiptText, Search, Send, ShoppingBag, Sparkles, UserRound, Users, X } from "lucide-react"
 import type { PosTheme } from "@/lib/pos-theme"
 import { useVoiceSearch } from "@/lib/use-voice-search"
+import { vocabularyOf } from "@/lib/arabic-search"
 import type { RestaurantPermission } from "@/lib/transaction-permission-definitions"
 import { elapsed } from "./restaurant-floor"
 import { EXTRAS_GROUP, money, qtyText, type Addon, type AddonGroup, type OrderItem } from "./restaurant-dialogs"
@@ -203,7 +204,7 @@ export function RestaurantOrder(p: Props) {
   // البحث الصوتي: النص المُملى يُكتب في مربع البحث مباشرةً (lib/use-voice-search.ts)
   const [voiceError, setVoiceError] = useState("")
   useEffect(() => { if (!voiceError) return; const timer = window.setTimeout(() => setVoiceError(""), 4000); return () => window.clearTimeout(timer) }, [voiceError])
-  const voice = useVoiceSearch((text) => p.onQuery(text), (message) => setVoiceError(tr(message)))
+  const voice = useVoiceSearch((text) => p.onQuery(text), (message) => setVoiceError(tr(message)), () => vocabularyOf(p.productById, ([, product]) => product.name))
   // شجرة المجموعات: الآباء أولاً، والضغط على أب له فروع يعرض فروعه تحته (+ / −)
   const [openGroup, setOpenGroup] = useState<string | null>(null)
   useEffect(() => { if (p.category === "all") setOpenGroup(null) }, [p.category])
@@ -247,6 +248,13 @@ export function RestaurantOrder(p: Props) {
   const horizontalGroups = p.theme?.groups === "horizontal"
   const pickCategory = (node: CategoryNode | null) => {
     if (!node) { setOpenGroup(null); p.onCategory("all"); return }
+    // 2026-12-14: العمود الجانبي — فتح أب يختار أول فرع فيه مباشرة ويعرض أصنافه
+    if (!horizontalGroups && node.hasChildren && !categories.openPath.has(node.id)) {
+      const first = p.categories.find((row) => row.parentId === node.id)
+      p.onCategory(first ? first.id : node.id)
+      setOpenGroup(node.id)
+      return
+    }
     p.onCategory(node.id)
     if (node.hasChildren) setOpenGroup(categories.openPath.has(node.id) ? node.parentId : node.id)
     // الشريط الأفقي: اختيار مجموعة بلا فروع يغلق القائمة المنسدلة
