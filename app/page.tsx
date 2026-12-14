@@ -9,7 +9,8 @@ import { TransactionAccessGate } from "@/components/auth/transaction-access-gate
 import { isUserAdminSection, transactionFamilyForSection } from "@/lib/transaction-permission-definitions"
 import { isReportSection } from "@/lib/report-permission-definitions"
 import { Suspense, useState, useEffect, useRef } from "react"
-import { useSearchParams, useRouter } from "next/navigation"
+import { useSearchParams, useRouter, usePathname } from "next/navigation"
+import { sectionFromLocation, sectionHref, setSectionUrl } from "@/lib/section-url"
 import { requestGuardedNavigation } from "@/lib/navigation-guard"
 import { ProtectedRoute } from "@/components/auth/protected-route"
 import { ERPLayout } from "@/components/erp-layout"
@@ -592,6 +593,9 @@ export default function HomePage() {
 
 function HomePageContent() {
   const searchParams = useSearchParams()
+  // القسم من الرابط النظيف /pos-cashier أو القديم /?section=pos-cashier (lib/section-url.ts)
+  const pathname = usePathname()
+  const urlSection = sectionFromLocation(pathname, searchParams)
   const router = useRouter()
   const { openSection, currentSection, focusedPaneId, tabsEnabled, splitEnabled, panes, isTabsOn } = useWorkspace()
   // التبويبات التي سيُتلفها فتح قسم بالجزء المركّز: بلا تبويبات تُستبدل الشاشة الحالية؛ مع التبويبات
@@ -606,16 +610,16 @@ function HomePageContent() {
   // وضع التطبيق يُقرأ بعد التركيب فقط (localStorage غير متاح في عرض الخادم)
   const [appSection, setAppSection] = useState<string | null>(null)
   // رابط صريح لقسم آخر (مثل زر «صنف جديد» في الكاشير: ?section=products&new=1) يفتح النظام العادي لا شاشة المشغّل
-  useEffect(() => { setAppSection(new URLSearchParams(window.location.search).get("section") ? null : appModeSection()) }, [])
+  useEffect(() => { setAppSection(sectionFromLocation(window.location.pathname, new URLSearchParams(window.location.search)) ? null : appModeSection()) }, [])
 
   // يُعمِّر تبويب البداية بالجزء "a" حسب رابط العنوان — استبدال لما كان سابقاً initializer لـ
   // useState (نفّذ مرة واحدة عند أول عرض فقط)، الآن عبر workspace بدل حالة activeSection مباشرة.
   useEffect(() => {
     // الكاشير كان مفتوحاً عند إغلاق المتصفح/الجهاز (lib/pos-offline.ts POS_RESUME_KEY) ⇐ يُفتح مباشرة عند البدء بلا قسم في الرابط
     let resumeCashier = false
-    try { resumeCashier = !searchParams.get("section") && shouldResumePos() } catch { /* ignore */ }
+    try { resumeCashier = !urlSection && shouldResumePos() } catch { /* ignore */ }
     // مشغّل الكاشير/المطعم (lib/app-mode.ts): بلا قسم في الرابط تُفتح شاشته مباشرة
-    const fromUrl = resumeCashier ? "pos-cashier" : searchParams.get("section") || appModeSection()
+    const fromUrl = resumeCashier ? "pos-cashier" : urlSection || appModeSection()
     const resolved =
       !fromUrl || fromUrl === "home-dashboard" || fromUrl === "dashboard"
         ? "home-dashboard"
@@ -642,7 +646,7 @@ function HomePageContent() {
       didInitialUrlSync.current = true
       return
     }
-    const fromUrl = searchParams.get("section")
+    const fromUrl = urlSection
     const resolved =
       !fromUrl || fromUrl === "home-dashboard" || fromUrl === "dashboard"
         ? "home-dashboard"
@@ -655,28 +659,24 @@ function HomePageContent() {
     const replaced = tabsReplacedByOpen()
     if (replaced.length && !requestGuardedNavigation(() => {
       openSection(resolved, titleFor(resolved))
-      router.push(resolved === "home-dashboard" ? "/" : `/?section=${resolved}`, { scroll: false })
+      setSectionUrl(sectionHref(resolved, window.location.search), "push")
     }, replaced)) {
-      router.replace(activeSection && activeSection !== "home-dashboard" ? `/?section=${activeSection}` : "/", { scroll: false })
+      setSectionUrl(sectionHref(activeSection, window.location.search), "replace")
       return
     }
     openSection(resolved, titleFor(resolved))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams])
+  }, [searchParams, pathname])
 
   // الرابط يتبع التبويب النشط: التنقّل بين التبويبات أو إغلاق التبويب النشط لا يمرّ بـ handleSectionChange فكان
   // شريط العنوان يبقى على القسم القديم. replace (لا push) فلا تتراكم خطوات «رجوع» لكل نقرة تبويب؛ أثر searchParams
   // أعلاه يتخطّاه لأن resolved === activeSection.
   useEffect(() => {
     if (!activeSection) return
-    const params = new URLSearchParams(window.location.search)
-    const fromUrl = params.get("section")
-    const urlSection = !fromUrl || fromUrl === "dashboard" ? "home-dashboard" : fromUrl
-    if (urlSection === activeSection) return
-    if (activeSection === "home-dashboard") params.delete("section")
-    else params.set("section", activeSection)
-    const query = params.toString()
-    router.replace(query ? `/?${query}` : "/", { scroll: false })
+    // يحوّل الرابط القديم ?section= للشكل النظيف أيضاً
+    const href = sectionHref(activeSection, window.location.search)
+    if (`${window.location.pathname}${window.location.search}` === href) return
+    setSectionUrl(href, "replace")
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSection])
 
@@ -825,7 +825,7 @@ function HomePageContent() {
         if (!storedUser) return
         sessionStorage.setItem("default_screen_opened", "1")
         // رابط بقسم محدد (?section=) أو استئناف الكاشير لهما الأولوية على الشاشة الافتراضية
-        if (!fromLogin && (searchParams.get("section") || shouldResumePos())) return
+        if (!fromLogin && (sectionFromLocation(window.location.pathname, new URLSearchParams(window.location.search)) || shouldResumePos())) return
         const defaultScreen = JSON.parse(storedUser)?.dashboard_layout?.default_screen
         if (!defaultScreen || defaultScreen === "dashboard" || defaultScreen === "home-dashboard" || !componentMap[defaultScreen]) return
         openSection(defaultScreen, titleFor(defaultScreen))
@@ -868,8 +868,8 @@ function HomePageContent() {
 
     const navigate = () => {
       openSection(resolved, titleFor(resolved))
-      // Keep the URL aligned with the selected section and preserve browser history.
-      router.push(resolved === "home-dashboard" ? "/" : `/?section=${resolved}`, { scroll: false })
+      // الرابط يتبع القسم (/pos-cashier) مع خطوة في سجل المتصفح — pushState لا تنقّل Next فلا تُعاد تركيب الصفحة
+      setSectionUrl(sectionHref(resolved, window.location.search), "push")
     }
     const navigationRequest = new CustomEvent("pos-cashier:navigate-request", {
       cancelable: true,

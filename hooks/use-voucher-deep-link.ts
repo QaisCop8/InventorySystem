@@ -1,8 +1,9 @@
 "use client"
 
 import { useEffect, useRef } from "react"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import { voucherSection } from "@/lib/voucher-links"
+import { sectionFromLocation } from "@/lib/section-url"
 
 // أنواع لا تُحفظ في voucher_header_tbl (طلب البضاعة الداخلي) — لا فحص للنوع
 const NON_HEADER_TYPES = new Set([20])
@@ -14,10 +15,10 @@ const NON_HEADER_TYPES = new Set([20])
  */
 export function useVoucherDeepLink(onOpen: (id: number) => void | Promise<void>, ready = true, type = 0, onMismatch?: () => void | Promise<void>) {
   const params = useSearchParams()
-  const router = useRouter()
   const pathname = usePathname()
   const id = Number(params.get("voucher_id"))
-  const section = params.get("section")
+  // القسم من الرابط النظيف (/sales-invoices) أو القديم (?section=)
+  const section = sectionFromLocation(pathname, params)
   const company = params.get("company")
   const opened = useRef<number | null>(null)
   const callback = useRef(onOpen)
@@ -37,7 +38,9 @@ export function useVoucherDeepLink(onOpen: (id: number) => void | Promise<void>,
       if (actualType == null || voucherSection(actualType) !== section) {
         const next = new URLSearchParams(params.toString())
         next.delete("voucher_id")
-        router.replace(`${pathname}?${next.toString()}`)
+        // replaceState لا تنقّل Next — لا إعادة تركيب للصفحة الرئيسية
+        const query = next.toString()
+        window.history.replaceState(null, "", query ? `${pathname}?${query}` : pathname)
         opened.current = null
         await mismatch.current?.()
         return
