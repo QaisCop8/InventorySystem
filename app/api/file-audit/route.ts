@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
     const limit = Math.min(Math.max(Number(params.get("limit") || 1000), 1), 5000)
 
     const rows = await sql`
-      SELECT id, entity, record_id, record_code, record_name, action, user_id, user_name, changed_fields, created_at,
+      SELECT id, entity, record_id, record_code, record_name, action, user_id, user_name, changed_fields, details, created_at,
              (before_data IS NOT NULL) AS has_before, (after_data IS NOT NULL) AS has_after
       FROM file_audit_log_tbl
       WHERE (${from}::date IS NULL OR created_at >= ${from}::date)

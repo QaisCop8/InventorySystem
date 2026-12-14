@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getTenantPool } from "@/lib/database"
 import { authorizeStoredProduct } from "@/app/api/inventory/products/_permissions"
+import { withFileBatchAudit, productIdsByCodes } from "@/lib/file-audit"
 
 // تحديث أصناف موجودة من Excel (وضع "تحديث" في استيراد الأصناف) — تحديث جزئي آمن:
 //  - الحقول النصية/التصنيف/المجموعة/المستودع الافتراضي: تُحدَّث فقط إن وُجدت قيمة في الملف (الفارغ يُبقي القديم)
@@ -13,7 +14,7 @@ class UpdateError extends Error {}
 const text = (value: unknown) => String(value ?? "").trim()
 const positive = (value: unknown) => { const number = Number(value); return Number.isInteger(number) && number > 0 ? number : null }
 
-export async function POST(request: NextRequest) {
+async function POSTUnaudited(request: NextRequest) {
   let client: any
   try {
     const data = await request.json().catch(() => ({}))
@@ -107,3 +108,6 @@ export async function POST(request: NextRequest) {
     client?.release()
   }
 }
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة كل سجل قبل وبعد العملية الجماعية
+export const POST = withFileBatchAudit(POSTUnaudited, "items", { source: "تحديث الأصناف من اكسل", ids: (body) => productIdsByCodes([body?.product_code]) })

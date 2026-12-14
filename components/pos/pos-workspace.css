@@ -175,6 +175,21 @@
 .pos-categories button.is-toned[aria-pressed=true] { background: var(--cat-tone); box-shadow: 0 10px 18px -12px var(--cat-tone); }
 .pos-categories button.is-toned[aria-pressed=true] i { background: rgb(255 255 255 / 25%); }
 .pos-categories button.is-toned[aria-pressed=true] small { color: #fff; background: rgb(255 255 255 / 22%); }
+/* شجرة المجموعات (lib/group-tree.ts): زر +/− على الأب، وفروعه في قائمة منسدلة تحته */
+.pos-categories-bar { position: relative; }
+.pos-cat-toggle { display: grid; flex-shrink: 0; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: #fff; background: var(--cat-tone, var(--pos-accent)); }
+:is(.pos-categories, .pos-cat-drop) button[aria-pressed=true] .pos-cat-toggle, :is(.pos-categories, .pos-cat-drop) button[aria-expanded=true] .pos-cat-toggle { background: rgb(255 255 255 / 30%); }
+.pos-categories button.is-toned[aria-expanded=true]:not([aria-pressed=true]) { border-color: var(--cat-tone); }
+.pos-categories button.is-toned.has-selected { border-color: var(--cat-tone); box-shadow: inset 0 0 0 1px var(--cat-tone); }
+.pos-cat-drop { position: absolute; z-index: 40; display: flex; flex-direction: column; gap: 6px; width: 250px; max-height: min(60vh, 440px); overflow-y: auto; padding: 8px; border: 1px solid var(--pos-edge); border-radius: 18px; background: #fff; box-shadow: 0 18px 40px -12px rgb(0 0 0 / 30%); }
+.pos-cat-drop button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 10px 4px 5px; border: 1px solid var(--pos-edge); border-radius: 999px; color: var(--pos-ink); background: var(--pos-soft); font-size: 13px; font-weight: 700; text-align: start; }
+.pos-cat-drop button span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pos-cat-drop button i { display: grid; flex-shrink: 0; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; background: var(--cat-tone); font-size: 13px; font-style: normal; font-weight: 900; }
+.pos-cat-drop button small { padding: 1px 8px; border-radius: 999px; color: var(--cat-tone); background: color-mix(in srgb, var(--cat-tone) 14%, #fff); font-size: 10.5px; font-weight: 800; }
+.pos-cat-drop button[aria-pressed=true] { border-color: transparent; color: #fff; background: var(--cat-tone); }
+.pos-cat-drop button[aria-pressed=true] i { background: rgb(255 255 255 / 25%); }
+.pos-cat-drop button[aria-pressed=true] small { color: #fff; background: rgb(255 255 255 / 22%); }
+.dark .pos-cat-drop { background: #13241f; }
 /* بطاقة صنف بلا صورة: تدرّج لون مجموعته وأول حرفين من اسمه */
 .pos-product-visual.is-toned::after { content: ""; position: absolute; inset: auto 0 0 0; height: 35%; background: linear-gradient(transparent, rgb(0 0 0 / 10%)); pointer-events: none; }
 .pos-product-initials { color: #fff; font-size: 30px; font-weight: 900; line-height: 1; text-shadow: 0 2px 6px rgb(0 0 0 / 15%); }

@@ -1,7 +1,8 @@
 import { authorizeFile } from "@/lib/file-permissions"
 import { type NextRequest, NextResponse } from "next/server"
 import sql from "@/lib/database"
-export async function POST(request: NextRequest) {
+import { withFileBatchAudit, productIdsByCodes } from "@/lib/file-audit"
+async function POSTUnaudited(request: NextRequest) {
   try {
     const permission = await authorizeFile(request, "items", "create")
     if (!permission.ok) return permission.response
@@ -152,3 +153,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "خطأ في استيراد الأصناف" }, { status: 500 })
   }
 }
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة كل سجل قبل وبعد العملية الجماعية
+export const POST = withFileBatchAudit(POSTUnaudited, "items", { source: "استيراد الأصناف من اكسل", newRecords: true, ids: (body) => productIdsByCodes((Array.isArray(body?.data) ? body.data : []).map((row: any) => row?.product_code)) })

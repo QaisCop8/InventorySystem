@@ -3,6 +3,7 @@ import sql from "@/lib/database"
 import { authorizeTransaction } from "@/lib/transaction-permissions"
 import { authorizeFile } from "@/lib/file-permissions"
 import { applyBulkItems, ensureBulkItemSchema, previewBulkItems } from "@/lib/bulk-items"
+import { withFileBatchAudit } from "@/lib/file-audit"
 
 // أدوات ⇐ تعديل الأصناف. GET = القوائم (المجموعات، التصنيفات، العلامات التجارية، المستودعات، فئات الأسعار...)
 // POST {action: "preview", filters, price_category_id} = الأصناف المطابقة، {action: "apply", ...} = تطبيق التعديل
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function POSTUnaudited(request: NextRequest) {
   try {
     const body = await request.json().catch(() => ({}))
     if (body.action === "apply") {
@@ -49,3 +50,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: message }, { status: known ? 400 : 500 })
   }
 }
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة كل سجل قبل وبعد العملية الجماعية
+export const POST = withFileBatchAudit(POSTUnaudited, "items", { source: "أداة تعديل الأصناف", when: (body) => body?.action === "apply", ids: async (body) => (Array.isArray(body?.product_ids) ? body.product_ids : []).map(Number) })

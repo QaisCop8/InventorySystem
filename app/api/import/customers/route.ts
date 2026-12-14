@@ -6,6 +6,7 @@ import { loadStoredSettings } from "@/app/api/settings/system/route"
 import { authorizeCustomerType } from "@/app/api/customers/_permissions"
 import { postOpeningBalances, type OpeningBalanceLine } from "@/lib/opening-balances"
 import { authorizeTransaction } from "@/lib/transaction-permissions"
+import { withFileBatchAudit } from "@/lib/file-audit"
 
 const CODE_LENGTH = 10
 
@@ -35,7 +36,7 @@ const defaultPrefixForType = async (type: number) => {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function POSTUnaudited(request: NextRequest) {
   try {
     const body = await request.json()
     const { data } = body
@@ -325,3 +326,14 @@ async function updateImportedCustomers(data: any[]) {
   }
   return { success, failed, duplicates: 0, errors: [], results }
 }
+
+// العملاء الموجودون الذين قد يحدّثهم الاستيراد: الرمز يُوحَّد داخل المسار (بادئة + أصفار) فالمطابقة بالأرقام فقط
+async function customerIdsByImportedCodes(body: any): Promise<number[]> {
+  const digits = [...new Set((Array.isArray(body?.data) ? body.data : []).map((row: any) => String(row?.customer_code ?? "").toUpperCase().replace(/[^0-9]/g, "").replace(/^0+/, "")).filter(Boolean))] as string[]
+  if (!digits.length) return []
+  const rows = await sql`SELECT id FROM customers WHERE NULLIF(LTRIM(REGEXP_REPLACE(UPPER(customer_code), '[^0-9]', '', 'g'), '0'), '') = ANY(${digits}::text[])`
+  return rows.map((row: any) => Number(row.id))
+}
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة كل سجل قبل وبعد العملية الجماعية
+export const POST = withFileBatchAudit(POSTUnaudited, "customers", { source: "استيراد من اكسل", newRecords: true, when: (body) => body?.check !== true, ids: (body) => customerIdsByImportedCodes(body) })

@@ -2,6 +2,7 @@ import { authorizeFile } from "@/lib/file-permissions"
 import { type NextRequest, NextResponse } from "next/server"
 import sql from "@/lib/database"
 import { generateSupplierNumber } from "@/lib/number-generator"
+import { withFileBatchAudit } from "@/lib/file-audit"
 
 const normalizeImportedCode = (rawValue: unknown, prefix = "S") => {
   const cleaned = String(rawValue ?? "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "")
@@ -14,7 +15,7 @@ const normalizeImportedCode = (rawValue: unknown, prefix = "S") => {
   return `${prefixValue}${match[2].padStart(Math.max(0, 10 - prefixValue.length), "0")}`
 }
 
-export async function POST(request: NextRequest) {
+async function POSTUnaudited(request: NextRequest) {
   try {
     const permission = await authorizeFile(request, "suppliers", "create")
     if (!permission.ok) return permission.response
@@ -94,3 +95,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "خطأ في استيراد الموردين" }, { status: 500 })
   }
 }
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة كل سجل قبل وبعد العملية الجماعية
+export const POST = withFileBatchAudit(POSTUnaudited, "suppliers", { source: "استيراد الموردين من اكسل", newRecords: true })

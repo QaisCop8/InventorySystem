@@ -24,6 +24,7 @@ type AuditRow = {
   user_id: string | null
   user_name: string | null
   changed_fields: string[] | null
+  details: { source?: string } | null
   created_at: string
   has_before: boolean
   has_after: boolean
@@ -160,6 +161,7 @@ export default function FileAuditReport() {
           { key: "entity", label: tr("نوع الملف"), width: 130, value: (row: any) => ENTITY_LABELS[row.entity] || row.entity },
           { key: "record_code", label: tr("الرمز"), width: 120 },
           { key: "record_name", label: tr("الاسم"), width: "*", minWidth: 180 },
+          { key: "source", label: tr("المصدر"), width: 170, value: (row: any) => row.details?.source ? tr(row.details.source) : tr("شاشة التعريف") },
           { key: "changed", label: tr("الحقول المعدلة"), width: 220, value: (row: any) => (row.changed_fields || []).map(label).join("، ") },
           { key: "details", label: tr("التفاصيل"), width: 100, render: (row: any) => <button type="button" onClick={() => setSelected(row)} className="inline-flex h-7 items-center gap-1 rounded-full bg-emerald-50 px-2.5 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100"><FileSearch className="h-3.5 w-3.5" style={{ fill: "none" }} />{tr("عرض")}</button> },
         ]}/>
@@ -208,7 +210,7 @@ function AuditDetails({ row }: { row: AuditRow }) {
       <div>{tr("المستخدم: ")}<b>{detail.user_name || detail.user_id || "-"}</b></div>
       <div>{tr("الوقت: ")}<b dir="ltr">{dateTime(detail.created_at)}</b></div>
       <div>{tr("نوع الملف: ")}<b>{ENTITY_LABELS[detail.entity] || detail.entity}</b></div>
-      <div>{tr("الرمز: ")}<b>{detail.record_code || "-"}</b></div>
+      <div>{tr("الرمز: ")}<b>{detail.record_code || "-"}</b>{detail.details?.source ? <span className="ms-2 text-muted-foreground">({tr(detail.details.source)})</span> : null}</div>
     </div>
 
     {before && after && <FieldDiff before={before.record} after={after.record} />}

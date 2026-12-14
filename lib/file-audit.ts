@@ -56,73 +56,90 @@ export const ensureFileAuditTables = () => runSchemaOnce("lib/file-audit.ts#ensu
 /** نسخة السجل: صف الجدول الرئيسي + الجداول التابعة له (وحدات/باركودات/أسعار الصنف، حساب العميل، ...) */
 export type FileSnapshot = { record: Record<string, any>; related?: Record<string, any[]> }
 
-// استعلام تابع يفشل (جدول/عمود غير موجود في هذه القاعدة) ⇐ يُتجاهل
+// استعلام يفشل (جدول/عمود غير موجود في هذه القاعدة) ⇐ يُتجاهل
 const safe = async (query: () => Promise<any[]>) => { try { return await query() } catch { return [] } }
 
-type EntityConfig = {
-  /** الصف الرئيسي */
-  record: (id: number) => Promise<any[]>
-  /** الجداول التابعة: الاسم المعروض ⇐ صفوفه */
-  related?: (id: number, record: Record<string, any>) => Promise<Record<string, any[]>>
-}
-
-const ENTITY_CONFIG: Record<string, EntityConfig> = {
+/**
+ * جدول تابع: query تأخذ $1 = مصفوفة المفاتيح وتُرجع صفوفاً فيها عمود key للربط.
+ * via = عمود في السجل الرئيسي يحمل المفتاح (مثل account_id للعميل)؛ بدونه المفتاح هو معرّف السجل.
+ */
+type RelatedSpec = { label: string; query: string; key: string; via?: string }
+// أسماء الجداول ثابتة هنا (لا مدخلات مستخدم) — آمنة في sql.unsafe
+const ENTITY_CONFIG: Record<string, { table: string; related?: RelatedSpec[] }> = {
   items: {
-    record: (id) => sql`SELECT * FROM products WHERE id = ${id}`,
-    related: async (id) => ({
-      "الوحدات": await safe(() => sql`SELECT pu.*, u.unit_name FROM product_units pu LEFT JOIN units u ON u.id = pu.unit_id WHERE pu.product_id = ${id} ORDER BY pu.id`),
-      "الباركودات": await safe(() => sql`SELECT * FROM product_unit_barcodes WHERE product_id = ${id} ORDER BY id`),
-      "الأسعار": await safe(() => sql`SELECT * FROM prices WHERE product_id = ${id} ORDER BY id`),
-      "أسعار الفئات": await safe(() => sql`SELECT * FROM product_prices WHERE product_id = ${id} ORDER BY id`),
-      "المستودعات": await safe(() => sql`SELECT * FROM product_warehouses WHERE product_id = ${id}`),
-    }),
+    table: "products",
+    related: [
+      { label: "الوحدات", key: "product_id", query: "SELECT pu.*, u.unit_name FROM product_units pu LEFT JOIN units u ON u.id = pu.unit_id WHERE pu.product_id = ANY($1::int[]) ORDER BY pu.id" },
+      { label: "الباركودات", key: "product_id", query: "SELECT * FROM product_unit_barcodes WHERE product_id = ANY($1::int[]) ORDER BY id" },
+      { label: "الأسعار", key: "product_id", query: "SELECT * FROM prices WHERE product_id = ANY($1::int[]) ORDER BY id" },
+      { label: "أسعار الفئات", key: "product_id", query: "SELECT * FROM product_prices WHERE product_id = ANY($1::int[]) ORDER BY id" },
+      { label: "المستودعات", key: "product_id", query: "SELECT * FROM product_warehouses WHERE product_id = ANY($1::int[]) ORDER BY 1, 2" },
+      { label: "المتغيرات والخصائص", key: "product_id", query: "SELECT v.product_id, a.name AS attribute, av.name AS value, v.image_url FROM product_atrributes_values_tbl v LEFT JOIN attributes_tbl a ON a.id = v.attr_id LEFT JOIN attribute_values_tbl av ON av.id = v.value_id WHERE v.product_id = ANY($1::int[]) ORDER BY v.id" },
+      { label: "مكونات التصنيع", key: "product_id", query: "SELECT m.*, c.product_code AS component_code, c.product_name AS component_name FROM product_manufacturing_components m LEFT JOIN products c ON c.id = m.component_id WHERE m.product_id = ANY($1::int[]) ORDER BY m.component_id" },
+      { label: "الأصناف التابعة", key: "product_id", query: "SELECT r.*, c.product_code AS related_code, c.product_name AS related_name FROM product_related_items r LEFT JOIN products c ON c.id = r.related_id WHERE r.product_id = ANY($1::int[]) ORDER BY r.related_id" },
+    ],
   },
-  customers: {
-    record: (id) => sql`SELECT * FROM customers WHERE id = ${id}`,
-    related: async (_id, record): Promise<Record<string, any[]>> => Number(record.account_id) > 0
-      ? { "الحساب": await safe(() => sql`SELECT * FROM account_tbl WHERE id = ${Number(record.account_id)}`) } : {},
-  },
-  suppliers: {
-    record: (id) => sql`SELECT * FROM suppliers WHERE id = ${id}`,
-    related: async (_id, record): Promise<Record<string, any[]>> => Number(record.account_id) > 0
-      ? { "الحساب": await safe(() => sql`SELECT * FROM account_tbl WHERE id = ${Number(record.account_id)}`) } : {},
-  },
+  customers: { table: "customers", related: [{ label: "الحساب", key: "id", via: "account_id", query: "SELECT * FROM account_tbl WHERE id = ANY($1::int[])" }] },
+  suppliers: { table: "suppliers", related: [{ label: "الحساب", key: "id", via: "account_id", query: "SELECT * FROM account_tbl WHERE id = ANY($1::int[])" }] },
   accounts: {
-    record: (id) => sql`SELECT * FROM account_tbl WHERE id = ${id}`,
-    related: async (id) => ({
-      "الفروع": await safe(() => sql`SELECT * FROM account_branches WHERE account_id = ${id}`),
-      "مراكز التكلفة": await safe(() => sql`SELECT * FROM account_costcenters_tbl WHERE account_id = ${id}`),
-      "التصنيفات": await safe(() => sql`SELECT * FROM account_classifications_tbl WHERE account_id = ${id}`),
-      "إيقاف الحركات": await safe(() => sql`SELECT * FROM account_stop_transactions_tbl WHERE account_id = ${id}`),
-    }),
+    table: "account_tbl",
+    related: [
+      { label: "الفروع", key: "account_id", query: "SELECT * FROM account_branches WHERE account_id = ANY($1::int[])" },
+      { label: "مراكز التكلفة", key: "account_id", query: "SELECT * FROM account_costcenters_tbl WHERE account_id = ANY($1::int[])" },
+      { label: "التصنيفات", key: "account_id", query: "SELECT * FROM account_classifications_tbl WHERE account_id = ANY($1::int[])" },
+      { label: "إيقاف الحركات", key: "account_id", query: "SELECT * FROM account_stop_transactions_tbl WHERE account_id = ANY($1::int[])" },
+    ],
   },
-  item_groups: { record: (id) => sql`SELECT * FROM item_groups WHERE id = ${id}` },
-  warehouses: { record: (id) => sql`SELECT * FROM warehouses WHERE id = ${id}` },
-  units: { record: (id) => sql`SELECT * FROM units WHERE id = ${id}` },
-  salesmen: { record: (id) => sql`SELECT * FROM salesmen WHERE id = ${id}` },
-  banks: { record: (id) => sql`SELECT * FROM banks WHERE id = ${id}` },
-  bank_accounts: { record: (id) => sql`SELECT * FROM bank_accounts WHERE id = ${id}` },
-  branches: { record: (id) => sql`SELECT * FROM branches WHERE id = ${id}` },
-  cost_centers: { record: (id) => sql`SELECT * FROM cost_centers WHERE id = ${id}` },
-  cars: { record: (id) => sql`SELECT * FROM cars WHERE id = ${id}` },
-  drivers: { record: (id) => sql`SELECT * FROM drivers WHERE id = ${id}` },
-  credit_cards: { record: (id) => sql`SELECT * FROM credit_cards_types_tbl WHERE id = ${id}` },
+  item_groups: { table: "item_groups" },
+  warehouses: { table: "warehouses" },
+  units: { table: "units" },
+  salesmen: { table: "salesmen" },
+  banks: { table: "banks" },
+  bank_accounts: { table: "bank_accounts" },
+  branches: { table: "branches" },
+  cost_centers: { table: "cost_centers" },
+  cars: { table: "cars" },
+  drivers: { table: "drivers" },
+  credit_cards: { table: "credit_cards_types_tbl" },
 }
+export const fileAuditTable = (entity: string) => ENTITY_CONFIG[entity]?.table || null
 
 /** صور/ملفات ثنائية كبيرة لا تُحفظ في النسخة (تُستبدل بعلامة) */
 const BULKY_KEYS = /image|photo|logo|picture|signature|attachment|file_data|bytes/i
 const trimBulky = (row: Record<string, any>) => Object.fromEntries(Object.entries(row).map(([key, value]) =>
   [key, BULKY_KEYS.test(key) && typeof value === "string" && value.length > 300 ? `[${value.length} bytes]` : Buffer.isBuffer(value) ? `[${value.length} bytes]` : value]))
 
+const CHUNK = 1000
+/** نسخ عدة سجلات دفعة واحدة (استعلام واحد لكل جدول لكل 1000 سجل) — للاستيراد والأدوات الجماعية */
+export async function snapshotFiles(entity: string, ids: number[]): Promise<Map<number, FileSnapshot>> {
+  const result = new Map<number, FileSnapshot>()
+  const config = ENTITY_CONFIG[entity]
+  const unique = [...new Set(ids.filter((id) => Number.isInteger(id) && id > 0))]
+  if (!config || !unique.length) return result
+  for (let i = 0; i < unique.length; i += CHUNK) {
+    const chunk = unique.slice(i, i + CHUNK)
+    const records = await safe(() => sql.unsafe(`SELECT * FROM ${config.table} WHERE id = ANY($1::int[])`, [chunk]) as Promise<any[]>)
+    for (const row of records) result.set(Number(row.id), { record: trimBulky(row) })
+    for (const spec of config.related || []) {
+      const keyOf = (snapshot: FileSnapshot, id: number) => spec.via ? Number(snapshot.record[spec.via]) || 0 : id
+      const keys = [...new Set(chunk.map((id) => result.get(id) ? keyOf(result.get(id)!, id) : 0).filter((key) => key > 0))]
+      if (!keys.length) continue
+      const rows = await safe(() => sql.unsafe(spec.query, [keys]) as Promise<any[]>)
+      const byKey = new Map<number, any[]>()
+      for (const row of rows) { const key = Number(row[spec.key]); byKey.set(key, [...(byKey.get(key) || []), trimBulky(row)]) }
+      for (const id of chunk) {
+        const snapshot = result.get(id)
+        const list = snapshot ? byKey.get(keyOf(snapshot, id)) : undefined
+        if (snapshot && list?.length) snapshot.related = { ...(snapshot.related || {}), [spec.label]: list }
+      }
+    }
+  }
+  return result
+}
+
 /** نسخة كاملة من السجل كما هو الآن (null إن لم يوجد) */
 export async function snapshotFile(entity: string, id: number): Promise<FileSnapshot | null> {
-  const config = ENTITY_CONFIG[entity]
-  if (!config || !Number.isInteger(id) || id <= 0) return null
-  const row = (await safe(() => config.record(id)))[0]
-  if (!row) return null
-  const related = config.related ? await config.related(id, row) : undefined
-  const nonEmpty = related ? Object.fromEntries(Object.entries(related).filter(([, rows]) => rows.length).map(([key, rows]) => [key, rows.map(trimBulky)])) : undefined
-  return { record: trimBulky(row), ...(nonEmpty && Object.keys(nonEmpty).length ? { related: nonEmpty } : {}) }
+  return (await snapshotFiles(entity, [id])).get(id) || null
 }
 
 const CODE_KEYS = ["product_code", "customer_code", "supplier_code", "account_code", "group_code", "warehouse_code", "bank_code", "branch_code", "unit_code", "car_number", "driver_code", "code", "number"]
@@ -165,20 +182,41 @@ async function auditUser(request: NextRequest | null) {
 type FileAuditEvent = { entity: string; action: FileAuditAction; recordId: number | null; before?: FileSnapshot | null; after?: FileSnapshot | null; details?: Record<string, unknown> | null }
 
 export async function logFileEvent(request: NextRequest | null, event: FileAuditEvent) {
+  await logFileEvents(request, [event])
+}
+
+/** عدة أحداث بأمر إدراج واحد لكل 300 حدث (الاستيراد والأدوات الجماعية) */
+export async function logFileEvents(request: NextRequest | null, events: FileAuditEvent[]) {
+  if (!events.length) return
   try {
     await ensureFileAuditTables()
     const user = await auditUser(request)
-    const record = event.after?.record || event.before?.record
-    const changed = event.before && event.after ? changedFields(event.before, event.after) : null
-    await sql`
-      INSERT INTO file_audit_log_tbl (entity, record_id, record_code, record_name, action, user_id, user_name, before_data, after_data, changed_fields, details)
-      VALUES (${entityOf(event.entity, record)}, ${event.recordId}, ${firstOf(record, CODE_KEYS)?.slice(0, 120) ?? null}, ${firstOf(record, NAME_KEYS)?.slice(0, 300) ?? null},
-              ${event.action}, ${user.user_id}, ${user.user_name},
-              ${event.before ? JSON.stringify(event.before) : null}::jsonb, ${event.after ? JSON.stringify(event.after) : null}::jsonb,
-              ${changed}::text[], ${event.details ? JSON.stringify(event.details) : null}::jsonb)
-    `
+    const rows = events.map((event) => {
+      const record = event.after?.record || event.before?.record
+      const changed = event.before && event.after ? changedFields(event.before, event.after) : null
+      return {
+        entity: entityOf(event.entity, record), record_id: event.recordId, code: firstOf(record, CODE_KEYS)?.slice(0, 120) ?? null, name: firstOf(record, NAME_KEYS)?.slice(0, 300) ?? null,
+        action: event.action, before: event.before ? JSON.stringify(event.before) : null, after: event.after ? JSON.stringify(event.after) : null,
+        // text[] داخل unnest لا يقبل مصفوفات متداخلة ⇐ تُمرَّر JSON وتُحوَّل
+        changed: changed ? JSON.stringify(changed) : null, details: event.details ? JSON.stringify(event.details) : null,
+      }
+    })
+    for (let i = 0; i < rows.length; i += 300) {
+      const part = rows.slice(i, i + 300)
+      const col = <T,>(pick: (row: (typeof rows)[number]) => T) => part.map(pick)
+      await sql`
+        INSERT INTO file_audit_log_tbl (entity, record_id, record_code, record_name, action, user_id, user_name, before_data, after_data, changed_fields, details)
+        SELECT e.entity, e.record_id, e.code, e.name, e.action, ${user.user_id}, ${user.user_name}, e.before_data, e.after_data,
+               CASE WHEN e.changed IS NULL THEN NULL ELSE ARRAY(SELECT jsonb_array_elements_text(e.changed)) END, e.details
+        FROM unnest(${col((row) => row.entity)}::text[], ${col((row) => row.record_id)}::int[], ${col((row) => row.code)}::text[], ${col((row) => row.name)}::text[],
+                    ${col((row) => row.action)}::text[], ${col((row) => row.before)}::jsonb[], ${col((row) => row.after)}::jsonb[],
+                    ${col((row) => row.changed)}::jsonb[], ${col((row) => row.details)}::jsonb[]) WITH ORDINALITY
+             AS e(entity, record_id, code, name, action, before_data, after_data, changed, details, ord)
+        ORDER BY e.ord
+      `
+    }
   } catch (error) {
-    console.error("[file-audit] failed to log event", event.entity, event.action, error)
+    console.error("[file-audit] failed to log events", events[0]?.entity, events.length, error)
   }
 }
 
@@ -258,4 +296,65 @@ export function withFileAudit<A extends unknown[], R extends Response | undefine
     }
     return response
   }
+}
+
+/**
+ * للاستيراد والأدوات الجماعية: ids(body) = السجلات الموجودة التي قد تتغير (تُنسخ قبل)، وnewRecords = السجلات التي
+ * أُضيفت أثناء العملية (id أكبر من أكبر id قبلها) تُسجَّل «إضافة». السجل الذي لم يتغير لا يُسجَّل.
+ * source = مصدر العملية في التقرير (استيراد اكسل، أداة تعديل الأصناف، ...). when(body) = false ⇐ بلا أرشفة (معاينة/تحقق).
+ */
+export function withFileBatchAudit<A extends unknown[], R extends Response | undefined>(
+  handler: (request: NextRequest, ...args: A) => Promise<R>,
+  entity: FileAuditEntity | "customers",
+  options: { source: string; ids?: (body: any) => Promise<number[]>; newRecords?: boolean; when?: (body: any) => boolean },
+): (request: NextRequest, ...args: A) => Promise<R> {
+  return async (request: NextRequest, ...args: A) => {
+    let ids: number[] = []
+    let before = new Map<number, FileSnapshot>()
+    let maxId: number | null = null
+    let active = false
+    const table = fileAuditTable(entity)
+    try {
+      const body = await readJson(request)
+      active = !!table && (options.when ? options.when(body) : true)
+      if (active) {
+        ids = options.ids ? (await options.ids(body)).filter((id) => Number.isInteger(id) && id > 0) : []
+        before = await snapshotFiles(entity, ids)
+        if (options.newRecords) maxId = Number((await sql.unsafe(`SELECT COALESCE(MAX(id), 0) AS id FROM ${table}`) as any[])[0]?.id || 0)
+      }
+    } catch (error) {
+      console.error("[file-audit] batch before snapshot failed", error)
+      active = false
+    }
+
+    const response = await handler(request, ...args)
+    if (!active || !response || !response.ok) return response
+
+    try {
+      const created = maxId != null ? ((await sql.unsafe(`SELECT id FROM ${table} WHERE id > $1 ORDER BY id`, [maxId])) as any[]).map((row) => Number(row.id)) : []
+      const after = await snapshotFiles(entity, [...ids, ...created])
+      const details = { source: options.source }
+      const events: FileAuditEvent[] = []
+      for (const id of new Set([...ids, ...created])) {
+        const old = before.get(id) || null, now = after.get(id) || null
+        if (!old && now) events.push({ entity, action: "create", recordId: id, after: now, details })
+        else if (old && !now) events.push({ entity, action: "delete", recordId: id, before: old, details })
+        else if (old && now) {
+          if (isDeleted(now) && !isDeleted(old)) events.push({ entity, action: "delete", recordId: id, before: old, after: now, details })
+          else if (changedFields(old, now).length) events.push({ entity, action: "update", recordId: id, before: old, after: now, details })
+        }
+      }
+      await logFileEvents(request, events)
+    } catch (error) {
+      console.error("[file-audit] batch logging failed", error)
+    }
+    return response
+  }
+}
+
+/** معرّفات الأصناف من أرقامها (product_code) */
+export async function productIdsByCodes(codes: unknown[]): Promise<number[]> {
+  const list = [...new Set(codes.map((code) => String(code ?? "").trim()).filter(Boolean))]
+  if (!list.length) return []
+  return ((await sql`SELECT id FROM products WHERE product_code = ANY(${list}::text[])`) as any[]).map((row) => Number(row.id))
 }
