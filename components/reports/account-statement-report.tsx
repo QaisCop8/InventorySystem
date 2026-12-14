@@ -92,12 +92,14 @@ export function ReportMultiChoice({ label, options, selected, onChange, placehol
 }) {
   const [query, setQuery] = useState("")
   const [open, setOpen] = useState(false)
+  // 2026-12-14: معرّفات نصية (مثل أنواع حركات مراقبة المطعم) تبقى نصاً — Number() كان يحوّلها كلها NaN فيُعلَّم الجميع باختيار واحد
+  const idOf = (id: unknown): any => { const text = String(id ?? "").trim(); const number = Number(text); return text !== "" && Number.isFinite(number) ? number : text }
   // قيمة الفلتر المقروءة (للطباعة/أرشفة التقارير): أسماء المختار أو «جميع …» عند اختيار الكل/لا شيء
   const filterSummary = useMemo(() => {
     if (printValue) return printValue
     if (!selected.length || selected.length >= options.length) return placeholder
-    const chosen = new Set(selected.map(Number))
-    const names = options.filter((option) => chosen.has(Number(option.id))).map((option) => option.name || option.account_name || option.branch_name || option.currency_name || option.code || option.account_code || String(option.id))
+    const chosen = new Set(selected.map(idOf))
+    const names = options.filter((option) => chosen.has(idOf(option.id))).map((option) => option.name || option.account_name || option.branch_name || option.currency_name || option.code || option.account_code || String(option.id))
     return names.length > 3 ? `${names.slice(0, 3).join("، ")} +${names.length - 3}` : names.join("، ")
   }, [selected, options, placeholder, printValue])
   // القائمة تُفتح فوراً والخيارات تُرسم بالإطار التالي — الفتح لا ينتظر رسم مئات الأزرار
@@ -107,7 +109,7 @@ export function ReportMultiChoice({ label, options, selected, onChange, placehol
     const frame = requestAnimationFrame(() => setListReady(true))
     return () => cancelAnimationFrame(frame)
   }, [open])
-  const selectedSet = useMemo(() => new Set(selected), [selected])
+  const selectedSet = useMemo(() => new Set(selected.map(idOf)), [selected]) // eslint-disable-line react-hooks/exhaustive-deps
   const triggerId = useId()
   const optionLabel = (option: ReportOption) => {
     const code = option.code || option.account_code || option.branch_code || option.currency_code || ""
@@ -131,11 +133,12 @@ export function ReportMultiChoice({ label, options, selected, onChange, placehol
     </PopoverTrigger>
     <PopoverContent container={portalContainer} dir={appDir()} align="start" collisionPadding={8} className="flex max-h-[var(--radix-popover-content-available-height)] w-[var(--radix-popover-trigger-width)] min-w-[min(260px,calc(100vw-16px))] max-w-[calc(100vw-16px)] flex-col overflow-hidden rounded-2xl p-2 shadow-2xl" aria-label={label}>
         <div className="relative mb-2 shrink-0"><Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tr("بحث بالرقم أو الاسم")} className="h-8 ps-9 text-xs"/></div>
-        <div className="mb-1.5 flex shrink-0 gap-2 border-b pb-1.5 text-[11px]"><button type="button" className="text-teal-700" onClick={() => onChange(options.map(o => Number(o.id)))}>{tr("اختيار الكل")}</button><button type="button" className="text-muted-foreground" onClick={() => onChange([])}>{tr("إلغاء الاختيار")}</button></div>
+        <div className="mb-1.5 flex shrink-0 gap-2 border-b pb-1.5 text-[11px]"><button type="button" className="text-teal-700" onClick={() => onChange(options.map(o => idOf(o.id)))}>{tr("اختيار الكل")}</button><button type="button" className="text-muted-foreground" onClick={() => onChange([])}>{tr("إلغاء الاختيار")}</button></div>
         {listReady && filtered.length > visibleOptions.length && <p className="shrink-0 px-2 pb-1 text-[10px] leading-snug text-muted-foreground">{tr("اعرض أول ")}{visibleOptions.length}{tr(" من ")}{filtered.length}{tr(". ابحث بالرقم أو الاسم للمزيد.")}</p>}
         <div className="min-h-0 max-h-56 space-y-0.5 overflow-y-auto overscroll-contain">{visibleOptions.map(option => {
-          const checked = selectedSet.has(Number(option.id))
-          return <button type="button" key={option.id} aria-pressed={checked} onClick={() => onChange(checked ? selected.filter(id => id !== Number(option.id)) : [...selected, Number(option.id)])} className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-start text-xs ${checked ? "bg-teal-50 text-teal-900 dark:bg-teal-950/40 dark:text-teal-200" : "hover:bg-muted"}`}>
+          const id = idOf(option.id)
+          const checked = selectedSet.has(id)
+          return <button type="button" key={option.id} aria-pressed={checked} onClick={() => onChange(checked ? selected.filter(value => idOf(value) !== id) : [...selected, id])} className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-start text-xs ${checked ? "bg-teal-50 text-teal-900 dark:bg-teal-950/40 dark:text-teal-200" : "hover:bg-muted"}`}>
             <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${checked ? "border-teal-600 bg-teal-600 text-white" : "border-slate-300"}`}>{checked && <Check className="h-3 w-3"/>}</span><span className="truncate">{optionLabel(option)}</span>
           </button>
         })}</div>
