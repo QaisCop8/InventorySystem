@@ -2,11 +2,14 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { ArrowRight, FilePlus2, Loader2, Plus, Printer, RefreshCw, Save, ScrollText, Search, Trash2, Wand2 } from "lucide-react"
+import { Plus, RefreshCw, ScrollText, Search, Trash2, Wand2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { UniversalToolbar } from "@/components/ui/universal-toolbar"
+import FormErrorMessages from "@/components/common/FormErrorMessages"
 import { VoucherListHero, VoucherStats } from "@/components/common/voucher-list-shell"
 import AutoCompleteAccount from "@/components/customer/auto-complete-account"
 import { ReportGrid } from "@/components/reports/report-grid"
@@ -25,6 +28,8 @@ type SetForm = {
 }
 type SetRow = { id: number; ref_code: string; set_date: string; account_code: string; account_name: string; total_amount: number; paid_amount: number; bills_count: number; next_due: string | null; currency_name: string; issue_journal_code: string | null }
 
+// نافذة كبيرة كشاشات الألمنيوم (ALU_DIALOG_CLASS)
+const DIALOG_CLASS = "flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-7xl flex-col gap-0 overflow-hidden rounded-2xl p-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
 const today = () => new Date().toISOString().slice(0, 10)
 const newKey = () => Math.random().toString(36).slice(2)
 const num = (value: unknown) => Number(value) || 0
@@ -56,7 +61,8 @@ export default function BillNotesIssue({ direction }: { direction: 1 | 2 }) {
   const title = incoming ? tr("إصدار الكمبيالات الواردة") : tr("إصدار الكمبيالات الصادرة")
   const partyLabel = incoming ? tr("العميل (المدين بالكمبيالة)") : tr("المورد (المستفيد)")
 
-  const [mode, setMode] = useState<"list" | "form">("list")
+  const [open, setOpen] = useState(false)
+  const [formError, setFormError] = useState("")
   const [rows, setRows] = useState<SetRow[]>([])
   const [search, setSearch] = useState("")
   const [loading, setLoading] = useState(false)
@@ -106,7 +112,7 @@ export default function BillNotesIssue({ direction }: { direction: 1 | 2 }) {
   }, [baseCurrencyId])
 
   const startNew = useCallback(async () => {
-    setError(""); setNotice("")
+    setFormError("")
     const next = emptyForm()
     next.currency_id = String(baseCurrencyId)
     try {
@@ -118,11 +124,11 @@ export default function BillNotesIssue({ direction }: { direction: 1 | 2 }) {
     setBills([])
     setGenerator({ ...emptyGenerator(), first_due: addMonths(today(), 1) })
     setDirty(false)
-    setMode("form")
+    setOpen(true)
   }, [baseCurrencyId, direction])
 
   const openSet = useCallback(async (id: number) => {
-    setError(""); setNotice("")
+    setFormError("")
     try {
       const response = await fetch(`/api/bill-notes?direction=${direction}&id=${id}`, { cache: "no-store" })
       const body = await response.json()
@@ -140,17 +146,17 @@ export default function BillNotesIssue({ direction }: { direction: 1 | 2 }) {
       })))
       setGenerator(emptyGenerator())
       setDirty(false)
-      setMode("form")
-    } catch (cause) { setError(cause instanceof Error ? cause.message : tr("تعذر فتح الإصدار")) }
+      setOpen(true)
+    } catch (cause) { (open ? setFormError : setError)(cause instanceof Error ? cause.message : tr("تعذر فتح الإصدار")) }
   }, [baseCurrencyId, direction])
 
   const generate = (force = false) => {
     const count = Math.round(num(generator.count))
-    if (!(count > 0)) { setError(tr("أدخل عدد الكمبيالات")); return }
-    if (!generator.first_no.trim()) { setError(tr("أدخل رقم أول كمبيالة")); return }
-    if (!generator.first_due) { setError(tr("أدخل تاريخ أول استحقاق")); return }
+    if (!(count > 0)) { setFormError(tr("أدخل عدد الكمبيالات")); return }
+    if (!generator.first_no.trim()) { setFormError(tr("أدخل رقم أول كمبيالة")); return }
+    if (!generator.first_due) { setFormError(tr("أدخل تاريخ أول استحقاق")); return }
     const totalAmount = num(generator.total) || num(generator.each) * count
-    if (!(totalAmount > 0)) { setError(tr("أدخل المبلغ الإجمالي أو قيمة الكمبيالة")); return }
+    if (!(totalAmount > 0)) { setFormError(tr("أدخل المبلغ الإجمالي أو قيمة الكمبيالة")); return }
     if (bills.length && !force) { setConfirm("regenerate"); return }
     const roundTo = num(generator.round_to)
     const raw = num(generator.each) > 0 && !num(generator.total) ? num(generator.each) : totalAmount / count
@@ -164,11 +170,11 @@ export default function BillNotesIssue({ direction }: { direction: 1 | 2 }) {
       amount: String(index === count - 1 ? lastAmount : round2(each)),
       note: "",
     }))
-    setBills(next); setDirty(true); setError("")
+    setBills(next); setDirty(true); setFormError("")
   }
 
   const save = async () => {
-    setSaving(true); setError(""); setNotice("")
+    setSaving(true); setFormError(""); setNotice("")
     try {
       const response = await fetch("/api/bill-notes", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -187,7 +193,7 @@ export default function BillNotesIssue({ direction }: { direction: 1 | 2 }) {
       void loadList()
       return true
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : tr("تعذر حفظ الكمبيالات"))
+      setFormError(cause instanceof Error ? cause.message : tr("تعذر حفظ الكمبيالات"))
       return false
     } finally { setSaving(false) }
   }
@@ -199,15 +205,25 @@ export default function BillNotesIssue({ direction }: { direction: 1 | 2 }) {
       const response = await fetch(`/api/bill-notes?id=${form.id}`, { method: "DELETE" })
       const body = await response.json()
       if (!response.ok) throw new Error(body.error || tr("تعذر حذف الإصدار"))
-      setDirty(false); setMode("list"); setNotice(tr("تم حذف الإصدار {0}", form.ref_code)); void loadList()
-    } catch (cause) { setError(cause instanceof Error ? cause.message : tr("تعذر حذف الإصدار")) } finally { setSaving(false); setConfirm(null) }
+      setDirty(false); setOpen(false); setNotice(tr("تم حذف الإصدار {0}", form.ref_code)); void loadList()
+    } catch (cause) { setFormError(cause instanceof Error ? cause.message : tr("تعذر حذف الإصدار")) } finally { setSaving(false); setConfirm(null) }
   }
 
+  const currentIndex = form.id ? rows.findIndex((row) => row.id === form.id) : -1
+  const closeNow = () => { setOpen(false); setDirty(false); setFormError("") }
+  const navigate = (where: "first" | "previous" | "next" | "last") => {
+    if (!rows.length) return
+    let index = where === "first" ? 0 : where === "last" ? rows.length - 1 : currentIndex
+    if (where === "previous") index = currentIndex < 0 ? rows.length - 1 : currentIndex - 1
+    if (where === "next") { if (currentIndex < 0) return; index = currentIndex + 1 }
+    const target = rows[index]
+    if (target) guarded(() => void openSet(target.id))
+  }
   const guarded = (action: () => void) => {
-    if (mode === "form" && dirty) { pendingRef.current = action; setConfirm("unsaved"); return }
+    if (open && dirty) { pendingRef.current = action; setConfirm("unsaved"); return }
     action()
   }
-  useNavigationGuard(() => mode === "form" && dirty && !saving, (continueNavigation) => { pendingRef.current = continueNavigation; setConfirm("unsaved") })
+  useNavigationGuard(() => open && dirty && !saving, (continueNavigation) => { pendingRef.current = continueNavigation; setConfirm("unsaved") })
 
   const print = () => printBills({
     direction, refCode: form.ref_code, partyName: form.account_name, paymentFor: form.payment_for, bondsman: form.bondsman, bondsman2: form.bondsman2,
@@ -231,13 +247,12 @@ export default function BillNotesIssue({ direction }: { direction: 1 | 2 }) {
       <VoucherListHero title={title} icon={ScrollText} category={tr("الكمبيالات")}
         subtitle={incoming ? tr("كمبيالات على العملاء: إصدار دفعة أقساط بتواريخ استحقاق، مع الكفيل وقيمة الكمبيالة") : tr("كمبيالات لصالح الموردين: إصدار دفعة أقساط بتواريخ استحقاق")}
         addLabel={tr("إصدار جديد")} onNew={() => guarded(() => void startNew())}
-        actions={mode === "list" ? <Button variant="outline" onClick={() => void loadList()} disabled={loading}><RefreshCw className={`me-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</Button>
-          : <Button variant="outline" onClick={() => guarded(() => { setMode("list"); void loadList() })}><ArrowRight className="me-2 h-4 w-4" />{tr("قائمة الإصدارات")}</Button>} />
+        actions={<Button variant="outline" onClick={() => void loadList()} disabled={loading}><RefreshCw className={`me-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</Button>} />
 
       {error && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">{error}</p>}
       {notice && <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">{notice}</p>}
 
-      {mode === "list" ? <>
+      <>
         <VoucherStats stats={stats} />
         <div className="flex flex-wrap items-end gap-2 rounded-2xl border bg-white p-3 dark:bg-slate-950">
           <div className="grid min-w-64 flex-1 gap-1"><Label>{tr("بحث")}</Label>
@@ -259,8 +274,21 @@ export default function BillNotesIssue({ direction }: { direction: 1 | 2 }) {
             { key: "currency_name", label: tr("العملة"), width: 100 },
             { key: "issue_journal_code", label: tr("سند القيد"), width: 110 },
           ]} />
-      </> : (
-        <div className="space-y-4" data-enter-tab-root="true">
+      </>
+
+      <Dialog open={open} onOpenChange={(value) => { if (!value) guarded(closeNow) }}>
+        <DialogContent className={DIALOG_CLASS} dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+          <UniversalToolbar
+            currentRecord={currentIndex >= 0 ? currentIndex + 1 : rows.length + 1} totalRecords={rows.length} isNewRecord={!form.id}
+            onNew={() => guarded(() => void startNew())} onSave={() => void save()} onDelete={() => setConfirm("delete")} onPrint={print}
+            onFirst={() => navigate("first")} onPrevious={() => navigate("previous")} onNext={() => navigate("next")} onLast={() => navigate("last")}
+            isSaving={saving} canSave={!saving && !locked} canDelete={Boolean(form.id) && !locked} canPrint={bills.length > 0}
+            isFirstRecord={currentIndex === 0} isLastRecord={currentIndex < 0 || currentIndex === rows.length - 1} />
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 sm:p-4" data-enter-tab-root="true">
+            <DialogTitle className="flex items-center gap-2 text-lg font-bold"><ScrollText className="h-5 w-5 text-emerald-600" />
+              {form.id ? `${title} — ${form.ref_code}` : `${title} — ${tr("إصدار جديد")}`}{form.account_name ? <span className="text-sm font-semibold text-muted-foreground">· {form.account_name}</span> : null}</DialogTitle>
+            <FormErrorMessages error={formError} />
+            {notice && !formError && <p className="rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700">{notice}</p>}
           {locked && <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">{tr("على كمبيالات هذا الإصدار تسديد أو حركات — لا يمكن تعديله أو حذفه إلا بعد التراجع عنها من شاشة التسديد")}</p>}
           <section className="grid gap-3 rounded-2xl border bg-white p-4 dark:bg-slate-950 sm:grid-cols-2 xl:grid-cols-4">
             <div className="grid gap-1"><Label>{tr("رقم الإصدار")}</Label><Input value={form.ref_code} disabled={locked} onChange={(event) => patch({ ref_code: event.target.value })} className="h-9" /></div>
@@ -341,20 +369,14 @@ export default function BillNotesIssue({ direction }: { direction: 1 | 2 }) {
             }}><Plus className="me-1 h-4 w-4" />{tr("إضافة كمبيالة")}</Button></div>}
           </section>
 
-          <div className="flex flex-wrap justify-end gap-2">
-            {form.id && !locked && <Button variant="outline" className="border-rose-200 text-rose-700 hover:bg-rose-50" disabled={saving} onClick={() => setConfirm("delete")}><Trash2 className="me-2 h-4 w-4" />{tr("حذف")}</Button>}
-            <Button variant="outline" disabled={!bills.length} onClick={print}><Printer className="me-2 h-4 w-4" />{tr("طباعة الكمبيالات")}</Button>
-            <Button variant="outline" onClick={() => guarded(() => void startNew())}><FilePlus2 className="me-2 h-4 w-4" />{tr("جديد")}</Button>
-            {!locked && <Button className="min-w-32 bg-emerald-600 hover:bg-emerald-700" disabled={saving} onClick={() => void save()}>
-              {saving ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Save className="me-2 h-4 w-4" />}{tr("حفظ")}</Button>}
           </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
 
       <ConfirmDialogYesNo useAppDialog visible={confirm === "delete"} message={tr("هل تريد حذف الإصدار {0} وكل كمبيالاته؟", form.ref_code)}
-        busy={saving} onConfirm={() => void remove()} onCancel={() => setConfirm(null)} />
+        busy={saving} onConfirm={() => void remove()} onCancel={() => setConfirm(null)} onDismiss={() => setConfirm(null)} />
       <ConfirmDialogYesNo useAppDialog visible={confirm === "regenerate"} message={tr("سيتم استبدال الكمبيالات الحالية بالمولّدة، هل تريد المتابعة؟")}
-        onConfirm={() => { setConfirm(null); generate(true) }} onCancel={() => setConfirm(null)} />
+        onConfirm={() => { setConfirm(null); generate(true) }} onCancel={() => setConfirm(null)} onDismiss={() => setConfirm(null)} />
       <ConfirmDialogYesNo useAppDialog visible={confirm === "unsaved"} message={tr("تم تعديل البيانات، هل تريد الحفظ؟")} showBack
         onConfirm={async () => { setConfirm(null); const saved = await save(); const action = pendingRef.current; pendingRef.current = null; if (saved) action?.() }}
         onCancel={() => { setConfirm(null); setDirty(false); const action = pendingRef.current; pendingRef.current = null; action?.() }}
