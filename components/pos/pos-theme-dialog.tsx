@@ -25,9 +25,15 @@ const CARDS: Option<PosTheme["cards"]>[] = [
   { value: "medium", label: "متوسطة", hint: "الافتراضي" },
   { value: "large", label: "كبيرة", hint: "أسهل للمس" },
 ]
+const GROUPS: Option<PosTheme["groups"]>[] = [
+  { value: "vertical", label: "عمود جانبي", hint: "المجموعات بجانب الأصناف" },
+  { value: "horizontal", label: "شريط أفقي", hint: "المجموعات أعلى الأصناف" },
+]
 
-export function PosThemeDialog({ open, theme, onPreview, onClose, notify }: {
+export function PosThemeDialog({ open, theme, onPreview, onClose, notify, showGroups }: {
   open: boolean
+  /** خيار «عرض مجموعات الأصناف» — شاشة المطعم فقط */
+  showGroups?: boolean
   theme: PosTheme
   /** يطبّق المظهر على الكاشير فوراً (معاينة) */
   onPreview: (theme: PosTheme) => void
@@ -104,6 +110,7 @@ export function PosThemeDialog({ open, theme, onPreview, onClose, notify }: {
           {choice("الخلفية", BACKGROUNDS, draft.background, (background) => update({ background }))}
           {choice("شكل الحواف", CORNERS, draft.corners, (corners) => update({ corners }))}
           {choice("حجم بطاقات الأصناف", CARDS, draft.cards, (cards) => update({ cards }))}
+          {showGroups && choice("عرض مجموعات الأصناف", GROUPS, draft.groups, (groups) => update({ groups }))}
         </div>
         <DialogFooter className="gap-2 sm:justify-between">
           <Button type="button" variant="ghost" onClick={() => update(DEFAULT_POS_THEME)} className="gap-1.5"><RotateCcw className="h-4 w-4" />{tr("المظهر الافتراضي")}</Button>

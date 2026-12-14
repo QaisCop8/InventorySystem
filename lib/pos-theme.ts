@@ -6,9 +6,11 @@
 export type PosThemeBackground = "gradient" | "plain" | "white"
 export type PosThemeCorners = "round" | "square"
 export type PosThemeCards = "small" | "medium" | "large"
-export type PosTheme = { accent: string; background: PosThemeBackground; corners: PosThemeCorners; cards: PosThemeCards }
+/** عرض مجموعات الأصناف في شاشة المطعم: عمود جانبي أو شريط أفقي أعلى الأصناف */
+export type PosThemeGroups = "vertical" | "horizontal"
+export type PosTheme = { accent: string; background: PosThemeBackground; corners: PosThemeCorners; cards: PosThemeCards; groups: PosThemeGroups }
 
-export const DEFAULT_POS_THEME: PosTheme = { accent: "#10a37f", background: "gradient", corners: "round", cards: "medium" }
+export const DEFAULT_POS_THEME: PosTheme = { accent: "#10a37f", background: "gradient", corners: "round", cards: "medium", groups: "vertical" }
 
 export const POS_THEME_PRESETS: { name: string; accent: string }[] = [
   { name: "زمردي", accent: "#10a37f" },
@@ -35,6 +37,7 @@ export function sanitizePosTheme(value: unknown): PosTheme {
     background: pick(raw.background, ["gradient", "plain", "white"] as const, DEFAULT_POS_THEME.background),
     corners: pick(raw.corners, ["round", "square"] as const, DEFAULT_POS_THEME.corners),
     cards: pick(raw.cards, ["small", "medium", "large"] as const, DEFAULT_POS_THEME.cards),
+    groups: pick(raw.groups, ["vertical", "horizontal"] as const, DEFAULT_POS_THEME.groups),
   }
 }
 

@@ -68,6 +68,21 @@
 .ro-cat span { display: -webkit-box; overflow: hidden; line-height: 1.25; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .ro-cat small { margin-inline-start: auto; color: var(--ro-muted); font-size: 11px; font-weight: 700; }
 .ro-cat[aria-pressed=true] { border-color: var(--ro-coral); background: var(--ro-coral-soft); }
+/* شجرة المجموعات: زر +/− على الأب، والفروع تحته بإزاحة وخط جانبي */
+.ro-cat-toggle { display: grid; flex-shrink: 0; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: #fff; background: var(--ro-forest); }
+.ro-cat[aria-expanded=true] .ro-cat-toggle { background: var(--ro-coral); }
+.ro-cat.is-child { min-height: 44px; border-inline-start: 3px solid var(--ro-coral-soft); font-size: 12.5px; }
+.ro-cat.is-child i { width: 28px; height: 28px; font-size: 12px; }
+@media (max-width: 1023px) { .ro-cat.is-child { margin-inline-start: 0 !important; } }
+/* المجموعات كشريط أفقي أعلى الشاشة (اختيار المستخدم في «المظهر») */
+@media (min-width: 1024px) { .ro-body[data-groups=horizontal] { grid-template-columns: minmax(0, 1fr) 360px; } }
+@media (min-width: 1280px) { .ro-body[data-groups=horizontal] { grid-template-columns: minmax(0, 1fr) 400px; } }
+.ro-hbar { display: flex; flex-direction: column; flex-shrink: 0; gap: 6px; padding: 10px 12px 0; }
+@media (max-width: 1023px) { .ro-hbar[data-tab=ticket] { display: none; } }
+.ro-hrow { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: thin; }
+.ro-hrow .ro-cat { min-height: 46px; max-width: 220px; }
+.ro-hrow.is-child { padding-inline-start: 10px; border-inline-start: 3px solid var(--ro-coral); }
+.ro-hrow.is-child .ro-cat { border-inline-start-width: 2px; }
 
 /* ── بطاقات الأصناف: "طبق" دائري فوق بطاقة بيضاء ── */
 .ro-grid-scroll { min-height: 0; flex: 1; overflow-y: auto; padding: 2px 4px 12px; }

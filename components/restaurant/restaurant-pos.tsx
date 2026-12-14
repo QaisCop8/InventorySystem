@@ -44,7 +44,7 @@ import { AssignWaiterDialog, SetPinDialog, SwitchWaiterDialog, WaiterHeaderContr
 import { localPrintAvailable } from "@/lib/local-print"
 import { getWaiterSession, installWaiterFetch, setWaiterSession, WAITER_ENDED_EVENT, type WaiterSession } from "@/lib/restaurant-waiter-client"
 import ProductSearchPopup from "@/components/products/ProductSearchPopup"
-import { RestaurantOrder, type Order, type OrderAction, type Pending, type Product } from "./restaurant-order"
+import { RestaurantOrder, type CategoryNode, type Order,type OrderAction, type Pending, type Product } from "./restaurant-order"
 import { GuestRequestsButton, type GuestRequest, type GuestRequestLine } from "./restaurant-guest-requests"
 
 type Perms = Record<RestaurantPermission, boolean>
@@ -59,6 +59,8 @@ type Catalog = {
   extrasService: { id: number; name: string; unitId: number | null; unitName: string } | null
   /** وقت آخر حفظ لإعدادات الموقع — يختلف عن لوحة الطاولات ⇐ الكتالوج قديم ويُعاد تحميله فوراً */
   settingsAt: string
+  /** شجرة مجموعات الأصناف (item_groups.parent_id) */
+  itemGroups: { id: number; name: string; parentId: number | null }[]
 }
 type Line = { item: OrderItem; quantity: number }
 
@@ -104,6 +106,7 @@ function normalizeCatalog(data: any): Catalog {
     extrasService: data.extras_service?.id ? { id: Number(data.extras_service.id), name: String(data.extras_service.product_name || ""), unitId: Number(data.extras_service.unit_id) || null, unitName: String(data.extras_service.unit_name || "") } : null,
     campaigns: data.campaigns || [],
     campaignUsage: data.campaignUsage || {},
+    itemGroups: (Array.isArray(data.item_groups) ? data.item_groups : []).map((row: any) => ({ id: Number(row.id), name: String(row.name || ""), parentId: Number(row.parent_id) || null })),
     products: (data.products || []).map((row: any) => ({
       id: Number(row.id), code: String(row.product_code || ""), name: String(row.product_name || "صنف"), price: Number(row.first_price || 0),
       unitId: Number(row.unit_id) || null, unitName: String(row.unit_name || ""), category: String(row.category_name || "غير مصنف"),
@@ -750,18 +753,45 @@ export default function RestaurantPos() {
   // ---------------- القائمة والأصناف ----------------
   const products = catalog?.products || []
   const productById = useMemo(() => new Map(products.map((product) => [product.id, product])), [products])
-  const categories = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const product of products) counts.set(product.category, (counts.get(product.category) || 0) + 1)
-    return [...counts.entries()].map(([name, count]) => ({ name, count }))
-  }, [products])
+  // شجرة المجموعات: بطاقة لكل أب، وأبناؤه تحته عند الضغط. العدد = أصناف المجموعة وكل فروعها،
+  // وتُخفى المجموعات التي لا أصناف فيها ولا في فروعها. أصناف بلا مجموعة ⇐ «غير مصنف» (id = "0")
+  const groupTree = useMemo(() => {
+    // كتالوج محفوظ قديم (وضع بدون إنترنت) بلا item_groups ⇐ مجموعات مسطحة من مجموعة كل صنف
+    const groups = catalog?.itemGroups?.length ? catalog.itemGroups
+      : [...new Map(products.filter((product) => product.groupId).map((product) => [product.groupId!, { id: product.groupId!, name: product.category, parentId: null }])).values()]
+    const byId = new Map(groups.map((group) => [group.id, group]))
+    const parentOf = (id: number) => { const parent = byId.get(id)?.parentId; return parent && byId.has(parent) && parent !== id ? parent : null }
+    const direct = new Map<number, number>()
+    for (const product of products) { const id = product.groupId && byId.has(product.groupId) ? product.groupId : 0; direct.set(id, (direct.get(id) || 0) + 1) }
+    const total = new Map<number, number>()
+    for (const [id, count] of direct) {
+      if (!id) { total.set(0, count); continue }
+      const seen = new Set<number>()
+      for (let cur: number | null = id; cur && !seen.has(cur); cur = parentOf(cur)) { seen.add(cur); total.set(cur, (total.get(cur) || 0) + count) }
+    }
+    const nodes: CategoryNode[] = groups.filter((group) => total.has(group.id)).map((group) => ({ id: String(group.id), name: group.name, count: total.get(group.id) || 0, parentId: parentOf(group.id) ? String(parentOf(group.id)) : null, hasChildren: false }))
+    const ids = new Set(nodes.map((node) => node.id))
+    for (const node of nodes) if (node.parentId && ids.has(node.parentId)) nodes.find((row) => row.id === node.parentId)!.hasChildren = true
+    if (total.has(0)) nodes.push({ id: "0", name: "غير مصنف", count: total.get(0) || 0, parentId: null, hasChildren: false })
+    // مجموعة كل عقدة وفروعها (للتصفية)
+    const subtree = new Map<string, Set<number>>()
+    for (const node of nodes) {
+      const set = new Set<number>([Number(node.id)])
+      for (const other of groups) { const seen = new Set<number>(); for (let cur: number | null = other.id; cur && !seen.has(cur); cur = parentOf(cur)) { seen.add(cur); if (String(cur) === node.id) { set.add(other.id); break } } }
+      subtree.set(node.id, set)
+    }
+    return { nodes, subtree, known: byId }
+  }, [products, catalog?.itemGroups])
+  const categories = groupTree.nodes
   // البحث يُطبَّق بأولوية منخفضة (useDeferredValue) فتبقى الكتابة سريعة حتى مع آلاف الأصناف
   const deferredQuery = useDeferredValue(query)
   const shown = useMemo(() => {
     const terms = searchKey(deferredQuery.trim()).split(/\s+/).filter(Boolean)
     if (!terms.length && category === "all") return products
-    return products.filter((product) => (category === "all" || product.category === category) && terms.every((term) => product.search.includes(term)))
-  }, [products, category, deferredQuery])
+    const allowed = category === "all" ? null : groupTree.subtree.get(category) || new Set<number>()
+    const groupOf = (product: Product) => product.groupId && groupTree.known.has(product.groupId) ? product.groupId : 0
+    return products.filter((product) => (!allowed || allowed.has(groupOf(product))) && terms.every((term) => product.search.includes(term)))
+  }, [products, category, deferredQuery, groupTree])
 
   /**
    * إضافة صنف حسب "إضافة الأصناف التابعة" في تعريفه: 1 الصنف فقط، 2 التوابع فقط، 3 الصنف والتوابع، 4 اختيار يدوي من التوابع.
@@ -1486,7 +1516,7 @@ export default function RestaurantPos() {
   )
   const waiterDialogs = (
     <>
-      <PosThemeDialog open={themeOpen} theme={posTheme} onPreview={setPosTheme} onClose={() => setThemeOpen(false)} notify={(text, type = "success") => setMessage({ type, text })} />
+      <PosThemeDialog showGroups open={themeOpen} theme={posTheme} onPreview={setPosTheme} onClose={() => setThemeOpen(false)} notify={(text, type = "success") => setMessage({ type, text })} />
       <SwitchWaiterDialog open={pinDialog === "switch"} onOpenChange={(value) => { if (!value) setPinDialog(null) }} busy={pinBusy} error={pinError} onPin={(pin) => void switchWaiter(pin)} />
       <SetPinDialog open={pinDialog === "set"} onOpenChange={(value) => { if (!value) setPinDialog(null) }} hasPin={hasPin} busy={pinBusy} error={pinError} onSave={(pin) => void savePin(pin)} />
     </>

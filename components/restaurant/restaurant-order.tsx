@@ -41,11 +41,13 @@ export type Pending = {
   /** سطر «اضافات» (خدمة اضافات المطعم) التابع لسطر الصنف بهذا المفتاح — كميته تتبع كمية الصنف */
   extrasOf?: string
 }
-export type OrderAction = { key: string; label: string; icon: typeof Users; show: boolean; onClick: () => void; tone?: string; disabled?: boolean }
+/** بطاقة مجموعة في عمود المجموعات: id = item_groups.id ("0" = غير مصنف)، count يشمل الفروع */
+export type CategoryNode = { id: string; name: string; count: number; parentId: string | null; hasChildren: boolean }
+export type OrderAction ={ key: string; label: string; icon: typeof Users; show: boolean; onClick: () => void; tone?: string; disabled?: boolean }
 
 type Props = {
   order: Order; now: number; busy: boolean; currency: string; can: (key: RestaurantPermission) => boolean
-  products: Product[]; productById: Map<number, Product>; categories: { name: string; count: number }[]; totalProducts: number
+  products: Product[]; productById: Map<number, Product>; categories: CategoryNode[]; totalProducts: number
   query: string; onQuery: (value: string) => void; category: string; onCategory: (value: string) => void
   catalogLoading: boolean; catalogError: string
   pending: Pending[]; pendingTotal: number; remainingTotal: number
@@ -208,7 +210,45 @@ export function RestaurantOrder(p: Props) {
   const [voiceError, setVoiceError] = useState("")
   useEffect(() => { if (!voiceError) return; const timer = window.setTimeout(() => setVoiceError(""), 4000); return () => window.clearTimeout(timer) }, [voiceError])
   const voice = useVoiceSearch((text) => p.onQuery(text), (message) => setVoiceError(tr(message)))
-  const categories = [{ name: "all", label: tr("الكل"), count: p.totalProducts }, ...p.categories.map((row) => ({ name: row.name, label: row.name, count: row.count }))]
+  // شجرة المجموعات: الآباء أولاً، والضغط على أب له فروع يعرض فروعه تحته (+ / −)
+  const [openGroup, setOpenGroup] = useState<string | null>(null)
+  useEffect(() => { if (p.category === "all") setOpenGroup(null) }, [p.category])
+  const categories = useMemo(() => {
+    const byId = new Map(p.categories.map((row) => [row.id, row]))
+    const children = new Map<string | null, CategoryNode[]>()
+    for (const row of p.categories) { const key = row.parentId && byId.has(row.parentId) ? row.parentId : null; children.set(key, [...(children.get(key) || []), row]) }
+    const openPath = new Set<string>()
+    for (let cur = openGroup; cur && byId.has(cur) && !openPath.has(cur); cur = byId.get(cur)!.parentId) openPath.add(cur)
+    const rows: { name: string; label: string; count: number; depth: number; node: CategoryNode | null }[] = [{ name: "all", label: tr("الكل"), count: p.totalProducts, depth: 0, node: null }]
+    const walk = (parent: string | null, depth: number) => {
+      for (const node of children.get(parent) || []) {
+        rows.push({ name: node.id, label: node.id === "0" ? tr(node.name) : node.name, count: node.count, depth, node })
+        if (openPath.has(node.id)) walk(node.id, depth + 1)
+      }
+    }
+    walk(null, 0)
+    // الشريط الأفقي: صف للآباء، ثم صف لفروع كل مجموعة مفتوحة تحت الصف السابق
+    const levels: typeof rows[] = [[rows[0], ...(children.get(null) || []).map((node) => ({ name: node.id, label: node.id === "0" ? tr(node.name) : node.name, count: node.count, depth: 0, node }))]]
+    const chain = [...openPath].reverse()
+    for (const id of chain) { const kids = children.get(id) || []; if (kids.length) levels.push(kids.map((node) => ({ name: node.id, label: node.name, count: node.count, depth: levels.length, node }))) }
+    return { rows, openPath, levels }
+  }, [p.categories, p.totalProducts, openGroup])
+  const groupCard = (row: (typeof categories.rows)[number], indent: boolean) => (
+    <button key={row.name} type="button" className={row.depth ? "ro-cat is-child" : "ro-cat"} style={indent && row.depth ? { marginInlineStart: `${Math.min(row.depth, 3) * 14}px` } : undefined}
+      aria-pressed={p.category === row.name} aria-expanded={row.node?.hasChildren ? categories.openPath.has(row.name) : undefined} onClick={() => pickCategory(row.node)} title={row.label}>
+      <i style={{ background: row.name === "all" ? "var(--ro-coral)" : solidTone(row.label) }}>{row.name === "all" ? "★" : groupLetter(row.label)}</i>
+      <span>{row.label}</span>
+      <small>{row.count}</small>
+      {row.node?.hasChildren && <b className="ro-cat-toggle" aria-hidden="true">{categories.openPath.has(row.name) ? <Minus className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}</b>}
+    </button>
+  )
+  const horizontalGroups = p.theme?.groups === "horizontal"
+  const pickCategory = (node: CategoryNode | null) => {
+    if (!node) { setOpenGroup(null); p.onCategory("all"); return }
+    p.onCategory(node.id)
+    if (node.hasChildren) setOpenGroup(categories.openPath.has(node.id) ? node.parentId : node.id)
+    else setOpenGroup(node.parentId)
+  }
 
   return (
     <div dir={appDir()} className="ro-root" data-bg={p.theme?.background} data-corners={p.theme?.corners} data-cards={p.theme?.cards}>
@@ -246,17 +286,22 @@ export function RestaurantOrder(p: Props) {
         {p.onTheme && <button type="button" className="ro-back ro-theme" title={tr("مظهر الكاشير")} aria-label={tr("مظهر الكاشير")} onClick={p.onTheme}><Palette className="h-4 w-4" /><span className="max-sm:hidden">{tr("المظهر")}</span></button>}
       </header>
 
-      {/* RTL: المجموعات (يمين) | الأصناف | الطلب (يسار) */}
-      <div className="ro-body">
-        <nav className={`${p.mobileTab === "menu" ? "flex" : "hidden"} ro-rail lg:flex`} aria-label={tr("مجموعات الأصناف")}>
-          {categories.map((row) => (
-            <button key={row.name} type="button" className="ro-cat" aria-pressed={p.category === row.name} onClick={() => p.onCategory(row.name)} title={row.label}>
-              <i style={{ background: row.name === "all" ? "var(--ro-coral)" : solidTone(row.name) }}>{row.name === "all" ? "★" : groupLetter(row.label)}</i>
-              <span>{row.label}</span>
-              <small>{row.count}</small>
-            </button>
+      {/* «شريط أفقي» (مظهر الكاشير): المجموعات تحت الشريط العلوي — صف للآباء وصف لفروع كل مجموعة مفتوحة */}
+      {horizontalGroups && (
+        <nav className="ro-hbar" data-tab={p.mobileTab} aria-label={tr("مجموعات الأصناف")}>
+          {categories.levels.map((level, index) => (
+            <div key={index} className={index ? "ro-hrow is-child" : "ro-hrow"} onWheel={(event) => { if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) event.currentTarget.scrollLeft -= event.deltaY }}>
+              {level.map((row) => groupCard(row, false))}
+            </div>
           ))}
         </nav>
+      )}
+
+      {/* RTL: المجموعات (يمين) | الأصناف | الطلب (يسار) */}
+      <div className="ro-body" data-groups={horizontalGroups ? "horizontal" : "vertical"}>
+        {!horizontalGroups && <nav className={`${p.mobileTab === "menu" ? "flex" : "hidden"} ro-rail lg:flex`} aria-label={tr("مجموعات الأصناف")}>
+          {categories.rows.map((row) => groupCard(row, true))}
+        </nav>}
 
         <section className={`${p.mobileTab === "menu" ? "flex" : "hidden"} ro-menu lg:flex`}>
           <div className="ro-search">
