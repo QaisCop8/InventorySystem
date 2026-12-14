@@ -293,7 +293,10 @@ export function ProductsImportDialog({ open, onOpenChange, onImported }: { open:
               status: 1, type: 1, service_type: 0, product_type: 1, tax_classification_id: 0, minimum_order_quantity: 0,
               notes: data.notes || "",
               units: [...unitEntries.values()],
-              stores: data.default_store ? [{ store_id: Number(data.default_store), shelf: "", reorder_quantity: 0, max_quantity: 0, min_quantity: 0 }] : [],
+              // «المستودع الافتراضي» = products.default_store فقط — إرساله كمستودعات الصنف (product_warehouses) كان يحصر
+              // الصنف بهذا المستودع فيختفي من الكاشير والمطعم في النقاط/المواقع ذات المستودع الآخر
+              default_store: Number(data.default_store) || null,
+              stores: [],
               prices,
               ...defaultAccounts,
             }

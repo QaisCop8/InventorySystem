@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { generateItemGroupNumber } from "@/lib/number-generator"
 import sql from "@/lib/database"
+import { deleteItemGroupPhysically, ItemGroupInUseError, itemGroupUsageMessage, itemGroupUsages, purgeLegacyDeletedItemGroups } from "@/lib/item-group-delete"
 
 interface ItemGroupDB {
   id: number
@@ -126,6 +127,8 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
 }
 
 export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
+  // قواعد سابقة: مجموعات محذوفة منطقياً ⇐ تُحذف فعلياً أو يُحرَّر رمزها (مرة لكل قاعدة)
+  await purgeLegacyDeletedItemGroups().catch((error) => console.error("purge legacy deleted item groups:", error))
   if (!sql) return NextResponse.json({ error: "Database not initialized" }, { status: 500 })
 
   try {
@@ -179,6 +182,8 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
 }
 
 export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
+  // قواعد سابقة: مجموعات محذوفة منطقياً ⇐ تُحذف فعلياً أو يُحرَّر رمزها (مرة لكل قاعدة)
+  await purgeLegacyDeletedItemGroups().catch((error) => console.error("purge legacy deleted item groups:", error))
   if (!sql) return NextResponse.json({ error: "Database not initialized" }, { status: 500 })
 
   try {
@@ -200,33 +205,19 @@ export async function DELETE(request: NextRequest, { params }: { params: { id: s
       return NextResponse.json({ error: "المجموعة غير موجودة" }, { status: 404 })
     }
 
-    const childGroup = await sql`SELECT id FROM item_groups WHERE parent_id = ${id} AND status <> 3 LIMIT 1`
-    if (childGroup.length > 0) {
-      return NextResponse.json({ error: "لا يمكن حذف مجموعة مرتبطة بمجموعات فرعية" }, { status: 409 })
+    // مجموعات فرعية أو أصناف أو أي ارتباط آخر ⇐ لا يُحذف؛ وإلا حذف فعلي فيصبح الرمز متاحاً لمجموعة جديدة
+    const usages = await itemGroupUsages(id)
+    if (usages.length) {
+      return NextResponse.json({ error: itemGroupUsageMessage(String(existing[0]?.group_name || ""), usages), usages }, { status: 409 })
     }
-
-    // منع حذف مجموعة صنف مرتبطة بأصناف فعلية — عمود products.group_id قد لا يكون موجوداً في كل
-    // قاعدة بيانات (لم يُضَف بعد لهذه الشركة)، فيُتحقَّق من وجوده أولاً عبر information_schema بدل
-    // افتراض وجوده دوماً، تجنباً لخطأ "column does not exist" في الشركات التي لم تُنشئه بعد.
-    const hasGroupIdColumn = await sql`
-      SELECT EXISTS (
-        SELECT 1 FROM information_schema.columns
-        WHERE table_name = 'products' AND column_name = 'group_id'
-      ) AS has_column
-    `
-    if (hasGroupIdColumn[0]?.has_column) {
-      const linkedProducts = await sql`
-        SELECT id FROM products WHERE group_id = ${id} LIMIT 1
-      `
-      if (linkedProducts.length > 0) {
-        return NextResponse.json(
-          { error: "يوجد اصناف مرتبطة مع مجموعة الصنف المختارة لا يمكن الحذف" },
-          { status: 409 }
-        )
+    try {
+      await deleteItemGroupPhysically(id)
+    } catch (error) {
+      if (error instanceof ItemGroupInUseError) {
+        return NextResponse.json({ error: `لا يمكن حذف مجموعة الأصناف لارتباطها ببيانات أخرى (${error.table || "جدول مرتبط"})` }, { status: 409 })
       }
+      throw error
     }
-
-    await sql`UPDATE item_groups SET status = 3 WHERE id = ${id}`
     return NextResponse.json({ success: true })
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error)

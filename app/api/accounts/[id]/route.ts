@@ -1,6 +1,7 @@
 import { findAccountUsages } from "@/lib/delete-guard"
 import { type NextRequest, NextResponse } from "next/server"
 import sql from "@/lib/database"
+import { accountVoucherCount, deleteAccountPhysically, PartyInUseError, purgeLegacyDeletedParties } from "@/lib/party-delete"
 import { authorizeFile, authorizeFileRead, projectFileLookup } from "@/lib/file-permissions"
 import { getSessionUser } from "@/lib/tenant-auth"
 import {
@@ -443,6 +444,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
 // حذف حساب: لم يكن موجوداً أصلاً (كان الطلب يعود 405 فتظهر "فشل حذف الحساب"). يرفض برسالة واضحة إن كان الحساب:
 // أباً لحسابات أخرى، أو عليه حركات في السندات، أو مرتبطاً بعميل/مورد/مشترك، أو مستخدماً في سجل آخر (قيد مفتاح أجنبي).
 export async function DELETE(request: NextRequest, ctx: { params: Promise<{ id: string }> | { id: string } }) {
+  await purgeLegacyDeletedParties().catch((error) => console.error("purge legacy deleted accounts:", error))
   try {
     if (!(await getSessionUser(request))) return NextResponse.json({ error: "يجب تسجيل الدخول" }, { status: 401 })
     const id = Number((await ctx.params).id)
@@ -458,15 +460,8 @@ export async function DELETE(request: NextRequest, ctx: { params: Promise<{ id: 
       return NextResponse.json({ error: `لا يمكن حذف الحساب ${label} لأنه حساب أب لـ ${children.count} حساب فرعي — احذف الحسابات الفرعية أو انقلها أولاً` }, { status: 400 })
     }
 
-    const usage = (await sql`
-      SELECT COUNT(DISTINCT vh.id)::int AS count,
-        (ARRAY_AGG(vh.vch_code ORDER BY vh.vch_date DESC, vh.id DESC))[1] AS last_code
-      FROM voucher_header_tbl vh
-      WHERE COALESCE(vh.status, 1) <> 3 AND vh.id IN (
-        SELECT voucher_id FROM voucher_journal_detail_tbl WHERE account_id = ${id}
-        UNION SELECT id FROM voucher_header_tbl WHERE account_id = ${id}
-      )
-    `)[0] as any
+    // سندات بأي حالة (الملغاة أيضاً): الحذف فعلي فلا تبقى أسطر سند يتيمة
+    const usage = await accountVoucherCount(id)
     if (Number(usage?.count) > 0) {
       return NextResponse.json({ error: `لا يمكن حذف الحساب ${label} لوجود ${usage.count} سند عليه (آخرها ${usage.last_code || "—"}) — يمكنك إيقافه بدلاً من حذفه` }, { status: 400 })
     }
@@ -495,13 +490,10 @@ export async function DELETE(request: NextRequest, ctx: { params: Promise<{ id: 
       return NextResponse.json({ error: `لا يمكن حذف الحساب ${label} لارتباطه بـ: ${related.slice(0, 6).join("، ")}${related.length > 6 ? "…" : ""} — يمكنك إيقافه بدلاً من حذفه` }, { status: 400 })
     }
 
-    await sql`DELETE FROM account_stop_transactions_tbl WHERE account_id = ${id}`
-    await sql`DELETE FROM account_costcenters_tbl WHERE account_id = ${id}`
-    await sql`DELETE FROM account_classifications_tbl WHERE account_id = ${id}`
-    try { await sql`DELETE FROM account_branches WHERE account_id = ${id}` } catch { /* لا يوجد جدول فروع الحساب */ }
-    await sql`DELETE FROM account_tbl WHERE id = ${id}`
+    await deleteAccountPhysically(id)
     return NextResponse.json({ success: true })
   } catch (error: any) {
+    if (error instanceof PartyInUseError) error = { code: "23503", table: error.table }
     // استخدام في جدول آخر لم يُفحص أعلاه (حساب بنكي، بطاقة، إعدادات افتراضية…)
     if (error?.code === "23503") {
       const table = String(error?.table || error?.detail || "").replace(/_tbl$/, "")

@@ -155,9 +155,8 @@ export async function buildPosCatalog(point: any, pointId: number, userId: strin
         LEFT JOIN unit_prices ON unit_prices.product_id=p.id
         LEFT JOIN barcode_options ON barcode_options.product_id=p.id
         LEFT JOIN stock ON stock.product_id=p.id
+        -- كل الأصناف بغض النظر عن مستودعات الصنف (product_warehouses)؛ الحركة تُحفظ دائماً على مستودع النقطة/الموقع (_sale-core)
         WHERE COALESCE(p.deleted,false)=false AND COALESCE(p.status,1)<>3 AND COALESCE(p.type,1)=1
-          AND (NOT EXISTS(SELECT 1 FROM product_warehouses pw WHERE pw.product_id=p.id)
-               OR EXISTS(SELECT 1 FROM product_warehouses pw WHERE pw.product_id=p.id AND pw.warehouse_id=${Number(point.main_warehouse_id)}))
         ORDER BY p.product_code
       `,
       sql`SELECT a.id,a.code,a.name,a.id account_id,(SELECT c.pricecategory FROM customers c WHERE c.account_id=a.id AND COALESCE(c.isDeleted,false)=false ORDER BY c.id DESC LIMIT 1) pricecategory FROM account_tbl a WHERE COALESCE(a.status,1)<>3 AND a.type IN (2,3,5) ORDER BY a.code`,

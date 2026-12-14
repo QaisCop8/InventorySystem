@@ -1,3 +1,4 @@
+import { purgeLegacyDeletedParties } from "@/lib/party-delete"
 import { type NextRequest, NextResponse } from "next/server"
 import { generateCustomerNumber } from "@/lib/number-generator";
 import sql from "@/lib/database"
@@ -86,6 +87,8 @@ const persistCustomerStopTransactions = async (accountId: number, rows: any[] | 
 
 
 export async function GET(request: NextRequest) {
+  // قواعد سابقة: عملاء/موردون/حسابات محذوفة منطقياً ⇐ تُحذف فعلياً أو يُحرَّر رقمها (مرة لكل قاعدة)
+  await purgeLegacyDeletedParties().catch((error) => console.error("purge legacy deleted parties:", error))
   try {
     const requestedType = Number(request.nextUrl.searchParams.get("type")) || 1
     const permission = await authorizeCustomerType(request, requestedType, "lookup")
@@ -306,6 +309,8 @@ const normalizeEntityCode = (rawValue: unknown, prefix = "C") => {
 }
 
 export async function POST(request: NextRequest) {
+  // قواعد سابقة: عملاء/موردون/حسابات محذوفة منطقياً ⇐ تُحذف فعلياً أو يُحرَّر رقمها (مرة لكل قاعدة)
+  await purgeLegacyDeletedParties().catch((error) => console.error("purge legacy deleted parties:", error))
   try {
     const data = await request.json()
     const permission = await authorizeCustomerType(request, data.type, "create")

@@ -1,3 +1,4 @@
+import { purgeLegacyDeletedParties } from "@/lib/party-delete"
 import { NextRequest, NextResponse } from "next/server"
 import sql from "@/lib/database"
 import { filterAccessibleAccounts } from "@/lib/account-access"
@@ -320,6 +321,8 @@ const normalizeAccountCode = (rawValue: unknown) => {
 }
 
 export async function POST(request: NextRequest) {
+  // قواعد سابقة: عملاء/موردون/حسابات محذوفة منطقياً ⇐ تُحذف فعلياً أو يُحرَّر رقمها (مرة لكل قاعدة)
+  await purgeLegacyDeletedParties().catch((error) => console.error("purge legacy deleted parties:", error))
   try {
     const authorization = await authorizeFile(request, "accounts", "create")
     if (!authorization.ok) return authorization.response

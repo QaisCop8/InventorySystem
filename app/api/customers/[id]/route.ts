@@ -1,8 +1,9 @@
 import { authorizeCustomerType, authorizeStoredCustomer } from "@/app/api/customers/_permissions"
-import { findAccountUsages, findUsages, usageMessage } from "@/lib/delete-guard"
+import { usageMessage } from "@/lib/delete-guard"
 import { type NextRequest, NextResponse } from "next/server"
 import { generateCustomerNumber } from "@/lib/number-generator";
 import sql from "@/lib/database"
+import { customerUsages, deleteCustomerPhysically, PartyInUseError, purgeLegacyDeletedParties } from "@/lib/party-delete"
 
 
 export async function GET(req: NextRequest) {
@@ -49,6 +50,7 @@ export async function GET(req: NextRequest) {
 // (سندات، قيود، شيكات، طلبيات، نماذج عملاء، دفعات البوابة…) — lib/delete-guard.ts. وإلا تُعلَّم البطاقة محذوفة
 // (isdeleted) ويُعلَّم حسابها محذوفاً (status = 3) حتى لا يبقى حساب يتيم في الشجرة.
 export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+  await purgeLegacyDeletedParties().catch((error) => console.error("purge legacy deleted customers:", error))
   try {
     const id = Number(params.id)
     if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: "المعرّف غير صالح" }, { status: 400 })
@@ -59,19 +61,15 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
     const kind = Number(customer.type) === 2 ? "المورد" : Number(customer.type) === 3 ? "المشترك" : "العميل"
     const accountId = Number(customer.account_id) || 0
 
-    const own = ["customers", "customer_branches", "customer_users", "customer_portal_links_tbl", "customer_categories", "supplier_categories"]
-    const usages = new Set<string>()
-    if (accountId) {
-      for (const usage of await findAccountUsages(accountId, own)) usages.add(usage)
-      // أعمدة customer_id/supplier_id تحفظ حساب العميل (الطلبيات، الشيكات…)
-      for (const usage of await findUsages(accountId, { idColumns: /^(customer_id|supplier_id|party_id|customer_account_id)$/, excludeTables: own })) usages.add(usage)
+    // أي سند (حتى الملغى) أو ارتباط آخر ⇐ لا يُحذف شيء؛ وإلا حذف فعلي للبطاقة وحسابها فيصبح الرقم متاحاً
+    const usages = await customerUsages({ id, account_id: accountId })
+    if (usages.length) return NextResponse.json({ error: usageMessage(kind, String(customer.name || ""), usages) }, { status: 400 })
+    try {
+      await deleteCustomerPhysically({ id, account_id: accountId })
+    } catch (error) {
+      if (error instanceof PartyInUseError) return NextResponse.json({ error: `لا يمكن حذف ${kind} "${customer.name || ""}" لارتباطه ببيانات أخرى (${error.table || "جدول مرتبط"})` }, { status: 400 })
+      throw error
     }
-    // ارتباطات ببطاقة العميل نفسها (نماذج العملاء والأصناف…)
-    for (const usage of await findUsages(id, { idColumns: /^(customer_card_id|customers_id)$/, excludeTables: own })) usages.add(usage)
-    if (usages.size) return NextResponse.json({ error: usageMessage(kind, String(customer.name || ""), [...usages]) }, { status: 400 })
-
-    await sql`UPDATE customers SET isdeleted = true, updated_at = CURRENT_TIMESTAMP WHERE id = ${id}`
-    if (accountId) await sql`UPDATE account_tbl SET status = 3, last_update_date = CURRENT_TIMESTAMP WHERE id = ${accountId}`
     return NextResponse.json({ success: true, id })
   } catch (error) {
     console.error("[customers] DELETE failed", error)

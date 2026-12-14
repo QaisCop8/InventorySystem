@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { generateItemGroupNumber } from "@/lib/number-generator"
+import { purgeLegacyDeletedItemGroups } from "@/lib/item-group-delete"
 import sql, { withTenantTransaction } from "@/lib/database"
 
 // ----------------- Types -----------------
@@ -33,6 +34,8 @@ interface ItemGroup {
 
 // ----------------- API Handlers -----------------
 export async function GET(request: NextRequest) {
+  // قواعد سابقة: مجموعات محذوفة منطقياً ⇐ تُحذف فعلياً أو يُحرَّر رمزها (مرة لكل قاعدة)
+  await purgeLegacyDeletedItemGroups().catch((error) => console.error("purge legacy deleted item groups:", error))
   if (!sql) return NextResponse.json({ error: "Database not initialized" }, { status: 500 })
 
   try {
@@ -221,6 +224,8 @@ function formatGroup(group: ItemGroupDB): ItemGroup {
 }
 
 export async function POST(request: NextRequest) {
+  // قواعد سابقة: مجموعات محذوفة منطقياً ⇐ تُحذف فعلياً أو يُحرَّر رمزها (مرة لكل قاعدة)
+  await purgeLegacyDeletedItemGroups().catch((error) => console.error("purge legacy deleted item groups:", error))
   if (!sql) return NextResponse.json({ error: "Database not initialized" }, { status: 500 })
 
   try {
