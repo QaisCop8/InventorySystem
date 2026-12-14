@@ -117,9 +117,8 @@ export async function storeMenu(store: StorePoint) {
   const { buildPosCatalog } = await import("@/app/api/pos/_catalog")
   const catalog = await buildPosCatalog(store.point, store.id, "0", Number(store.point.price_category_id))
   const all = catalog.products as any[]
-  const allowNegative = Boolean((catalog as any).allow_negative_item_balances)
   const items: StoreMenuItem[] = all
-    .filter((product) => allowNegative || Number(product.available_stock) > 0)
+    // كل الأصناف المسعّرة بغض النظر عن الرصيد — الرصيد يُفحص عند تحويل الطلب لفاتورة في الكاشير
     .map((product) => ({
       id: Number(product.id),
       name: String(product.product_name || ""),
