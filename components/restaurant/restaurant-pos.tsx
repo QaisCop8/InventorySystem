@@ -545,9 +545,9 @@ export default function RestaurantPos() {
   })
 
   // مراقبة المطعم: حركات على أسطر لم تُرسل بعد (كـ«حذف صنف من فاتورة» في الكاشير) — تسجيل بلا انتظار
-  const logPending = (event: "pending_remove" | "pending_reduce" | "pending_discount" | "pending_discard", details: Record<string, unknown>) => {
+  const logPending = (event: "pending_remove" | "pending_reduce" | "pending_discount" | "pending_discard", details: Record<string, unknown>, keepalive = false) => {
     if (!order || order.id <= 0) return
-    void fetch("/api/restaurant/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "log", order_id: order.id, event, details }) }).catch(() => {})
+    void fetch("/api/restaurant/orders", { method: "POST", keepalive, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "log", order_id: order.id, event, details }) }).catch(() => {})
   }
   const pendingLine = (row: Pending, quantity = row.quantity) => ({ product_id: row.productId, product_name: row.name, quantity, price: row.price, unit_name: row.unitName })
   const logPendingChange = (key: string, nextQuantity: number) => {
@@ -556,11 +556,19 @@ export default function RestaurantPos() {
     if (nextQuantity > 0) logPending("pending_reduce", { ...pendingLine(row, nextQuantity), from: row.quantity })
     else logPending("pending_remove", pendingLine(row))
   }
-  const logPendingDiscard = () => {
+  const logPendingDiscard = (reason = "", keepalive = false) => {
     const rows = pending.filter((row) => !row.extrasOf)
     if (!rows.length) return
-    logPending("pending_discard", { items: rows.map((row) => pendingLine(row)), total: round4(rows.reduce((sum, row) => sum + row.price * row.quantity * (1 - Number(row.discount || 0) / 100), 0)) })
+    logPending("pending_discard", { items: rows.map((row) => pendingLine(row)), total: round4(rows.reduce((sum, row) => sum + row.price * row.quantity * (1 - Number(row.discount || 0) / 100), 0)), ...(reason ? { reason } : {}) }, keepalive)
   }
+  // 2026-12-14: تحديث الصفحة أو إغلاقها/إغلاق المتصفح مع أصناف لم تُرسل ⇐ يُسجَّل أيضاً (keepalive يكمل الطلب بعد مغادرة الصفحة)
+  const logDiscardRef = useRef(logPendingDiscard)
+  logDiscardRef.current = logPendingDiscard
+  useEffect(() => {
+    const onPageHide = () => logDiscardRef.current("تحديث أو إغلاق الصفحة", true)
+    window.addEventListener("pagehide", onPageHide)
+    return () => window.removeEventListener("pagehide", onPageHide)
+  }, [])
   const backToFloor = async () => {
     if (pending.length && !(await confirmYesNo(tr("توجد أصناف لم تُرسل بعد. هل تريد تجاهلها والعودة للطاولات؟")))) return
     logPendingDiscard()

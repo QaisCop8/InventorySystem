@@ -186,7 +186,7 @@ export default function PosCashier(){
  // مغادرة الكاشير داخل النظام (قائمة/تبويب آخر) ⇐ لا يُعاد فتحه تلقائياً عند البدء التالي. إغلاق التبويب/المتصفح لا
  // يُشغّل هذا التنظيف (الصفحة تُغلق كاملة) فيبقى العلَم ويُفتح الكاشير عند العودة.
  useEffect(()=>()=>{try{localStorage.removeItem(POS_RESUME_KEY)}catch{}},[])
- const logCashierAction=useCallback((movementType:string,transactionNo="",notes="")=>{if(!pointId)return;void fetch("/api/pos/cashier-log",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pos_point_id:pointId,session_id:session?.id,movement_type:movementType,transaction_no:transactionNo,notes})}).catch(()=>{})},[pointId,session?.id])
+ const logCashierAction=useCallback((movementType:string,transactionNo="",notes="",keepalive=false)=>{if(!pointId)return;void fetch("/api/pos/cashier-log",{method:"POST",keepalive,headers:{"Content-Type":"application/json"},body:JSON.stringify({pos_point_id:pointId,session_id:session?.id,movement_type:movementType,transaction_no:transactionNo,notes})}).catch(()=>{})},[pointId,session?.id])
  const campaignResult=useMemo(()=>{const selectedCustomer=catalog.customers.find(customer=>customer.id===customerId);const campaignPriceClassId=Number(selectedCustomer?.pricecategory)||Number(point?.price_category_id||0);const calculated=mode==="sale"?applyPosCampaigns(cart.map(line=>({...line,unit_id:line.unitId})) as PosCampaignLine[],posCampaigns,{branchId:Number(point?.branch_id||0),warehouseId:Number(point?.main_warehouse_id||0),priceClassId:campaignPriceClassId},undefined,catalog.campaignUsage||{}):{items:cart,invoiceDiscount:0,campaignId:0};if(!editingInvoiceId||mode!=="sale")return calculated;return {...calculated,items:cart.map(line=>({...line,campaign_discount:Number(line.campaign_discount||0),campaign_id:line.campaign_id||null}))}},[cart,posCampaigns,point?.branch_id,point?.main_warehouse_id,point?.price_category_id,customerId,catalog.customers,catalog.campaignUsage,mode,editingInvoiceId])
  const campaignItems=campaignResult.items as unknown as CartLine[]
  // قسيمة المساعدة: تظهر في تفاصيل الدفع فقط إن وُجد نشاط فعّال لهذه النقطة اليوم
@@ -457,9 +457,15 @@ export default function PosCashier(){
   pendingActionRef.current=action
   setUnsavedActionOpen(true)
  }
- const cancelTransactionAction=()=>{pendingActionRef.current=null;setUnsavedActionOpen(false)}
+ const cancelTransactionAction=()=>{pendingActionRef.current=null;discardReasonRef.current="جديد";setUnsavedActionOpen(false)}
  const resumeTransactionAction=()=>{const action=pendingActionRef.current;pendingActionRef.current=null;action?.()}
- const discardAndContinue=()=>{resetTransaction();setUnsavedActionOpen(false);resumeTransactionAction()}
+ // مراقبة الكاشير (2026-12-14): «جديد بدون تخزين» — فاتورة فيها أصناف أُهملت (جديد / انتقال لشاشة أو تبويب / تحديث أو إغلاق الصفحة) مع إجماليها
+ const discardReasonRef=useRef("جديد")
+ const discardNotes=(reason:string)=>{const items=cart.map(line=>`${line.name} × ${line.quantity}`).join("، ");return `${reason} · الإجمالي ${round(total).toFixed(2)} ${point?.currency_code||""} · ${cart.length} صنف: ${items}`.slice(0,900)}
+ const logDiscard=(reason:string,keepalive=false)=>{if(!cart.length||saleCommittedRef.current)return;logCashierAction("جديد بدون تخزين","",discardNotes(reason),keepalive)}
+ const logDiscardRef=useRef(logDiscard);logDiscardRef.current=logDiscard
+ useEffect(()=>{const onPageHide=()=>logDiscardRef.current("تحديث أو إغلاق الصفحة",true);window.addEventListener("pagehide",onPageHide);return()=>window.removeEventListener("pagehide",onPageHide)},[])
+ const discardAndContinue=()=>{logDiscard(discardReasonRef.current);discardReasonRef.current="جديد";resetTransaction();setUnsavedActionOpen(false);resumeTransactionAction()}
  const saveAndContinue=()=>{setUnsavedActionOpen(false);openCheckout()}
  useEffect(()=>{
   const onNavigationRequest=(event:Event)=>{
@@ -468,6 +474,7 @@ export default function PosCashier(){
    if(typeof navigationEvent.detail?.continueNavigation!=="function")return
    event.preventDefault()
    pendingActionRef.current=navigationEvent.detail.continueNavigation
+   discardReasonRef.current="انتقال لشاشة أخرى"
    setUnsavedActionOpen(true)
   }
   const onBeforeUnload=(event:BeforeUnloadEvent)=>{

@@ -176,7 +176,7 @@ export async function GET(request: NextRequest) {
           const items = Array.isArray(details.items) ? details.items : []
           quantity = items.reduce((sum: number, item: any) => sum + num(item.quantity), 0)
           amount = num(details.total) || null
-          description = items.map((item: any) => `${item.product_name} × ${qtyText(item.quantity)}`).join("، ")
+          description = `${details.reason ? `${details.reason} · ` : ""}${items.map((item: any) => `${item.product_name} × ${qtyText(item.quantity)}`).join("، ")}`
           break
         }
         case "item_discount": description = `الخصم من ${num(details.discount_from)}% إلى ${num(details.discount)}%`; break

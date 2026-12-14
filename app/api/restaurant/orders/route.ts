@@ -726,7 +726,7 @@ export async function POST(request: NextRequest) {
       const raw = data?.details && typeof data.details === "object" ? data.details : {}
       const line = (item: any) => ({ product_id: positiveId(item?.product_id) || null, product_name: String(item?.product_name || "").slice(0, 200), quantity: Number(item?.quantity) || 0, price: Number(item?.price) || 0, unit_name: String(item?.unit_name || "").slice(0, 60) })
       const details = event === "pending_discard"
-        ? { items: (Array.isArray(raw.items) ? raw.items : []).slice(0, 200).map(line), total: Number(raw.total) || 0 }
+        ? { items: (Array.isArray(raw.items) ? raw.items : []).slice(0, 200).map(line), total: Number(raw.total) || 0, reason: String(raw.reason || "").slice(0, 60) || undefined }
         : { ...line(raw), from: Number(raw.from) || 0, discount: Number(raw.discount) || 0, discount_from: Number(raw.discount_from) || 0 }
       await logRestaurant(positiveId(data.order_id), event, details, auth.userId)
       return NextResponse.json({ ok: true })
