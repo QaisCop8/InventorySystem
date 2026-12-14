@@ -30,6 +30,10 @@ export const INTERNAL_VOUCHER = {
   YEAR_CLOSING: 34, // قيود إقفال السنة المالية (lib/year-end-closing.ts) — لا تظهر في قائمة الدخل
   CAR_EXPENSE: 35, // مصاريف السيارات (تأمين وترخيص/محروقات/صيانة) — lib/cash-van.ts
   VAN_CASH_HANDOVER: 36, // تسليم نقدية سيارة البيع المتجول للصندوق الرئيسي — lib/cash-van.ts
+  BILL_NOTE_ISSUE: 37, // قيد إصدار الكمبيالات (حين يُعرَّف حساب أوراق القبض/الدفع) — lib/bill-notes.ts
+  BILL_NOTE_PAYMENT: 38, // قيد تسديد كمبيالة — lib/bill-notes.ts
+  BILL_NOTE_ENDORSE: 39, // قيد تجيير كمبيالة واردة لمورد — lib/bill-notes.ts
+  BILL_NOTE_PROTEST: 40, // قيد ارتداد كمبيالة — lib/bill-notes.ts
 } as const
 
 // The journal voucher screen (receipts/_lib.ts fetchDetails) only loads lines of this type, and every
@@ -233,6 +237,12 @@ export async function releaseAutoJournal(voucherId: number) {
   await sql`UPDATE voucher_cards_detail_tbl SET fees_voucher_id = NULL WHERE fees_voucher_id = ${voucherId}`
   const header = (await sql`SELECT internal_voucher_id FROM voucher_header_tbl WHERE id = ${voucherId}`)[0]
   const internal = Number(header?.internal_voucher_id || 0)
+  // قيد كمبيالة أُلغي من شاشة سند القيد: تُلغى حركة الكمبيالة (أو يُفصل قيد الإصدار) فتعود حالتها
+  if (internal >= INTERNAL_VOUCHER.BILL_NOTE_ISSUE && internal <= INTERNAL_VOUCHER.BILL_NOTE_PROTEST) {
+    const { releaseBillNoteJournal } = await import("@/lib/bill-notes")
+    await releaseBillNoteJournal(voucherId)
+    return
+  }
   // إلغاء قيد التكاليف المحمّلة من شاشة سند القيد يلغي مستند التحميل نفسه (فلا تبقى الكلفة على الأصناف بلا قيد).
   if (internal === INTERNAL_VOUCHER.LANDED_COST) {
     await sql`UPDATE landed_costs_tbl SET status = 3, updated_at = NOW() WHERE journal_voucher_id = ${voucherId} AND status <> 3`

@@ -41,7 +41,7 @@ const TABLE_LABELS: Record<string, string> = {
   users_currencies_default_account_tbl: "الحسابات الافتراضية للمستخدمين", virtual_cash_bank_accounts: "الحسابات الافتراضية للنظام",
   cost_centers: "مراكز التكلفة", cost_center_types: "أنواع مراكز التكلفة",
   // البنوك والشيكات والبطاقات
-  cheques_tbl: "الشيكات", cheque_books_tbl: "دفاتر الشيكات", cheque_book_cheque_tbl: "شيكات الدفاتر", bank_accounts: "حسابات البنوك", banks: "البنوك",
+  cheques_tbl: "الشيكات", bill_note_sets_tbl: "الكمبيالات", bill_note_moves_tbl: "حركات الكمبيالات", cheque_books_tbl: "دفاتر الشيكات", cheque_book_cheque_tbl: "شيكات الدفاتر", bank_accounts: "حسابات البنوك", banks: "البنوك",
   bank_reconciliations_tbl: "التسوية البنكية", bank_statement_lines_tbl: "كشوف البنك", bank_reconciliation_matches_tbl: "التسوية البنكية",
   credit_cards_types_tbl: "بطاقات الائتمان", credit_card_main_types_tbl: "أنواع بطاقات الائتمان",
   // نقاط البيع

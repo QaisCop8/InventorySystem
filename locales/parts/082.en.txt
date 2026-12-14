@@ -1,0 +1,167 @@
+Issue not found
+You have no permission on this issue's account
+You have no permission on this account
+Bill not found
+You have no permission on the selected account
+Choose the customer (drawer)
+Choose the supplier (payee)
+Add at least one bill
+Enter the bill number in line {0}
+Amount of bill {0} must be greater than zero
+Enter the due date of bill {0}
+Due date of bill {0} is before its issue date
+Bill number {0} is duplicated
+Account not found or stopped
+The account is a parent account and does not accept transactions
+Issue type does not match this screen
+Cannot edit the issue: its bills have payments or movements — undo them first
+Issue number {0} is already used
+Bill number {0} is used in another issue
+Cannot delete the issue: its bills have payments or movements — undo them first
+Movement date is before the bill's issue date
+{1} bill {0}
+Payment amount exceeds the bill's remaining balance ({0})
+Choose the cash box or bank
+The payment account is the bill's own account
+Endorsement is for incoming bills only
+Choose the supplier to endorse to
+Cannot endorse to the bill's own account
+Movement not found or already cancelled
+The «{0}» module is not enabled for this company — contact system administration
+Best-selling items
+Items not moved since
+Incoming bills report
+Incoming bills by period (detailed)
+Incoming bills by payment (detailed)
+Incoming bills totals
+Outgoing bills report
+Outgoing bills by period (detailed)
+Outgoing bills by payment (detailed)
+Outgoing bills totals
+Employee leave balances
+Print payslip
+Issue incoming bills
+Issue outgoing bills
+Customer (bill debtor)
+Supplier (payee)
+Could not load bills
+Could not open the issue
+Enter the number of bills
+Enter the first bill number
+Enter the first due date
+Enter the total amount or the amount per bill
+Could not save the bills
+Issue {0} saved and journal voucher {1} created
+Issue {0} saved
+Could not delete the issue
+Issue {0} deleted
+Issues
+Bills count
+Bills amount
+Bills of exchange
+Bills owed by customers: issue a set of installments with due dates, guarantor and purpose
+Bills payable to suppliers: issue a set of installments with due dates
+New issue
+Issues list
+Issue no., bill no., account, guarantor
+No issues — press «New issue»
+Issue no.
+Next due
+This issue's bills have payments or movements — it can be edited or deleted only after undoing them in the payment screen
+Issue date
+Value for
+Reason the bill was drawn
+Guarantor
+Second guarantor
+Guarantor address
+Issue journal voucher
+Generate bills (installments)
+First bill no.
+Or amount per bill
+Round amount to
+Difference goes on the last bill
+First due date
+Frequency
+Every N days
+Bill no.
+Use «Generate» to create installments or add a bill manually
+Add bill
+Print bills
+Delete issue {0} and all its bills?
+The current bills will be replaced by the generated ones. Continue?
+Collect incoming bills
+Pay outgoing bills
+Open bills
+Overdue amount
+{0} done for bill {1} — journal voucher {2}
+{0} done for bill {1}
+Could not undo the movement
+Movement undone and its journal cancelled
+Collect customer bills partly or fully, endorse them to a supplier, mark them dishonoured or close them
+Pay our bills to suppliers partly or fully, or close them
+Bill or issue no.
+Open only
+Issue
+Actions
+{0} days overdue
+Endorse
+Dishonour
+No journal
+Loading…
+No bills — choose the party or enter the bill number, then «Show»
+Bill
+Receiving cash box / bank
+Paying cash box / bank
+Endorsed to supplier
+The bill was dishonoured (not paid when due): the remaining amount returns to the party's account if a bills account is set in the settings
+Closing the bill stops tracking its remaining amount, with no journal entry
+Undo «{0}» dated {1} and cancel its journal?
+Bills settings saved
+Bills settings
+The accounts bills post to when issued and paid
+Notes receivable account (incoming bills)
+When set: issuing posts from the customer to this account and payment clears it. Empty: no journal on issue, and payment posts to the customer directly
+Notes payable account (outgoing bills)
+When set: issuing posts from the supplier to this account and payment clears it. Empty: payment posts to the supplier directly
+Default cash box for payments
+Suggested in the payment screen and can be changed
+Due alert before (days)
+I, the undersigned, promise to pay to the order of
+the sum of
+on
+for value of
+Date drawn
+Debtor (drawer)
+Signature
+Bills
+Overdue
+Overdue amount
+Closed/dishonoured/endorsed
+Before {0}
+Later
+Movement amount
+Parties
+Due within the months
+Total remaining
+Bills reports
+Months starting from
+Issued from
+Issued to
+Due from
+Due to
+No bills for the selected filters
+Unpaid
+Partly paid
+Dishonoured
+Endorsed
+Dishonour / protest
+Each bill with its amount, paid, remaining and days overdue
+Remaining per party spread over due months: overdue, then 12 months, then later
+Each bill followed by its payments, endorsements, dishonours and closings with the journal voucher
+Per party: bills count, amount, paid, remaining, overdue and next due date
+Bills of exchange (issue and pay incoming and outgoing bills, endorsement and dishonour, reports)
+Bill {0} is fully paid — undo its payment first
+Bill {0} is closed — undo its closing first
+Bill {0} is dishonoured — undo the dishonour first
+Bill {0} is endorsed — undo the endorsement first
+No movement can be made on bill {0} in its current status

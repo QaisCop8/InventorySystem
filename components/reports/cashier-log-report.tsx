@@ -24,7 +24,7 @@ const formatDateTime = (value: string | null | undefined) => String(value || "")
 
 export function CashierLogReport({ reportType = "followup", enableInvoiceLinks = false, showTotals = false }: { reportType?: "followup" | "total" | "detail"; enableInvoiceLinks?: boolean; showTotals?: boolean }) {
   const detail = reportType === "detail"
-  const [filters, setFilters] = useState({ from_date: dateValue(-30), to_date: dateValue(), point_ids: [] as number[], cashier_ids: [] as number[], session_ids: [] as number[], movement_types: detail || reportType === "total" ? INVOICE_MOVEMENTS : ACTIONS, payment_methods: [] as string[] })
+  const [filters, setFilters] = useState({ from_date: dateValue(-30), to_date: dateValue(), point_ids: [] as number[], cashier_ids: [] as number[], session_ids: [] as number[], movement_types: [] as string[], payment_methods: [] as string[] })
   const [points, setPoints] = useState<Option[]>([])
   const [cashiers, setCashiers] = useState<Option[]>([])
   const [shifts, setShifts] = useState<Option[]>([])
@@ -58,7 +58,7 @@ export function CashierLogReport({ reportType = "followup", enableInvoiceLinks =
       point_ids: [],
       cashier_ids: [],
       session_ids: [],
-      movement_types: reportType === "followup" ? ACTIONS : INVOICE_MOVEMENTS,
+      movement_types: [],
       payment_methods: [],
     })
   }

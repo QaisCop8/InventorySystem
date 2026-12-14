@@ -6,6 +6,10 @@ export const COMPANY_MODULES = {
   data_migration: { label: "ترحيل البيانات من البرامج الأخرى", sections: ["data-migration"] },
   // نظام الألمنيوم (~/.claude/plans/aluminium-profiles.md) — تبويب «بروفيل ألمنيوم» في الصنف متاح دائماً
   aluminium: { label: "الألمنيوم (أنظمة، مشاريع، تسعير، قص، تصنيع، عقود، تركيب وصيانة، تقارير)", sections: ["alu-systems", "alu-projects", "alu-quotes", "alu-cutting", "alu-production", "alu-contracts", "alu-installations", "alu-service", "alu-dashboard", "alu-reports"] },
+  // الكمبيالات (lib/bill-notes.ts) — إصدار وتسديد الواردة والصادرة وإعداداتها و8 تقارير
+  bill_notes: { label: "الكمبيالات (إصدار وتسديد الكمبيالات الواردة والصادرة، تجيير وارتداد، تقارير)", sections: ["bill-notes-in", "bill-notes-out", "bill-notes-in-payment", "bill-notes-out-payment", "bill-notes-settings",
+    "bill-notes-in-report", "bill-notes-in-periods-report", "bill-notes-in-payments-report", "bill-notes-in-total-report",
+    "bill-notes-out-report", "bill-notes-out-periods-report", "bill-notes-out-payments-report", "bill-notes-out-total-report"] },
 } as const
 
 export type CompanyModule = keyof typeof COMPANY_MODULES

@@ -235,6 +235,34 @@ export const menuItems: MenuItem[] = [
     ],
   },
   {
+    // الكمبيالات — وحدة الشركة bill_notes (lib/bill-notes.ts)، تظهر فقط إن فُعّلت للشركة من إدارة المنصة
+    id: "bill-notes-menu",
+    title: tr("الكمبيالات"),
+    icon: FileText,
+    submenu: [
+      { title: tr("إصدار الكمبيالات الواردة"), section: "bill-notes-in", icon: ArrowDownCircle },
+      { title: tr("تسديد الكمبيالات الواردة"), section: "bill-notes-in-payment", icon: WalletCards },
+      { title: tr("إصدار الكمبيالات الصادرة"), section: "bill-notes-out", icon: ArrowUpCircle },
+      { title: tr("تسديد الكمبيالات الصادرة"), section: "bill-notes-out-payment", icon: WalletCards },
+      {
+        id: "bill-notes-reports",
+        title: tr("تقارير الكمبيالات"),
+        icon: BarChart3,
+        submenu: [
+          { title: tr("تقرير الكمبيالات الواردة"), section: "bill-notes-in-report", icon: ClipboardList },
+          { title: tr("تقرير الكمبيالات الواردة تفصيلي فترات"), section: "bill-notes-in-periods-report", icon: BarChart3 },
+          { title: tr("تقرير الكمبيالات الواردة تفصيلي حسب التسديد"), section: "bill-notes-in-payments-report", icon: ClipboardList },
+          { title: tr("تقرير إجمالي الكمبيالات الواردة"), section: "bill-notes-in-total-report", icon: Layers },
+          { title: tr("تقرير الكمبيالات الصادرة"), section: "bill-notes-out-report", icon: ClipboardList },
+          { title: tr("تقرير الكمبيالات الصادرة تفصيلي فترات"), section: "bill-notes-out-periods-report", icon: BarChart3 },
+          { title: tr("تقرير الكمبيالات الصادرة تفصيلي حسب التسديد"), section: "bill-notes-out-payments-report", icon: ClipboardList },
+          { title: tr("تقرير إجمالي الكمبيالات الصادرة"), section: "bill-notes-out-total-report", icon: Layers },
+        ],
+      },
+      { title: tr("إعدادات الكمبيالات"), section: "bill-notes-settings", icon: Settings },
+    ],
+  },
+  {
     id: "item-management",
     title: tr("ادارة الاصناف"),
     icon: Package,
