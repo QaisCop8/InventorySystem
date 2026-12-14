@@ -86,6 +86,7 @@ export const REPORT_DEFINITIONS: ReportDefinition[] = [
   { section: "restaurant-locations-report", title: "المطعم حسب الموقع" },
   { section: "restaurant-hours-report", title: "أوقات الذروة في المطعم" },
   { section: "voucher-audit-report", title: "تقرير ارشفة السندات" },
+  { section: "file-audit-report", title: "تقرير ارشفة الملفات" },
   { section: "report-audit-report", title: "تقرير ارشفة التقارير" },
   { section: "sales-drafts-archive-report", title: "تقرير ارشفة مسودات طلبيات المبيعات" },
   { section: "payroll", title: "كشف الرواتب" },

@@ -2,6 +2,7 @@ import { authorizeProductType, authorizeStoredProduct, authorizeProductLookupSco
 import { projectFileLookup } from "@/lib/file-permissions"
 import { type NextRequest, NextResponse } from "next/server"
 import sql from "@/lib/database"
+import { withFileAudit } from "@/lib/file-audit"
 export async function GET(request: NextRequest) {
   try {
     const scope = await authorizeProductLookupScope(request)
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function POSTUnaudited(request: NextRequest) {
   try {
     const permission = await authorizeProductType(request, 1, "create")
     if (!permission.ok) return permission.response
@@ -68,7 +69,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function PUT(request: NextRequest) {
+async function PUTUnaudited(request: NextRequest) {
   try {
     const data = await request.json()
     const { id, ...updateData } = data
@@ -114,7 +115,7 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-export async function DELETE(request: NextRequest) {
+async function DELETEUnaudited(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
     const id = searchParams.get("id")
@@ -133,3 +134,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Failed to delete product" }, { status: 500 })
   }
 }
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة قبل التعديل/الحذف وبعده + المستخدم
+export const POST = withFileAudit(POSTUnaudited, "items")
+export const PUT = withFileAudit(PUTUnaudited, "items")
+export const DELETE = withFileAudit(DELETEUnaudited, "items")

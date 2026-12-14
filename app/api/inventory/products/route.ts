@@ -16,6 +16,7 @@ import { ensureLastPurchaseColumns } from "@/lib/last-purchase"
 import { UNIT_ROLE_COLUMNS, UNIT_ROLE_LABELS, type UnitRole } from "@/lib/product-unit-roles"
 import { ensureComponentUnitColumns, loadComponentUnits, resolveComponentUnit } from "@/lib/manufacturing-component-units"
 import { deleteProductPhysically, productUsageMessage, productUsages, ProductInUseError, purgeLegacyDeletedProducts } from "@/lib/product-delete"
+import { withFileAudit } from "@/lib/file-audit"
 
 
 
@@ -952,7 +953,7 @@ const productAccountsError = async (data: any, productId?: number) => {
   return validateLeafAccountFields(fields)
 }
 
-export async function POST(request: NextRequest) {
+async function POSTUnaudited(request: NextRequest) {
   // قواعد سابقة: أصناف محذوفة منطقياً ⇐ تُحذف فعلياً أو يُحرَّر رقمها (مرة لكل قاعدة)
   await purgeLegacyDeletedProducts().catch((error) => console.error("purge legacy deleted products:", error))
   const client = await (await getTenantPool()).connect();
@@ -1687,7 +1688,7 @@ export async function POST(request: NextRequest) {
  * حذف صنف (?id=): يُرفض إن كان مرتبطاً بأي حركة، وإلا يُحذف فعلياً مع جداول تعريفه — فيصبح رقمه وباركوده
  * متاحين لصنف جديد (lib/product-delete.ts).
  */
-export async function DELETE(request: NextRequest) {
+async function DELETEUnaudited(request: NextRequest) {
   try {
     const id = Number(new URL(request.url).searchParams.get("id"))
     const permission = await authorizeStoredProduct(request, id, "delete")
@@ -1709,7 +1710,7 @@ export async function DELETE(request: NextRequest) {
   }
 }
 
-export async function PUT(request: NextRequest) {
+async function PUTUnaudited(request: NextRequest) {
   if (!sql) {
     return NextResponse.json({ error: "ظ‚ط§ط¹ط¯ط© ط§ظ„ط¨ظٹط§ظ†ط§طھ ط؛ظٹط± ظ…طھط§ط­ط©" }, { status: 500 });
   }
@@ -1829,3 +1830,8 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: err instanceof Error ? err.message : "Unexpected error" }, { status: 500 })
   }
 }
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة قبل التعديل/الحذف وبعده + المستخدم
+export const POST = withFileAudit(POSTUnaudited, "items")
+export const DELETE = withFileAudit(DELETEUnaudited, "items")
+export const PUT = withFileAudit(PUTUnaudited, "items")

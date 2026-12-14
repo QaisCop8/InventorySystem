@@ -4,6 +4,7 @@ import { BankAutoGenerateError, createBankAccountAccounts } from "@/lib/bank-acc
 import { authorizeFile, authorizeFileRead, projectFileLookup } from "@/lib/file-permissions"
 import { runSchemaOnce } from "@/lib/schema-once"
 import { validateLeafAccountFields } from "@/lib/leaf-accounts"
+import { withFileAudit } from "@/lib/file-audit"
 
 const ensureTable = async () => { return runSchemaOnce("app/api/bank-accounts/route.ts#ensureTable", async () => {
   await sql`
@@ -70,7 +71,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function POSTUnaudited(request: NextRequest) {
   try {
     const authorization = await authorizeFile(request, "bank-accounts", "create")
     if (!authorization.ok) return authorization.response
@@ -146,7 +147,7 @@ async function insertBankAccount(data: any) {
     return result[0]
 }
 
-export async function PUT(request: NextRequest) {
+async function PUTUnaudited(request: NextRequest) {
   try {
     const data = await request.json()
     const leafAccountsError = await validateLeafAccountFields({ "الحساب الجاري": data.jary_account_id, "حساب التحصيل": data.tahsil_account_id, "حساب عمولة التحصيل": data.tahsil_commission_account_id, "حساب الشيكات المدفوعة": data.payed_checks_account_id, "حساب الشيكات المرتجعة": data.returned_checks_account_id })
@@ -212,7 +213,7 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-export async function DELETE(request: NextRequest) {
+async function DELETEUnaudited(request: NextRequest) {
   try {
     const authorization = await authorizeFile(request, "bank-accounts", "delete")
     if (!authorization.ok) return authorization.response
@@ -238,3 +239,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Failed to delete bank account" }, { status: 500 })
   }
 }
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة قبل التعديل/الحذف وبعده + المستخدم
+export const POST = withFileAudit(POSTUnaudited, "bank_accounts")
+export const PUT = withFileAudit(PUTUnaudited, "bank_accounts")
+export const DELETE = withFileAudit(DELETEUnaudited, "bank_accounts")

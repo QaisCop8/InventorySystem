@@ -4,6 +4,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { generateCustomerNumber } from "@/lib/number-generator";
 import sql from "@/lib/database"
 import { customerUsages, deleteCustomerPhysically, PartyInUseError, purgeLegacyDeletedParties } from "@/lib/party-delete"
+import { withFileAudit } from "@/lib/file-audit"
 
 
 export async function GET(req: NextRequest) {
@@ -49,7 +50,7 @@ export async function GET(req: NextRequest) {
 // حذف عميل/مورد/مشترك (الملفات والتعريفات): يُرفض إن كان حسابه أو بطاقته مستخدماً في أي حركة أو تعريف آخر
 // (سندات، قيود، شيكات، طلبيات، نماذج عملاء، دفعات البوابة…) — lib/delete-guard.ts. وإلا تُعلَّم البطاقة محذوفة
 // (isdeleted) ويُعلَّم حسابها محذوفاً (status = 3) حتى لا يبقى حساب يتيم في الشجرة.
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+async function DELETEUnaudited(req: NextRequest, { params }: { params: { id: string } }) {
   await purgeLegacyDeletedParties().catch((error) => console.error("purge legacy deleted customers:", error))
   try {
     const id = Number(params.id)
@@ -76,3 +77,6 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
     return NextResponse.json({ error: "تعذر حذف السجل" }, { status: 500 })
   }
 }
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة قبل التعديل/الحذف وبعده + المستخدم
+export const DELETE = withFileAudit(DELETEUnaudited, "customers")

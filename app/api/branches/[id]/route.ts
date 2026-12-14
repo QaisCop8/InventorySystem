@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import sql from "@/lib/database"
 import { ensureBranchSymbolColumn, validateBranchSymbol } from "@/lib/branch-symbol"
 import { authorizeFile } from "@/lib/file-permissions"
+import { withFileAudit } from "@/lib/file-audit"
 
 type RouteContext = { params: Promise<{ id: string }> }
 
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   }
 }
 
-export async function PUT(request: NextRequest, context: RouteContext) {
+async function PUTUnaudited(request: NextRequest, context: RouteContext) {
   try {
     const data = await request.json()
     const authorization = await authorizeFile(request, "branches", Number(data.status) === 3 ? "delete" : "update")
@@ -79,7 +80,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
   }
 }
 
-export async function DELETE(request: NextRequest, context: RouteContext) {
+async function DELETEUnaudited(request: NextRequest, context: RouteContext) {
   try {
     const authorization = await authorizeFile(request, "branches", "delete")
     if (!authorization.ok) return authorization.response
@@ -96,3 +97,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: "فشل في حذف الفرع" }, { status: 500 })
   }
 }
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة قبل التعديل/الحذف وبعده + المستخدم
+export const PUT = withFileAudit(PUTUnaudited, "branches")
+export const DELETE = withFileAudit(DELETEUnaudited, "branches")

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import sql from "@/lib/database"
 import { costCenterNameTaken, ensureCostCenterTables } from "@/lib/cost-centers-schema"
+import { withFileAudit } from "@/lib/file-audit"
 
 // الجدول وتفرّد الاسم (غير المحذوف فقط) في lib/cost-centers-schema.ts
 const ensureCostCentersTable = ensureCostCenterTables
@@ -35,7 +36,7 @@ export async function GET() {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function POSTUnaudited(request: NextRequest) {
   try {
     await ensureCostCentersTable()
 
@@ -95,3 +96,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Failed to create cost center" }, { status: 500 })
   }
 }
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة قبل التعديل/الحذف وبعده + المستخدم
+export const POST = withFileAudit(POSTUnaudited, "cost_centers")

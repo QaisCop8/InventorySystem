@@ -18,6 +18,7 @@ import {
   MissingParentAccountError,
 } from "./_lib"
 import { runSchemaOnce } from "@/lib/schema-once"
+import { withFileAudit } from "@/lib/file-audit"
 
 // تقييد ظهور العميل بفروع معيّنة (اختياري) — بلا أي صف هنا لهذا العميل يبقى ظاهراً لكل الفروع.
 // نفس نمط product_branches بـapp/api/inventory/products/route.ts، تُستدعى من GET/POST/PUT الثلاثة
@@ -308,7 +309,7 @@ const normalizeEntityCode = (rawValue: unknown, prefix = "C") => {
   return `${prefixValue}${digits}`.slice(0, 10)
 }
 
-export async function POST(request: NextRequest) {
+async function POSTUnaudited(request: NextRequest) {
   // قواعد سابقة: عملاء/موردون/حسابات محذوفة منطقياً ⇐ تُحذف فعلياً أو يُحرَّر رقمها (مرة لكل قاعدة)
   await purgeLegacyDeletedParties().catch((error) => console.error("purge legacy deleted parties:", error))
   try {
@@ -484,7 +485,7 @@ export async function POST(request: NextRequest) {
 
 }
 
-export async function PUT(request: NextRequest) {
+async function PUTUnaudited(request: NextRequest) {
   try {
     const data = await request.json()
     const permission = await authorizeStoredCustomer(request, data.id, "update", data.type ?? 1)
@@ -616,7 +617,7 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-export async function DELETE(request: NextRequest) {
+async function DELETEUnaudited(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
     const id = searchParams.get("id")
@@ -635,3 +636,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Failed to delete customer" }, { status: 500 })
   }
 }
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة قبل التعديل/الحذف وبعده + المستخدم
+export const POST = withFileAudit(POSTUnaudited, "customers")
+export const PUT = withFileAudit(PUTUnaudited, "customers")
+export const DELETE = withFileAudit(DELETEUnaudited, "customers")

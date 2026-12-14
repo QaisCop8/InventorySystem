@@ -10,6 +10,7 @@ import sql, {
   toDbStatus,
   type DriverDB,
 } from "./_lib"
+import { withFileAudit } from "@/lib/file-audit"
 
 export async function GET(request: NextRequest) {
   try {
@@ -54,7 +55,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function POSTUnaudited(request: NextRequest) {
   try {
     const permission = await authorizeFile(request, "drivers", "create")
     if (!permission.ok) return permission.response
@@ -109,3 +110,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة قبل التعديل/الحذف وبعده + المستخدم
+export const POST = withFileAudit(POSTUnaudited, "drivers")

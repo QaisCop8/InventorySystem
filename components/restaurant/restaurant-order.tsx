@@ -221,14 +221,22 @@ export function RestaurantOrder(p: Props) {
       }
     }
     walk(null, 0)
-    // الشريط الأفقي: صف للآباء، ثم صف لفروع كل مجموعة مفتوحة تحت الصف السابق
-    const levels: typeof rows[] = [[rows[0], ...(children.get(null) || []).map((node) => ({ name: node.id, label: node.id === "0" ? tr(node.name) : node.name, count: node.count, depth: 0, node }))]]
-    const chain = [...openPath].reverse()
-    for (const id of chain) { const kids = children.get(id) || []; if (kids.length) levels.push(kids.map((node) => ({ name: node.id, label: node.name, count: node.count, depth: levels.length, node }))) }
-    return { rows, openPath, levels }
-  }, [p.categories, p.totalProducts, openGroup])
-  const groupCard = (row: (typeof categories.rows)[number], indent: boolean) => (
-    <button key={row.name} type="button" className={row.depth ? "ro-cat is-child" : "ro-cat"} style={indent && row.depth ? { marginInlineStart: `${Math.min(row.depth, 3) * 14}px` } : undefined}
+    // الشريط الأفقي: صف للآباء فقط، وفروع الأب المفتوح في قائمة منسدلة تحته (الفروع الأعمق تُفتح داخل القائمة)
+    const roots = rows.filter((row) => row.depth === 0)
+    const rootOf = (id: string | null) => { let cur = id, guard = 0; while (cur && byId.get(cur)?.parentId && byId.has(byId.get(cur)!.parentId!) && guard++ < 50) cur = byId.get(cur)!.parentId; return cur && byId.has(cur) ? cur : null }
+    const openRoot = rootOf(openGroup)
+    const rootIndex = openRoot ? rows.findIndex((row) => row.name === openRoot) : -1
+    const dropdown: typeof rows = []
+    if (rootIndex >= 0) for (let i = rootIndex + 1; i < rows.length && rows[i].depth > 0; i++) dropdown.push(rows[i])
+    return { rows, openPath, roots, openRoot, dropdown, selectedRoot: rootOf(p.category === "all" ? null : p.category) }
+  }, [p.categories, p.totalProducts, openGroup, p.category])
+  const rootButtons = useRef(new Map<string, HTMLButtonElement>())
+  const hbarRef = useRef<HTMLElement>(null)
+  const [dropAt, setDropAt] = useState<{ top: number; start: number } | null>(null)
+  const groupCard = (row: (typeof categories.rows)[number], indent: boolean, depthBase = 0) => (
+    <button key={row.name} type="button" ref={indent ? undefined : (element) => { if (element) rootButtons.current.set(row.name, element); else rootButtons.current.delete(row.name) }}
+      className={`${row.depth ? "ro-cat is-child" : "ro-cat"}${!indent && categories.selectedRoot === row.name && p.category !== row.name ? " has-selected" : ""}`}
+      style={indent && row.depth > depthBase ? { marginInlineStart: `${Math.min(row.depth - depthBase, 3) * 14}px` } : undefined}
       aria-pressed={p.category === row.name} aria-expanded={row.node?.hasChildren ? categories.openPath.has(row.name) : undefined} onClick={() => pickCategory(row.node)} title={row.label}>
       <i style={{ background: row.name === "all" ? "var(--ro-coral)" : solidTone(row.label) }}>{row.name === "all" ? "★" : groupLetter(row.label)}</i>
       <span>{row.label}</span>
@@ -241,8 +249,27 @@ export function RestaurantOrder(p: Props) {
     if (!node) { setOpenGroup(null); p.onCategory("all"); return }
     p.onCategory(node.id)
     if (node.hasChildren) setOpenGroup(categories.openPath.has(node.id) ? node.parentId : node.id)
-    else setOpenGroup(node.parentId)
+    // الشريط الأفقي: اختيار مجموعة بلا فروع يغلق القائمة المنسدلة
+    else setOpenGroup(horizontalGroups ? null : node.parentId)
   }
+  // موضع القائمة المنسدلة تحت بطاقة الأب المفتوح (نسبةً لشريط المجموعات) — يُعاد حسابه مع تمرير الشريط وتغيير الحجم
+  useEffect(() => {
+    if (!horizontalGroups || !categories.openRoot || !categories.dropdown.length) { setDropAt(null); return }
+    const place = () => {
+      const bar = hbarRef.current, button = rootButtons.current.get(categories.openRoot!)
+      if (!bar || !button) return
+      const b = button.getBoundingClientRect(), n = bar.getBoundingClientRect()
+      const rtl = getComputedStyle(bar).direction === "rtl"
+      setDropAt({ top: b.bottom - n.top + 6, start: Math.max(0, rtl ? n.right - b.right : b.left - n.left) })
+    }
+    place()
+    const row = hbarRef.current?.querySelector(".ro-hrow")
+    row?.addEventListener("scroll", place); window.addEventListener("resize", place)
+    // ضغط خارج الشريط والقائمة يغلقها
+    const outside = (event: PointerEvent) => { if (hbarRef.current && !hbarRef.current.contains(event.target as Node)) setOpenGroup(null) }
+    document.addEventListener("pointerdown", outside)
+    return () => { row?.removeEventListener("scroll", place); window.removeEventListener("resize", place); document.removeEventListener("pointerdown", outside) }
+  }, [horizontalGroups, categories.openRoot, categories.dropdown.length])
 
   return (
     <div dir={appDir()} className="ro-root" data-bg={p.theme?.background} data-corners={p.theme?.corners} data-cards={p.theme?.cards}>
@@ -280,14 +307,17 @@ export function RestaurantOrder(p: Props) {
         {p.onTheme && <button type="button" className="ro-back ro-theme" title={tr("مظهر الكاشير")} aria-label={tr("مظهر الكاشير")} onClick={p.onTheme}><Palette className="h-4 w-4" /><span className="max-sm:hidden">{tr("المظهر")}</span></button>}
       </header>
 
-      {/* «شريط أفقي» (مظهر الكاشير): المجموعات تحت الشريط العلوي — صف للآباء وصف لفروع كل مجموعة مفتوحة */}
+      {/* «شريط أفقي» (مظهر الكاشير): الآباء في صف واحد تحت الشريط العلوي، وفروع الأب المضغوط في قائمة منسدلة تحته */}
       {horizontalGroups && (
-        <nav className="ro-hbar" data-tab={p.mobileTab} aria-label={tr("مجموعات الأصناف")}>
-          {categories.levels.map((level, index) => (
-            <div key={index} className={index ? "ro-hrow is-child" : "ro-hrow"} onWheel={(event) => { if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) event.currentTarget.scrollLeft -= event.deltaY }}>
-              {level.map((row) => groupCard(row, false))}
+        <nav ref={hbarRef} className="ro-hbar" data-tab={p.mobileTab} aria-label={tr("مجموعات الأصناف")}>
+          <div className="ro-hrow" onWheel={(event) => { if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) event.currentTarget.scrollLeft -= event.deltaY }}>
+            {categories.roots.map((row) => groupCard(row, false))}
+          </div>
+          {dropAt && categories.dropdown.length > 0 && (
+            <div className="ro-hdrop" role="menu" style={{ top: dropAt.top, insetInlineStart: dropAt.start }}>
+              {categories.dropdown.map((row) => groupCard(row, true, 1))}
             </div>
-          ))}
+          )}
         </nav>
       )}
 

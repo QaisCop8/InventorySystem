@@ -534,6 +534,7 @@ export const menuItems: MenuItem[] = [
           { title: tr("تقرير السندات"), section: "vouchers-report", icon: FileText },
           { title: tr("تقرير الحركات"), section: "transactions-report", icon: TrendingUp },
           { title: tr("تقرير ارشفة السندات"), section: "voucher-audit-report", icon: Archive },
+          { title: tr("تقرير ارشفة الملفات"), section: "file-audit-report", icon: Archive },
           { title: tr("تقرير ارشفة التقارير"), section: "report-audit-report", icon: Archive },
           { title: tr("ميزان المراجعة"), section: "trial-balance-report", icon: BarChart3 },
           { title: tr("ميزانية عمومية"), section: "balance-sheet-report", icon: Landmark },

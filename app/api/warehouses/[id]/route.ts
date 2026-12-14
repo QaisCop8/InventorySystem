@@ -4,6 +4,7 @@ import { NextResponse } from "next/server"
 import sql from "@/lib/database"
 import { saveWarehouseCostCenters } from "@/lib/cost-center-defaults"
 import { runSchemaOnce } from "@/lib/schema-once"
+import { withFileAudit } from "@/lib/file-audit"
 async function ensureWarehousesTable() { return runSchemaOnce("app/api/warehouses/[id]/route.ts#ensureWarehousesTable", async () => {
   await sql`
     CREATE TABLE IF NOT EXISTS warehouses (
@@ -23,7 +24,7 @@ async function ensureWarehousesTable() { return runSchemaOnce("app/api/warehouse
   await sql`ALTER TABLE warehouses ADD COLUMN IF NOT EXISTS default_printer VARCHAR(150)`
 }) }
 
-export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
+async function PUTUnaudited(request: NextRequest, { params }: { params: { id: string } }) {
   try {
     await ensureWarehousesTable()
 
@@ -60,6 +61,10 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
 }
 
 // حذف المستودعات أُلغي (2026-11-18 بطلب المستخدم): المستودع يُوقف بحالة «متوقف» بدل الحذف
-export async function DELETE() {
+async function DELETEUnaudited() {
   return NextResponse.json({ error: "حذف المستودعات غير متاح — غيّر حالة المستودع إلى «متوقف» بدلاً من حذفه" }, { status: 405 })
 }
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة قبل التعديل/الحذف وبعده + المستخدم
+export const PUT = withFileAudit(PUTUnaudited, "warehouses")
+export const DELETE = withFileAudit(DELETEUnaudited, "warehouses")

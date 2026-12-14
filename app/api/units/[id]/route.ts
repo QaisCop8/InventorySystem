@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { findUsages, usageMessage } from "@/lib/delete-guard"
 import sql from "@/lib/database"
+import { withFileAudit } from "@/lib/file-audit"
 
 function toText(value: unknown, fallback = "") {
   if (value === null || value === undefined || value === "") return fallback
@@ -38,7 +39,7 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
   }
 }
 
-export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
+async function PUTUnaudited(request: NextRequest, { params }: { params: { id: string } }) {
   try {
     const unitId = Number(params.id)
     if (!unitId) {
@@ -92,7 +93,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
   }
 }
 
-export async function DELETE(_request: NextRequest, { params }: { params: { id: string } }) {
+async function DELETEUnaudited(_request: NextRequest, { params }: { params: { id: string } }) {
   try {
     const unitId = Number(params.id)
     if (!unitId) {
@@ -121,3 +122,6 @@ export async function DELETE(_request: NextRequest, { params }: { params: { id: 
   }
 }
 
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة قبل التعديل/الحذف وبعده + المستخدم
+export const PUT = withFileAudit(PUTUnaudited, "units")
+export const DELETE = withFileAudit(DELETEUnaudited, "units")

@@ -15,6 +15,7 @@ import {
   accountFileFamilyForType,
   validateAccountParentForChild,
 } from "./_lib"
+import { withFileAudit } from "@/lib/file-audit"
 
 const ensureAccountLookupTables = () => runSchemaOnce("app/api/accounts/route.ts#ensureAccountLookupTables", async () => {
   await sql`
@@ -320,7 +321,7 @@ const normalizeAccountCode = (rawValue: unknown) => {
   return cleaned.length >= 10 ? cleaned.slice(0, 10) : cleaned.padEnd(10, "0")
 }
 
-export async function POST(request: NextRequest) {
+async function POSTUnaudited(request: NextRequest) {
   // قواعد سابقة: عملاء/موردون/حسابات محذوفة منطقياً ⇐ تُحذف فعلياً أو يُحرَّر رقمها (مرة لكل قاعدة)
   await purgeLegacyDeletedParties().catch((error) => console.error("purge legacy deleted parties:", error))
   try {
@@ -642,3 +643,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Failed to create account" }, { status: 500 })
   }
 }
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة قبل التعديل/الحذف وبعده + المستخدم
+export const POST = withFileAudit(POSTUnaudited, "accounts")

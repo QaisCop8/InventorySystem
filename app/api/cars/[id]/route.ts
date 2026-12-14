@@ -10,6 +10,7 @@ import sql, {
   CAR_SELECT_COLUMNS,
   carExtraFields,
 } from "../_lib"
+import { withFileAudit } from "@/lib/file-audit"
 
 export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
   try {
@@ -40,7 +41,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
   }
 }
 
-export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
+async function PUTUnaudited(request: NextRequest, { params }: { params: { id: string } }) {
   try {
     const permission = await authorizeFile(request, "cars", "update")
     if (!permission.ok) return permission.response
@@ -87,7 +88,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
   }
 }
 
-export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
+async function DELETEUnaudited(request: NextRequest, { params }: { params: { id: string } }) {
   try {
     const permission = await authorizeFile(request, "cars", "delete")
     if (!permission.ok) return permission.response
@@ -110,3 +111,7 @@ export async function DELETE(request: NextRequest, { params }: { params: { id: s
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة قبل التعديل/الحذف وبعده + المستخدم
+export const PUT = withFileAudit(PUTUnaudited, "cars")
+export const DELETE = withFileAudit(DELETEUnaudited, "cars")

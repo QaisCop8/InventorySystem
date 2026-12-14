@@ -2,6 +2,7 @@ import { type NextRequest } from "next/server"
 import { NextResponse } from "next/server"
 import sql, { withTenantTransaction } from "@/lib/database"
 import { ensureUnitsTable } from "@/lib/units-schema"
+import { withFileAudit } from "@/lib/file-audit"
 
 async function lockUnitCreation() {
   // Old company tables do not have a unique constraint on unit names. Serialize
@@ -107,7 +108,7 @@ function isDuplicateInsertError(error: unknown) {
     || /duplicate|23505|unique constraint/i.test(error instanceof Error ? error.message : String(error))
 }
 
-export async function POST(request: NextRequest) {
+async function POSTUnaudited(request: NextRequest) {
   try {
     const data = await request.json()
     const reuseExisting = data.reuse_existing === true
@@ -199,3 +200,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Failed to create unit" }, { status: 500 })
   }
 }
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة قبل التعديل/الحذف وبعده + المستخدم
+export const POST = withFileAudit(POSTUnaudited, "units")

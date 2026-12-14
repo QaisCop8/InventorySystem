@@ -2,6 +2,7 @@ import { authorizeFile, authorizeFileRead, projectFileLookup } from "@/lib/file-
 import { type NextRequest, NextResponse } from "next/server"
 import sql from "@/lib/database"
 import { financialListFromFather } from "@/app/api/customers/_lib"
+import { withFileAudit } from "@/lib/file-audit"
 
 const toNullableInt = (value: unknown): number | null => {
   if (value === null || value === undefined || value === "") return null
@@ -242,7 +243,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function POSTUnaudited(request: NextRequest) {
   try {
     const permission = await authorizeFile(request, "suppliers", "create")
     if (!permission.ok) return permission.response
@@ -354,7 +355,7 @@ export async function POST(request: NextRequest) {
 }
 }
 
-export async function PUT(request: NextRequest) {
+async function PUTUnaudited(request: NextRequest) {
   try {
     const permission = await authorizeFile(request, "suppliers", "update")
     if (!permission.ok) return permission.response
@@ -404,7 +405,7 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-export async function DELETE(request: NextRequest) {
+async function DELETEUnaudited(request: NextRequest) {
   try {
     const permission = await authorizeFile(request, "suppliers", "delete")
     if (!permission.ok) return permission.response
@@ -423,3 +424,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Failed to delete supplier" }, { status: 500 })
   }
 }
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة قبل التعديل/الحذف وبعده + المستخدم
+export const POST = withFileAudit(POSTUnaudited, "suppliers")
+export const PUT = withFileAudit(PUTUnaudited, "suppliers")
+export const DELETE = withFileAudit(DELETEUnaudited, "suppliers")

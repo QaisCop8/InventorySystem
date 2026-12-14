@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { generateItemGroupNumber } from "@/lib/number-generator"
 import { purgeLegacyDeletedItemGroups } from "@/lib/item-group-delete"
 import sql, { withTenantTransaction } from "@/lib/database"
+import { withFileAudit } from "@/lib/file-audit"
 
 // ----------------- Types -----------------
 interface ItemGroupDB {
@@ -223,7 +224,7 @@ function formatGroup(group: ItemGroupDB): ItemGroup {
   return { ...group, status: toDisplayStatus(group.status), product_count: 0 }
 }
 
-export async function POST(request: NextRequest) {
+async function POSTUnaudited(request: NextRequest) {
   // قواعد سابقة: مجموعات محذوفة منطقياً ⇐ تُحذف فعلياً أو يُحرَّر رمزها (مرة لكل قاعدة)
   await purgeLegacyDeletedItemGroups().catch((error) => console.error("purge legacy deleted item groups:", error))
   if (!sql) return NextResponse.json({ error: "Database not initialized" }, { status: 500 })
@@ -301,3 +302,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة قبل التعديل/الحذف وبعده + المستخدم
+export const POST = withFileAudit(POSTUnaudited, "item_groups")

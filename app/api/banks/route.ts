@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import sql from "@/lib/database"
 import { authorizeFile, authorizeFileRead, projectFileLookup } from "@/lib/file-permissions"
 import { runSchemaOnce } from "@/lib/schema-once"
+import { withFileAudit } from "@/lib/file-audit"
 
 // الأرقام تُكمَّل لأربع خانات (1 ⇐ 0001)
 const padCode = (value: unknown) => { const code = String(value ?? "").trim(); return /^\d{1,4}$/.test(code) ? code.padStart(4, "0") : code }
@@ -50,7 +51,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function POSTUnaudited(request: NextRequest) {
   try {
     const authorization = await authorizeFile(request, "banks", "create")
     if (!authorization.ok) return authorization.response
@@ -86,7 +87,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function PUT(request: NextRequest) {
+async function PUTUnaudited(request: NextRequest) {
   try {
     const data = await request.json()
     const authorization = await authorizeFile(request, "banks", Number(data.status) === 3 ? "delete" : "update")
@@ -160,7 +161,7 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-export async function DELETE(request: NextRequest) {
+async function DELETEUnaudited(request: NextRequest) {
   try {
     const authorization = await authorizeFile(request, "banks", "delete")
     if (!authorization.ok) return authorization.response
@@ -186,3 +187,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Failed to delete bank" }, { status: 500 })
   }
 }
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة قبل التعديل/الحذف وبعده + المستخدم
+export const POST = withFileAudit(POSTUnaudited, "banks")
+export const PUT = withFileAudit(PUTUnaudited, "banks")
+export const DELETE = withFileAudit(DELETEUnaudited, "banks")

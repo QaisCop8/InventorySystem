@@ -215,6 +215,7 @@ const InternalManufacturingConfirmationPage = lazyNamed(() => import("@/componen
 const InternalRequestsArchiveReport = lazyDefault(() => import("@/components/manufacturing/internal-requests-archive-report"))
 const SalesDraftsArchiveReport = lazyDefault(() => import("@/components/order-drafts/sales-drafts-archive-report"))
 const VoucherAuditReport = lazyDefault(() => import("@/components/reports/voucher-audit-report"))
+const FileAuditReport = lazyDefault(() => import("@/components/reports/file-audit-report"))
 const ReportAuditReport = lazyDefault(() => import("@/components/reports/report-audit-report"))
 const EmployeeJobsPage = lazyNamed(() => import("@/components/hr/employee-jobs-page"), "EmployeeJobsPage")
 const DepartmentsPage = lazyNamed(() => import("@/components/hr/departments-page"), "DepartmentsPage")
@@ -508,6 +509,7 @@ const componentMap: Record<string, React.ComponentType<any>> = {
   "internal-manufacturing-archive-report": InternalRequestsArchiveReport,
   "sales-drafts-archive-report": SalesDraftsArchiveReport,
   "voucher-audit-report": VoucherAuditReport,
+  "file-audit-report": FileAuditReport,
   "report-audit-report": ReportAuditReport,
   "employee-jobs": EmployeeJobsPage,
   "hr-departments": DepartmentsPage,

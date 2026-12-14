@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { generateItemGroupNumber } from "@/lib/number-generator"
 import sql from "@/lib/database"
 import { deleteItemGroupPhysically, ItemGroupInUseError, itemGroupUsageMessage, itemGroupUsages, purgeLegacyDeletedItemGroups } from "@/lib/item-group-delete"
+import { withFileAudit } from "@/lib/file-audit"
 
 interface ItemGroupDB {
   id: number
@@ -126,7 +127,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
   }
 }
 
-export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
+async function PUTUnaudited(request: NextRequest, { params }: { params: { id: string } }) {
   // قواعد سابقة: مجموعات محذوفة منطقياً ⇐ تُحذف فعلياً أو يُحرَّر رمزها (مرة لكل قاعدة)
   await purgeLegacyDeletedItemGroups().catch((error) => console.error("purge legacy deleted item groups:", error))
   if (!sql) return NextResponse.json({ error: "Database not initialized" }, { status: 500 })
@@ -181,7 +182,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
   }
 }
 
-export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
+async function DELETEUnaudited(request: NextRequest, { params }: { params: { id: string } }) {
   // قواعد سابقة: مجموعات محذوفة منطقياً ⇐ تُحذف فعلياً أو يُحرَّر رمزها (مرة لكل قاعدة)
   await purgeLegacyDeletedItemGroups().catch((error) => console.error("purge legacy deleted item groups:", error))
   if (!sql) return NextResponse.json({ error: "Database not initialized" }, { status: 500 })
@@ -226,3 +227,6 @@ export async function DELETE(request: NextRequest, { params }: { params: { id: s
   }
 }
 
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة قبل التعديل/الحذف وبعده + المستخدم
+export const PUT = withFileAudit(PUTUnaudited, "item_groups")
+export const DELETE = withFileAudit(DELETEUnaudited, "item_groups")

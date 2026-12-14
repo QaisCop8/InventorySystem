@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import sql from "@/lib/database"
 import { runSchemaOnce } from "@/lib/schema-once"
+import { withFileAudit } from "@/lib/file-audit"
 // --- Database setup ---
 
 async function ensureSalesmenSchema() { return runSchemaOnce("app/api/salesmen/route.ts#ensureSalesmenSchema", async () => {
@@ -75,7 +76,7 @@ export async function GET(request: NextRequest) {
 // =========================
 // POST - Create new salesman
 // =========================
-export async function POST(request: NextRequest) {
+async function POSTUnaudited(request: NextRequest) {
   try {
     await ensureSalesmenSchema()
     const data = await request.json();
@@ -121,7 +122,7 @@ export async function POST(request: NextRequest) {
 // =========================
 // PUT - Update salesman
 // =========================
-export async function PUT(request: NextRequest) {
+async function PUTUnaudited(request: NextRequest) {
   try {
     await ensureSalesmenSchema()
     const data = await request.json();
@@ -160,7 +161,7 @@ export async function PUT(request: NextRequest) {
 // =========================
 // DELETE - Soft delete
 // =========================
-export async function DELETE(request: NextRequest) {
+async function DELETEUnaudited(request: NextRequest) {
   try {
     await ensureSalesmenSchema()
     const { searchParams } = new URL(request.url);
@@ -183,3 +184,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ success: false, error: "Failed to delete salesman" }, { status: 500 });
   }
 }
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة قبل التعديل/الحذف وبعده + المستخدم
+export const POST = withFileAudit(POSTUnaudited, "salesmen")
+export const PUT = withFileAudit(PUTUnaudited, "salesmen")
+export const DELETE = withFileAudit(DELETEUnaudited, "salesmen")

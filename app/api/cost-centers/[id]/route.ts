@@ -2,9 +2,10 @@ import { type NextRequest, NextResponse } from "next/server"
 import { findUsages, usageMessage } from "@/lib/delete-guard"
 import sql from "@/lib/database"
 import { costCenterNameTaken, ensureCostCenterTables } from "@/lib/cost-centers-schema"
+import { withFileAudit } from "@/lib/file-audit"
 
 // تعديل مركز التكلفة (الاسم، النوع، المركز الأب، الحالة) — لم يكن لهذا المسار PUT فكان التعديل والتجميد يفشلان
-export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function PUTUnaudited(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     await ensureCostCenterTables()
     const id = Number((await params).id)
@@ -55,7 +56,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 }
 
 // حذف مركز التكلفة: يُرفض إن كان له فروع أو مستخدماً في حركات/تعريفات (lib/delete-guard.ts)، وإلا يُعلَّم محذوفاً (status = 3)
-export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function DELETEUnaudited(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     await ensureCostCenterTables()
     const id = Number((await params).id)
@@ -73,3 +74,7 @@ export async function DELETE(_request: NextRequest, { params }: { params: Promis
     return NextResponse.json({ error: "تعذر حذف مركز التكلفة" }, { status: 500 })
   }
 }
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة قبل التعديل/الحذف وبعده + المستخدم
+export const PUT = withFileAudit(PUTUnaudited, "cost_centers")
+export const DELETE = withFileAudit(DELETEUnaudited, "cost_centers")

@@ -5,6 +5,7 @@ import { authorizeFile, authorizeFileRead, projectFileLookup } from "@/lib/file-
 import { isSystemAdmin } from "@/lib/permissions"
 import { ensureBranchSymbolColumn, validateBranchSymbol } from "@/lib/branch-symbol"
 import { assertLicenseAllows, licenseErrorResponseBody } from "@/lib/company-license"
+import { withFileAudit } from "@/lib/file-audit"
 
 export async function GET(request: NextRequest) {
   try {
@@ -82,7 +83,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function POSTUnaudited(request: NextRequest) {
   try {
     const authorization = await authorizeFile(request, "branches", "create")
     if (!authorization.ok) return authorization.response
@@ -147,7 +148,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function PUT(request: NextRequest) {
+async function PUTUnaudited(request: NextRequest) {
   try {
     const data = await request.json()
     const authorization = await authorizeFile(request, "branches", Number(data.status) === 3 ? "delete" : "update")
@@ -206,7 +207,7 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-export async function DELETE(request: NextRequest) {
+async function DELETEUnaudited(request: NextRequest) {
   try {
     const authorization = await authorizeFile(request, "branches", "delete")
     if (!authorization.ok) return authorization.response
@@ -232,3 +233,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Failed to delete branch" }, { status: 500 })
   }
 }
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة قبل التعديل/الحذف وبعده + المستخدم
+export const POST = withFileAudit(POSTUnaudited, "branches")
+export const PUT = withFileAudit(PUTUnaudited, "branches")
+export const DELETE = withFileAudit(DELETEUnaudited, "branches")

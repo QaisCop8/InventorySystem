@@ -3,6 +3,7 @@ import sql from "@/lib/database"
 import { authorizeFile, authorizeFileRead, projectFileLookup } from "@/lib/file-permissions"
 import { ensureTables, saveHolidays } from "./_lib"
 import { validateLeafAccountFields } from "@/lib/leaf-accounts"
+import { withFileAudit } from "@/lib/file-audit"
 
 export async function GET(request: NextRequest) {
   try {
@@ -47,7 +48,7 @@ const validate = (data: any): string | null => {
   return null
 }
 
-export async function POST(request: NextRequest) {
+async function POSTUnaudited(request: NextRequest) {
   try {
     const authorization = await authorizeFile(request, "credit-cards", "create")
     if (!authorization.ok) return authorization.response
@@ -84,7 +85,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function PUT(request: NextRequest) {
+async function PUTUnaudited(request: NextRequest) {
   try {
     const data = await request.json()
     const leafAccountsError = await validateLeafAccountFields({ "الحساب المحاسبي": data.financial_account_id, "حساب الوسيط": data.waseet_account_id, "حساب العمولة": data.commission_account_id })
@@ -135,3 +136,7 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: "Failed to update credit card type" }, { status: 500 })
   }
 }
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة قبل التعديل/الحذف وبعده + المستخدم
+export const POST = withFileAudit(POSTUnaudited, "credit_cards")
+export const PUT = withFileAudit(PUTUnaudited, "credit_cards")

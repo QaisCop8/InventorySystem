@@ -2,6 +2,7 @@ import { type NextRequest } from "next/server"
 import { NextResponse } from "next/server"
 import sql from "@/lib/database"
 import { ensureWarehouseCostCentersTable, saveWarehouseCostCenters } from "@/lib/cost-center-defaults"
+import { withFileAudit } from "@/lib/file-audit"
 type Warehouse = {
   id: number
   warehouse_code: string
@@ -95,7 +96,7 @@ export async function GET() {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function POSTUnaudited(request: NextRequest) {
   try {
     const data = await request.json()
 
@@ -131,3 +132,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Failed to create warehouse" }, { status: 500 })
   }
 }
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة قبل التعديل/الحذف وبعده + المستخدم
+export const POST = withFileAudit(POSTUnaudited, "warehouses")

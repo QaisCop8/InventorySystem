@@ -15,6 +15,7 @@ import {
   accountFileFamilyForType,
   validateAccountParentForChild,
 } from "../_lib"
+import { withFileAudit } from "@/lib/file-audit"
 
 export async function GET(request: NextRequest) {
   try {
@@ -179,7 +180,7 @@ export async function GET(request: NextRequest) {
 // كان هذا المسار بلا PUT إطلاقاً — أي تعديل لحساب موجود كان يصطدم بـ 405 بلا محتوى JSON، ما يُسبب
 // "Unexpected end of JSON input" عند محاولة العميل قراءة رد فارغ كـ JSON. المنطق هنا يطابق POST في
 // route.ts (نفس الحقول والتحقق) لكن كتحديث بدل إدراج، مع استبدال صفوف الجداول التابعة بالكامل.
-export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
+async function PUTUnaudited(request: NextRequest, { params }: { params: { id: string } }) {
   try {
     if (!(await getSessionUser(request))) return NextResponse.json({ error: "يجب تسجيل الدخول" }, { status: 401 })
     const data = await request.json()
@@ -443,7 +444,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
 
 // حذف حساب: لم يكن موجوداً أصلاً (كان الطلب يعود 405 فتظهر "فشل حذف الحساب"). يرفض برسالة واضحة إن كان الحساب:
 // أباً لحسابات أخرى، أو عليه حركات في السندات، أو مرتبطاً بعميل/مورد/مشترك، أو مستخدماً في سجل آخر (قيد مفتاح أجنبي).
-export async function DELETE(request: NextRequest, ctx: { params: Promise<{ id: string }> | { id: string } }) {
+async function DELETEUnaudited(request: NextRequest, ctx: { params: Promise<{ id: string }> | { id: string } }) {
   await purgeLegacyDeletedParties().catch((error) => console.error("purge legacy deleted accounts:", error))
   try {
     if (!(await getSessionUser(request))) return NextResponse.json({ error: "يجب تسجيل الدخول" }, { status: 401 })
@@ -503,3 +504,7 @@ export async function DELETE(request: NextRequest, ctx: { params: Promise<{ id: 
     return NextResponse.json({ error: "تعذر حذف الحساب" }, { status: 500 })
   }
 }
+
+// أرشفة الملفات (تقرير ارشفة الملفات): نسخة قبل التعديل/الحذف وبعده + المستخدم
+export const PUT = withFileAudit(PUTUnaudited, "accounts")
+export const DELETE = withFileAudit(DELETEUnaudited, "accounts")
