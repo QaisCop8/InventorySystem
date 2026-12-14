@@ -8,6 +8,8 @@ import { useVoiceSearch } from "@/lib/use-voice-search"
 import type { RestaurantPermission } from "@/lib/transaction-permission-definitions"
 import { elapsed } from "./restaurant-floor"
 import { EXTRAS_GROUP, money, qtyText, type Addon, type AddonGroup, type OrderItem } from "./restaurant-dialogs"
+// لون ثابت لكل مجموعة (دائرة المجموعة وأطباق أصنافها) — مشترك مع الكاشير
+import { groupLetter, initials, solidTone, toneFor } from "@/lib/group-tones"
 import "./restaurant-order.css"
 
 export type Order = {
@@ -67,14 +69,6 @@ type Props = {
   theme?: PosTheme; onTheme?: () => void
 }
 
-const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("")
-// لون ثابت لكل مجموعة (دائرة المجموعة وأطباق أصنافها) — restaurant-order.css
-const DISH_TONES: [string, string][] = [["#f08a4b", "#d0562a"], ["#5fbf8f", "#2f8a62"], ["#e2b53f", "#b08418"], ["#5fa8d3", "#2c78a3"], ["#e2627b", "#b03a55"], ["#8f7ae0", "#5b45b8"], ["#4fb8b0", "#23807a"], ["#d98a5f", "#a3542b"]]
-const toneIndex = (text: string) => Array.from(text).reduce((sum, char) => sum + char.charCodeAt(0), 0) % DISH_TONES.length
-const toneFor = (text: string) => { const [from, to] = DISH_TONES[toneIndex(text)]; return `linear-gradient(140deg, ${from}, ${to})` }
-// حرف المجموعة بلا "ال" التعريف (كانت أغلب المجموعات تظهر «ا»)
-const groupLetter = (name: string) => (name.trim().replace(/^ال(?=S{2,})/, "")[0] || "•")
-const solidTone = (text: string) => DISH_TONES[toneIndex(text)][1]
 
 function AddonChips({ addons }: { addons?: Addon[] }) {
   if (!addons?.length) return null

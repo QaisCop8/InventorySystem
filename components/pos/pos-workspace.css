@@ -168,6 +168,17 @@
 .pos-categories button:hover:not([aria-pressed=true]) { transform: translateY(-1px); }
 .pos-categories button[aria-pressed=true] { border-color: transparent; color: #fff; background: linear-gradient(135deg, var(--pos-accent), var(--pos-accent-strong)); box-shadow: 0 10px 18px -12px var(--pos-accent); }
 .pos-categories button[aria-pressed=true] small { color: #fff; background: rgb(255 255 255 / 22%); }
+/* ألوان المجموعات كالمطعم (lib/group-tones.ts): دائرة بحرف المجموعة، والمختارة بلونها */
+.pos-categories button.is-toned { padding-inline-start: 5px; }
+.pos-categories button.is-toned i { display: grid; flex-shrink: 0; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; background: var(--cat-tone); font-size: 13px; font-style: normal; font-weight: 900; }
+.pos-categories button.is-toned small { color: var(--cat-tone); background: color-mix(in srgb, var(--cat-tone) 14%, #fff); }
+.pos-categories button.is-toned[aria-pressed=true] { background: var(--cat-tone); box-shadow: 0 10px 18px -12px var(--cat-tone); }
+.pos-categories button.is-toned[aria-pressed=true] i { background: rgb(255 255 255 / 25%); }
+.pos-categories button.is-toned[aria-pressed=true] small { color: #fff; background: rgb(255 255 255 / 22%); }
+/* بطاقة صنف بلا صورة: تدرّج لون مجموعته وأول حرفين من اسمه */
+.pos-product-visual.is-toned::after { content: ""; position: absolute; inset: auto 0 0 0; height: 35%; background: linear-gradient(transparent, rgb(0 0 0 / 10%)); pointer-events: none; }
+.pos-product-initials { color: #fff; font-size: 30px; font-weight: 900; line-height: 1; text-shadow: 0 2px 6px rgb(0 0 0 / 15%); }
+.pos-product-visual:not(.is-toned) { background: #fff !important; }
 
 .pos-products { display: grid; flex: 1 1 0; align-content: start; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); grid-auto-rows: max-content; gap: 14px; min-height: 0; padding: 4px 4px 16px; overflow-y: auto; overscroll-behavior: contain; will-change: scroll-position; contain: layout paint; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: var(--pos-t-edge-strong, #b9e6d6) transparent; }
 .pos-product { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 224px; overflow: hidden; padding: 8px; border: 1px solid var(--pos-glass-edge); border-radius: 24px; background: linear-gradient(180deg, color-mix(in srgb, var(--pos-accent) 5%, #fbfcfb), color-mix(in srgb, var(--pos-accent) 11%, #f4f7f5)); text-align: start; white-space: normal; box-shadow: 0 6px 14px -12px rgb(16 92 72 / 45%); transition: transform .18s, box-shadow .18s; content-visibility: auto; contain-intrinsic-size: auto 224px; }
@@ -348,7 +359,7 @@
 .dark :is(.pos-sale) { background: rgb(15 29 26 / 82%); box-shadow: 0 30px 60px -34px #000; }
 .dark :is(.pos-product, .pos-cart-line, .pos-actions > button, .pos-keypad-keys button, .pos-parties > div, .pos-tool, .pos-toolbar-actions > button, .pos-history-summary) { background: #13241f !important; }
 .dark .pos-workspace .pos-point-dropdown { border-color: var(--pos-edge); background: #13241f; }
-.dark .pos-product-visual { background: linear-gradient(160deg, #173029, #12261f) !important; }
+.dark .pos-product-visual:not(.is-toned) { background: linear-gradient(160deg, #173029, #12261f) !important; }
 .dark .pos-stock { background: rgb(15 29 26 / 88%); color: #34d3a6; }
 .dark .pos-stock.is-unavailable { color: #fb7185; }
 .dark .pos-ticket-footer { background: linear-gradient(180deg, rgb(22 41 36 / 50%), rgb(15 29 26 / 90%)); }
