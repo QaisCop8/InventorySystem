@@ -1,0 +1,225 @@
+Tariff not found
+Reading cycle not found
+Unknown action
+Tier {0} and above
+Tier {0} - {1}
+The "above average" percentage must be greater than 100%
+The "below average" percentage must be from 0 to less than 100%
+Readings used for the average must be from 1 to 12
+Enter a valid year
+Enter a month from 1 to 12
+Reading cycles are for metered services only
+Cycle months must be from 1 to 12
+A cycle already exists for the same month for zone {0}
+A cycle already exists for the same service and month for all zones
+The reading cycle is closed — reopen it first
+Bills were issued from this cycle — it cannot be deleted
+Later readings exist for the same meters — delete the later cycles first
+{0} meters are unread — enter or estimate their readings before closing
+{0} readings need review — approve or correct them before closing
+Bills were issued from this cycle — cancel the billing before reopening
+Reading line not found
+The reading cycle is closed
+A bill was issued on this reading — it cannot be changed
+This meter was removed after the sheet was generated — press "Refresh sheet" to link the new meter
+A later reading exists for the same meter — edit it from its newer cycle
+No average consumption for this subscription — enter the reading or record the average consumption on the subscription
+Enter the current reading
+The current reading ({0}) is less than the previous one ({1}) — if the meter rolled over to zero, enable "Meter rollover"
+The export reading ({0}) is less than the previous one ({1})
+A bill was issued on this reading
+A later reading exists for the same meter
+Select the readings to approve
+"{0}" is not in this cycle's sheet
+Enter the version effective date
+Choose the tier calculation method
+Amounts cannot be negative
+Enter at least one tier
+The first tier must start from zero
+Tier price cannot be negative
+The open-ended tier must be the last one
+Tiers are not continuous: end of tier ({0}) ≠ start of next ({1})
+Tier end must be greater than its start
+Enter the service amount
+Enter the extra charge name
+Unknown extra charge type
+Extra charge value cannot be negative
+Enter the tariff name
+An active tariff exists for the same service and category: "{0}" — add a new version to it instead of a new tariff
+Cannot change the service of a tariff that has versions
+Bills were issued on this version — add a new version with a later effective date instead of editing it
+A version effective from {0} already exists
+A version effective from {0} already exists — edit it instead of adding another
+Bills were issued on this version — it cannot be deleted
+The tariff is assigned to {0} subscriptions — remove the assignment or deactivate the tariff
+Bills were issued on this tariff — deactivate it instead of deleting it
+The tariff is not for this subscription's service
+No connection
+Server unavailable
+Could not load reading cycles
+No connection — showing the cycles saved on this device
+Could not load the reading sheet
+No connection — working on the sheet copy saved on this device
+Offline — readings are saved on this device
+{0} readings waiting to be sent
+Meter reading
+Choose the reading cycle — its sheet is saved on the device to work offline
+All zones
+No open reading cycles
+{0} of {1} read
+{0} sent readings were rejected by the server — open and correct them
+Subscription no., meter, citizen
+Unread
+Previous
+Average
+Export reading (net metering)
+Reading is less than the previous one — the meter rolled over to zero
+Consumption {0} — check the reading and correct it if wrong
+Correct
+Reading is correct
+Save & next
+Skip
+All meters in this cycle have been read
+The sheet is empty
+Reading cycle created — {0} meters in the sheet
+Could not create the reading cycle
+Reading settings saved
+Open cycles
+Unread meters
+Readings needing review
+Estimated readings
+A reading cycle per service and month: reading sheet, checking abnormal readings, estimating, then closing for billing
+New reading cycle
+Checking settings
+Reading cycles
+No reading cycles — press "New reading cycle"
+Months
+Estimated
+For review
+Consumption
+No metered services — define them in municipality settings
+Cycle months
+All connected and disconnected subscriptions with an installed meter (except prepaid) are added to the sheet, sorted by reading order. An empty reading date = last day of the month
+Create sheet
+Reading checking settings
+Above average if it exceeds (%)
+Below average if it drops under (%)
+Number of readings for the average
+Average = mean monthly consumption of the subscription's latest actual readings, used for checking and estimating
+Reading cycle deleted
+Could not clear the reading
+{0} readings approved
+Could not approve the readings
+Sheet refreshed: {0} added and {1} relinked
+{0} meters estimated, {1} could not be estimated (no average consumption)
+{0} meters estimated
+The cycle is closed and ready for billing
+The cycle was reopened
+Export reading
+Reading sheet
+The file needs a "Meter no." or "Subscription no." column and a "Current reading" column
+No readings in the file
+{0} readings imported, {1} failed
+Reading sheet {0} — {1}
+{0} months
+Subscription no., citizen, meter no., zone
+Show value by tariff
+Refresh sheet
+Export sheet
+Import readings
+Estimate unread
+Approve all reviews ({0})
+Line {0}
+Subscription
+Save as meter rollover
+of which {0} from the removed meter
+No results
+The sheet is empty — no subscriptions with an installed meter for this service and zone
+Show more ({0} left)
+Select a line to see its details. Type the reading and press Enter to save and move to the next meter
+Delete cycle
+Close cycle
+Reopen cycle
+Delete the reading cycle and all its readings?
+Closing the cycle prevents editing its readings and makes it ready for billing. Continue?
+Estimate {0} unread meters
+The reading is estimated from the subscription's average monthly consumption × cycle months and marked "Estimated" so the difference is corrected at the next actual reading
+Estimate reason
+Estimate
+Meter digits
+Tariff
+Office
+Exported: {0}
+Reader's note
+Approve reading
+Estimate by average
+Clear reading
+Service amount
+Could not load tariffs
+Could not load the tariff
+Tariff {0} saved
+Could not save the tariff
+Tariff deleted
+Tariffs
+Upcoming versions
+Subscriptions with a special tariff
+Service tariffs
+Prices for each service with tiers, charges and a minimum, in dated versions that keep the prices of earlier bills
+New tariff
+No tariffs — press "New tariff"
+All categories
+Current version from
+Upcoming version from
+Versions
+Special subscriptions
+Tariff name
+All categories (general tariff)
+The first version is saved with the tariff
+New version from {0}
+Effective now
+Previous
+{0} tiers
+Effective from
+Tier method
+Monthly service amount
+Monthly fixed charge
+Monthly minimum
+Monthly tiers
+Tier
+Limits are monthly: a two-month cycle doubles each tier's limits
+Extra charges
+Charge
+Charge name
+Version notes
+Bill calculator
+No amounts
+Delete tariff {0} and all its versions?
+Delete tariff
+Delete the version effective from {0}?
+Delete version
+Define a new item
+Choose one option — or "Next" to skip
+Choose from {0}
+Enter a valid number
+There is no unpaid amount to discount from
+The discount amount is greater than the amount due ({0})
+Discount amount on the order
+Discount amount: {0} {1}
+Equals {0}% of {1}
+Due after discount: {0}
+Customer name is required before sending to the kitchen
+Invalid mobile number
+Takeaway order details
+Name is required before sending to the kitchen
+Progressive: each tier on its own quantity
+Single tier: all consumption at the price of the tier reached
+Per consumption unit
+Percentage of consumption value
+Above average
+Below average
+Zero consumption
+Above the meter type's maximum
+Meter rollover
+Consumption on a disconnected subscription
+Fixed charge
+Minimum charge top-up

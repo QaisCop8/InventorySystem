@@ -72,7 +72,7 @@ import {
   PanelRightOpen,
   PanelTop,
   PanelRight,
-  LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Check, Container, Medal, Hammer, Route } from "lucide-react"
+  LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Check, Container, Medal, Hammer, Route, Smartphone } from "lucide-react"
 import { useMenuTheme, isDarkColor } from "@/contexts/menu-theme-context"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { useSavingLock } from "@/lib/saving-lock"
@@ -262,6 +262,22 @@ export const menuItems: MenuItem[] = [
         ],
       },
       { title: tr("إعدادات الكمبيالات"), section: "bill-notes-settings", icon: Settings },
+    ],
+  },
+  {
+    // البلديات — وحدة الشركة municipalities (lib/municipalities.ts)، تظهر فقط إن فُعّلت للشركة من إدارة المنصة
+    id: "municipalities-menu",
+    title: tr("البلديات"),
+    icon: Landmark,
+    submenu: [
+      { title: tr("المواطنون والاشتراكات"), section: "mun-citizens", icon: Users },
+      { title: tr("سجل العدادات"), section: "mun-meters", icon: Gauge },
+      { title: tr("قراءات العدادات"), section: "mun-readings", icon: Gauge },
+      { title: tr("قراءة العدادات من الجوال"), section: "mun-mobile-reading", icon: Smartphone },
+      { title: tr("تعرفة الخدمات"), section: "mun-tariffs", icon: ReceiptText },
+      { title: tr("فوترة البلديات"), section: "mun-billing", icon: Receipt },
+      { title: tr("استيراد المشتركين والعدادات"), section: "mun-import", icon: FileSpreadsheet },
+      { title: tr("إعدادات البلديات"), section: "mun-settings", icon: Settings },
     ],
   },
   {

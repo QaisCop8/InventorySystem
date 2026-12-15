@@ -229,7 +229,7 @@ async function handleUpdateOrder(ctx: Ctx, order: any) {
   }
   let discount = num(order.discount_percent)
   if (ctx.data.discount_percent !== undefined) {
-    discount = Math.round(num(ctx.data.discount_percent) * 1000) / 1000
+    discount = Math.round(num(ctx.data.discount_percent) * 1e6) / 1e6
     if (discount < 0 || discount > 100) throw fail("نسبة الخصم غير صالحة")
     if (discount !== num(order.discount_percent)) requireDiscountPermission(ctx, discount || 1)
   }
@@ -564,7 +564,12 @@ async function handlePay(ctx: Ctx, order: any) {
   // ولا دفع (حفظ فاتورة) لسطر صنف بلا إضافاته المطلوبة
   await assertAddonsComplete(selected.map(({ item }) => ({ product_id: Number(item.product_id), product_name: item.product_name, addons: item.addons })))
 
-  const discountPercent = num(order.discount_percent)
+  // نسبة الخصم الفعلية من الواجهة بعد تقريب الإجمالي لخانة عشرية (lib/discount-rounding.ts)؛ تُقبل فقط إن كان
+  // فرقها عن نسبة الطلب المحفوظة لا يغيّر المبلغ بأكثر من 0.05 على أسطر هذه الدفعة
+  const storedDiscount = num(order.discount_percent)
+  const effective = ctx.data.discount_effective === undefined || ctx.data.discount_effective === null ? null : num(ctx.data.discount_effective)
+  const selectedGross = selected.reduce((sum, { item, quantity }) => sum + num(item.price) * quantity, 0)
+  const discountPercent = storedDiscount > 0 && effective != null && effective >= 0 && Math.abs(effective - storedDiscount) * selectedGross / 100 <= 0.0501 ? effective : storedDiscount
   if (discountPercent > 0 && !ctx.permissions.discount) throw permissionFail("discount", "لا توجد لديك صلاحية إدخال خصم - مطاعم")
   const productIds = [...new Set(selected.map(({ item }) => Number(item.product_id)))]
   const accounts = new Map<number, number>((await sql`SELECT id, selling_account_id FROM products WHERE id = ANY(${productIds}::int[])`)

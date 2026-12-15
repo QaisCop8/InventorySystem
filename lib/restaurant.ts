@@ -105,6 +105,9 @@ export async function ensureRestaurantTables() {
     // بيانات زبون السفري (2026-11-20): الاسم في takeaway_name، والجوال والعنوان اختياريان
     await sql`ALTER TABLE restaurant_orders_tbl ADD COLUMN IF NOT EXISTS takeaway_mobile VARCHAR(30)`
     await sql`ALTER TABLE restaurant_orders_tbl ADD COLUMN IF NOT EXISTS takeaway_address VARCHAR(300)`
+    // «مبلغ الخصم» يُحفظ كنسبة دقيقة (6 خانات) حتى يطابق مجموع الخصم المبلغ المُدخل
+    const discountScale = (await sql`SELECT numeric_scale FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'restaurant_orders_tbl' AND column_name = 'discount_percent'`)[0] as any
+    if (discountScale && Number(discountScale.numeric_scale) < 6) await sql`ALTER TABLE restaurant_orders_tbl ALTER COLUMN discount_percent TYPE NUMERIC(10,6)`
     await sql`CREATE INDEX IF NOT EXISTS restaurant_orders_open_idx ON restaurant_orders_tbl (branch_id, status)`
     await sql`
       CREATE TABLE IF NOT EXISTS restaurant_order_tables_tbl (

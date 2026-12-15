@@ -1,0 +1,245 @@
+Citizen not found
+Unknown request
+No record specified
+Unknown type
+Enter the service code
+Enter the service name
+Choose the service type
+Billing cycle must be 1 to 12 months
+The service's parent account does not exist
+Service code {0} is used by another service
+This service has meter types — it cannot become a non-metered service
+Enter the category name
+Category «{0}» already exists
+Enter the town or village name
+Choose the service for the meter type
+Enter the meter type name
+Service not found
+Meter types are only for metered services
+Meter digits must be 3 to 12
+Multiplier must be greater than zero
+Maximum monthly consumption must be greater than zero
+Used by subscriptions or meters — deactivate it instead of deleting
+Enter the citizen name
+ID number is required
+ID number is used by citizen {0} - {1}
+Citizen number {0} is already used
+The citizen has subscriptions — close them instead of deleting the citizen
+Save the citizen first
+Enter a property description, parcel number or address
+This property has subscriptions — it cannot be deleted
+Set the parent account for service «{0}» in municipality settings, or the subscribers parent account in default accounts
+Subscription number {0} is used by another customer or subscriber
+Reading order must be a number
+Choose the subscriber category
+Subscription not found
+The subscription is closed — it cannot be edited
+The property does not belong to this citizen
+Choose the service
+Service not found or inactive
+This property already has an active {0} subscription, number {1}
+Enter the meter number
+Choose the meter type
+Meter type not found
+Meter number {0} is used by another meter
+Reading cannot be negative
+Reading exceeds the meter digits ({0})
+Meter not found
+The meter is installed — its type cannot move to another service
+The meter is installed on a subscription — remove it first from the citizen card
+Meters are installed through subscription actions
+This meter has installation history — mark it «Out of service» instead of deleting
+Action fee cannot be negative
+The subscription is closed
+No meter is installed on this subscription
+Enter the final reading of the removed meter
+Final reading ({0}) is lower than the meter's last recorded reading ({1})
+Removal date is before the meter installation date
+Choose the new meter
+Meter {0} is not for the {1} service
+Meter {0} is damaged — it cannot be installed
+Meter {0} is not available ({1})
+Enter the installation reading of the new meter
+Installation reading exceeds the meter digits ({0})
+This service has no meter
+A meter is installed on the subscription ({0}) — use «Change meter»
+Disconnect the service or stop the subscription before removing the meter
+Install a meter on the subscription before connecting the service
+Remove the meter before closing the subscription
+Prepaid applies to metered services only
+Cannot «{0}» while the subscription is {1}
+The file has no rows
+Maximum 5000 rows per file
+Service «{0}» is not defined
+Category «{0}» is not defined
+Citizen name is empty
+Records subscription {0} was already imported as {1}
+No meter type «{0}» — define it in settings
+Failed to load citizens
+Failed to open the citizen card
+Citizen {0} saved
+Failed to save the citizen
+Citizen {0} deleted
+Failed to delete the citizen
+Subscription {0} saved
+Subscription {0} and its subscriber account created
+Failed to save the subscription
+Failed to save the property
+Failed to delete the property
+«{0}» recorded on subscription {1}
+Failed to record the action
+Citizens
+Subscriptions
+Owed by citizens
+Citizens with balances
+Choose the category
+Citizens and subscriptions
+Municipalities
+One card per citizen: properties and subscriptions for water, electricity, gas, waste and fees, with meters, balances and history
+New citizen
+Name, ID number, phone, subscription number, meter number
+Subscription status
+No citizens — click «New citizen» or import subscribers from Excel
+Citizen no.
+Subscriptions
+Individual
+Institution
+Business / registration no.
+Other phone
+Save the citizen to add properties and subscriptions
+Properties
+New subscription
+New property
+Subscription no.
+Property
+Subscriber account
+No subscriptions — click «New subscription»
+No properties recorded
+Basin no.
+Parcel no.
+Building no.
+Subscription action log
+No actions
+Status after
+Reading
+Previous meter
+Its final reading
+Edit subscription {0}
+Reading order
+Monthly average consumption
+Records subscription no.
+Subscription start date
+The subscription starts «Not connected»: install the meter, then record «Connect service»
+The subscription starts connected and is billed from the first cycle
+Edit property
+Final reading of meter {0}
+Removed meter is damaged
+New meter
+No meters in stock for this service
+Installation reading
+Action fee
+The action fee is added to the subscription's next bill
+Delete citizen {0}?
+Delete the property?
+Subscribers
+Categories
+Subscribers import template
+Required columns missing: {0}
+Import failed
+Import subscribers and meters
+From an Excel file: citizen, service subscription, meter and reading — the subscriber account is created and the meter installed and connected automatically
+Download template
+Choose Excel file
+Import {0} rows
+Required columns: citizen name, service code, category. The ID number links rows to the same citizen. Empty subscription number = automatic. A missing meter is created with the given meter type or the service's first type.
+{0} rows ready to import
+Subscribers import result
+Import preview
+Meter {0} saved
+Failed to save the meter
+Meter deleted
+Failed to delete the meter
+Meter register
+Every meter with its number, chassis, type and status, and where and when it was installed — install and change from the citizen card
+New meter
+Meter number, chassis, subscription number, citizen name
+No meters — click «New meter» or import them from Excel
+Citizen
+Installation date
+Chassis no.
+Meter {0}
+Meter type
+Define meter types in municipality settings
+Multiplier
+Meter installation history
+Installed
+Removed
+Removal reading
+Delete meter {0}?
+Consumption unit
+Billing cycle (months)
+Parent account for subscriber accounts
+Every new subscription to this service creates a subscriber with a receivable account under this account. Empty: the subscribers parent account from default accounts
+Category name
+Town / village
+Neighbourhood
+Reading route
+Reservoir / supply source
+Type name
+Meter digits
+Maximum accepted monthly consumption
+Prepaid meter
+Municipal services
+Subscriber categories
+Zones
+Meter types
+Digits
+Max monthly consumption
+Prepaid
+Municipality settings
+Services and their accounts, subscriber categories, zones and reading routes, and meter types
+Delete the selected record?
+Failed to load municipality data
+Failed to save municipality data
+Failed to load municipality settings
+Metered (by consumption)
+Fixed monthly amount
+Periodic fee (yearly)
+Not connected
+Connected
+Disconnected
+In stock
+Installed
+Out of service
+Connect service
+Disconnect service
+Stop subscription
+Switch to prepaid
+Install meter
+Change meter
+Remove meter
+Change category
+Close subscription
+Change meter
+Remove meter
+Citizen name
+Town
+Meter number
+Average consumption
+Subscription actions (connect, disconnect, install and change meters)
+Municipality meters
+Municipalities (citizens and subscriptions, meters and readings, water, electricity, gas, waste and fee billing, collection)
+Water
+Electricity
+Gas
+Waste
+Education fee
+Engineering fee
+Crafts and industry
+Signboards
+Residential
+Commercial
+Industrial
+Government institutions
+Agricultural
+Municipal subscription — created automatically by the municipalities module

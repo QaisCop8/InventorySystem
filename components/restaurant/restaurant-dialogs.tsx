@@ -1,6 +1,7 @@
 "use client"
 
 import { tr, appDir } from "@/lib/i18n"
+import { roundedPercentDiscount } from "@/lib/discount-rounding"
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { ArrowLeft, ArrowRight, Check, Loader2, MapPin, Minus, Phone, Plus, ShoppingBag, Trash2, User, Users, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -437,16 +438,16 @@ export function AddonsDialog(props: {
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto">
           {groups.map((group) => (
             <div key={group.name}>
-              <div className="mb-2 text-sm font-bold text-muted-foreground">{group.name} <span className="text-red-600">*</span></div>
-              <div className="flex flex-wrap gap-2">
+              <div className="mb-2 text-base font-bold text-muted-foreground">{group.name} <span className="text-red-600">*</span></div>
+              <div className="flex flex-wrap gap-3">
                 {group.values.map((value) => {
                   const active = has(group.name, value)
                   return (
                     <button key={value} type="button" onClick={() => toggle(group.name, value)}
-                      className={`min-h-11 rounded-full border-2 px-4 text-sm font-semibold transition ${active ? "border-rose-600 bg-rose-600 text-white" : "border-slate-200 bg-background hover:border-rose-300"}`}>
-                      {active && <Check className="me-1 inline h-4 w-4" />}{value}{basePrice !== undefined
-                        ? priced(group) && <span className={`ms-1.5 text-xs font-bold ${active ? "text-white/90" : "text-orange-600"}`}>{money(Math.max(0, basePrice + Number(group.prices?.[value] || 0)))}</span>
-                        : group.prices?.[value] ? <span className={`ms-1.5 text-xs font-bold ${active ? "text-white/90" : group.prices[value] > 0 ? "text-orange-600" : "text-emerald-600"}`}>{group.prices[value] > 0 ? "+" : "−"}{money(Math.abs(group.prices[value]))}</span> : null}
+                      className={`min-h-[5.5rem] min-w-[7.5rem] rounded-2xl border-2 px-6 text-xl font-bold transition ${active ? "border-rose-600 bg-rose-600 text-white" : "border-slate-200 bg-background hover:border-rose-300"}`}>
+                      {active && <Check className="me-1.5 inline h-6 w-6" />}{value}{basePrice !== undefined
+                        ? priced(group) && <span className={`ms-2 text-base font-bold ${active ? "text-white/90" : "text-orange-600"}`}>{money(Math.max(0, basePrice + Number(group.prices?.[value] || 0)))}</span>
+                        : group.prices?.[value] ? <span className={`ms-2 text-base font-bold ${active ? "text-white/90" : group.prices[value] > 0 ? "text-orange-600" : "text-emerald-600"}`}>{group.prices[value] > 0 ? "+" : "−"}{money(Math.abs(group.prices[value]))}</span> : null}
                     </button>
                   )
                 })}
@@ -514,6 +515,84 @@ export function ValueDialog(props: {
               ))}
             </div>
           )}
+          {error && <p className="rounded-md bg-red-50 p-2 text-sm text-red-700">{error}</p>}
+        </div>
+        <DialogFooter className="gap-2">
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{tr("إلغاء")}</Button>
+          <Button className="h-11" disabled={busy} onClick={submit}>{busy && <Loader2 className="me-1 h-4 w-4 animate-spin" />}<Check className="me-1 h-4 w-4" />{tr("حفظ")}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/**
+ * خصم الطلب: نسبة أو مبلغ. المبلغ يُحوَّل لنسبة من غير المدفوع قبل الخصم (6 خانات عشرية) فيبقى خصم الطلب
+ * نسبة واحدة تُطبَّق على كل دفعة جزئية/تقسيم، ومجموعها = المبلغ المُدخل.
+ */
+export function OrderDiscountDialog(props: {
+  open: boolean; onOpenChange: (open: boolean) => void; percent: number; base: number; currency?: string; busy?: boolean; onConfirm: (percent: number) => void
+}) {
+  const { open, onOpenChange, percent, base, currency = "", busy, onConfirm } = props
+  const [mode, setMode] = useState<"percent" | "amount">("percent")
+  const [text, setText] = useState("")
+  const [error, setError] = useState("")
+  useEffect(() => {
+    if (!open) return
+    setMode("percent"); setText(String(Math.round(percent * 1000) / 1000)); setError("")
+  }, [open, percent])
+  const value = Number(text)
+  const valid = text.trim() !== "" && Number.isFinite(value) && value >= 0
+  const asPercent = mode === "percent" ? value : base > 0 ? (value / base) * 100 : 0
+  const asAmount = mode === "amount" ? value : (base * value) / 100
+  // المعروض بعد تقريب الإجمالي لخانة عشرية — كما يُحسب عند الدفع (lib/discount-rounding.ts)
+  const roundedAmount = roundedPercentDiscount(base, asPercent)
+  const switchMode = (next: "percent" | "amount") => {
+    if (next === mode) return
+    // يحوّل القيمة الحالية للنمط الجديد بدل تصفيرها
+    if (valid) setText(String(next === "amount" ? round2(asAmount) : Math.round(asPercent * 1000) / 1000))
+    setMode(next); setError("")
+  }
+  const submit = () => {
+    if (!valid) { setError(tr("أدخل رقماً صالحاً")); return }
+    if (mode === "percent" && value > 100) { setError(tr("أدخل رقماً{0}", " بين 0 و100")); return }
+    if (mode === "amount" && value > 0 && base <= 0) { setError(tr("لا يوجد مبلغ غير مدفوع للخصم منه")); return }
+    if (mode === "amount" && value > base) { setError(tr("مبلغ الخصم أكبر من المطلوب ({0})", money(base))); return }
+    onConfirm(Math.round(asPercent * 1e6) / 1e6)
+  }
+  const presets = mode === "percent" ? [0, 5, 10, 15, 20, 25, 30, 50] : [0, 1, 2, 5, 10, 20, 50, 100].filter((preset) => preset <= base || preset === 0)
+  const suffix = mode === "percent" ? "%" : currency
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent dir={appDir()} className="w-[calc(100vw-1rem)] max-w-sm">
+        <DialogHeader><DialogTitle>{tr("خصم الطلب")}</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+            {(["percent", "amount"] as const).map((key) => (
+              <Button key={key} type="button" variant={mode === key ? "default" : "ghost"} className="h-9 font-bold" onClick={() => switchMode(key)}>
+                {key === "percent" ? tr("نسبة الخصم %") : tr("مبلغ الخصم")}
+              </Button>
+            ))}
+          </div>
+          <div className="space-y-1">
+            <Label>{mode === "percent" ? tr("نسبة الخصم على الطلب") : tr("مبلغ الخصم على الطلب")}</Label>
+            <div className="relative">
+              <Input autoFocus className="h-12 pe-14 text-lg font-bold" type="number" inputMode="decimal" min={0} value={text} onFocus={(event) => event.currentTarget.select()}
+                onChange={(event) => { setText(event.target.value); setError("") }} onKeyDown={(event) => { if (event.key === "Enter") submit() }} />
+              {suffix && <span className="absolute end-3 top-3 text-lg font-bold text-muted-foreground">{suffix}</span>}
+            </div>
+            {valid && base > 0 && <p className="text-sm text-muted-foreground">
+              {mode === "percent" ? tr("مبلغ الخصم: {0} {1}", money(round2(roundedAmount)), currency) : tr("تعادل {0}% من {1}", Math.round(asPercent * 100) / 100, money(base))}
+              {" · "}{tr("المطلوب بعد الخصم: {0}", money(round2(base - roundedAmount)))}
+            </p>}
+          </div>
+          <div className="grid grid-cols-4 gap-2">
+            {presets.map((preset) => (
+              <Button key={preset} type="button" variant={valid && value === preset ? "default" : "outline"} className="h-11 font-bold" onClick={() => { setText(String(preset)); setError("") }}>
+                {preset}{mode === "percent" ? "%" : ""}
+              </Button>
+            ))}
+          </div>
           {error && <p className="rounded-md bg-red-50 p-2 text-sm text-red-700">{error}</p>}
         </div>
         <DialogFooter className="gap-2">

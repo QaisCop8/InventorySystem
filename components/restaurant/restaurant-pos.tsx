@@ -3,6 +3,7 @@
 import { addonsPriceDelta } from "@/lib/attribute-prices"
 import { normalizeArabicSearch, smartWordsMatch } from "@/lib/arabic-search"
 import { playPosBeep } from "@/lib/pos-beeps"
+import { effectiveDiscountPercent, roundedPercentDiscount } from "@/lib/discount-rounding"
 import { tr, appDir } from "@/lib/i18n"
 import { LoyaltyMemberDialog, loyaltyRedeemCap, useLoyaltyConfig, type LoyaltyMemberInfo } from "@/components/loyalty/loyalty-member-dialog"
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
@@ -36,7 +37,7 @@ import {
   PosPaymentDetailsDialog, type CurrencyOption, type LookupOption, type PaymentDetail, type PaymentMethod,
 } from "@/components/pos/pos-payment-details-dialog"
 import {
-  AddonsDialog, addonsText, attributesText, extrasLines, EXTRAS_GROUP, isExtraAddon, ExtrasWizard, type ExtraChoice, FollowupPickDialog, ValueDialog, TakeawayInfoDialog, ItemEditDialog, LineQuantities, money, PayScopeDialog, qtyText, round2, round4, TablePickerDialog,
+  AddonsDialog, addonsText, attributesText, extrasLines, EXTRAS_GROUP, isExtraAddon, ExtrasWizard, type ExtraChoice, FollowupPickDialog, ValueDialog, OrderDiscountDialog, TakeawayInfoDialog, ItemEditDialog, LineQuantities, money, PayScopeDialog, qtyText, round2, round4, TablePickerDialog,
   type Addon, type EditableLine, type FloorLocation, type FloorTable, type OrderItem,
 } from "./restaurant-dialogs"
 import { RestaurantFloor, type FloorStatusFilter, type Takeaway } from "./restaurant-floor"
@@ -1144,7 +1145,7 @@ export default function RestaurantPos() {
   }, [guestAutoSend, pending])
 
   // ---------------- الحساب (نفس حساب الكاشير: خصم الصنف → الحملات → خصم الطلب) ----------------
-  const amountFor = useCallback((lines: Line[]) => {
+  const amountFor = useCallback((lines: Line[], withOrderDiscount = true) => {
     if (!lines.length) return 0
     const campaignLines: PosCampaignLine[] = lines.map(({ item, quantity }) => ({ id: item.product_id, unit_id: item.unit_id, quantity, price: item.price, discount: item.discount }))
     const point = catalog?.point
@@ -1152,12 +1153,14 @@ export default function RestaurantPos() {
       ? applyPosCampaigns(campaignLines, catalog.campaigns, { branchId: Number(point.branch_id || 0), warehouseId: Number(point.main_warehouse_id || 0), priceClassId: Number(point.price_category_id || 0) }, new Date(), catalog.campaignUsage)
       : { items: campaignLines, invoiceDiscount: 0 }
     const subtotal = result.items.reduce((sum, line) => sum + Number(line.price) * Number(line.quantity) * (1 - Number(line.discount) / 100) - Number(line.campaign_discount || 0), 0)
-    const discount = subtotal * Number(order?.discount_percent || 0) / 100
+    const discount = withOrderDiscount ? roundedPercentDiscount(subtotal, Number(order?.discount_percent || 0), Number(result.invoiceDiscount || 0)) : 0
     return round2(subtotal - discount - Number(result.invoiceDiscount || 0))
   }, [catalog, order?.discount_percent])
 
   const remainingLines = useMemo(() => (order?.items || []).filter((item) => item.remaining_quantity > 0).map((item) => ({ item, quantity: item.remaining_quantity })), [order])
   const remainingTotal = amountFor(remainingLines)
+  // أساس «مبلغ الخصم»: غير المدفوع قبل خصم الطلب — المبلغ يُحوَّل لنسبة تُطبَّق على كل دفعة
+  const remainingBeforeDiscount = amountFor(remainingLines, false)
   const pendingTotal = round2(pending.reduce((sum, line) => sum + line.price * line.quantity * (1 - line.discount / 100), 0))
   const currency = catalog?.point?.currency_code || ""
 
@@ -1235,13 +1238,15 @@ export default function RestaurantPos() {
       campaign_discount: Number(campaign?.items[index]?.campaign_discount || 0),
     }))
     const itemsNet = receiptLines.reduce((sum, line) => sum + line.price * line.quantity * (1 - line.discount / 100) - line.campaign_discount, 0)
+    // خصم الطلب بعد تقريب الإجمالي لخانة عشرية (lib/discount-rounding.ts) — نسبته الفعلية تُرسل للخادم
+    const orderDiscount = roundedPercentDiscount(itemsNet, Number(order.discount_percent || 0), Number(campaign?.invoiceDiscount || 0))
     const customer = catalog?.customers.find((row) => row.id === payCustomerId)
     const receiptSnapshot: Omit<PosReceipt, "code"> = {
       total, pending: false, lines: receiptLines, mode: "sale", date: nowText(), customerName: customer?.name || "عميل نقدي",
       note: `${order.location_name} - ${tableNames} - ${order.order_no}`,
       subtotal: round2(receiptLines.reduce((sum, line) => sum + line.price * line.quantity, 0)),
       itemDiscount: round2(receiptLines.reduce((sum, line) => sum + line.price * line.quantity * line.discount / 100, 0)),
-      invoiceDiscount: round2(itemsNet * Number(order.discount_percent || 0) / 100 + Number(campaign?.invoiceDiscount || 0)),
+      invoiceDiscount: round2(orderDiscount + Number(campaign?.invoiceDiscount || 0)),
       tax: round2(total * (catalog?.taxRate || 0) / (100 + (catalog?.taxRate || 0))),
       payments: payments.filter((row) => row.amount > 0), refundAmount: changeAllowed ? change : 0,
       currencyCode: currency, pointName: point?.name || order.location_name,
@@ -1252,6 +1257,7 @@ export default function RestaurantPos() {
       revision: order.revision,
       customer_id: payCustomerId,
       loyalty_member_id: loyaltyMember?.id || null,
+      discount_effective: effectiveDiscountPercent(itemsNet, orderDiscount, Number(order.discount_percent || 0)),
       lines: payLines.partial ? payLines.lines.map((line) => ({ item_id: line.item.id, quantity: line.quantity })) : undefined,
       pos_payments: payments.filter((row) => row.amount > 0)
         .map((row) => row.method === "cash" && changeAllowed ? { ...row, amount: round2(row.amount - change), currency_amount: round2(Number(row.currency_amount ?? row.amount) - change) } : row)
@@ -1288,7 +1294,7 @@ export default function RestaurantPos() {
         rows: lines.map((item) => ({ name: `${item.product_name}${item.addons?.length ? ` + ${addonsText(item.addons)}` : ""}`, quantity: qtyText(item.remaining_quantity), price: money(item.price), total: money(item.price * item.remaining_quantity * (1 - item.discount / 100)) })),
         totals: [
           ...(order.totals.paid > 0 ? [{ label: tr("مدفوع سابقاً"), value: money(order.totals.paid) }] : []),
-          ...(order.discount_percent > 0 ? [{ label: tr("خصم"), value: `${order.discount_percent}%` }] : []),
+          ...(order.discount_percent > 0 ? [{ label: tr("خصم"), value: `${money(round2(amountFor(lines.map((item) => ({ item, quantity: item.remaining_quantity })), false) - remainingTotal))} (${Math.round(order.discount_percent * 100) / 100}%)` }] : []),
           { label: tr("المطلوب"), value: `${money(remainingTotal)} ${currency}`, strong: true },
         ],
         amount: remainingTotal,
@@ -1667,8 +1673,8 @@ export default function RestaurantPos() {
       {waiterDialogs}
       {guestButton}
 
-      <ValueDialog open={valueDialog === "discount"} onOpenChange={(value) => { if (!value) setValueDialog(null) }} busy={busy} onConfirm={(value) => void saveValueDialog(value)}
-        title={tr("خصم الطلب")} label={tr("نسبة الخصم على الطلب")} value={String(order.discount_percent || 0)} kind="number" min={0} max={100} suffix="%" presets={[0, 5, 10, 15, 20, 25, 30, 50]} />
+      <OrderDiscountDialog open={valueDialog === "discount"} onOpenChange={(value) => { if (!value) setValueDialog(null) }} busy={busy}
+        percent={Number(order.discount_percent || 0)} base={remainingBeforeDiscount} currency={currency} onConfirm={(percent) => void saveValueDialog(String(percent))} />
       <TakeawayInfoDialog open={valueDialog === "takeaway_name"} onOpenChange={(value) => { if (!value) setValueDialog(null) }} busy={busy}
         value={takeawayInfoValue} onConfirm={(info) => void saveTakeawayInfo(info)} />
 

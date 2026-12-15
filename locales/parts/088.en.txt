@@ -1,0 +1,84 @@
+Bill not found
+Billing run not found
+Invalid tax rate
+Select the tax account (a tax rate is set)
+"{0}" is not a service item — choose an item of type "Service" so stock quantities don't move
+The due date is before the bill date
+The run has {0} posted bills — cancel them first
+The bill is posted — cancel it instead of deleting it
+Select the sales invoice book in billing settings
+Select the branch in billing settings
+Select the warehouse in billing settings
+Select the service item for "{0}" in billing settings
+Set the sales account for item "{0}" or the default sales account in settings
+No drafts to post in this run
+The subscription has no receivable account
+Could not generate the sales invoice number — check the invoice book
+The bill is not posted — delete the draft instead of cancelling it
+A later bill exists for the same subscription — cancel the newest first
+Could not load billing runs
+Billing run created — {0} draft bills
+Could not create the billing run
+Could not load billing settings
+Billing settings saved
+Billing runs
+Draft bills
+Posted bills
+Bills value
+Municipal billing
+A billing run per service and month: drafts for review, then each bill is posted as a sales invoice on the subscription's account
+New billing run
+Billing settings
+No billing runs — press "New billing run"
+Metered services are billed from closed reading cycles, flat and periodic services from the tariff amount for each connected subscription, and unbilled event fees are added. An empty bill date = last day of the month
+Create drafts
+Event fees item
+The service item itself
+Tax rate %
+Tax account no.
+Due days
+Item for each service on the sales invoice
+Choose a service item
+No items of type "Service" — define an item for each municipal service in item definitions (item type: Service) so stock quantities don't move
+Billing run deleted
+Could not load the billing run
+{0} bills posted, {1} failed
+{0} bills posted
+The bill and its sales invoice were cancelled
+Draft deleted
+Billing {0} — {1}
+Billing run
+{0} bills
+Run bills
+No bills in this run
+(estimated)
+Service value
+Sales invoice
+Failure reason
+Cancel bill
+Cancel the bill of subscription {0} and sales invoice {1}? The reading and fees return for re-billing
+Delete the draft bill of subscription {0}?
+Delete the billing run and all its drafts? Readings and fees return for re-billing
+Post {0} selected bills as sales invoices?
+Post all drafts ({0}) as sales invoices?
+Post selected ({0})
+Post all ({0})
+Amount due for this bill
+Total balance due on the subscription
+Consumption in recent periods
+Mobile meter reading
+Partially posted
+{0} reading cycles are open for this period — their readings are not billed until closed
+{0}: no tariff effective on {1} — its bill was not issued
+No closed unbilled readings for this period
+No connected unbilled subscriptions for this period
+Service connection fee
+Service disconnection fee
+Subscription suspension fee
+Prepaid conversion fee
+Meter installation fee
+Meter replacement fee
+Meter removal fee
+Category change fee
+Subscription closing fee
+Service amount ({0} months)
