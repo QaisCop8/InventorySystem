@@ -10,14 +10,14 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import PrimeDropdown from "@/components/common/FocusDropdown"
 import MultiSelect from "@/components/common/MultiSelect"
-import { ReportMultiChoice } from "@/components/reports/account-statement-report"
+import { WorkflowDesigner } from "./workflow-designer"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
 import { Plus, Trash2, Loader2, Save, Users, Search, Pencil, GitBranch, Building2, UserRoundCheck, RefreshCw } from "lucide-react"
-import type { AppUser, StepType, TaskSection, TaskStepType, TaskWorkflow, TaskWorkflowStep, TaskWorkflowTransition } from "./types"
+import type { AppUser, TaskSection, TaskStepType, TaskWorkflow } from "./types"
 import ItemGroupSearch, { type ItemGroupRecord } from "./item-group-search"
 
 // فروع النظام الحقيقية (تعريفات) — لا علاقة لها بـtask_branches المحلي القديم؛ نفس الجدول
@@ -197,6 +197,27 @@ function SectionsAdmin({
     onChanged()
   }
 
+  // حد العمل المتزامن للقسم (قيد العمل + المتوقفة) — يظهر بمركز العمل باللون الأحمر عند تجاوزه. فارغ/0 = بلا حد
+  const saveWipLimit = async (section: TaskSection, raw: string) => {
+    if (!userId) return
+    const value = raw.trim() === "" ? null : Number(raw)
+    if (value !== null && (!Number.isFinite(value) || value < 0)) {
+      toast({ title: tr("حد العمل المتزامن"), description: tr("أدخل رقماً صحيحاً موجباً"), variant: "destructive" })
+      return
+    }
+    if ((section.wip_limit ?? null) === (value && value > 0 ? Math.floor(value) : null)) return
+    const res = await fetch(`/api/task-orders/sections/${section.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId, wip_limit: value }),
+    })
+    if (!res.ok) {
+      toast({ title: tr("تعذّر الحفظ"), description: (await res.json().catch(() => null))?.error, variant: "destructive" })
+      return
+    }
+    onChanged()
+  }
+
   // changeBranch removed — branch for a section is fixed to the department's branch and
   // should not be editable from this UI when mapping sections and members.
 
@@ -276,7 +297,17 @@ function SectionsAdmin({
                   )}
                 </div>
                 <div className="flex items-center gap-2">
-                  
+                  <label className="flex items-center gap-1.5 text-xs text-slate-500" title={tr("أقصى عدد مهام قيد العمل أو متوقفة في القسم معاً")}>
+                    {tr("حد العمل المتزامن")}
+                    <Input
+                      key={`${section.id}-${section.wip_limit ?? ""}`}
+                      type="number"
+                      min={0}
+                      defaultValue={section.wip_limit ?? ""}
+                      onBlur={(e) => void saveWipLimit(section, e.target.value)}
+                      className="h-8 w-20 text-center"
+                    />
+                  </label>
                   <Button size="sm" variant="ghost" onClick={() => toggleActive(section)}>
                     {section.is_active ? tr("تعطيل") : tr("تفعيل")}
                   </Button>
@@ -331,64 +362,6 @@ function SectionsAdmin({
       </CardContent>
     </Card>
   )
-}
-
-interface EditableStep {
-  key: string
-  label: string
-  section_id: string
-  assignment_type: "all" | "specific"
-  assigned_user_id: string
-  sla_hours: string
-  sla_actions: string[]
-  step_type: StepType
-  mandatory?: boolean
-  show_all_items?: boolean
-  print_barcode?: boolean
-  attachment_required?: boolean
-}
-
-interface EditableTransition {
-  from_key: string
-  to_key: string
-}
-
-// خيارات "عند تجاوز المدة المتوقعة" — إجراء تلقائي (أو أكثر) يُتّخذ إن تجاوز إجمالي وقت العمل على
-// الخطوة سقف SLA المحدَّد لها. فارغ = لا إجراء تلقائي (تبقى تنبيهات SLA العادية إن وُجدت فقط).
-// ids رقمية لـ ReportMultiChoice؛ القيمة المخزّنة في sla_actions هي value
-const SLA_ACTION_OPTIONS = [
-  { id: 1, value: "notify_assignee", name: "تنبيه المكلّف بالخطوة" },
-  { id: 2, value: "notify_manager", name: "تنبيه مدير القسم" },
-  { id: 3, value: "notify_admin", name: "تنبيه مسؤول النظام" },
-  { id: 4, value: "advance_next", name: "نقل الى المرحلة التالية" },
-]
-
-let stepKeySeq = 0
-function newStepKey() {
-  stepKeySeq += 1
-  return `step_${Date.now()}_${stepKeySeq}`
-}
-
-function stepToEditable(s: TaskWorkflowStep): EditableStep {
-  return {
-    key: s.key,
-    label: s.label,
-    section_id: String(s.section_id),
-    assignment_type: s.assignment_type,
-    assigned_user_id: s.assigned_user_id || "",
-    sla_hours: s.sla_hours != null ? String(s.sla_hours) : "",
-    sla_actions: s.sla_actions || [],
-    step_type: s.step_type || "normal",
-    mandatory: s.mandatory,
-    show_all_items: s.show_all_items,
-    print_barcode: s.print_barcode,
-  }
-}
-function transitionToEditable(t: TaskWorkflowTransition, steps: TaskWorkflowStep[]): EditableTransition {
-  return {
-    from_key: steps.find((s) => s.id === t.from_step_id)?.key || "",
-    to_key: steps.find((s) => s.id === t.to_step_id)?.key || "",
-  }
 }
 
 function StepTypesAdmin({ stepTypes, onChanged }: { stepTypes: TaskStepType[]; onChanged: () => void }) {
@@ -452,9 +425,6 @@ function WorkflowsAdmin({
   const [products, setProducts] = useState<{ id: number; product_code: string; product_name: string }[]>([])
   const [busy, setBusy] = useState(false)
   const [selectedWorkflowId, setSelectedWorkflowId] = useState<number | null>(null)
-  const [editSteps, setEditSteps] = useState<EditableStep[]>([])
-  const [editTransitions, setEditTransitions] = useState<EditableTransition[]>([])
-  const [savingSteps, setSavingSteps] = useState(false)
   const groupInputRef = useRef<HTMLInputElement | null>(null)
 
   const selectedWorkflow = workflows.find((w) => w.id === selectedWorkflowId) || null
@@ -479,13 +449,10 @@ function WorkflowsAdmin({
       return { id: matchedSection ? matchedSection.id : -d.id, department_name: d.department_name }
     })
 
-  const pickSection = async (index: number, value: number | null) => {
-    if (value == null || value > 0) {
-      updateStep(index, { section_id: value != null ? String(value) : "", assigned_user_id: "" })
-      return
-    }
+  // قسم من تعريفات الأقسام بلا قسم تتبع مطابق (معرّف سالب) يُنشأ قسمه تلقائياً عند اختياره في المصمم
+  const ensureSectionId = async (value: number): Promise<number | null> => {
     const department = departments.find((d) => d.id === -value)
-    if (!department) return
+    if (!department) return null
     try {
       const res = await fetch("/api/task-orders/sections", {
         method: "POST",
@@ -495,23 +462,12 @@ function WorkflowsAdmin({
       const data = await res.json()
       if (!res.ok || !data?.id) throw new Error(data?.error || tr("تعذّر إنشاء القسم"))
       setCreatedSections((current) => [...current, { id: Number(data.id), name: department.department_name }])
-      updateStep(index, { section_id: String(data.id), assigned_user_id: "" })
+      return Number(data.id)
     } catch (error) {
       toast({ title: tr("خطأ"), description: error instanceof Error ? error.message : tr("تعذّر إنشاء القسم"), variant: "destructive" })
+      return null
     }
   }
-
-  // Map section id -> members for quick lookup when filling user dropdowns
-  const sectionMembersMap = useMemo(() => {
-    const m = new Map<number, { user_id: string; full_name: string }[]>()
-    sections.forEach((s) => {
-      m.set(
-        s.id,
-        (s.members || []).map((mm) => ({ user_id: mm.user_id, full_name: mm.full_name || mm.user_id }))
-      )
-    })
-    return m
-  }, [sections])
 
   // أصناف من النوع 1 فقط (الأصناف الفعلية لا الخدمات) — تُستخدم في مُتعدِّد الاختيار لسير عمل
   // "لصنف معين". تُجلَب مرة واحدة عند فتح هذا التبويب.
@@ -521,17 +477,6 @@ function WorkflowsAdmin({
       .then((data) => setProducts(Array.isArray(data) ? data : []))
       .catch(() => setProducts([]))
   }, [])
-
-  useEffect(() => {
-    if (selectedWorkflow) {
-      setEditSteps(selectedWorkflow.steps.map(stepToEditable))
-      setEditTransitions(selectedWorkflow.transitions.map((t) => transitionToEditable(t, selectedWorkflow.steps)))
-    } else {
-      setEditSteps([])
-      setEditTransitions([])
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedWorkflowId])
 
   const handleGroupSelect = (group: ItemGroupRecord) => {
     setGroupId(group.id)
@@ -605,101 +550,6 @@ function WorkflowsAdmin({
     }
   }
 
-  const addStep = () => {
-    setEditSteps((steps) => [
-      ...steps,
-      {
-        key: newStepKey(),
-        label: "",
-        section_id: "",
-        assignment_type: "all",
-        assigned_user_id: "",
-        sla_hours: "",
-        sla_actions: [],
-        step_type: "normal",
-        mandatory: false,
-        show_all_items: false,
-        print_barcode: false,
-        attachment_required: false,
-      },
-    ])
-  }
-  const updateStep = (index: number, patch: Partial<EditableStep>) => {
-    setEditSteps((steps) => steps.map((s, i) => (i === index ? { ...s, ...patch } : s)))
-  }
-  const removeStep = (index: number) => {
-    const removedKey = editSteps[index].key
-    setEditSteps((steps) => steps.filter((_, i) => i !== index))
-    setEditTransitions((ts) => ts.filter((t) => t.from_key !== removedKey && t.to_key !== removedKey))
-  }
-
-  const addTransition = () => {
-    if (editSteps.length < 2) return
-    setEditTransitions((ts) => [...ts, { from_key: editSteps[0].key, to_key: editSteps[1].key }])
-  }
-  const updateTransition = (index: number, patch: Partial<EditableTransition>) => {
-    setEditTransitions((ts) => ts.map((t, i) => (i === index ? { ...t, ...patch } : t)))
-  }
-  const removeTransition = (index: number) => {
-    setEditTransitions((ts) => ts.filter((_, i) => i !== index))
-  }
-
-  const saveSteps = async () => {
-    if (!selectedWorkflow || !userId) return
-    if (editSteps.some((s) => !s.label.trim() || !s.section_id)) {
-      toast({ title: tr("بيانات ناقصة"), description: tr("لكل خطوة تسمية وقسم مطلوبان"), variant: "destructive" })
-      return
-    }
-    if (editSteps.some((s) => s.sla_hours && (Number(s.sla_hours) < 0 || Number(s.sla_hours) > 999))) {
-      toast({ title: tr("بيانات غير صالحة"), description: tr("مدة العمل المتوقعة يجب أن تكون رقماً بين 0 و999"), variant: "destructive" })
-      return
-    }
-    if (editSteps.some((s) => s.assignment_type === "specific" && !s.assigned_user_id)) {
-      toast({ title: tr("بيانات ناقصة"), description: tr("يجب اختيار المستخدم عند تحديد ل مستخدم معين"), variant: "destructive" })
-      return
-    }
-    setSavingSteps(true)
-    try {
-      const res = await fetch(`/api/task-orders/workflows/${selectedWorkflow.id}/steps`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userId,
-            steps: editSteps.map((s) => ({
-            key: s.key,
-            label: s.label,
-            section_id: Number(s.section_id),
-            assignment_type: s.assignment_type,
-            assigned_user_id: s.assignment_type === "specific" ? s.assigned_user_id || null : null,
-            sla_hours: s.sla_hours ? Number(s.sla_hours) : null,
-              is_conditional: false,
-            sla_actions: s.sla_actions,
-            step_type: s.step_type,
-            mandatory: s.mandatory,
-            show_all_items: s.show_all_items,
-            print_barcode: s.print_barcode,
-            attachment_required: s.attachment_required,
-          })),
-          transitions: editTransitions.map((t) => ({
-            from_key: t.from_key,
-            to_key: t.to_key,
-          })),
-        }),
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data?.error)
-      // نسخ لإصدار جديد (السير مُستخدَم فعلاً) يُغيّر المعرّف الفعلي — يُتابَع هنا حتى يبقى نفس
-      // السير معروضاً بخطواته المحفوظة للتو بدل الاختفاء المفاجئ خلف الإصدار القديم "قديم".
-      setSelectedWorkflowId(data.id)
-      toast({ title: tr("تم"), description: tr("تم حفظ خطوات سير العمل") })
-      onChanged()
-    } catch (error: any) {
-      toast({ title: tr("تعذّر الحفظ"), description: error?.message, variant: "destructive" })
-    } finally {
-      setSavingSteps(false)
-    }
-  }
-
   const confirmDeleteWorkflow = async () => {
     if (!deletingWorkflow || !userId) return
     setDeletingBusy(true)
@@ -718,7 +568,7 @@ function WorkflowsAdmin({
   }
 
   return (
-    <div className="grid w-full gap-4 lg:grid-cols-[460px_1fr]">
+    <div className="grid w-full gap-4 2xl:grid-cols-[380px_1fr]">
       <Card>
         <CardHeader>
           <CardTitle className="text-base">{tr("سير العمل")}</CardTitle>
@@ -872,195 +722,20 @@ function WorkflowsAdmin({
       </Card>
 
       {selectedWorkflow && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{tr("خطوات \"")}{selectedWorkflow.name}"</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {selectedWorkflow.usage_count > 0 && (
-              <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-700">
-                {tr("يوجد ")}{selectedWorkflow.usage_count}{tr(" صنف يستخدم هذا الإصدار — الحفظ سيُنشئ إصداراً جديداً دون التأثير على الأصناف الجارية.")}
-              </p>
-            )}
-            {!selectedWorkflow.is_active && <p className="rounded-md bg-slate-100 p-2 text-xs text-slate-500">{tr("هذا إصدار قديم غير نشِط — للعرض فقط.")}</p>}
-
-            <div className="space-y-3">
-              {editSteps.map((step, index) => (
-                <div key={step.key} className="space-y-3 rounded-lg border border-slate-200 p-3">
-                  <div className="flex items-center gap-2">
-                    <Input className="flex-1" placeholder={tr("تسمية الخطوة")} value={step.label} onChange={(e) => updateStep(index, { label: e.target.value })} />
-                    <Button size="icon" variant="ghost" onClick={() => removeStep(index)}>
-                      <Trash2 className="h-3.5 w-3.5 text-red-500" />
-                    </Button>
-                  </div>
-
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    <div className="space-y-1">
-                      <Label className="text-xs text-slate-500">{tr("القسم")}</Label>
-                      <div className="invoice-currency-dropdown-wrap">
-                        <PrimeDropdown
-                          value={step.section_id ? Number(step.section_id) : null}
-                          options={departmentSectionOptions}
-                          optionLabel="department_name"
-                          optionValue="id"
-                          placeholder={tr("القسم")}
-                          filter
-                          className="invoice-currency-dropdown w-full"
-                          panelClassName="invoice-currency-dropdown-panel"
-                          appendTo="self"
-                          onChange={(e: any) => void pickSection(index, e.value != null ? Number(e.value) : null)}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-1">
-                      <Label className="text-xs text-slate-500">{tr("تحديد ل")}</Label>
-                      <div className="invoice-currency-dropdown-wrap">
-                        <PrimeDropdown
-                          value={step.assignment_type}
-                          options={[
-                            { value: "all", label: tr("كل القسم") },
-                            { value: "specific", label: tr("مستخدم محدد") },
-                          ]}
-                          optionLabel="label"
-                          optionValue="value"
-                          className="invoice-currency-dropdown w-full"
-                          panelClassName="invoice-currency-dropdown-panel"
-                          appendTo="self"
-                          onChange={(e: any) => updateStep(index, { assignment_type: e.value })}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-1">
-                      <Label className="text-xs text-slate-500">{tr("نوع الخطوة")}</Label>
-                      <div className="invoice-currency-dropdown-wrap">
-                        <PrimeDropdown
-                          value={step.step_type}
-                          options={stepTypes.map((type) => ({ value: type.code, label: type.name }))}
-                          optionLabel="label"
-                          optionValue="value"
-                          className="invoice-currency-dropdown w-full"
-                          panelClassName="invoice-currency-dropdown-panel"
-                          appendTo="self"
-                          onChange={(e: any) => updateStep(index, { step_type: e.value })}
-                        />
-                      </div>
-                    </div>
-
-                    {step.assignment_type === "specific" && (
-                      <div className="space-y-1">
-                        <Label className="text-xs text-slate-500">{tr("المستخدم")}</Label>
-                        <div className="invoice-currency-dropdown-wrap">
-                          <PrimeDropdown
-                            value={step.assigned_user_id || null}
-                            options={sectionMembersMap.get(Number(step.section_id))?.length ? sectionMembersMap.get(Number(step.section_id)) : users}
-                            optionLabel="full_name"
-                            optionValue="user_id"
-                            placeholder={tr("المستخدم")}
-                            filter
-                            className="invoice-currency-dropdown w-full"
-                            panelClassName="invoice-currency-dropdown-panel"
-                            appendTo="self"
-                            onChange={(e: any) => updateStep(index, { assigned_user_id: e.value || "" })}
-                          />
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="space-y-1">
-                      <Label className="text-xs text-slate-500">{tr("مدة العمل المتوقعة")}</Label>
-                      <Input
-                        type="number"
-                        min={0}
-                        max={999}
-                        placeholder={tr("ساعة")}
-                        value={step.sla_hours}
-                        onChange={(e) => {
-                          const raw = e.target.value
-                          if (raw !== "" && Number(raw) > 999) return
-                          updateStep(index, { sla_hours: raw })
-                        }}
-                      />
-                    </div>
-
-                    <div className="space-y-1 sm:col-span-2 lg:col-span-3">
-                      <ReportMultiChoice
-                        label={tr("عند تجاوز مدة العمل المتوقعة")}
-                        options={SLA_ACTION_OPTIONS}
-                        selected={SLA_ACTION_OPTIONS.filter((option) => step.sla_actions.includes(option.value)).map((option) => option.id)}
-                        onChange={(ids) => updateStep(index, { sla_actions: SLA_ACTION_OPTIONS.filter((option) => ids.includes(option.id)).map((option) => option.value) })}
-                        placeholder={tr("لا شيء")}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600" />
-                </div>
-              ))}
-              <Button
-                onClick={addStep}
-                className="w-full gap-1.5 bg-emerald-600 py-5 text-base font-semibold text-white shadow-md hover:bg-emerald-700"
-              >
-                <Plus className="h-5 w-5" />{tr(" إضافة خطوة")}
-              </Button>
-            </div>
-
-            <Separator />
-
-            <div className="space-y-2">
-              <div className="text-sm font-semibold text-slate-600">{tr("الانتقالات (من ← إلى)")}</div>
-              {editTransitions.map((t, index) => (
-                <div key={index} className="flex items-center gap-2 rounded-md border border-slate-200 p-2">
-                  <div className="invoice-currency-dropdown-wrap flex-1 space-y-1">
-                    <Label className="text-xs text-slate-500">{tr("من خطوة")}</Label>
-                    <PrimeDropdown
-                      value={t.from_key || null}
-                      options={editSteps.map((s) => ({ key: s.key, label: s.label || s.key }))}
-                      optionLabel="label"
-                      optionValue="key"
-                      placeholder={tr("من خطوة")}
-                      className="invoice-currency-dropdown w-full"
-                      panelClassName="invoice-currency-dropdown-panel"
-                      appendTo="self"
-                      onChange={(e: any) => updateTransition(index, { from_key: e.value || "" })}
-                    />
-                  </div>
-                  <span className="mt-5 text-slate-400">←</span>
-                  <div className="invoice-currency-dropdown-wrap flex-1 space-y-1">
-                    <Label className="text-xs text-slate-500">{tr("إلى خطوة")}</Label>
-                    <PrimeDropdown
-                      value={t.to_key || null}
-                      options={editSteps.map((s) => ({ key: s.key, label: s.label || s.key }))}
-                      optionLabel="label"
-                      optionValue="key"
-                      placeholder={tr("إلى خطوة")}
-                      className="invoice-currency-dropdown w-full"
-                      panelClassName="invoice-currency-dropdown-panel"
-                      appendTo="self"
-                      onChange={(e: any) => updateTransition(index, { to_key: e.value || "" })}
-                    />
-                  </div>
-                  <Button size="icon" variant="ghost" className="mt-5" onClick={() => removeTransition(index)}>
-                    <Trash2 className="h-3.5 w-3.5 text-red-500" />
-                  </Button>
-                </div>
-              ))}
-              <Button
-                onClick={addTransition}
-                disabled={editSteps.length < 2}
-                className="w-full gap-1.5 bg-blue-600 py-5 text-base font-semibold text-white shadow-md hover:bg-blue-700 disabled:opacity-50"
-              >
-                <Plus className="h-5 w-5" />{tr(" إضافة انتقال")}
-              </Button>
-              <p className="text-[11px] text-slate-400">{tr("كل الانتقالات غير مشروطة الآن. أكثر من انتقال خارج من نفس الخطوة = تفرّع متوازٍ.")}</p>
-            </div>
-
-            <Button onClick={saveSteps} disabled={savingSteps || editSteps.length === 0} className="gap-1">
-              <Save className="h-4 w-4" />{tr(" حفظ الخطوات والانتقالات")}
-            </Button>
-          </CardContent>
-        </Card>
+        <WorkflowDesigner
+          key={selectedWorkflow.id}
+          workflow={selectedWorkflow}
+          sections={sections}
+          sectionOptions={departmentSectionOptions}
+          ensureSection={ensureSectionId}
+          users={users}
+          stepTypes={stepTypes}
+          userId={userId}
+          onSaved={(id) => {
+            setSelectedWorkflowId(id)
+            onChanged()
+          }}
+        />
       )}
 
       <ItemGroupSearch open={groupSearchOpen} onOpenChange={setGroupSearchOpen} onSelect={handleGroupSelect} />

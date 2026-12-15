@@ -324,12 +324,10 @@ export default function BillNotesIssue({ direction }: { direction: 1 | 2 }) {
               <div className="grid gap-1"><Label>{tr("تقريب القيمة إلى")}</Label><Input type="number" dir="ltr" value={generator.round_to} onChange={(event) => setGenerator({ ...generator, round_to: event.target.value })} placeholder={tr("الفرق على آخر كمبيالة")} className="h-9" /></div>
               <div className="grid gap-1"><Label>{tr("أول استحقاق")}</Label><Input type="date" dir="ltr" value={generator.first_due} onChange={(event) => setGenerator({ ...generator, first_due: event.target.value })} className="h-9" /></div>
               <div className="grid gap-1"><Label>{tr("الدورية")}</Label>
-                <div className="flex gap-1">
-                  <select value={generator.period} onChange={(event) => setGenerator({ ...generator, period: event.target.value as "month" | "days" })} className="h-9 min-w-0 w-full flex-1 rounded-md border bg-white px-2 text-sm dark:bg-slate-950">
-                    <option value="month">{tr("شهرياً")}</option><option value="days">{tr("كل عدد أيام")}</option>
-                  </select>
-                  {generator.period === "days" && <Input type="number" dir="ltr" value={generator.days} onChange={(event) => setGenerator({ ...generator, days: event.target.value })} className="h-9 w-16" />}
-                </div></div>
+                <select value={generator.period} onChange={(event) => setGenerator({ ...generator, period: event.target.value as "month" | "days" })} className="h-9 w-full min-w-0 rounded-md border bg-white px-2 text-sm dark:bg-slate-950">
+                  <option value="month">{tr("شهرياً")}</option><option value="days">{tr("كل عدد أيام")}</option>
+                </select></div>
+              {generator.period === "days" && <div className="grid gap-1"><Label>{tr("عدد الأيام")}</Label><Input type="number" dir="ltr" value={generator.days} onChange={(event) => setGenerator({ ...generator, days: event.target.value })} className="h-9" /></div>}
               <div className="flex items-end"><Button type="button" className="h-9 w-full whitespace-nowrap bg-emerald-600 hover:bg-emerald-700" onClick={() => generate()}><Wand2 className="me-2 h-4 w-4" />{tr("توليد")}</Button></div>
             </div>
           </section>}

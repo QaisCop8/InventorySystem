@@ -1132,6 +1132,32 @@ async function runPermissionDefinitionSync(dbName: string): Promise<void> {
     await client.query(`INSERT INTO permission_migrations (name) VALUES ($1::varchar) ON CONFLICT DO NOTHING`, [taskOrdersMigration])
   }
 
+  // خط سير الطلبيات (2026-12-15) دمج شاشتي «تأكيد الطلبيات» و«اعتماد الطلبيات الجاهزة» في القائمة. مرة واحدة لكل شركة:
+  // الدخول لخط السير لمن كان يملك الدخول لإحدى الشاشتين فقط (منح صريح منقول، لا منح للجميع) — مستخدمين وأدواراً وبالفروع.
+  const pipelineMigration = "task-orders-pipeline-access-v1"
+  if (!(await client.query(`SELECT 1 FROM permission_migrations WHERE name = $1::varchar`, [pipelineMigration])).length) {
+    const targets = [transactionPermissionName("task_order_pipeline", "access")]
+    const sources = [transactionPermissionName("order_confirmation", "access"), transactionPermissionName("task_order_approval", "access")]
+    for (const [table, keys] of [
+      ["user_access", ["user_id"]], ["role_permissions", ["role_id"]],
+      ["user_branch_permissions", ["user_id", "branch_id"]], ["role_branch_permissions", ["role_id", "branch_id"]],
+    ] as const) {
+      const columns = keys.join(",")
+      const selected = keys.map((key) => `granted.${key}`).join(",")
+      await client.query(
+        `INSERT INTO ${table} (${columns}, access_id, is_granted)
+         SELECT DISTINCT ${selected}, target.id, TRUE
+         FROM access_list target
+         JOIN access_list source ON source.name = ANY($2::text[])
+         JOIN ${table} granted ON granted.access_id = source.id AND granted.is_granted = TRUE
+         WHERE target.name = ANY($1::text[])
+         ON CONFLICT (${columns}, access_id) DO NOTHING`,
+        [targets, sources],
+      )
+    }
+    await client.query(`INSERT INTO permission_migrations (name) VALUES ($1::varchar) ON CONFLICT DO NOTHING`, [pipelineMigration])
+  }
+
   // برامج المساعدات (2026-11-03): صلاحيات جديدة لم تُمنح لأحد في الشركات القائمة فلم تظهر الشاشة. مرة واحدة لكل شركة:
   // لأدوار المدير/مدير النظام، ولمن يملك تعريف نقاط البيع أو الحملات (الصرف يتم من الكاشير) — مستخدمين وأدواراً وبالفروع.
   const aidProgramMigration = "aid-program-access-v1"

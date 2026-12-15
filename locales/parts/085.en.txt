@@ -1,0 +1,73 @@
+Failed to load the bottleneck analysis
+Failed to load the order pipeline
+Order pipeline
+Bottleneck and cycle-time analysis
+No delivery date
+Delivery in {0} days
+Being confirmed
+Total {0}
+Deposit {0}
+Review and confirm
+Partly delivered
+Every order from draft to delivery on one screen: confirm, follow production, and approve
+Order number, draft number or customer
+At-risk orders only ({0})
+Order path
+From draft to confirmation
+Waiting for approval
+Where orders pile up, how long they wait between departments, and how long each part of the order cycle takes
+All workflows
+Orders finished in production
+On-time delivery
+Average full order time
+Flow efficiency (actual work ÷ production time)
+Tasks open now
+Biggest bottleneck: step "{0}" in the {1} section
+{0} of waiting built up here (items finished in the period plus items waiting now), more than any other step in "{1}".
+Where the order time goes
+Average of each stage for orders that finished production in the period
+No orders finished in the period
+Incoming vs finished per day
+If incoming keeps exceeding finished, work is piling up
+Incoming {0}, finished {1}
+Items that entered the workflow
+Items finished
+Waiting vs working per step
+Waiting: from the task reaching the section until work starts. Working: actual timer time
+No steps finished in the period
+Average waiting
+Average working
+Step performance
+Averages are for tasks finished in the period; the "now" columns show the current state
+Workflow step performance
+Average waiting (h)
+Average working (h)
+Average step time (h)
+90% finish within (h)
+Expected duration (h)
+Over expected time %
+Waiting to be claimed now
+In progress now
+Blocked now
+Oldest open task (h)
+Hold reasons
+Holds that started in the period and how long they stayed paused
+No holds in the period
+Holds
+Hours paused
+Order cycle time
+Orders that finished production in the period
+Draft → confirmation (h)
+Production (h)
+Of which actual work (h)
+Waiting for approval (h)
+Total time (h)
+Drafts waiting for confirmation
+Review the checklist and material availability, then confirm
+Its items are moving through the workflow steps
+All its items are finished
+Ready for delivery
+Approved and waiting for delivery
+Delivered
+Last 14 days
+Delivery today

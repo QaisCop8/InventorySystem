@@ -1,8 +1,13 @@
 import { AsyncLocalStorage } from "node:async_hooks"
 import sql, { withTenantTransaction } from "@/lib/database"
+import { runSchemaOnce } from "@/lib/schema-once"
 import { createNotification } from "@/lib/notifications"
 import { hasNamedPermission, isSystemAdmin } from "@/lib/permissions"
 import { TRANSACTION_PERMISSION_CATEGORY, transactionPermissionName, type TransactionAction, type TransactionFamily } from "@/lib/transaction-permission-definitions"
+import {
+  ASSIGNMENT_MODES, CONDITION_OPS, HOLD_REASONS, ITEM_GROUP_ATTRIBUTE, ITEM_QTY_ATTRIBUTE, matchingTransitions,
+  type AssignmentMode, type ConditionOp,
+} from "@/lib/task-orders-shared"
 
 // كل إجراء بالمحرك يعدّل أكثر من صف (بدء/إنهاء/رفض/تحويل/حفظ خطوات...) يُنفَّذ بمعاملة واحدة —
 // سابقاً كان فشل أي استعلام وسط السلسلة يترك المهمة نصف منفَّذة (مكتملة بلا مرحلة تالية مثلاً).
@@ -44,11 +49,10 @@ const PRIORITY_RANK_SQL = sql.unsafe(
 // لا UPDATE/DELETE — منه تُحسب مدد العمل ويُبنى مسار التدقيق الكامل. بادئة task_ على كل الجداول
 // لتفادي أي تعارض مع نظام طلبيات المبيعات/المشتريات القائم في هذا المشروع.
 
-let tablesReady: Promise<void> | null = null
-
+// كان وعداً واحداً على مستوى العملية (tablesReady) فتُرقّى أول شركة تصل فقط وتبقى البقية بلا الأعمدة الجديدة
+// حتى إعادة تشغيل الخادم. runSchemaOnce: مرة لكل قاعدة شركة، وتُعاد تلقائياً عند تعديل نص هذه الدالة.
 export function ensureTaskOrderTables(): Promise<void> {
-  if (!tablesReady) {
-    tablesReady = (async () => {
+  return runSchemaOnce("lib/task-orders.ts#ensureTaskOrderTables", async () => {
       await sql`
         CREATE TABLE IF NOT EXISTS task_branches (
           id SERIAL PRIMARY KEY,
@@ -285,9 +289,25 @@ export function ensureTaskOrderTables(): Promise<void> {
       await sql`CREATE INDEX IF NOT EXISTS idx_task_workflow_steps_workflow ON task_workflow_steps(workflow_id)`
       await sql`CREATE INDEX IF NOT EXISTS idx_task_workflow_transitions_from ON task_workflow_transitions(from_step_id)`
       await sql`CREATE INDEX IF NOT EXISTS idx_task_section_users_user ON task_section_users(user_id)`
-    })()
-  }
-  return tablesReady
+      // مركز العمل: سبب الإيقاف (hold_reason من HOLD_REASONS) + هل هو عائق (is_blocked يُبلَّغ به مشرفو
+      // القسم) + الكمية المنجزة لهذه الخطوة. wip_limit: حد العمل المتزامن للقسم (قيد العمل + المتوقفة).
+      await sql`ALTER TABLE task_step_instances ADD COLUMN IF NOT EXISTS hold_reason VARCHAR(40)`
+      await sql`ALTER TABLE task_step_instances ADD COLUMN IF NOT EXISTS hold_note TEXT`
+      await sql`ALTER TABLE task_step_instances ADD COLUMN IF NOT EXISTS is_blocked BOOLEAN NOT NULL DEFAULT false`
+      await sql`ALTER TABLE task_step_instances ADD COLUMN IF NOT EXISTS held_at TIMESTAMP`
+      await sql`ALTER TABLE task_step_instances ADD COLUMN IF NOT EXISTS done_qty NUMERIC`
+      await sql`ALTER TABLE task_sections ADD COLUMN IF NOT EXISTS wip_limit INTEGER`
+      // سبب الإيقاف على صف السجل نفسه (الصف لا يُعدَّل لاحقاً) — تقارير الاختناقات تجمع الإيقافات وزمنها حسب السبب.
+      await sql`ALTER TABLE task_execution_logs ADD COLUMN IF NOT EXISTS reason VARCHAR(40)`
+      // مصمم سير العمل (المرحلة 2): سلّم التصعيد (ساعات التأخير قبل تنبيه مدير القسم/مسؤول النظام)،
+      // أسباب الإيقاف المسموحة للخطوة (فارغ = الكل)، وإلزام تسجيل الكمية المنجزة قبل الإنهاء.
+      // condition_op: eq | neq | gt | lt | else (else = يعمل فقط إن لم يتحقق أي شرط آخر خارج من نفس الخطوة).
+      await sql`ALTER TABLE task_workflow_steps ADD COLUMN IF NOT EXISTS escalate_manager_after_hours NUMERIC`
+      await sql`ALTER TABLE task_workflow_steps ADD COLUMN IF NOT EXISTS escalate_admin_after_hours NUMERIC`
+      await sql`ALTER TABLE task_workflow_steps ADD COLUMN IF NOT EXISTS hold_reasons TEXT[] NOT NULL DEFAULT '{}'`
+      await sql`ALTER TABLE task_workflow_steps ADD COLUMN IF NOT EXISTS require_done_qty BOOLEAN NOT NULL DEFAULT false`
+      await sql`ALTER TABLE task_workflow_transitions ADD COLUMN IF NOT EXISTS condition_op VARCHAR(10) NOT NULL DEFAULT 'eq'`
+  })
 }
 
 // ------------------------------------------------------------------
@@ -352,12 +372,16 @@ export async function createSection(data: { name: string; description?: string; 
 
 export async function updateSection(
   id: number,
-  data: { name?: string; description?: string; is_active?: boolean; branch_id?: number | null },
+  data: { name?: string; description?: string; is_active?: boolean; branch_id?: number | null; wip_limit?: number | null },
 ) {
   await ensureTaskOrderTables()
+  // wip_limit: undefined = بلا تغيير، null/0 = بلا حد
+  const wipProvided = data.wip_limit !== undefined
+  const wipValue = data.wip_limit && Number(data.wip_limit) > 0 ? Math.floor(Number(data.wip_limit)) : null
   const result = await sql`
     UPDATE task_sections
-    SET name = COALESCE(${data.name}, name),
+    SET wip_limit = CASE WHEN ${wipProvided} THEN ${wipValue}::int ELSE wip_limit END,
+        name = COALESCE(${data.name}, name),
         description = COALESCE(${data.description}, description),
         is_active = COALESCE(${data.is_active}, is_active),
         branch_id = COALESCE(${data.branch_id}, branch_id),
@@ -704,12 +728,16 @@ interface StepInput {
   key: string
   label: string
   section_id: number
-  assignment_type?: "all" | "specific"
+  assignment_type?: AssignmentMode
   assigned_user_id?: string | null
   join_type?: "none" | "and" | "or"
   sla_hours?: number | null
   is_conditional?: boolean
   sla_actions?: string[]
+  escalate_manager_after_hours?: number | null
+  escalate_admin_after_hours?: number | null
+  hold_reasons?: string[]
+  require_done_qty?: boolean
   step_type?: StepType
   mandatory?: boolean
   show_all_items?: boolean
@@ -721,6 +749,7 @@ interface TransitionInput {
   to_key: string
   condition_key?: string | null
   condition_value?: string | null
+  condition_op?: ConditionOp | null
 }
 
 // يحفظ خطوات/انتقالات سير عمل بالكامل. إن كان هذا الإصدار غير مستخدَم فعلياً بأي صنف طلبية بعد
@@ -782,8 +811,39 @@ export async function saveWorkflowSteps(workflowId: number, steps: StepInput[], 
   // خطوة "تحديد ل مستخدم معين" (assignment_type='specific') تستلزم اختيار مستخدم فعلياً، وأن يكون
   // عضواً فعلياً في قسم تلك الخطوة تحديداً.
   for (const step of steps) {
+    if (step.assignment_type && !ASSIGNMENT_MODES.some((m) => m.value === step.assignment_type)) {
+      throw new Error(`طريقة تعيين غير معروفة للخطوة "${step.label}"`)
+    }
     if (step.assignment_type !== "specific") continue
-    if (!step.assigned_user_id) throw new Error(`يجب اختيار المستخدم للخطوة "${step.label}" عند تحديد ل مستخدم معين`)
+    if (!step.assigned_user_id) throw new Error(`يجب اختيار المستخدم للخطوة "${step.label}" عند اختيار «مستخدم معين»`)
+  }
+  for (const step of steps) {
+    for (const code of step.hold_reasons || []) {
+      if (!HOLD_REASONS.some((r) => r.code === code)) throw new Error(`سبب إيقاف غير معروف في الخطوة "${step.label}"`)
+    }
+    for (const hours of [step.escalate_manager_after_hours, step.escalate_admin_after_hours]) {
+      if (hours != null && (!Number.isFinite(Number(hours)) || Number(hours) < 0 || Number(hours) > 9999)) {
+        throw new Error(`ساعات التصعيد في الخطوة "${step.label}" غير صحيحة`)
+      }
+    }
+  }
+  // الشروط: لكل انتقال مشروط مفتاح سمة؛ «وإلا» واحد على الأكثر لكل خطوة ويلزمه انتقال مشروط آخر بجانبه.
+  const labelOf = (key: string) => steps.find((s) => s.key === key)?.label || key
+  for (const t of transitions) {
+    const op = t.condition_op || "eq"
+    if (!CONDITION_OPS.some((o) => o.value === op)) throw new Error("نوع شرط غير معروف")
+    if (op !== "else" && op !== "eq" && !t.condition_key) throw new Error(`حدد السمة لشرط الانتقال من "${labelOf(t.from_key)}"`)
+    if ((op === "gt" || op === "lt") && !Number.isFinite(Number(t.condition_value))) {
+      throw new Error(`قيمة شرط المقارنة من "${labelOf(t.from_key)}" يجب أن تكون رقماً`)
+    }
+  }
+  for (const fromKey of new Set(transitions.map((t) => t.from_key))) {
+    const outgoing = transitions.filter((t) => t.from_key === fromKey)
+    const elses = outgoing.filter((t) => t.condition_op === "else")
+    if (elses.length > 1) throw new Error(`الخطوة "${labelOf(fromKey)}" لها أكثر من انتقال «وإلا»`)
+    if (elses.length === 1 && !outgoing.some((t) => t.condition_op !== "else" && t.condition_key)) {
+      throw new Error(`انتقال «وإلا» من "${labelOf(fromKey)}" يحتاج انتقالاً مشروطاً آخر من نفس الخطوة`)
+    }
   }
 
   const current = (await sql`SELECT * FROM task_workflows WHERE id = ${workflowId}`)[0]
@@ -823,10 +883,26 @@ export async function saveWorkflowSteps(workflowId: number, steps: StepInput[], 
     }
 
     const keyToId: Record<string, number> = {}
+    const numOrNull = (v: unknown) => (v === null || v === undefined || v === "" ? null : Number(v))
     for (const step of steps) {
       const typeCode = String(step.step_type || "normal")
       const typeSetting: any = typeSettingsByCode.get(typeCode)
       const existing = existingByKey.get(step.key)
+      const stepConditional = transitions.some((t) => t.from_key === step.key && (t.condition_op === "else" || !!t.condition_key))
+      const extras = {
+        manager: numOrNull(step.escalate_manager_after_hours),
+        admin: numOrNull(step.escalate_admin_after_hours),
+        holds: (step.hold_reasons || []).map(String),
+        requireQty: Boolean(step.require_done_qty),
+      }
+      if (existing) {
+        await sql`
+          UPDATE task_workflow_steps
+          SET escalate_manager_after_hours = ${extras.manager}, escalate_admin_after_hours = ${extras.admin},
+              hold_reasons = ${extras.holds}::text[], require_done_qty = ${extras.requireQty}, is_conditional = ${stepConditional}
+          WHERE id = ${existing.id}
+        `
+      }
       if (existing) {
         await sql`
           UPDATE task_workflow_steps
@@ -850,11 +926,19 @@ export async function saveWorkflowSteps(workflowId: number, steps: StepInput[], 
         RETURNING id
       `
       keyToId[step.key] = inserted[0].id
+      await sql`
+        UPDATE task_workflow_steps
+        SET escalate_manager_after_hours = ${extras.manager}, escalate_admin_after_hours = ${extras.admin},
+            hold_reasons = ${extras.holds}::text[], require_done_qty = ${extras.requireQty}, is_conditional = ${stepConditional}
+        WHERE id = ${inserted[0].id}
+      `
     }
     for (const t of transitions) {
+      const op = t.condition_op || "eq"
       await sql`
-        INSERT INTO task_workflow_transitions (workflow_id, from_step_id, to_step_id, condition_key, condition_value)
-        VALUES (${targetWorkflowId}, ${keyToId[t.from_key]}, ${keyToId[t.to_key]}, ${t.condition_key || null}, ${t.condition_value || null})
+        INSERT INTO task_workflow_transitions (workflow_id, from_step_id, to_step_id, condition_key, condition_value, condition_op)
+        VALUES (${targetWorkflowId}, ${keyToId[t.from_key]}, ${keyToId[t.to_key]}, ${op === "else" ? null : t.condition_key || null},
+          ${op === "else" ? null : t.condition_value ?? null}, ${op})
       `
     }
   })
@@ -1061,7 +1145,7 @@ export async function createOrderItem(data: {
   workflowId?: number | null
   branchId?: number | null
   qty?: number | null
-  attributes?: Record<string, string>
+  attributes?: Record<string, string | number>
   priority?: string
   createdBy: string
 }) {
@@ -1101,7 +1185,7 @@ export async function createOrderItem(data: {
     const instance = (
       await sql`
         INSERT INTO task_step_instances (order_item_id, step_id, status, parent_instance_id, claimed_by_user_id)
-        VALUES (${item.id}, ${startStep.id}, 'pending', NULL, ${startStep.assignment_type === "specific" ? startStep.assigned_user_id : null})
+        VALUES (${item.id}, ${startStep.id}, 'pending', NULL, ${await pickAssignee(startStep)})
         RETURNING *
       `
     )[0]
@@ -1181,13 +1265,13 @@ export async function listOpenTasks(filters: { workflowId?: number; sectionId?: 
   await ensureTaskOrderTables()
   const completedDays = Math.max(0, Math.min(90, Number(filters.completedDays ?? 3) || 0))
   const rows = await sql`
-    SELECT si.*, st.key AS step_key, st.label AS step_label, st.step_type, st.assignment_type, st.sla_hours, st.is_end, st.mandatory, st.show_all_items, st.print_barcode, st.attachment_required,
+    SELECT si.*, st.key AS step_key, st.label AS step_label, st.step_type, st.assignment_type, st.sla_hours, st.is_end, st.mandatory, st.show_all_items, st.print_barcode, st.attachment_required, st.hold_reasons, st.require_done_qty,
       CASE WHEN st.sla_hours IS NULL THEN NULL ELSE si.created_at + (st.sla_hours * INTERVAL '1 hour') END AS due_at,
       COALESCE((SELECT COALESCE(NULLIF(src.customer_name, ''), acc.name) FROM orders src LEFT JOIN account_tbl acc ON acc.id = src.customer_id WHERE src.id = co.source_order_id), c.name) AS customer_name, COALESCE(o.order_number, co.order_code) AS source_order_number,
       COALESCE(si.override_section_id, st.section_id) AS effective_section_id,
       sec.name AS section_name,
       i.id AS order_item_id, i.item_code, i.title, i.description, i.priority AS item_priority, i.workflow_id, i.status AS item_status,
-      i.customer_order_id,
+      i.customer_order_id, i.qty AS item_qty, sec.wip_limit AS section_wip_limit,
       i.created_at AS item_created_at,
       w.name AS workflow_name,
       u.full_name AS claimed_by_name,
@@ -1242,7 +1326,7 @@ export async function getOrderItemDetail(orderItemId: number) {
   if (items.length === 0) return null
 
   const instances = await sql`
-    SELECT si.*, st.key AS step_key, st.label AS step_label, st.step_type, st.assignment_type, st.is_end, st.join_type, st.mandatory, st.show_all_items, st.print_barcode, st.attachment_required,
+    SELECT si.*, st.key AS step_key, st.label AS step_label, st.step_type, st.assignment_type, st.is_end, st.join_type, st.mandatory, st.show_all_items, st.print_barcode, st.attachment_required, st.hold_reasons, st.require_done_qty,
       COALESCE(si.override_section_id, st.section_id) AS effective_section_id,
       sec.name AS section_name, u.full_name AS claimed_by_name
     FROM task_step_instances si
@@ -1406,7 +1490,7 @@ export async function setLoadingChecked(itemId: number, checked: boolean, userId
 
 async function getInstanceContext(instanceId: number) {
   const rows = await sql`
-    SELECT si.*, st.section_id AS step_section_id, st.assignment_type, st.assigned_user_id, st.is_end, st.step_type, st.attachment_required,
+    SELECT si.*, st.section_id AS step_section_id, st.assignment_type, st.assigned_user_id, st.is_end, st.step_type, st.attachment_required, st.hold_reasons, st.require_done_qty,
       COALESCE(si.override_section_id, st.section_id) AS effective_section_id,
       i.id AS order_item_id, i.item_code, i.title, i.created_by, i.customer_order_id
     FROM task_step_instances si
@@ -1426,16 +1510,17 @@ async function logTerminalAction(
   userId: string,
   action: "stop" | "complete" | "force_complete",
   note?: string,
+  reason?: string | null,
 ) {
   const lastLogs = await sql`
-    SELECT * FROM task_execution_logs WHERE step_instance_id = ${instanceId} ORDER BY at DESC LIMIT 1
+    SELECT * FROM task_execution_logs WHERE step_instance_id = ${instanceId} AND action <> 'progress' ORDER BY at DESC LIMIT 1
   `
   const last = lastLogs[0]
   const wasRunning = !!last && last.action === "start"
   const durationSeconds = wasRunning ? Math.max(0, Math.floor((Date.now() - new Date(last.at).getTime()) / 1000)) : 0
   await sql`
-    INSERT INTO task_execution_logs (step_instance_id, order_item_id, user_id, action, duration_sec, note)
-    VALUES (${instanceId}, ${orderItemId}, ${userId}, ${action}, ${durationSeconds}, ${note || null})
+    INSERT INTO task_execution_logs (step_instance_id, order_item_id, user_id, action, duration_sec, note, reason)
+    VALUES (${instanceId}, ${orderItemId}, ${userId}, ${action}, ${durationSeconds}, ${note || null}, ${reason || null})
   `
   return durationSeconds
 }
@@ -1455,7 +1540,8 @@ async function startTaskTx(instanceId: number, userId: string) {
   // "paused" مُستلَمة أصلاً لنفس المستخدم ⇐ استئناف فقط.
   const claimed = await sql`
     UPDATE task_step_instances
-    SET status = 'in_progress', claimed_by_user_id = ${userId}, first_started_at = COALESCE(first_started_at, CURRENT_TIMESTAMP)
+    SET status = 'in_progress', claimed_by_user_id = ${userId}, first_started_at = COALESCE(first_started_at, CURRENT_TIMESTAMP),
+        hold_reason = NULL, hold_note = NULL, is_blocked = false, held_at = NULL
     WHERE id = ${instanceId}
       AND (
         (status = 'pending' AND (claimed_by_user_id IS NULL OR claimed_by_user_id = ${userId}))
@@ -1478,8 +1564,11 @@ async function startTaskTx(instanceId: number, userId: string) {
   return getOrderItemDetail(ctx.order_item_id)
 }
 
-async function stopTaskTx(instanceId: number, userId: string, note?: string) {
+async function stopTaskTx(instanceId: number, userId: string, note?: string, reason?: string) {
   await ensureTaskOrderTables()
+  const hold = reason ? HOLD_REASONS.find((r) => r.code === reason) : null
+  if (reason && !hold) throw new Error("سبب الإيقاف غير معروف")
+  if (hold?.code === "other" && !note?.trim()) throw new Error("اكتب سبب الإيقاف")
   await lockInstanceItem(instanceId)
   const ctx = await getInstanceContext(instanceId)
   if (!ctx) throw new Error("المهمة غير موجودة")
@@ -1487,12 +1576,26 @@ async function stopTaskTx(instanceId: number, userId: string, note?: string) {
   if (Number(ctx.claimed_by_user_id) !== Number(userId) && !(await hasTaskPermission(userId, "task_board", "delete"))) {
     throw new Error("لا تملك صلاحية إيقاف مهمة مستخدم آخر")
   }
+  const allowedHolds: string[] = Array.isArray(ctx.hold_reasons) ? ctx.hold_reasons : []
+  if (hold && allowedHolds.length > 0 && !allowedHolds.includes(hold.code)) {
+    throw new Error("سبب الإيقاف هذا غير مسموح في هذه الخطوة")
+  }
 
-  const durationSeconds = await logTerminalAction(instanceId, ctx.order_item_id, userId, "stop", note)
+  const logNote = hold ? [hold.label, note?.trim()].filter(Boolean).join(" — ") : note
+  const durationSeconds = await logTerminalAction(instanceId, ctx.order_item_id, userId, "stop", logNote, hold?.code)
   await sql`
-    UPDATE task_step_instances SET status = 'paused', total_duration_seconds = total_duration_seconds + ${durationSeconds}
+    UPDATE task_step_instances SET status = 'paused', total_duration_seconds = total_duration_seconds + ${durationSeconds},
+      hold_reason = ${hold?.code ?? null}, hold_note = ${note?.trim() || null}, is_blocked = ${Boolean(hold?.blocking)}, held_at = CURRENT_TIMESTAMP
     WHERE id = ${instanceId}
   `
+  if (hold?.blocking) {
+    await notifySectionManagers(ctx.effective_section_id, {
+      title: "عائق على مهمة",
+      message: `${ctx.title} (${ctx.item_code}): ${logNote}`,
+      orderItemId: ctx.order_item_id,
+      itemCode: ctx.item_code,
+    })
+  }
   return getOrderItemDetail(ctx.order_item_id)
 }
 
@@ -1521,7 +1624,8 @@ async function rejectTaskTx(instanceId: number, userId: string, reason: string, 
   await sql`
     UPDATE task_step_instances si
     SET status = 'pending', first_started_at = NULL, completed_at = NULL,
-        claimed_by_user_id = CASE WHEN st.assignment_type = 'specific' THEN st.assigned_user_id ELSE NULL END
+        claimed_by_user_id = CASE WHEN st.assignment_type = 'specific' THEN st.assigned_user_id
+          WHEN st.assignment_type IN ('least_loaded', 'round_robin') THEN si.claimed_by_user_id ELSE NULL END
     FROM task_workflow_steps st
     WHERE st.id = si.step_id AND si.id = ${ctx.parent_instance_id}
   `
@@ -1547,11 +1651,49 @@ async function rejectTaskTx(instanceId: number, userId: string, reason: string, 
 // تكتمل كل الخطوات المصدر المؤدية إليها لنفس الصنف؛ 'or'/'none' تُفرَّع فوراً عند أول وصول ولا
 // تُكرَّر إن كانت مُفرَّعة أصلاً (فروع or الشقيقة تبقى مفتوحة ولا تُلغى تلقائياً — قرار مقصود: تفادي
 // إلغاء عمل بشري جارٍ فعلياً دون تدخّل صريح من مستخدم).
+// المكلَّف الأولي لنسخة خطوة جديدة حسب طريقة التعيين:
+// specific ← المستخدم المحدد؛ least_loaded ← عضو القسم الأقل مهاماً مفتوحة مُسندة له (التعادل: الأقدم
+// إسناداً)؛ round_robin ← العضو التالي بعد آخر من أُسنِدت له هذه الخطوة؛ all ← لا أحد (أول من يستلم).
+// قسم بلا أعضاء ⇐ لا أحد، فتبقى المهمة متاحة كما في all.
+export async function pickAssignee(step: { id: number; section_id: number; assignment_type: string; assigned_user_id?: number | string | null }): Promise<number | null> {
+  const mode = step.assignment_type as AssignmentMode
+  if (mode === "specific") return step.assigned_user_id ? Number(step.assigned_user_id) : null
+  if (mode !== "least_loaded" && mode !== "round_robin") return null
+  const members = await sql`
+    SELECT su.user_id FROM task_section_users su
+    JOIN user_settings u ON u.user_id = su.user_id
+    WHERE su.section_id = ${step.section_id} AND COALESCE(u.is_active, true) = true
+    ORDER BY su.user_id
+  `
+  if (members.length === 0) return null
+  const ids = members.map((m: any) => Number(m.user_id))
+  if (mode === "least_loaded") {
+    const loads = await sql`
+      SELECT claimed_by_user_id AS user_id, COUNT(*) AS open_count, MAX(created_at) AS last_at
+      FROM task_step_instances
+      WHERE claimed_by_user_id = ANY(${ids}::int[]) AND status IN ('pending', 'in_progress', 'paused')
+      GROUP BY claimed_by_user_id
+    `
+    const byUser = new Map<number, { n: number; at: number }>(loads.map((l: any) => [Number(l.user_id), { n: Number(l.open_count), at: new Date(l.last_at).getTime() }]))
+    return [...ids].sort((a, b) => {
+      const la = byUser.get(a) || { n: 0, at: 0 }
+      const lb = byUser.get(b) || { n: 0, at: 0 }
+      return la.n - lb.n || la.at - lb.at || a - b
+    })[0]
+  }
+  const last = await sql`
+    SELECT claimed_by_user_id FROM task_step_instances
+    WHERE step_id = ${step.id} AND claimed_by_user_id IS NOT NULL
+    ORDER BY created_at DESC, id DESC LIMIT 1
+  `
+  const lastId = last[0]?.claimed_by_user_id ? Number(last[0].claimed_by_user_id) : null
+  const index = lastId == null ? -1 : ids.indexOf(lastId)
+  return ids[(index + 1) % ids.length]
+}
+
 async function advanceFromStep(orderItemId: number, fromStepId: number, itemAttributes: Record<string, any>) {
   const outgoing = await sql`SELECT * FROM task_workflow_transitions WHERE from_step_id = ${fromStepId}`
-  for (const transition of outgoing) {
-    const conditionMatches = !transition.condition_key || String(itemAttributes?.[transition.condition_key] ?? "") === String(transition.condition_value ?? "")
-    if (!conditionMatches) continue
+  for (const transition of matchingTransitions(outgoing as any[], itemAttributes || {})) {
 
     // النسخ المرفوضة/الملغاة لا تُحتسب: بعد رفض مرحلة وإعادتها للسابقة ثم إنهاء السابقة مجدداً، كانت
     // النسخة المرفوضة القديمة تمنع إنشاء نسخة جديدة — فيعلق الصنف بلا أي مهمة مفتوحة نهائياً.
@@ -1581,7 +1723,7 @@ async function advanceFromStep(orderItemId: number, fromStepId: number, itemAttr
       INSERT INTO task_step_instances (order_item_id, step_id, status, parent_instance_id, claimed_by_user_id)
       VALUES (${orderItemId}, ${transition.to_step_id}, 'pending', (
         SELECT id FROM task_step_instances WHERE order_item_id = ${orderItemId} AND step_id = ${fromStepId} ORDER BY created_at DESC LIMIT 1
-      ), ${targetStep.assignment_type === "specific" ? targetStep.assigned_user_id : null})
+      ), ${await pickAssignee(targetStep)})
     `
 
     const item = (await sql`SELECT item_code, title FROM task_order_items WHERE id = ${orderItemId}`)[0]
@@ -1615,6 +1757,9 @@ async function completeTaskTx(instanceId: number, userId: string, note?: string,
       SELECT COUNT(*) AS c FROM task_order_items WHERE customer_order_id = ${ctx.customer_order_id} AND loading_checked_at IS NULL
     `
     if (Number(unchecked[0].c) > 0) throw new Error("يجب فحص كل الأصناف والموافقة عليها قبل إنهاء هذه المرحلة")
+  }
+  if (!isForce && ctx.require_done_qty && (ctx.done_qty === null || ctx.done_qty === undefined)) {
+    throw new Error("سجّل الكمية المنجزة قبل إنهاء هذه الخطوة")
   }
   if (!isForce && ctx.attachment_required) {
     const attachments = await sql`SELECT COUNT(*) AS c FROM attachment_tbl WHERE model_name = 'task_order_item' AND record_id = ${ctx.order_item_id}`
@@ -1800,9 +1945,9 @@ export async function startTask(instanceId: number, userId: string) {
   return runAtomic(() => startTaskTx(instanceId, userId))
 }
 
-export async function stopTask(instanceId: number, userId: string, note?: string) {
+export async function stopTask(instanceId: number, userId: string, note?: string, reason?: string) {
   await ensureTaskOrderTables()
-  return runAtomic(() => stopTaskTx(instanceId, userId, note))
+  return runAtomic(() => stopTaskTx(instanceId, userId, note, reason))
 }
 
 export async function rejectTask(instanceId: number, userId: string, reason: string, isForce = false) {
@@ -1833,4 +1978,553 @@ export async function adminTransferTask(instanceId: number, adminUserId: string,
 export async function forceCloseCustomerOrder(instanceId: number, adminUserId: string, note?: string) {
   await ensureTaskOrderTables()
   return runAtomic(() => forceCloseCustomerOrderTx(instanceId, adminUserId, note))
+}
+
+// ------------------------------------------------------------------
+// مركز العمل: تسجيل الكمية المنجزة لخطوة جارية (تقدّم جزئي)
+// ------------------------------------------------------------------
+
+// سجل 'progress' لا يدخل حساب المدد (logTerminalAction يتجاهله) — هو أثر تدقيق فقط.
+async function updateDoneQtyTx(instanceId: number, userId: string, doneQty: number) {
+  await ensureTaskOrderTables()
+  await lockInstanceItem(instanceId)
+  const ctx = await getInstanceContext(instanceId)
+  if (!ctx) throw new Error("المهمة غير موجودة")
+  if (!["in_progress", "paused"].includes(ctx.status)) throw new Error("تُسجَّل الكمية المنجزة لمهمة بدأ العمل عليها فقط")
+  await assertWorkAccess(ctx, userId)
+  const qty = Number(doneQty)
+  if (!Number.isFinite(qty) || qty < 0) throw new Error("الكمية المنجزة غير صحيحة")
+  const itemRows = await sql`SELECT qty FROM task_order_items WHERE id = ${ctx.order_item_id}`
+  const itemQty = itemRows[0]?.qty == null ? null : Number(itemRows[0].qty)
+  if (itemQty != null && itemQty > 0 && qty > itemQty) throw new Error(`الكمية المنجزة أكبر من كمية الصنف (${itemQty})`)
+  await sql`UPDATE task_step_instances SET done_qty = ${qty} WHERE id = ${instanceId}`
+  await sql`
+    INSERT INTO task_execution_logs (step_instance_id, order_item_id, user_id, action, note)
+    VALUES (${instanceId}, ${ctx.order_item_id}, ${userId}, 'progress', ${`الكمية المنجزة: ${qty}${itemQty != null ? ` من ${itemQty}` : ""}`})
+  `
+  return { id: instanceId, done_qty: qty }
+}
+
+export async function updateDoneQty(instanceId: number, userId: string, doneQty: number) {
+  await ensureTaskOrderTables()
+  return runAtomic(() => updateDoneQtyTx(instanceId, userId, doneQty))
+}
+
+// ------------------------------------------------------------------
+// متتبع الطلبيات: نظرة على مستوى الطلبية كاملة (دورة الحياة، التقدم، الانتظار، الإرجاع، السجل)
+// ------------------------------------------------------------------
+
+async function draftsTableExists() {
+  const rows = await sql`SELECT to_regclass('sales_order_drafts') IS NOT NULL AS ok`
+  return Boolean(rows[0]?.ok)
+}
+
+// موعد التسليم الموعود: من الطلب الفعلي (orders.delivery_date) وإلا من المسودة (requested_delivery_date).
+export async function listTrackedOrders(filters: { search?: string; status?: "open" | "done" | "all" | "pipeline" }) {
+  await ensureTaskOrderTables()
+  const hasDrafts = await draftsTableExists()
+  const status = filters.status || "open"
+  const pattern = filters.search?.trim() ? `%${filters.search.trim()}%` : null
+  const draftJoin = hasDrafts ? sql.unsafe("LEFT JOIN sales_order_drafts d ON d.confirmed_order_id = co.source_order_id AND co.source_order_id IS NOT NULL") : sql.unsafe("")
+  const draftDate = hasDrafts ? sql.unsafe("d.requested_delivery_date") : sql.unsafe("NULL::date")
+  const rows = await sql`
+    SELECT co.id, co.order_code, co.status, co.priority, co.created_at, co.completed_at, co.approved_at, co.source_order_id,
+      COALESCE(o.order_number, co.order_code) AS order_number,
+      COALESCE((SELECT COALESCE(NULLIF(src.customer_name, ''), acc.name) FROM orders src LEFT JOIN account_tbl acc ON acc.id = src.customer_id WHERE src.id = co.source_order_id), c.name) AS customer_name,
+      COALESCE(o.delivery_date::date, ${draftDate}) AS promised_date,
+      o.order_status2,
+      (SELECT COUNT(*) FROM task_order_items i WHERE i.customer_order_id = co.id AND i.status <> 'cancelled') AS item_count,
+      (SELECT COUNT(*) FROM task_order_items i WHERE i.customer_order_id = co.id AND i.status = 'completed') AS completed_item_count,
+      (SELECT COUNT(*) FROM task_step_instances si JOIN task_order_items i ON i.id = si.order_item_id
+        WHERE i.customer_order_id = co.id AND si.status = 'paused' AND si.is_blocked) AS blocked_count,
+      (SELECT COUNT(*) FROM task_step_instances si JOIN task_order_items i ON i.id = si.order_item_id
+        JOIN task_workflow_steps st ON st.id = si.step_id
+        WHERE i.customer_order_id = co.id AND si.status IN ('pending','in_progress','paused')
+          AND st.sla_hours IS NOT NULL AND si.created_at + (st.sla_hours * INTERVAL '1 hour') < NOW()) AS overdue_count,
+      (SELECT STRING_AGG(DISTINCT st.label, '، ') FROM task_step_instances si JOIN task_order_items i ON i.id = si.order_item_id
+        JOIN task_workflow_steps st ON st.id = si.step_id
+        WHERE i.customer_order_id = co.id AND si.status IN ('pending','in_progress','paused')) AS current_steps
+    FROM task_customer_orders co
+    LEFT JOIN customers c ON c.id = co.customer_id
+    LEFT JOIN orders o ON o.id = co.source_order_id
+    ${draftJoin}
+    WHERE (${status} = 'all' OR (${status} = 'open' AND co.status = 'in_progress') OR (${status} = 'done' AND co.status <> 'in_progress')
+      OR (${status} = 'pipeline' AND co.status <> 'cancelled' AND (co.status = 'in_progress' OR (co.approved_at IS NULL AND co.source_order_id IS NOT NULL) OR o.order_status2 IN (2, 3)
+        OR (o.order_status2 = 4 AND co.approved_at > NOW() - INTERVAL '14 days'))))
+      AND EXISTS (SELECT 1 FROM task_order_items i WHERE i.customer_order_id = co.id)
+      AND (${pattern}::text IS NULL OR co.order_code ILIKE ${pattern} OR o.order_number ILIKE ${pattern} OR c.name ILIKE ${pattern}
+        OR o.customer_name ILIKE ${pattern})
+    ORDER BY (co.status = 'in_progress') DESC, COALESCE(o.delivery_date::date, ${draftDate}) NULLS LAST, co.created_at DESC
+    LIMIT 500
+  `
+  return rows.map((r: any) => ({
+    ...r,
+    item_count: Number(r.item_count),
+    completed_item_count: Number(r.completed_item_count),
+    blocked_count: Number(r.blocked_count),
+    overdue_count: Number(r.overdue_count),
+  }))
+}
+
+export async function getOrderTracking(customerOrderId: number) {
+  await ensureTaskOrderTables()
+  const hasDrafts = await draftsTableExists()
+  const draftCols = hasDrafts
+    ? sql.unsafe("d.id AS draft_id, d.draft_number, d.created_at AS draft_created_at, d.requested_delivery_date, d.updated_at AS draft_updated_at")
+    : sql.unsafe("NULL::int AS draft_id, NULL::text AS draft_number, NULL::timestamp AS draft_created_at, NULL::date AS requested_delivery_date, NULL::timestamp AS draft_updated_at")
+  const draftJoin = hasDrafts ? sql.unsafe("LEFT JOIN sales_order_drafts d ON d.confirmed_order_id = co.source_order_id AND co.source_order_id IS NOT NULL") : sql.unsafe("")
+  const heads = await sql`
+    SELECT co.*, COALESCE(o.order_number, co.order_code) AS order_number, o.id AS source_order_id,
+      COALESCE((SELECT COALESCE(NULLIF(src.customer_name, ''), acc.name) FROM orders src LEFT JOIN account_tbl acc ON acc.id = src.customer_id WHERE src.id = co.source_order_id), c.name) AS customer_name,
+      o.delivery_date::date AS order_delivery_date, o.order_status2, creator.full_name AS created_by_name, approver.full_name AS approved_by_name,
+      ${draftCols}
+    FROM task_customer_orders co
+    LEFT JOIN customers c ON c.id = co.customer_id
+    LEFT JOIN orders o ON o.id = co.source_order_id
+    LEFT JOIN user_settings creator ON creator.user_id = co.created_by
+    LEFT JOIN user_settings approver ON approver.user_id = co.approved_by
+    ${draftJoin}
+    WHERE co.id = ${customerOrderId}
+  `
+  const head = heads[0]
+  if (!head) return null
+
+  const items = await sql`
+    SELECT i.id, i.item_code, i.title, i.qty, i.status, i.priority, i.workflow_id, i.created_at, i.completed_at,
+      w.name AS workflow_name,
+      (SELECT COUNT(*) FROM task_workflow_steps st WHERE st.workflow_id = i.workflow_id) AS step_count,
+      (SELECT COUNT(DISTINCT si.step_id) FROM task_step_instances si WHERE si.order_item_id = i.id AND si.status = 'completed') AS completed_step_count,
+      (SELECT COALESCE(SUM(st.sla_hours), 0) FROM task_workflow_steps st WHERE st.workflow_id = i.workflow_id
+        AND NOT EXISTS (SELECT 1 FROM task_step_instances si WHERE si.order_item_id = i.id AND si.step_id = st.id AND si.status = 'completed')) AS remaining_sla_hours,
+      (SELECT COALESCE(SUM(si.total_duration_seconds), 0) FROM task_step_instances si WHERE si.order_item_id = i.id) AS work_seconds,
+      (SELECT COALESCE(SUM(EXTRACT(EPOCH FROM (COALESCE(si.first_started_at, CASE WHEN si.status = 'pending' THEN NOW() END) - si.created_at))), 0)
+        FROM task_step_instances si WHERE si.order_item_id = i.id AND si.status NOT IN ('cancelled')) AS wait_seconds,
+      (SELECT COUNT(*) FROM task_step_instances si WHERE si.order_item_id = i.id AND si.status = 'rejected') AS rework_count
+    FROM task_order_items i
+    JOIN task_workflows w ON w.id = i.workflow_id
+    WHERE i.customer_order_id = ${customerOrderId}
+    ORDER BY i.id
+  `
+  const openTasks = await sql`
+    SELECT si.id, si.order_item_id, si.status, si.is_blocked, si.hold_reason, si.hold_note, si.done_qty, si.created_at, si.claimed_by_user_id,
+      st.label AS step_label, st.sla_hours, sec.name AS section_name, u.full_name AS claimed_by_name,
+      CASE WHEN st.sla_hours IS NULL THEN NULL ELSE si.created_at + (st.sla_hours * INTERVAL '1 hour') END AS due_at
+    FROM task_step_instances si
+    JOIN task_order_items i ON i.id = si.order_item_id
+    JOIN task_workflow_steps st ON st.id = si.step_id
+    JOIN task_sections sec ON sec.id = COALESCE(si.override_section_id, st.section_id)
+    LEFT JOIN user_settings u ON u.user_id = si.claimed_by_user_id
+    WHERE i.customer_order_id = ${customerOrderId} AND si.status IN ('pending','in_progress','paused')
+    ORDER BY si.created_at
+  `
+  const logs = await sql`
+    SELECT l.id, l.order_item_id, l.action, l.at, l.duration_sec, l.note, u.full_name AS user_name, i.title AS item_title, st.label AS step_label
+    FROM task_execution_logs l
+    JOIN task_order_items i ON i.id = l.order_item_id
+    JOIN task_step_instances si ON si.id = l.step_instance_id
+    JOIN task_workflow_steps st ON st.id = si.step_id
+    LEFT JOIN user_settings u ON u.user_id = l.user_id
+    WHERE i.customer_order_id = ${customerOrderId}
+    ORDER BY l.at DESC
+    LIMIT 300
+  `
+  const transfers = await sql`
+    SELECT tl.id, tl.order_item_id, tl.at, tl.reason, au.full_name AS admin_name, fu.full_name AS from_user_name, tu.full_name AS to_user_name,
+      fs.name AS from_section_name, ts.name AS to_section_name, i.title AS item_title
+    FROM task_transfer_logs tl
+    JOIN task_order_items i ON i.id = tl.order_item_id
+    LEFT JOIN user_settings au ON au.user_id = tl.admin_id
+    LEFT JOIN user_settings fu ON fu.user_id = tl.from_user_id
+    LEFT JOIN user_settings tu ON tu.user_id = tl.to_user_id
+    LEFT JOIN task_sections fs ON fs.id = tl.from_section_id
+    LEFT JOIN task_sections ts ON ts.id = tl.to_section_id
+    WHERE i.customer_order_id = ${customerOrderId}
+    ORDER BY tl.at DESC
+    LIMIT 100
+  `
+
+  const itemRows = items.map((it: any) => {
+    const stepCount = Number(it.step_count) || 0
+    const done = it.status === "completed"
+    const progress = done ? 100 : stepCount > 0 ? Math.min(99, Math.round((Number(it.completed_step_count) / stepCount) * 100)) : 0
+    return {
+      ...it,
+      qty: it.qty == null ? null : Number(it.qty),
+      progress,
+      remaining_sla_hours: done ? 0 : Number(it.remaining_sla_hours) || 0,
+      work_seconds: Number(it.work_seconds) || 0,
+      wait_seconds: Math.round(Number(it.wait_seconds) || 0),
+      rework_count: Number(it.rework_count) || 0,
+      open_tasks: openTasks.filter((t: any) => t.order_item_id === it.id),
+    }
+  })
+  const active = itemRows.filter((it: any) => it.status !== "cancelled")
+  const progress = active.length ? Math.round(active.reduce((s: number, it: any) => s + it.progress, 0) / active.length) : 0
+  const remainingHours = active.reduce((m: number, it: any) => Math.max(m, it.remaining_sla_hours), 0)
+  const promisedDate = head.order_delivery_date || head.requested_delivery_date || null
+  const forecastAt = head.status === "in_progress" && remainingHours > 0 ? new Date(Date.now() + remainingHours * 3600 * 1000).toISOString() : null
+  const overdueCount = openTasks.filter((t: any) => t.due_at && new Date(t.due_at).getTime() < Date.now()).length
+  const blockedCount = openTasks.filter((t: any) => t.status === "paused" && t.is_blocked).length
+  let atRisk = false
+  if (head.status === "in_progress" && promisedDate) {
+    const promisedEnd = new Date(promisedDate)
+    promisedEnd.setHours(23, 59, 59, 999)
+    if (Date.now() > promisedEnd.getTime()) atRisk = true
+    else if (forecastAt && new Date(forecastAt).getTime() > promisedEnd.getTime()) atRisk = true
+    else if ((blockedCount > 0 || overdueCount > 0) && promisedEnd.getTime() - Date.now() < 48 * 3600 * 1000) atRisk = true
+  }
+
+  // دورة حياة الطلبية: done | current | pending | skipped
+  const status2 = head.order_status2 == null ? null : Number(head.order_status2)
+  const allDone = head.status !== "in_progress"
+  const stages = [
+    { key: "draft", state: head.draft_id ? "done" : "skipped", at: head.draft_created_at, ref: head.draft_number },
+    { key: "confirm", state: "done", at: head.created_at, ref: head.created_by_name },
+    { key: "execution", state: allDone ? "done" : "current", at: head.completed_at, ref: `${active.filter((it: any) => it.status === "completed").length}/${active.length}` },
+    { key: "approval", state: head.approved_at ? "done" : allDone && head.status === "completed" ? "current" : "pending", at: head.approved_at, ref: head.approved_by_name },
+    { key: "delivery", state: status2 === 4 ? "done" : status2 === 3 ? "current" : "pending", at: null, ref: status2 === 3 ? "partial" : null },
+  ]
+
+  const work = active.reduce((s: number, it: any) => s + it.work_seconds, 0)
+  const wait = active.reduce((s: number, it: any) => s + it.wait_seconds, 0)
+  const rework = active.reduce((s: number, it: any) => s + it.rework_count, 0)
+
+  return {
+    ...head,
+    promised_date: promisedDate,
+    forecast_at: forecastAt,
+    at_risk: atRisk,
+    progress,
+    metrics: { work_seconds: work, wait_seconds: wait, rework_count: rework, overdue_count: overdueCount, blocked_count: blockedCount },
+    stages,
+    items: itemRows,
+    logs,
+    transfers,
+  }
+}
+
+// ------------------------------------------------------------------
+// مصمم سير العمل: سمات الصنف لشروط الانتقال
+// ------------------------------------------------------------------
+
+// الجداول الاختيارية غير موجودة ببعض الشركات القديمة. نفحص وجودها مسبقاً بدل try/catch لأن هذه الدوال
+// تُستدعى داخل معاملة حفظ الطلبية، وأي استعلام فاشل كان سيُفسد المعاملة كلها.
+async function existingTables(names: string[]): Promise<Set<string>> {
+  const rows = await sql`SELECT n FROM unnest(${names}::text[]) n WHERE to_regclass('public.' || n) IS NOT NULL`
+  return new Set(rows.map((r: any) => String(r.n)))
+}
+
+const ITEM_ATTRIBUTE_TABLES = ["order_item_attributes_tbl", "product_atrributes_values_tbl", "attributes_tbl", "attribute_values_tbl"]
+
+// سمات صنف الطلبية التي تُقارَن بها شروط الانتقال: خصائص الصنف المختارة بالطلبية (اسم الخاصية ← اسم
+// القيمة) + مجموعة الصنف + الكمية.
+export async function buildTaskItemAttributes(data: { orderItemId?: number | null; productId?: number | null; qty?: number | null }) {
+  const attributes: Record<string, string | number> = {}
+  const tables = await existingTables([...ITEM_ATTRIBUTE_TABLES, "item_groups"])
+  if (data.orderItemId && ITEM_ATTRIBUTE_TABLES.every((t) => tables.has(t))) {
+    const rows = await sql`
+      SELECT a.name AS attr_name, av.name AS value_name
+      FROM order_item_attributes_tbl oia
+      JOIN product_atrributes_values_tbl pav ON pav.id = oia.product_attribute_value_id
+      JOIN attributes_tbl a ON a.id = pav.attr_id
+      JOIN attribute_values_tbl av ON av.id = pav.value_id
+      WHERE oia.order_item_id = ${data.orderItemId}
+    `
+    for (const r of rows) attributes[String(r.attr_name)] = String(r.value_name)
+  }
+  if (data.productId && tables.has("item_groups")) {
+    const rows = await sql`SELECT g.group_name FROM products p JOIN item_groups g ON g.id = p.category_id WHERE p.id = ${data.productId}`
+    if (rows[0]?.group_name) attributes[ITEM_GROUP_ATTRIBUTE] = String(rows[0].group_name)
+  }
+  if (data.qty != null && Number.isFinite(Number(data.qty))) attributes[ITEM_QTY_ATTRIBUTE] = Number(data.qty)
+  return attributes
+}
+
+// مفاتيح السمات المتاحة للشروط وقيمها المعروفة: خصائص الأصناف المعرَّفة، مجموعات الأصناف، الكمية،
+// وأي مفتاح سبق تسجيله على أصناف الطلبيات.
+export async function listConditionAttributes() {
+  await ensureTaskOrderTables()
+  const result = new Map<string, Set<string>>()
+  const add = (key: string, value?: string | null) => {
+    if (!key) return
+    if (!result.has(key)) result.set(key, new Set())
+    if (value != null && value !== "") result.get(key)!.add(String(value))
+  }
+  const tables = await existingTables(["attributes_tbl", "attribute_values_tbl", "item_groups"])
+  if (tables.has("attributes_tbl") && tables.has("attribute_values_tbl")) {
+    const rows = await sql`
+      SELECT a.name AS attr_name, av.name AS value_name FROM attributes_tbl a
+      LEFT JOIN attribute_values_tbl av ON av.attr_id = a.id
+      ORDER BY a.name, av.name
+      LIMIT 3000
+    `
+    for (const r of rows) add(String(r.attr_name), r.value_name)
+  }
+  if (tables.has("item_groups")) {
+    const groups = await sql`SELECT group_name FROM item_groups WHERE COALESCE(status, 1) <> 3 ORDER BY group_name LIMIT 1000`
+    add(ITEM_GROUP_ATTRIBUTE)
+    for (const g of groups) add(ITEM_GROUP_ATTRIBUTE, g.group_name)
+  }
+  add(ITEM_QTY_ATTRIBUTE)
+  const used = await sql`
+    SELECT kv.key, kv.value FROM (SELECT attributes FROM task_order_items ORDER BY id DESC LIMIT 2000) i,
+      LATERAL jsonb_each_text(i.attributes) kv
+    LIMIT 5000
+  `
+  for (const r of used) add(String(r.key), r.key === ITEM_QTY_ATTRIBUTE ? null : r.value)
+  return [...result.entries()].map(([key, values]) => ({ key, values: [...values].slice(0, 200) }))
+}
+
+// ------------------------------------------------------------------
+// خط سير الطلبيات (المرحلة 3): المسودة ← التأكيد ← التنفيذ ← الاعتماد ← التسليم في شاشة واحدة
+// ------------------------------------------------------------------
+
+export type PipelineLane = "draft" | "execution" | "approval" | "delivery" | "delivered"
+
+function pipelineAtRisk(row: { promised_date?: string | Date | null; blocked_count: number; overdue_count: number }) {
+  if (!row.promised_date) return false
+  const end = new Date(row.promised_date)
+  end.setHours(23, 59, 59, 999)
+  const left = end.getTime() - Date.now()
+  if (left < 0) return true
+  return (row.blocked_count > 0 || row.overdue_count > 0) && left < 48 * 3600 * 1000
+}
+
+// يوزّع الطلبيات على مراحل خط السير. includeDrafts=false عند غياب صلاحية الاستعلام عن المسودات.
+export async function getOrderPipeline(options: { search?: string; includeDrafts: boolean }) {
+  await ensureTaskOrderTables()
+  const pattern = options.search?.trim() ? `%${options.search.trim()}%` : null
+  let drafts: any[] = []
+  if (options.includeDrafts && (await draftsTableExists())) {
+    drafts = await sql`
+      SELECT d.id, d.draft_number, d.customer_name, d.requested_delivery_date AS promised_date, d.deposit_amount, d.priority,
+        d.status, d.created_at, d.checklist_template_id, jsonb_array_length(COALESCE(d.attachments, '[]'::jsonb)) AS attachment_count,
+        (SELECT COUNT(*) FROM sales_order_draft_items i WHERE i.draft_id = d.id) AS item_count,
+        (SELECT COALESCE(SUM(i.quantity * i.price), 0) FROM sales_order_draft_items i WHERE i.draft_id = d.id) AS total_amount
+      FROM sales_order_drafts d
+      WHERE d.status IN ('draft', 'confirming')
+        AND (${pattern}::text IS NULL OR d.draft_number ILIKE ${pattern} OR d.customer_name ILIKE ${pattern})
+      ORDER BY d.requested_delivery_date NULLS LAST, d.created_at
+      LIMIT 300
+    `
+  }
+  const tracked = await listTrackedOrders({ search: options.search, status: "pipeline" })
+  const orders = tracked.flatMap((row: any) => {
+    const allDone = row.item_count > 0 && row.completed_item_count >= row.item_count
+    const status2 = row.order_status2 == null ? null : Number(row.order_status2)
+    let lane: PipelineLane | null = null
+    if (row.status === "in_progress" && !allDone) lane = "execution"
+    else if (!row.approved_at && row.source_order_id) lane = "approval"
+    else if (status2 === 2 || status2 === 3) lane = "delivery"
+    else if (status2 === 4) lane = "delivered"
+    if (!lane) return []
+    return [{ ...row, lane, order_status2: status2, at_risk: lane !== "delivered" && pipelineAtRisk(row) }]
+  })
+  return {
+    drafts: drafts.map((d: any) => ({
+      ...d,
+      lane: "draft" as const,
+      item_count: Number(d.item_count),
+      attachment_count: Number(d.attachment_count),
+      deposit_amount: Number(d.deposit_amount || 0),
+      total_amount: Number(d.total_amount || 0),
+      at_risk: d.promised_date ? new Date(d.promised_date).getTime() + 86400000 < Date.now() : false,
+    })),
+    orders,
+  }
+}
+
+// ------------------------------------------------------------------
+// تحليل الاختناقات وزمن الدورة والانتظار
+// ------------------------------------------------------------------
+
+function analyticsRange(from?: string | null, to?: string | null) {
+  const valid = (v?: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null)
+  const end = valid(to) || new Date().toISOString().slice(0, 10)
+  const startDefault = new Date(new Date(end).getTime() - 29 * 86400000).toISOString().slice(0, 10)
+  const start = valid(from) || startDefault
+  if (start > end) throw new Error("تاريخ البداية بعد تاريخ النهاية")
+  return { start, end }
+}
+
+// كل الإصدارات تُجمَع باسم سير العمل والخطوة (المصمم يُنشئ إصداراً جديداً عند تعديل سير عمل مستخدَم).
+export async function getTaskAnalytics(filters: { from?: string | null; to?: string | null; workflow?: string | null }) {
+  await ensureTaskOrderTables()
+  const { start, end } = analyticsRange(filters.from, filters.to)
+  const workflow = filters.workflow?.trim() || null
+  const toExclusive = sql.unsafe(`('${end}'::date + 1)`)
+
+  const steps = await sql`
+    WITH base AS (
+      SELECT si.*, st.label, st.sla_hours, w.name AS workflow_name, sec.id AS section_id, sec.name AS section_name, sec.wip_limit,
+        (si.status = 'completed' AND si.completed_at >= ${start}::date AND si.completed_at < ${toExclusive}) AS done_in_range
+      FROM task_step_instances si
+      JOIN task_workflow_steps st ON st.id = si.step_id
+      JOIN task_workflows w ON w.id = st.workflow_id
+      JOIN task_sections sec ON sec.id = COALESCE(si.override_section_id, st.section_id)
+      WHERE (${workflow}::text IS NULL OR w.name = ${workflow})
+        AND (si.status IN ('pending', 'in_progress', 'paused')
+          OR (si.completed_at >= ${start}::date AND si.completed_at < ${toExclusive})
+          OR (si.rejected_at >= ${start}::date AND si.rejected_at < ${toExclusive}))
+    )
+    SELECT workflow_name, label, section_id, section_name, MAX(wip_limit) AS wip_limit, MAX(sla_hours) AS sla_hours,
+      COUNT(*) FILTER (WHERE done_in_range) AS done_count,
+      AVG(EXTRACT(EPOCH FROM (first_started_at - created_at))) FILTER (WHERE done_in_range AND first_started_at IS NOT NULL) AS avg_wait_sec,
+      AVG(total_duration_seconds) FILTER (WHERE done_in_range) AS avg_work_sec,
+      AVG(EXTRACT(EPOCH FROM (completed_at - created_at))) FILTER (WHERE done_in_range) AS avg_cycle_sec,
+      PERCENTILE_CONT(0.9) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (completed_at - created_at))) FILTER (WHERE done_in_range) AS p90_cycle_sec,
+      COUNT(*) FILTER (WHERE done_in_range AND sla_hours IS NOT NULL AND completed_at > created_at + sla_hours * INTERVAL '1 hour') AS breached_count,
+      COUNT(*) FILTER (WHERE status = 'rejected' AND rejected_at >= ${start}::date AND rejected_at < ${toExclusive}) AS rework_count,
+      COUNT(*) FILTER (WHERE status = 'pending') AS queued_now,
+      COUNT(*) FILTER (WHERE status = 'in_progress') AS running_now,
+      COUNT(*) FILTER (WHERE status = 'paused') AS paused_now,
+      COUNT(*) FILTER (WHERE status = 'paused' AND is_blocked) AS blocked_now,
+      MAX(EXTRACT(EPOCH FROM (NOW() - created_at))) FILTER (WHERE status IN ('pending', 'in_progress', 'paused')) AS oldest_open_sec,
+      COALESCE(SUM(EXTRACT(EPOCH FROM (first_started_at - created_at))) FILTER (WHERE done_in_range AND first_started_at IS NOT NULL), 0)
+        + COALESCE(SUM(EXTRACT(EPOCH FROM (NOW() - created_at))) FILTER (WHERE status = 'pending'), 0) AS total_wait_sec
+    FROM base
+    GROUP BY workflow_name, label, section_id, section_name
+    ORDER BY workflow_name, MIN(step_id), label
+  `
+
+  const holds = await sql`
+    WITH stops AS (
+      SELECT DISTINCT l.step_instance_id FROM task_execution_logs l
+      WHERE l.action = 'stop' AND l.at >= ${start}::date AND l.at < ${toExclusive}
+    ),
+    seq AS (
+      SELECT l.*, LEAD(l.at) OVER (PARTITION BY l.step_instance_id ORDER BY l.at, l.id) AS next_at
+      FROM task_execution_logs l
+      WHERE l.action <> 'progress' AND l.step_instance_id IN (SELECT step_instance_id FROM stops)
+    )
+    SELECT COALESCE(seq.reason, '') AS reason, COUNT(*) AS stop_count,
+      SUM(EXTRACT(EPOCH FROM (COALESCE(seq.next_at, NOW()) - seq.at))) AS held_sec
+    FROM seq
+    JOIN task_step_instances si ON si.id = seq.step_instance_id
+    JOIN task_workflow_steps st ON st.id = si.step_id
+    JOIN task_workflows w ON w.id = st.workflow_id
+    WHERE seq.action = 'stop' AND seq.at >= ${start}::date AND seq.at < ${toExclusive}
+      AND (${workflow}::text IS NULL OR w.name = ${workflow})
+    GROUP BY 1
+    ORDER BY held_sec DESC
+  `
+
+  const hasDrafts = await draftsTableExists()
+  const draftAt = hasDrafts
+    ? sql.unsafe("(SELECT MIN(d.created_at) FROM sales_order_drafts d WHERE d.confirmed_order_id = co.source_order_id AND co.source_order_id IS NOT NULL)")
+    : sql.unsafe("NULL::timestamp")
+  const draftDate = hasDrafts
+    ? sql.unsafe("(SELECT MIN(d.requested_delivery_date) FROM sales_order_drafts d WHERE d.confirmed_order_id = co.source_order_id AND co.source_order_id IS NOT NULL)")
+    : sql.unsafe("NULL::date")
+  const orders = await sql`
+    SELECT co.id, COALESCE(o.order_number, co.order_code) AS order_number,
+      COALESCE(NULLIF(o.customer_name, ''), acc.name, c.name) AS customer_name,
+      ${draftAt} AS draft_at, co.created_at AS confirmed_at, co.completed_at, co.approved_at,
+      COALESCE(o.delivery_date::date, ${draftDate}) AS promised_date,
+      (SELECT COUNT(*) FROM task_order_items i WHERE i.customer_order_id = co.id AND i.status <> 'cancelled') AS item_count,
+      (SELECT COALESCE(SUM(si.total_duration_seconds), 0) FROM task_step_instances si JOIN task_order_items i ON i.id = si.order_item_id
+        WHERE i.customer_order_id = co.id) AS work_sec,
+      (SELECT COUNT(*) FROM task_step_instances si JOIN task_order_items i ON i.id = si.order_item_id
+        WHERE i.customer_order_id = co.id AND si.status = 'rejected') AS rework_count
+    FROM task_customer_orders co
+    LEFT JOIN orders o ON o.id = co.source_order_id
+    LEFT JOIN account_tbl acc ON acc.id = o.customer_id
+    LEFT JOIN customers c ON c.id = co.customer_id
+    WHERE co.completed_at >= ${start}::date AND co.completed_at < ${toExclusive} AND co.status <> 'cancelled'
+      AND (${workflow}::text IS NULL OR EXISTS (
+        SELECT 1 FROM task_order_items i JOIN task_workflows w ON w.id = i.workflow_id WHERE i.customer_order_id = co.id AND w.name = ${workflow}))
+    ORDER BY co.completed_at DESC
+    LIMIT 1000
+  `
+
+  const daily = await sql`
+    SELECT d::date AS day,
+      (SELECT COUNT(*) FROM task_order_items i JOIN task_workflows w ON w.id = i.workflow_id
+        WHERE i.created_at >= d AND i.created_at < d + INTERVAL '1 day' AND (${workflow}::text IS NULL OR w.name = ${workflow})) AS started,
+      (SELECT COUNT(*) FROM task_order_items i JOIN task_workflows w ON w.id = i.workflow_id
+        WHERE i.status = 'completed' AND i.completed_at >= d AND i.completed_at < d + INTERVAL '1 day' AND (${workflow}::text IS NULL OR w.name = ${workflow})) AS completed
+    FROM generate_series(${start}::date, ${end}::date, INTERVAL '1 day') d
+    ORDER BY d
+  `
+
+  const workflows = await sql`SELECT DISTINCT name FROM task_workflows ORDER BY name`
+
+  const num = (v: any) => (v == null ? null : Number(v))
+  const stepRows = steps.map((r: any) => ({
+    workflow_name: r.workflow_name,
+    label: r.label,
+    section_id: Number(r.section_id),
+    section_name: r.section_name,
+    wip_limit: num(r.wip_limit),
+    sla_hours: num(r.sla_hours),
+    done_count: Number(r.done_count),
+    avg_wait_sec: num(r.avg_wait_sec),
+    avg_work_sec: num(r.avg_work_sec),
+    avg_cycle_sec: num(r.avg_cycle_sec),
+    p90_cycle_sec: num(r.p90_cycle_sec),
+    breached_count: Number(r.breached_count),
+    rework_count: Number(r.rework_count),
+    queued_now: Number(r.queued_now),
+    running_now: Number(r.running_now),
+    paused_now: Number(r.paused_now),
+    blocked_now: Number(r.blocked_now),
+    oldest_open_sec: num(r.oldest_open_sec),
+    total_wait_sec: Number(r.total_wait_sec) || 0,
+  }))
+  const bottleneck = stepRows.reduce((best: any, r: any) => (r.total_wait_sec > (best?.total_wait_sec ?? 0) ? r : best), null)
+
+  const orderRows = orders.map((r: any) => {
+    const sec = (a: any, b: any) => (a && b ? Math.max(0, (new Date(b).getTime() - new Date(a).getTime()) / 1000) : null)
+    const promisedEnd = r.promised_date ? new Date(r.promised_date) : null
+    if (promisedEnd) promisedEnd.setHours(23, 59, 59, 999)
+    return {
+      id: r.id,
+      order_number: r.order_number,
+      customer_name: r.customer_name,
+      draft_at: r.draft_at,
+      confirmed_at: r.confirmed_at,
+      completed_at: r.completed_at,
+      approved_at: r.approved_at,
+      promised_date: r.promised_date,
+      item_count: Number(r.item_count),
+      work_sec: Number(r.work_sec) || 0,
+      rework_count: Number(r.rework_count),
+      draft_to_confirm_sec: sec(r.draft_at, r.confirmed_at),
+      execution_sec: sec(r.confirmed_at, r.completed_at),
+      approval_wait_sec: sec(r.completed_at, r.approved_at),
+      lead_sec: sec(r.draft_at || r.confirmed_at, r.approved_at || r.completed_at),
+      on_time: promisedEnd ? new Date(r.completed_at).getTime() <= promisedEnd.getTime() : null,
+    }
+  })
+  const avg = (values: (number | null)[]) => {
+    const v = values.filter((x): x is number => x != null)
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null
+  }
+  const withPromise = orderRows.filter((r: any) => r.on_time != null)
+  const totalWork = orderRows.reduce((s: number, r: any) => s + r.work_sec, 0)
+  const totalExecution = orderRows.reduce((s: number, r: any) => s + (r.execution_sec || 0), 0)
+
+  return {
+    range: { from: start, to: end },
+    workflow,
+    workflows: workflows.map((w: any) => String(w.name)),
+    summary: {
+      orders_completed: orderRows.length,
+      on_time_pct: withPromise.length ? Math.round((withPromise.filter((r: any) => r.on_time).length / withPromise.length) * 100) : null,
+      avg_lead_sec: avg(orderRows.map((r: any) => r.lead_sec)),
+      avg_draft_to_confirm_sec: avg(orderRows.map((r: any) => r.draft_to_confirm_sec)),
+      avg_execution_sec: avg(orderRows.map((r: any) => r.execution_sec)),
+      avg_approval_wait_sec: avg(orderRows.map((r: any) => r.approval_wait_sec)),
+      // كفاءة التدفق: وقت العمل الفعلي ÷ زمن التنفيذ الكلي (الباقي انتظار/توقف)
+      flow_efficiency_pct: totalExecution > 0 ? Math.min(100, Math.round((totalWork / totalExecution) * 100)) : null,
+      steps_completed: stepRows.reduce((s: number, r: any) => s + r.done_count, 0),
+      rework_count: stepRows.reduce((s: number, r: any) => s + r.rework_count, 0),
+      open_now: stepRows.reduce((s: number, r: any) => s + r.queued_now + r.running_now + r.paused_now, 0),
+    },
+    bottleneck: bottleneck && bottleneck.total_wait_sec > 0 ? { workflow_name: bottleneck.workflow_name, label: bottleneck.label, section_name: bottleneck.section_name, total_wait_sec: bottleneck.total_wait_sec } : null,
+    steps: stepRows,
+    holds: holds.map((h: any) => ({ reason: h.reason || null, stop_count: Number(h.stop_count), held_sec: Number(h.held_sec) || 0 })),
+    orders: orderRows,
+    daily: daily.map((d: any) => ({ day: d.day, started: Number(d.started), completed: Number(d.completed) })),
+  }
 }

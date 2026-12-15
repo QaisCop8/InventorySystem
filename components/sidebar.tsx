@@ -52,6 +52,8 @@ import {
   WalletCards,
   KanbanSquare,
   PackageCheck,
+  GitMerge,
+  Activity,
   Grid3x3,
   Megaphone,
   Wrench,
@@ -70,7 +72,7 @@ import {
   PanelRightOpen,
   PanelTop,
   PanelRight,
-  LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Check, Container, Medal, Hammer } from "lucide-react"
+  LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Check, Container, Medal, Hammer, Route } from "lucide-react"
 import { useMenuTheme, isDarkColor } from "@/contexts/menu-theme-context"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { useSavingLock } from "@/lib/saving-lock"
@@ -348,15 +350,16 @@ export const menuItems: MenuItem[] = [
       { title: tr("إدارة الأقسام وسير العمل"), section: "task-orders-admin", icon: Settings },
       { title: tr("قوائم تحقق الطلبيات"), section: "order-checklists", icon: FileText },
       { title: tr("مسودات طلبيات المبيعات"), section: "draft-sales-order", icon: FilePlus2 },
-      { title: tr("متابعة طلباتي"), section: "task-orders-board", icon: KanbanSquare },
-      { title: tr("تأكيد الطلبيات"), section: "order-confirmation", icon: PackageCheck },
-      { title: tr("اعتماد الطلبيات الجاهزة"), section: "task-orders-approval", icon: PackageCheck },
+      { title: tr("مركز العمل"), section: "task-orders-board", icon: KanbanSquare },
+      { title: tr("خط سير الطلبيات"), section: "task-orders-pipeline", icon: GitMerge },
+      { title: tr("متتبع الطلبيات"), section: "task-orders-tracker", icon: Route },
       {
         title: tr("التقارير"),
         section: "task-orders-reports",
         icon: BarChart3,
         submenu: [
           { title: tr("تقارير أوامر العمل"), section: "task-orders-report", icon: BarChart3 },
+          { title: tr("تحليل الاختناقات وزمن الدورة"), section: "task-orders-analytics", icon: Activity },
           { title: tr("تقرير ارشفة مسودات طلبيات المبيعات"), section: "sales-drafts-archive-report", icon: Archive },
         ],
       },

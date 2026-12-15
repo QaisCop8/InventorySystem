@@ -25,9 +25,10 @@ export interface TaskSection {
   branch_code: string | null
   is_active: boolean
   members: TaskSectionMember[]
+  wip_limit?: number | null
 }
 
-export type AssignmentType = "all" | "specific"
+export type AssignmentType = "all" | "specific" | "least_loaded" | "round_robin"
 export type JoinType = "none" | "and" | "or"
 export type StepType = string
 
@@ -62,6 +63,10 @@ export interface TaskWorkflowStep {
   show_all_items?: boolean
   print_barcode?: boolean
   attachment_required?: boolean
+  escalate_manager_after_hours?: number | string | null
+  escalate_admin_after_hours?: number | string | null
+  hold_reasons?: string[]
+  require_done_qty?: boolean
 }
 
 export interface TaskWorkflowTransition {
@@ -71,6 +76,7 @@ export interface TaskWorkflowTransition {
   to_step_id: number
   condition_key: string | null
   condition_value: string | null
+  condition_op?: string | null
 }
 
 export type WorkflowType = "general" | "group" | "specific"
@@ -136,6 +142,16 @@ export interface TaskOpenTask {
   due_at?: string | null
   customer_name?: string | null
   source_order_number?: string | null
+  // مركز العمل
+  hold_reason?: string | null
+  hold_note?: string | null
+  is_blocked?: boolean
+  held_at?: string | null
+  done_qty?: number | string | null
+  item_qty?: number | string | null
+  section_wip_limit?: number | null
+  hold_reasons?: string[] | null
+  require_done_qty?: boolean
 }
 
 export interface TaskExecutionLog {
@@ -188,6 +204,12 @@ export interface TaskStepInstance {
   parent_instance_id: number | null
   total_duration_seconds: number
   created_at: string
+  hold_reason?: string | null
+  hold_note?: string | null
+  is_blocked?: boolean
+  done_qty?: number | string | null
+  hold_reasons?: string[] | null
+  require_done_qty?: boolean
   mandatory?: boolean
   show_all_items?: boolean
   print_barcode?: boolean
@@ -318,4 +340,5 @@ export const ACTION_LABELS: Record<string, string> = {
   force_reject: tr("رفض إجباري (إداري)"),
   transfer: tr("تحويل إداري"),
   force_close: tr("إغلاق إجباري للطلبية"),
+  progress: tr("تسجيل كمية منجزة"),
 }

@@ -5,6 +5,7 @@ import { adjustStock } from "./inventory"
 import {
   createCustomerOrder as createTaskCustomerOrder,
   createOrderItem as createTaskOrderItem,
+  buildTaskItemAttributes,
   getCustomerOrderById as getTaskCustomerOrderById,
   assertCustomerOrderApprovable,
   discardEmptyCustomerOrder,
@@ -829,6 +830,12 @@ export async function createOrder(
                 qty: entry.item.quantity || null,
                 createdBy: String(orderData.user_id || ""),
                 branchId: orderData.branch_id ?? null,
+                // سمات الصنف لشروط انتقالات سير العمل (خصائصه المختارة، مجموعته، كميته)
+                attributes: await buildTaskItemAttributes({
+                  orderItemId: entry.dbId,
+                  productId: entry.item.product_id || null,
+                  qty: entry.item.quantity || null,
+                }),
               });
               if (taskItem?.workflow_id) {
                 await (await getTenantPool()).query(`UPDATE order_items SET workflow_id = $1 WHERE id = $2`, [taskItem.workflow_id, entry.dbId]);

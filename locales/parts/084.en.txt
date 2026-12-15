@@ -1,0 +1,93 @@
+Failed to load item attributes
+Unknown assignment method for step "{0}"
+Choose the user for step "{0}" when "Specific user" is selected
+Unknown hold reason in step "{0}"
+Escalation hours in step "{0}" are invalid
+Unknown condition type
+Choose the attribute for the transition condition from "{0}"
+The comparison value from "{0}" must be a number
+Step "{0}" has more than one "Otherwise" transition
+The "Otherwise" transition from "{0}" needs another conditional transition from the same step
+This hold reason is not allowed in this step
+Record the completed quantity before finishing this step
+Add at least one step
+Unnamed step
+Step "{0}" has no section
+Choose the user for step "{0}"
+The expected duration of step "{0}" must be between 0 and 999
+The section of step "{0}" has no members, so nobody will receive it
+Step "{0}" has no expected duration, so its delay and escalation will not show
+There is no start step (every step has an incoming transition)
+There must be exactly one start step. Steps with no incoming transition: {0}
+The transitions form a loop. To send work back, use rejection, not a backward transition
+Step "{0}" is not connected to any transition
+Step "{0}" has more than one "Otherwise" transition
+The "Otherwise" transition from "{0}" needs a conditional transition beside it
+Choose the attribute for the transition condition from "{0}"
+The comparison value from "{0}" must be a number
+No condition from "{0}" may match, and the item would stop. Add an "Otherwise" transition
+Two transitions from "{0}" go to the same step
+Step type "{0}" is mandatory. Add it to the diagram
+Otherwise
+Cannot save
+Workflow diagram saved
+Diagram: {0}
+Version {0}
+{0} items in progress
+Old version (view only)
+Simulate on an item
+Save diagram
+Simulate an item's path
+The diagram has no conditions, so all items follow the same path
+Run simulation
+Cannot simulate until the start step is fixed
+Path: {0}
+Expected duration {0} hours
+Stops after "{0}": no transition matched
+Reaches the end
+Add after "{0}":
+Add a step:
+The diagram is empty. Add the first step above
+Start
+End
+No section
+Join: all
+Join: first arrival
+The diagram is valid: one start, no loops, and every step is connected
+Select a step in the diagram to edit its properties
+Step: {0}
+Delete step
+Step name
+Expected duration (hours)
+Assignment
+When more than one branch joins
+Wait for all branches to finish
+Start when the first branch arrives
+When the expected duration is exceeded
+Set the expected duration first for escalation to work
+Notify the assignee as soon as it is late
+Escalate to the section manager
+Escalate to the system administrator
+hours late
+Before finishing the step
+Recording the completed quantity is mandatory
+File attachment is mandatory (from the step type)
+Print item barcodes (from the step type)
+Shows all order items together (from the step type)
+Allowed hold reasons
+None selected = all reasons allowed
+Outgoing transitions
+No transitions. This is an end step
+Delete transition
+Always
+If the attribute {0}
+Attribute
+Delete step "{0}" and all its transitions?
+All section members (first to claim)
+Automatic: least busy in the section
+Automatic: rotate among section members
+equals
+does not equal
+greater than
+less than
+Otherwise (if nothing else matches)

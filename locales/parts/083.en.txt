@@ -1,0 +1,91 @@
+Failed to record the completed quantity
+Failed to load order tracking
+Unknown hold reason
+Write the hold reason
+Blocker on a task
+Completed quantity can only be recorded for a task that has been started
+Invalid completed quantity
+Completed quantity exceeds the item quantity ({0})
+Order tracker
+{0} h
+No draft
+{0} items done
+After all items are done
+Not shipped yet
+Failed to load the order
+Each order's path from draft to delivery, with promised and expected dates
+Order number or customer
+Delivery {0}
+{0} of {1} items
+Blockers {0}
+Select an order from the list to see its path
+Order {0}
+At risk of late delivery
+Execution complete
+Promised delivery: {0}
+Expected from remaining durations: {0}
+Order lifecycle
+Actual work time
+Waiting time between departments
+Rework count
+Current step
+Progress
+Blocked: {0}
+Activity log
+No activity yet
+WIP limit
+Enter a positive whole number
+Maximum tasks in progress or on hold in the department at once
+Blocked
+On hold: {0}
+On hold
+Assigned
+{0} members
+Completed quantity
+Enter the completed quantity first
+Hold reason
+Choose a hold reason
+No task
+No open task for item {0}
+In the current view
+Timer running
+On hold or blocked
+Blockers: {0}
+Past expected duration
+Completed in period
+Everything waiting for you now, ordered by due time and priority
+View scope
+All workflows (by department)
+{0} (version {1})
+Scan item barcode
+Completed tasks period
+My queue
+{0} tasks
+Working on it now
+Save quantity
+Open order
+Finish step
+Report a blocker
+No tasks waiting for you now
+Resume
+Workflow stages
+No tasks in the current view
+Department work in progress vs. allowed limit
+No tasks
+Done: {0}
+Department supervisors will be notified of this blocker
+Details (optional)
+Confirm hold
+Recorded completed quantity
+Material shortage
+Machine breakdown
+Waiting for customer
+Waiting for another department
+Quality issue
+Break or end of shift
+Switched to a higher-priority task
+Other reason
+Order confirmation
+Final approval
+Work center
+{0} — {1}

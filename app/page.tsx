@@ -183,6 +183,9 @@ const OrderMigrate = lazyNamed(() => import("@/components/Migration/orders-migra
 const OrderManagement = lazyNamed(() => import("@/components/orders/order-management"), "OrderManagement")
 const TaskOrdersAdminPage = lazyDefault(() => import("@/components/task-orders/task-orders-admin-page"))
 const TaskOrdersBoardPage = lazyDefault(() => import("@/components/task-orders/task-orders-board-page"))
+const OrderTrackerPage = lazyNamed(() => import("@/components/task-orders/order-tracker"), "OrderTracker")
+const OrderPipelinePage = lazyNamed(() => import("@/components/task-orders/order-pipeline"), "OrderPipeline")
+const TaskAnalyticsPage = lazyNamed(() => import("@/components/task-orders/task-analytics"), "TaskAnalytics")
 const TaskOrdersReportPage = lazyDefault(() => import("@/components/task-orders/task-orders-report-page"))
 const TaskOrdersApprovalPage = lazyDefault(() => import("@/components/task-orders/order-approval-page"))
 const DraftOrdersPage = lazyNamed(() => import("@/components/order-drafts/draft-orders-page"), "DraftOrdersPage")
@@ -493,6 +496,9 @@ const componentMap: Record<string, React.ComponentType<any>> = {
   "order-management": OrderManagement,
   "task-orders-admin": TaskOrdersAdminPage,
   "task-orders-board": TaskOrdersBoardPage,
+  "task-orders-tracker": OrderTrackerPage,
+  "task-orders-pipeline": OrderPipelinePage,
+  "task-orders-analytics": TaskAnalyticsPage,
   "task-orders-report": TaskOrdersReportPage,
   "task-orders-approval": TaskOrdersApprovalPage,
   "draft-sales-order": DraftOrdersPage,

@@ -91,7 +91,9 @@ export async function buildWorkAlerts(branchIds: number[], activeBranchId: numbe
     const admin = await optional(() => isWorkspaceAdmin(userId), false)
     const late = await optional(() => query(`
       WITH late AS (
-        SELECT si.id, COALESCE(si.override_section_id, st.section_id) AS section_id, si.claimed_by_user_id, st.sla_actions
+        SELECT si.id, COALESCE(si.override_section_id, st.section_id) AS section_id, si.claimed_by_user_id, st.sla_actions,
+          EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - (si.created_at + (st.sla_hours * INTERVAL '1 hour')))) / 3600 AS late_hours,
+          COALESCE(st.escalate_manager_after_hours, 0) AS manager_after, COALESCE(st.escalate_admin_after_hours, 0) AS admin_after
         FROM task_step_instances si JOIN task_workflow_steps st ON st.id = si.step_id
         WHERE si.status IN ('pending', 'in_progress', 'paused') AND COALESCE(st.sla_hours, 0) > 0
           AND si.created_at + (st.sla_hours * INTERVAL '1 hour') < CURRENT_TIMESTAMP
@@ -99,9 +101,9 @@ export async function buildWorkAlerts(branchIds: number[], activeBranchId: numbe
       SELECT
         COUNT(*) FILTER (WHERE late.claimed_by_user_id::text = $1
           OR (late.claimed_by_user_id IS NULL AND EXISTS (SELECT 1 FROM task_section_users su WHERE su.section_id = late.section_id AND su.user_id::text = $1))) AS mine,
-        COUNT(*) FILTER (WHERE 'notify_manager' = ANY(late.sla_actions)
+        COUNT(*) FILTER (WHERE 'notify_manager' = ANY(late.sla_actions) AND late.late_hours >= late.manager_after
           AND EXISTS (SELECT 1 FROM task_section_users su WHERE su.section_id = late.section_id AND su.user_id::text = $1 AND su.is_manager)) AS managed,
-        COUNT(*) FILTER (WHERE $2::boolean AND 'notify_admin' = ANY(late.sla_actions)) AS admin
+        COUNT(*) FILTER (WHERE $2::boolean AND 'notify_admin' = ANY(late.sla_actions) AND late.late_hours >= late.admin_after) AS admin
       FROM late`, [String(userId), admin]), [])
     const row = late[0] || {}
     const mine = Number(row.mine || 0)

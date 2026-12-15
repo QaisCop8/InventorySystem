@@ -166,3 +166,4 @@ Bill {0} is dishonoured — undo the dishonour first
 Bill {0} is endorsed — undo the endorsement first
 No movement can be made on bill {0} in its current status
 No movements on this bill
+Number of days
