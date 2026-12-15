@@ -284,13 +284,13 @@ export default function BillNotesIssue({ direction }: { direction: 1 | 2 }) {
             onFirst={() => navigate("first")} onPrevious={() => navigate("previous")} onNext={() => navigate("next")} onLast={() => navigate("last")}
             isSaving={saving} canSave={!saving && !locked} canDelete={Boolean(form.id) && !locked} canPrint={bills.length > 0}
             isFirstRecord={currentIndex === 0} isLastRecord={currentIndex < 0 || currentIndex === rows.length - 1} />
-          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 sm:p-4 [&>*]:shrink-0" data-enter-tab-root="true">
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 sm:p-4 *:shrink-0" data-enter-tab-root="true">
             <DialogTitle className="flex items-center gap-2 text-lg font-bold"><ScrollText className="h-5 w-5 text-emerald-600" />
               {form.id ? `${title} — ${form.ref_code}` : `${title} — ${tr("إصدار جديد")}`}{form.account_name ? <span className="text-sm font-semibold text-muted-foreground">· {form.account_name}</span> : null}</DialogTitle>
             <FormErrorMessages error={formError} />
             {notice && !formError && <p className="rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700">{notice}</p>}
-          {locked && <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">{tr("على كمبيالات هذا الإصدار تسديد أو حركات — لا يمكن تعديله أو حذفه إلا بعد التراجع عنها من شاشة التسديد")}</p>}
-          <section className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,210px),1fr))] gap-3 rounded-2xl border bg-white p-3 dark:bg-slate-950 sm:p-4">
+          {locked && <p className="shrink-0 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">{tr("على كمبيالات هذا الإصدار تسديد أو حركات — لا يمكن تعديله أو حذفه إلا بعد التراجع عنها من شاشة التسديد")}</p>}
+          <section className="shrink-0 grid grid-cols-[repeat(auto-fill,minmax(min(100%,210px),1fr))] gap-3 rounded-2xl border bg-white p-3 dark:bg-slate-950 sm:p-4">
             <div className="grid gap-1"><Label>{tr("رقم الإصدار")}</Label><Input value={form.ref_code} disabled={locked} onChange={(event) => patch({ ref_code: event.target.value })} className="h-9" /></div>
             <div className="grid gap-1"><Label>{tr("تاريخ الإصدار")}</Label><Input type="date" dir="ltr" value={form.set_date} disabled={locked}
               onChange={(event) => { patch({ set_date: event.target.value }); void lookupRate(form.currency_id, event.target.value) }} className="h-9" /></div>
@@ -314,7 +314,7 @@ export default function BillNotesIssue({ direction }: { direction: 1 | 2 }) {
               <a className="flex h-9 items-center font-semibold text-emerald-700 underline" href={voucherHref(form.issue_journal_id, 3, typeof window !== "undefined" ? sessionStorage.getItem("active_company_id") : null)} target="_blank" rel="noreferrer">{form.issue_journal_code}</a></div>}
           </section>
 
-          {!locked && <section className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3 sm:p-4 dark:border-emerald-900 dark:bg-emerald-950/20">
+          {!locked && <section className="shrink-0 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3 sm:p-4 dark:border-emerald-900 dark:bg-emerald-950/20">
             <div className="mb-3 flex items-center gap-2 text-sm font-bold text-emerald-800 dark:text-emerald-300"><Wand2 className="h-4 w-4" />{tr("توليد الكمبيالات (أقساط)")}</div>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,150px),1fr))] items-end gap-3">
               <div className="grid gap-1"><Label>{tr("رقم أول كمبيالة")}</Label><Input value={generator.first_no} onChange={(event) => setGenerator({ ...generator, first_no: event.target.value })} className="h-9" /></div>
@@ -334,7 +334,7 @@ export default function BillNotesIssue({ direction }: { direction: 1 | 2 }) {
             </div>
           </section>}
 
-          <section className="overflow-hidden rounded-2xl border bg-white dark:bg-slate-950">
+          <section className="shrink-0 rounded-2xl border bg-white dark:bg-slate-950">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
               <strong className="text-sm">{tr("الكمبيالات")} ({bills.length})</strong>
               <span className="text-sm font-bold">{tr("المجموع")}: {formatAmount(total)} {currency?.currency_name || ""}</span>

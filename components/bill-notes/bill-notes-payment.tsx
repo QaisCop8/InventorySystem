@@ -255,14 +255,14 @@ export default function BillNotesPayment({ direction }: { direction: 1 | 2 }) {
             onFirst={() => navigate("first")} onPrevious={() => navigate("previous")} onNext={() => navigate("next")} onLast={() => navigate("last")}
             isSaving={saving} canSave={!saving && Boolean(action && isOpenBill(action.bill))} canDelete={Boolean(action?.bill.moves.length)} canPrint={Boolean(action)}
             isFirstRecord={currentIndex === 0} isLastRecord={currentIndex < 0 || currentIndex === bills.length - 1} />
-          {action && <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 sm:p-4 [&>*]:shrink-0" data-enter-tab-root="true">
+          {action && <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 sm:p-4 *:shrink-0" data-enter-tab-root="true">
             <DialogTitle className="flex flex-wrap items-center gap-2 text-lg font-bold"><HandCoins className="h-5 w-5 text-emerald-600" />
               {tr("كمبيالة")} {action.bill.bill_no}<BillStatusBadge status={action.bill.status} />
               <span className="text-sm font-semibold text-muted-foreground">· {action.bill.account_name} · {tr("الإصدار")} {action.bill.ref_code}</span></DialogTitle>
             {dialogError && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700">{dialogError}</p>}
             {dialogNotice && !dialogError && <p className="rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700">{dialogNotice}</p>}
 
-            <section className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2 rounded-2xl border bg-white p-3 text-sm dark:bg-slate-950">
+            <section className="shrink-0 grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2 rounded-2xl border bg-white p-3 text-sm dark:bg-slate-950">
               {[
                 [tr("تاريخ الإصدار"), action.bill.issue_date], [tr("تاريخ الاستحقاق"), action.bill.due_date],
                 [tr("المبلغ"), `${formatAmount(action.bill.amount)} ${action.bill.currency_name || ""}`], [tr("المسدد"), formatAmount(action.bill.paid_amount)],
@@ -272,7 +272,7 @@ export default function BillNotesPayment({ direction }: { direction: 1 | 2 }) {
               {isOpenBill(action.bill) && action.bill.days_late > 0 && <div className="col-span-full text-xs font-bold text-rose-600">{tr("متأخرة {0} يوم", action.bill.days_late)}</div>}
             </section>
 
-            {isOpenBill(action.bill) ? <section className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 dark:border-emerald-900 dark:bg-emerald-950/20">
+            {isOpenBill(action.bill) ? <section className="shrink-0 space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 dark:border-emerald-900 dark:bg-emerald-950/20">
               <div className="inline-flex flex-wrap rounded-xl border bg-white p-1 dark:bg-slate-950">
                 {(["payment", ...(incoming ? ["endorse"] : []), "protest", "close"] as Kind[]).map((value) => {
                   const Icon = value === "payment" ? Wallet : value === "endorse" ? Repeat2 : value === "protest" ? Ban : Lock
@@ -295,7 +295,7 @@ export default function BillNotesPayment({ direction }: { direction: 1 | 2 }) {
               {kind === "close" && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">{tr("إغلاق الكمبيالة يوقف متابعة المتبقي عليها دون قيد محاسبي")}</p>}
             </section> : <p className="rounded-xl bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-700 dark:bg-slate-900 dark:text-slate-200">{tr("لا يمكن تنفيذ حركة على الكمبيالة {0} بحالتها الحالية", action.bill.bill_no)}</p>}
 
-            <section className="overflow-hidden rounded-2xl border bg-white dark:bg-slate-950">
+            <section className="shrink-0 rounded-2xl border bg-white dark:bg-slate-950">
               <div className="border-b px-4 py-2 text-sm font-bold">{tr("الحركات")} ({action.bill.moves.length})</div>
               <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-sm">
                 <thead className="bg-slate-50 text-xs text-slate-600 dark:bg-slate-900 dark:text-slate-300">
