@@ -22,7 +22,7 @@ type Data = {
 type Variant = "table" | "store"
 type Customer = { name: string; phone: string; fulfillment: "pickup" | "delivery"; address: string }
 
-// واجهة المتجر (variant="store"): كحلي + برتقالي — تُعاد تسمية ألوان emerald/lime عبر متغيرات Tailwind v4 داخل الصفحة فقط
+// صفحتا المتجر وQR الطاولة: كحلي + برتقالي — تُعاد تسمية ألوان emerald/lime عبر متغيرات Tailwind v4 داخل الصفحة فقط
 const STORE_THEME = {
   "--color-emerald-50": "#eef1f8", "--color-emerald-100": "#dde3f0", "--color-emerald-200": "#c3cce2", "--color-emerald-300": "#9aa8c9",
   "--color-emerald-400": "#6f80a8", "--color-emerald-500": "#4a5c88", "--color-emerald-600": "#2c3d66", "--color-emerald-700": "#1e2a4a",
@@ -387,7 +387,7 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
   const storeName = data.company.name || data.store?.name || ""
 
   return (
-    <main dir="rtl" style={isStore ? STORE_THEME : undefined} className={`min-h-dvh pb-28 font-[Cairo,system-ui,sans-serif] ${isStore ? "bg-[#f3f5f9] text-[#1e2a4a]" : "bg-[#f4f5f2] text-stone-900"}`}>
+    <main dir="rtl" style={STORE_THEME} className={`min-h-dvh pb-28 font-[Cairo,system-ui,sans-serif] bg-[#f3f5f9] text-[#1e2a4a]`}>
       {/* شريط علوي رفيع: طرق الاستلام والدفع */}
       {isStore && (
         <div className="bg-emerald-950 text-[12px] font-semibold text-emerald-50/90">
@@ -405,7 +405,7 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
           <div className="flex min-w-0 items-center gap-3">
             {data.company.logo
               ? <img src={data.company.logo} alt="" className="h-12 w-12 shrink-0 rounded-2xl bg-white object-contain p-1 shadow-sm ring-1 ring-stone-200" />
-              : <div className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${isStore ? "bg-[#1e2a4a] text-amber-400" : "bg-gradient-to-br from-emerald-500 to-emerald-800 text-white"} text-xl font-black shadow-lg shadow-emerald-700/30`}>{(storeName || "م").slice(0, 1)}</div>}
+              : <div className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#1e2a4a] text-amber-400 text-xl font-black shadow-lg shadow-emerald-700/30`}>{(storeName || "م").slice(0, 1)}</div>}
             <div className="min-w-0">
               <h1 className="truncate text-base font-black leading-tight md:text-lg">{storeName || "قائمة الطعام"}</h1>
               {isStore
@@ -417,7 +417,7 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
             <ShoppingBag className="h-5 w-5" />
             <span className="hidden sm:inline">السلة</span>
             {count > 0 && <span className="hidden border-s border-white/20 ps-3 font-black tabular-nums sm:inline">{money(total)} <small className="text-[10px] font-bold opacity-70">{currency}</small></span>}
-            <span className={`absolute -start-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-black tabular-nums ring-2 ring-white ${count ? (isStore ? "bg-amber-400 text-[#1e2a4a]" : "bg-orange-500 text-white") : "bg-stone-300 text-white"}`}>{count}</span>
+            <span className={`absolute -start-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-black tabular-nums ring-2 ring-white ${count ? "bg-amber-400 text-[#1e2a4a]" : "bg-stone-300 text-white"}`}>{count}</span>
           </button>
           <label className="order-3 flex h-12 w-full items-center gap-2.5 rounded-full border-2 border-emerald-600 bg-white pe-1.5 ps-5 text-stone-800 transition focus-within:shadow-[0_0_0_4px_rgb(5_150_105/0.12)] md:order-2 md:mx-auto md:max-w-2xl md:flex-1">
             <Search className="h-5 w-5 shrink-0 text-stone-400" />
@@ -522,12 +522,12 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
           {shown.map((item) => {
             const quantity = qtyOf(item.id)
             return (
-              <article key={item.id} className={`group flex min-w-0 flex-col overflow-hidden rounded-2xl bg-white ring-1 transition duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-stone-300/50 ${quantity > 0 ? (isStore ? "ring-2 ring-amber-400" : "ring-2 ring-emerald-600") : "ring-stone-200/80"}`}>
+              <article key={item.id} className={`group flex min-w-0 flex-col overflow-hidden rounded-2xl bg-white ring-1 transition duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-stone-300/50 ${quantity > 0 ? "ring-2 ring-amber-400" : "ring-stone-200/80"}`}>
                 <button type="button" onClick={() => setZoom(item)} aria-label={item.name} className="relative block aspect-[4/3.4] w-full overflow-hidden">
                   {item.has_image
                     ? <img src={`${api}/image?id=${item.id}`} alt="" loading="lazy" className="h-full w-full bg-white object-contain p-4 transition duration-300 group-hover:scale-105" />
                     : <div className={`grid h-full w-full place-items-center bg-gradient-to-br ${tileOf(item.name)}`}><Package className="h-12 w-12 opacity-50" strokeWidth={1.5} /></div>}
-                  {quantity > 0 && <span className={`absolute start-2.5 top-2.5 rounded-full px-2 py-0.5 text-[11px] font-black shadow ${isStore ? "bg-amber-400 text-[#1e2a4a]" : "bg-emerald-600 text-white"}`}>في السلة ×{quantity}</span>}
+                  {quantity > 0 && <span className={`absolute start-2.5 top-2.5 rounded-full px-2 py-0.5 text-[11px] font-black shadow bg-amber-400 text-[#1e2a4a]`}>في السلة ×{quantity}</span>}
                 </button>
                 <div className="flex flex-1 flex-col p-3">
                   <span className="truncate text-[11px] font-bold text-stone-400">{item.category}</span>
@@ -540,7 +540,7 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
                         <b className="text-sm tabular-nums">{quantity}</b>
                         <button type="button" aria-label="إنقاص" onClick={() => removeOne(item.id)} className="grid h-8 w-8 place-items-center rounded-lg bg-white/15 hover:bg-white/25 active:scale-90">{quantity === 1 ? <Trash2 className="h-3.5 w-3.5" /> : <Minus className="h-4 w-4" />}</button>
                       </div>
-                    : <button type="button" onClick={() => addItem(item)} className={`mt-3 flex h-10 items-center justify-center gap-2 rounded-xl text-sm font-bold transition active:scale-[0.98] ${isStore ? "bg-amber-400 text-[#1e2a4a] hover:bg-amber-300" : "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-100 hover:bg-emerald-600 hover:text-white"}`}><ShoppingBag className="h-4 w-4" />أضف للسلة</button>}
+                    : <button type="button" onClick={() => addItem(item)} className={`mt-3 flex h-10 items-center justify-center gap-2 rounded-xl text-sm font-bold transition active:scale-[0.98] bg-amber-400 text-[#1e2a4a] hover:bg-amber-300`}><ShoppingBag className="h-4 w-4" />أضف للسلة</button>}
                 </div>
               </article>
             )
@@ -569,7 +569,7 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
       {count > 0 && !cartOpen && (
         <div className="fixed inset-x-0 bottom-0 z-30 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
           <button type="button" onClick={() => setCartOpen(true)} className="mx-auto flex w-full max-w-xl items-center gap-3 rounded-2xl bg-emerald-700 px-4 py-3.5 text-white shadow-2xl shadow-emerald-900/30 active:scale-[0.99]">
-            <span className={`grid h-8 min-w-8 place-items-center rounded-full px-2 text-sm font-extrabold ${isStore ? "bg-amber-400 text-[#1e2a4a]" : "bg-white text-emerald-800"}`}>{count}</span>
+            <span className={`grid h-8 min-w-8 place-items-center rounded-full px-2 text-sm font-extrabold bg-amber-400 text-[#1e2a4a]`}>{count}</span>
             <span className="text-base font-bold">إتمام الطلب</span>
             <span className="ms-auto text-base font-extrabold tabular-nums">{money(total)} {currency}</span>
           </button>
