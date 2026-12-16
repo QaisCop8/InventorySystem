@@ -3,7 +3,7 @@
 // «طلبات الزبائن» في الكاشير — الطلب أونلاين من المتجر (lib/pos-online-orders.ts، /api/pos/online-orders):
 //   • زر بعدد الطلبات بانتظار التأكيد (صوت عند وصول طلب جديد، استطلاع كل 15 ثانية).
 //   • نافذة الطلبات: تحميل في الفاتورة (يصبح «قيد التجهيز» ويُغلق «تم التسليم» عند حفظ الفاتورة) / جاهز / رفض بسبب.
-//   • تبويب «رابط وQR المتجر»: تفعيل الطلب أونلاين والتوصيل، نسخ الرابط لفيسبوك/واتساب، تنزيل QR، طباعة ملصق، رمز جديد.
+//   • تبويب «رابط وQR الطلب»: تفعيل الطلب أونلاين والتوصيل، نسخ الرابط لفيسبوك/واتساب، تنزيل QR، طباعة ملصق، رمز جديد.
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Bike, Check, Clock, Copy, Download, ExternalLink, Globe, Loader2, MapPin, MessageCircle, PackageCheck, Phone, Printer, QrCode, RefreshCw, ShoppingBag, ShoppingCart, StickyNote, Store, X } from "lucide-react"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
@@ -119,10 +119,10 @@ export function PosOnlineOrdersButton({ pointId, onLoad, activeOrderId, variant 
           <div className="flex flex-wrap items-center gap-2 border-b bg-gradient-to-l from-emerald-50 to-white py-3 pe-12 ps-3 sm:flex-nowrap sm:ps-5">
             <ShoppingBag className="h-5 w-5 text-emerald-700" />
             <DialogTitle className="text-base font-bold">{tr("طلبات الزبائن")}</DialogTitle>
-            <DialogDescription className="sr-only">{tr("الطلب أونلاين من المتجر")}</DialogDescription>
+            <DialogDescription className="sr-only">{tr("الطلب أونلاين")}</DialogDescription>
             <button type="button" title={tr("تحديث")} disabled={refreshing} onClick={() => void refresh()} className="ms-auto inline-flex h-8 items-center gap-1 rounded-lg border border-emerald-200 bg-white px-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-60"><RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />{tr("تحديث")}</button>
             <div className="order-last flex w-full rounded-lg bg-slate-100 p-0.5 text-sm sm:order-none sm:w-auto">
-              {([["orders", tr("الطلبات"), ShoppingBag], ["share", tr("رابط وQR المتجر"), QrCode]] as const).map(([key, label, Icon]) => (
+              {([["orders", tr("الطلبات"), ShoppingBag], ["share", tr("رابط وQR الطلب"), QrCode]] as const).map(([key, label, Icon]) => (
                 <button key={key} type="button" onClick={() => setTab(key)} className={`flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-md px-3 py-1.5 font-semibold sm:flex-none ${tab === key ? "bg-white text-emerald-800 shadow-sm" : "text-slate-500"}`}><Icon className="h-4 w-4" />{label}</button>
               ))}
             </div>
@@ -134,8 +134,8 @@ export function PosOnlineOrdersButton({ pointId, onLoad, activeOrderId, variant 
                 ? <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 p-6 text-center text-sm text-slate-500 sm:p-10">
                     <span className="grid h-14 w-14 place-items-center rounded-full bg-white text-emerald-600 shadow-sm"><ShoppingBag className="h-7 w-7" /></span>
                     <b className="text-base text-slate-700">{store?.online_ordering ? tr("لا توجد طلبات حالياً") : tr("الطلب أونلاين غير مفعّل لهذه النقطة")}</b>
-                    {store?.online_ordering && <span>{tr("شارك رابط المتجر مع زبائنك لتصلك طلباتهم هنا")}</span>}
-                    <Button size="sm" variant="outline" className="gap-1" onClick={() => setTab("share")}><QrCode className="h-4 w-4" />{tr("رابط وQR المتجر")}</Button>
+                    {store?.online_ordering && <span>{tr("شارك رابط الطلب أونلاين مع زبائنك لتصلك طلباتهم هنا")}</span>}
+                    <Button size="sm" variant="outline" className="gap-1" onClick={() => setTab("share")}><QrCode className="h-4 w-4" />{tr("رابط وQR الطلب")}</Button>
                   </div>
                 : <div className="space-y-3">
                     {/* تصفية حسب الحالة بعدد كل منها */}
@@ -277,7 +277,7 @@ function StoreShare({ store, onSave, onRegenerate, busy }: { store: StoreInfo | 
           <Button disabled={!dirty || busy} onClick={() => onSave({ online_ordering: enabled, online_delivery: delivery, note })} className="w-full gap-1 bg-emerald-600 sm:w-auto text-white hover:bg-emerald-700">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{tr("حفظ")}</Button>
         </div>
         <div className="space-y-2 rounded-xl border bg-white p-3 sm:p-4">
-          <h3 className="font-semibold leading-snug">{tr("رابط المتجر — للنشر على فيسبوك وواتساب")}</h3>
+          <h3 className="font-semibold leading-snug">{tr("رابط الطلب أونلاين — للنشر على فيسبوك وواتساب")}</h3>
           {!store.online_ordering && <p className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">{tr("فعّل الطلب أونلاين أولاً وإلا يظهر للزبون أن الطلب غير متاح")}</p>}
           <pre dir="ltr" className="whitespace-pre-wrap break-all rounded-lg bg-slate-50 p-2 text-xs">{url}</pre>
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
