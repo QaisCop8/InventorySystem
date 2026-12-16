@@ -7,6 +7,8 @@ import {
   listMeters, loadCitizen, loadMeterHistory, loadSetup, MunicipalityError, saveCategory, saveCitizen, saveMeter, saveMeterType, savePremise,
   saveService, saveSubscription, saveZone, setMeterStatus, type EventKind, type MeterStatus,
 } from "@/lib/municipalities"
+import { deleteZoneMeter, listZoneMeters, lossTrend, networkPeriod, saveNetworkReadings, saveZoneMeter } from "@/lib/municipality-network"
+import { deletePrepaidBatch, importPrepaidBatch, listPrepaidBatches, loadPrepaidBatch, postPrepaidBatch } from "@/lib/municipality-prepaid"
 import { calculateCharge, deleteTariff, deleteTariffVersion, listTariffs, loadTariff, saveTariff, setSubscriptionTariff } from "@/lib/municipality-tariffs"
 import {
   approveReadings, clearReading, createCycle, deleteCycle, estimateUnread, getReadingSettings, importReadings, listCycles, loadCycle, refreshCycle,
@@ -139,6 +141,24 @@ export async function GET(request: NextRequest) {
       if (!found) return NextResponse.json({ error: "لا توجد وثيقة بهذا الرقم أو الرمز" }, { status: 404 })
       return NextResponse.json({ clearance: found }, NO_STORE)
     }
+    if (view === "zone-meters" || view === "network" || view === "loss-trend") {
+      const auth = await authorizeTransaction(request, "mun_readings", "view")
+      if (!auth.ok) return auth.response
+      if (view === "zone-meters") return NextResponse.json({ rows: await listZoneMeters() }, NO_STORE)
+      if (view === "loss-trend") return NextResponse.json({ rows: await lossTrend(num("service_id")) }, NO_STORE)
+      return NextResponse.json(await networkPeriod(num("year") || 0, num("month") || 0), NO_STORE)
+    }
+    if (view === "prepaid-batches" || view === "prepaid-batch") {
+      const auth = await authorizeTransaction(request, "mun_prepaid", "view")
+      if (!auth.ok) return auth.response
+      if (view === "prepaid-batches") {
+        const branches = await sql`SELECT id, branch_name AS name FROM branches WHERE COALESCE(status, 1) <> 3 ORDER BY id`
+        return NextResponse.json({ rows: await listPrepaidBatches(), branches }, NO_STORE)
+      }
+      const batch = await loadPrepaidBatch(num("id") || 0)
+      if (!batch) return NextResponse.json({ error: "الدفعة غير موجودة" }, { status: 404 })
+      return NextResponse.json({ batch }, NO_STORE)
+    }
     if (view === "report" || view === "dashboard") {
       const auth = await authorizeTransaction(request, "mun_reports", "view")
       if (!auth.ok) return auth.response
@@ -236,6 +256,18 @@ export async function POST(request: NextRequest) {
       if (action === "instalment_cancel") { await cancelInstalmentPlan(Number(body.id) || 0, userId); return NextResponse.json({ ok: true }) }
       return NextResponse.json(await issueClearance(body, userId))
     }
+    if (action === "zone_meter" || action === "network_readings") {
+      const auth = await authorizeTransaction(request, "mun_readings", "update")
+      if (!auth.ok) return auth.response
+      if (action === "zone_meter") return NextResponse.json(await saveZoneMeter(body))
+      return NextResponse.json(await saveNetworkReadings(Number(body.year) || 0, Number(body.month) || 0, body.lines, String(auth.userId)))
+    }
+    if (action === "prepaid_import" || action === "prepaid_post") {
+      const auth = await authorizeTransaction(request, "mun_prepaid", action === "prepaid_import" ? "create" : "post")
+      if (!auth.ok) return auth.response
+      if (action === "prepaid_import") return NextResponse.json(await importPrepaidBatch(body, String(auth.userId)))
+      return NextResponse.json(await postPrepaidBatch(Number(body.id) || 0, body, String(auth.userId)))
+    }
     const billingActions: Record<string, "create" | "update" | "post" | "delete"> = { billing_settings: "update", run: "create", run_post: "post", bill_cancel: "update" }
     if (billingActions[action]) {
       const auth = await authorizeTransaction(request, "mun_billing", billingActions[action])
@@ -318,6 +350,14 @@ export async function DELETE(request: NextRequest) {
       if (!auth.ok) return auth.response
       if (kind === "run") await deleteRun(id)
       else await deleteDraftBill(id)
+    } else if (kind === "zone_meter") {
+      const auth = await authorizeTransaction(request, "mun_readings", "delete")
+      if (!auth.ok) return auth.response
+      await deleteZoneMeter(id)
+    } else if (kind === "prepaid_batch") {
+      const auth = await authorizeTransaction(request, "mun_prepaid", "delete")
+      if (!auth.ok) return auth.response
+      await deletePrepaidBatch(id)
     } else if (kind === "cycle") {
       const auth = await authorizeTransaction(request, "mun_readings", "delete")
       if (!auth.ok) return auth.response

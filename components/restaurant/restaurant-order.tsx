@@ -2,7 +2,7 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import { memo, useEffect, useMemo, useRef, useState } from "react"
-import { ArrowRight, ChefHat, TextSearch as ListSearchIcon, Clock, CreditCard, Link2, Link2Off, ListPlus, Loader2, Mic, MicOff, Minus, Palette, Pencil, Plus, ReceiptText, Search, Send, ShoppingBag, Sparkles, UserRound, Users, X } from "lucide-react"
+import { ArrowRight, ChefHat, TextSearch as ListSearchIcon, Clock, CreditCard, Link2, Link2Off, ListPlus, Loader2, Mic, MicOff, Minus, Palette, Pencil, Percent, Plus, ReceiptText, Search, Send, ShoppingBag, Sparkles, UserRound, Users, X } from "lucide-react"
 import type { PosTheme } from "@/lib/pos-theme"
 import { useVoiceSearch } from "@/lib/use-voice-search"
 import { vocabularyOf } from "@/lib/arabic-search"
@@ -194,6 +194,19 @@ export function RestaurantOrder(p: Props) {
   const isTakeaway = order.order_type === "takeaway"
   const hasRemaining = order.items.some((item) => item.remaining_quantity > 0)
   const itemCount = order.items.length + pending.length
+  // F5 = خصم الطلب (كالكاشير) — حين لا تكون نافذة مفتوحة
+  const discountRef = useRef(p.onDiscount)
+  discountRef.current = p.onDiscount
+  const discountAllowed = can("discount") && !p.busy
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "F5" || !discountAllowed || document.querySelector('[role="dialog"]')) return
+      event.preventDefault()
+      discountRef.current()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [discountAllowed])
   // عدد كل صنف في الطلب (على الطاولة غير المدفوع + الجديد) — شارة ×N على طبقه
   const counts = useMemo(() => {
     const map = new Map<number, number>()
@@ -436,8 +449,10 @@ export function RestaurantOrder(p: Props) {
             <div className="ro-sums">
               {order.totals.paid > 0 && <div className="is-paid"><span>{tr("مدفوع")}</span><span>{money(order.totals.paid)}</span></div>}
               <div>
-                <button type="button" disabled={!can("discount") || p.busy} onClick={p.onDiscount}>
-                  {tr("خصم الطلب ")}{order.discount_percent > 0 ? `${order.discount_percent}%` : can("discount") ? tr("(إضافة)") : "—"}
+                <button type="button" className="ro-discount-btn" disabled={!can("discount") || p.busy} onClick={p.onDiscount}>
+                  <Percent size={17} /><span>{tr("خصم الطلب")}</span>
+                  {order.discount_percent > 0 && <b dir="ltr">{Number(Number(order.discount_percent).toFixed(2))}%</b>}
+                  <kbd>F5</kbd>
                 </button>
                 {pending.length > 0 && <span className="is-new">{tr("+ جديد ")}{money(p.pendingTotal)}</span>}
               </div>

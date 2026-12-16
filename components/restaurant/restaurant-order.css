@@ -147,7 +147,14 @@
 .ro-sums > div { display: flex; justify-content: space-between; gap: 8px; }
 .ro-sums .is-paid { color: #8ee0b5; }
 .ro-sums .is-new { color: #ffb49c; }
-.ro-sums button { color: var(--ro-mint); text-decoration: underline dotted; text-underline-offset: 3px; }
+.ro-sums button:not(.ro-discount-btn) { color: var(--ro-mint); text-decoration: underline dotted; text-underline-offset: 3px; }
+/* زر «خصم الطلب» بشكل أزرار إجراءات الكاشير (.pos-actions) */
+.ro-sums .ro-discount-btn { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 14px; color: var(--ro-ink); background: #fff; font-size: 12px; font-weight: 800; box-shadow: 0 8px 18px -16px rgb(16 92 72 / 50%); transition: background-color .15s, transform .15s; }
+.ro-sums .ro-discount-btn svg { color: #d4485f; }
+.ro-sums .ro-discount-btn b { padding: 1px 7px; border-radius: 999px; color: #fff; background: #d4485f; font-size: 11px; }
+.ro-sums .ro-discount-btn kbd { position: absolute; top: 1px; inset-inline-end: 5px; padding: 0 3px; border: 0; font-size: 8.5px; color: var(--ro-muted); background: transparent; }
+.ro-sums .ro-discount-btn:hover:not(:disabled) { background: var(--ro-mint); transform: translateY(-1px); }
+.ro-sums .ro-discount-btn:disabled { opacity: .55; cursor: not-allowed; }
 .ro-sums button:disabled { text-decoration: none; opacity: .7; }
 .ro-total { display: flex; align-items: baseline; justify-content: space-between; padding: 4px 6px; font-weight: 900; }
 .ro-total span { font-size: 15px; }

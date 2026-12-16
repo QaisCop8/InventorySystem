@@ -131,6 +131,23 @@ export async function listCycles(filters: { serviceId?: number | null; year?: nu
   `
 }
 
+/**
+ * دورة لاحقة لنفس الخدمة تغطي المنطقة نفسها (أو إحداهما لكل المناطق): القراءة السابقة لكل اشتراك تؤخذ من آخر دورة،
+ * ففتح دورة لشهر أقدم (أو إعادة فتحها) بعد وجود شهر لاحق يكسر تسلسل القراءات.
+ */
+async function laterCycle(serviceId: number, year: number, month: number, zoneId: number | null, excludeId = 0) {
+  const periodKey = year * 100 + month
+  return (await sql`
+    SELECT c.id, c.period_year, c.period_month, c.status, sv.name AS service_name, z.town
+    FROM mun_reading_cycles c JOIN mun_services sv ON sv.id = c.service_id LEFT JOIN mun_zones z ON z.id = c.zone_id
+    WHERE c.service_id = ${serviceId} AND c.id <> ${excludeId} AND (c.period_year * 100 + c.period_month) > ${periodKey}
+      AND (COALESCE(c.zone_id, 0) = ${zoneId || 0} OR ${zoneId}::int IS NULL OR c.zone_id IS NULL)
+    ORDER BY c.period_year, c.period_month LIMIT 1
+  `)[0] as any
+}
+const laterCycleMessage = (later: any, action: string) =>
+  `لا يمكن ${action} لشهر سابق — توجد دورة لاحقة للخدمة ${later.service_name}${later.town ? ` - ${later.town}` : ""} للفترة ${String(later.period_month).padStart(2, "0")}-${later.period_year} ${later.status === "open" ? "مفتوحة" : "مغلقة"}`
+
 export async function createCycle(input: any, userId: string) {
   await ensureReadingTables()
   const serviceId = Number(input.service_id) || 0
@@ -154,6 +171,8 @@ export async function createCycle(input: any, userId: string) {
       LIMIT 1
     `)[0] as any
     if (clash) throw new MunicipalityError(clash.town ? `يوجد دورة لنفس الشهر لمنطقة ${clash.town}` : "يوجد دورة لنفس الخدمة والشهر لكل المناطق")
+    const later = await laterCycle(serviceId, year, month, zoneId)
+    if (later) throw new MunicipalityError(laterCycleMessage(later, "فتح دورة قراءة"))
     const cycle = (await sql`
       INSERT INTO mun_reading_cycles (service_id, period_year, period_month, zone_id, months, reading_date, notes, insert_user)
       VALUES (${serviceId}, ${year}, ${month}, ${zoneId}, ${months}, ${readingDate}, ${String(input.notes || "").trim() || null}, ${userId})
@@ -256,6 +275,8 @@ export async function setCycleStatus(cycleId: number, status: "open" | "closed",
     } else {
       const billed = (await sql`SELECT 1 FROM mun_readings WHERE cycle_id = ${cycleId} AND bill_id IS NOT NULL LIMIT 1`)[0]
       if (billed) throw new MunicipalityError("صدرت فواتير من هذه الدورة — ألغِ الفوترة قبل إعادة الفتح")
+      const later = await laterCycle(Number(cycle.service_id), Number(cycle.period_year), Number(cycle.period_month), cycle.zone_id == null ? null : Number(cycle.zone_id), cycleId)
+      if (later) throw new MunicipalityError(laterCycleMessage(later, "إعادة فتح دورة"))
       await sql`UPDATE mun_reading_cycles SET status = 'open', closed_at = NULL, closed_by = NULL WHERE id = ${cycleId}`
     }
   })

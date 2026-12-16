@@ -277,6 +277,8 @@ export const menuItems: MenuItem[] = [
       { title: tr("تعرفة الخدمات"), section: "mun-tariffs", icon: ReceiptText },
       { title: tr("فوترة البلديات"), section: "mun-billing", icon: Receipt },
       { title: tr("تحصيل البلديات"), section: "mun-collection", icon: HandCoins },
+      { title: tr("العدادات الرئيسية والفاقد"), section: "mun-water-loss", icon: Droplets },
+      { title: tr("الدفع المسبق"), section: "mun-prepaid", icon: Banknote },
       { title: tr("تقارير البلديات"), section: "mun-reports", icon: PieChart },
       { title: tr("لوحة مؤشرات البلديات"), section: "mun-dashboard", icon: LayoutDashboard },
       { title: tr("استيراد المشتركين والعدادات"), section: "mun-import", icon: FileSpreadsheet },

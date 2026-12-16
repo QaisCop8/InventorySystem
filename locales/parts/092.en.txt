@@ -1,0 +1,85 @@
+Cannot {0} for an earlier month — a later {1} cycle exists for period {2} ({3})
+Enter the bulk meter number
+Enter the bulk meter name
+Meter number {0} is used by another bulk meter
+The bulk meter has readings — deactivate it instead of deleting
+Select the year and month
+{0}: reading {1} is below the previous {2} — enter the supplied quantity manually (rollover/replacement)
+{0}: the reading is greater than a later period reading ({1}/{2})
+No lines in the file
+The file has more than 20000 lines — split it
+Meter or subscription number is empty
+No {0} subscription with meter or number {1}
+Invalid date
+Units cannot be negative
+Token {0} was already imported
+Subscription {0} is not in «prepaid» status
+The batch is posted — cancel its journal from the journal voucher screen first
+Select the agent / cash account
+The batch is already posted
+Select the revenue account (or set the service item with a sales account in billing settings)
+The revenue account is the same as the agent account
+Select sub-accounts (not parent accounts)
+open a reading cycle
+reopen a cycle
+Could not load prepaid batches
+Prepaid
+Import prepaid meter top-up sales from the vending system and post them with a journal
+Import sales file
+Prepaid batches
+No batches — import a sales file
+Import date
+Agent
+Batch deleted
+Token no.
+Prepaid sales template
+The file needs «Meter no.» or «Subscription no.», «Date» and «Amount» columns
+Imported {0} lines into batch {1}
+Could not import the file
+Import prepaid sales file
+Columns: meter no. (or subscription no.), date, amount, units, token no., reference. Tokens already imported are skipped.
+Agent / vending system
+Imported {0} lines, {1} failed
+Download template
+Imported {0} lines
+Choose file
+Could not load the batch
+Batch posted with journal {0}
+Prepaid batch {0}
+{0} lines
+Agent / cash account *
+Revenue account (defaults to the service item sales account)
+Delete batch
+Post batch
+Post batch {0} with a journal of {1}?
+Delete batch {0} and all its lines?
+Bulk meters & water loss
+Read each area's bulk meters monthly and compare supplied with billed to compute losses
+Readings & loss
+Bulk meters
+Could not load the period readings
+Saved {0} readings
+Could not save the readings
+Bulk meter
+Supplied
+Of which prepaid
+Loss
+Loss %
+Period {0}
+Save readings
+Loss rate
+Supplied = (current − previous) × multiplier. On meter rollover or replacement, type the supplied quantity manually. Billed comes from the month's posted bills plus prepaid units topped up in it.
+No bulk meters — define them in the «Bulk meters» tab
+Could not load bulk meters
+New bulk meter
+No bulk meters
+Whole network
+Multiplier
+Last period
+Edit bulk meter
+Initial reading
+Delete bulk meter {0}?
+Posted
+Top-up date
+Receipt no.
+Municipal prepaid (import top-up sales, post = journal)

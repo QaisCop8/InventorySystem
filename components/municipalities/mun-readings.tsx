@@ -11,6 +11,9 @@ import { Label } from "@/components/ui/label"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import FormErrorMessages from "@/components/common/FormErrorMessages"
+import DataGridView from "@/components/common/DataGridView"
+import { KeyAction } from "@grapecity/wijmo.grid"
+import * as wjcCore from "@grapecity/wijmo"
 import { VoucherListHero, VoucherStats } from "@/components/common/voucher-list-shell"
 import { ReportGrid } from "@/components/reports/report-grid"
 import { arabicWordsMatch } from "@/lib/arabic-search"
@@ -24,7 +27,6 @@ type Cycle = Record<string, any>
 type Reading = Record<string, any>
 type SheetFilter = "all" | "pending" | "review" | "estimated" | "read"
 const str = (value: unknown) => (value == null ? "" : String(value))
-const PAGE = 300
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1)
 export const periodLabel = (year: unknown, month: unknown) => `${String(month).padStart(2, "0")}/${year}`
 const READING_STATUS_CLASS: Record<string, string> = {
@@ -196,8 +198,6 @@ function ReadingSheet({ cycleId, onClose, onDeleted }: { cycleId: number; onClos
   const [rows, setRows] = useState<Reading[]>([])
   const [filter, setFilter] = useState<SheetFilter>("all")
   const [search, setSearch] = useState("")
-  const [limit, setLimit] = useState(PAGE)
-  const [drafts, setDrafts] = useState<Record<number, string>>({})
   const [rowErrors, setRowErrors] = useState<Record<number, string>>({})
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [savingId, setSavingId] = useState<number | null>(null)
@@ -208,14 +208,13 @@ function ReadingSheet({ cycleId, onClose, onDeleted }: { cycleId: number; onClos
   const [confirm, setConfirm] = useState<null | "delete" | "estimate" | "close">(null)
   const [estimateReason, setEstimateReason] = useState("")
   const [importResult, setImportResult] = useState<null | { saved: number; failed: number; results: { line: number; ok: boolean; message: string }[] }>(null)
-  const inputs = useRef(new Map<number, HTMLInputElement>())
   const fileRef = useRef<HTMLInputElement>(null)
 
   const load = useCallback(async (amounts = withAmounts) => {
     setError("")
     try {
       const body = await munGet<{ cycle: Cycle }>(`view=cycle&id=${cycleId}${amounts ? "&amounts=1" : ""}`)
-      setCycle(body.cycle); setRows(body.cycle.rows || []); setDrafts({}); setRowErrors({})
+      setCycle(body.cycle); setRows(body.cycle.rows || []); setRowErrors({})
     } catch (cause) { setError(errorText(cause, tr("تعذر تحميل ورقة القراءة"))) }
   }, [cycleId, withAmounts])
   useEffect(() => { void load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -233,29 +232,29 @@ function ReadingSheet({ cycleId, onClose, onDeleted }: { cycleId: number; onClos
     if (!search.trim()) return true
     return arabicWordsMatch([row.subscription_code, row.citizen_name, row.meter_serial, row.legacy_ref, row.town, row.neighbourhood, row.phone].filter(Boolean).join(" "), search)
   }), [rows, filter, search])
-  const shown = visible.slice(0, limit)
   const selected = rows.find((row) => Number(row.id) === selectedId) || null
 
   const patchRow = (id: number, patch: Reading) => setRows((current) => current.map((row) => (Number(row.id) === id ? { ...row, ...patch } : row)))
-  const focusNext = (id: number) => {
-    const index = shown.findIndex((row) => Number(row.id) === id)
-    const next = shown.slice(index + 1).find((row) => row.status === "pending") || shown[index + 1]
-    if (next) { setSelectedId(Number(next.id)); requestAnimationFrame(() => { const el = inputs.current.get(Number(next.id)); el?.focus(); el?.select() }) }
-  }
-
-  const saveRow = async (row: Reading, extra: Record<string, unknown> = {}, advance = true) => {
+  // القراءة المكتوبة في الشبكة ولم تُحفظ بعد (مرفوضة مثلاً) — لزر «حفظ كدوران عداد»
+  const [typed, setTyped] = useState<Record<number, number>>({})
+  const saveRow = async (row: Reading, extra: Record<string, unknown> = {}) => {
     const id = Number(row.id)
-    const draft = drafts[id]
-    if (draft === undefined && !extra.estimate && extra.export_current === undefined && extra.rollover === undefined && extra.notes === undefined) { if (advance) focusNext(id); return }
     setSavingId(id); setRowErrors((current) => ({ ...current, [id]: "" }))
     try {
       const saved = await munPost<Reading>({
-        action: "reading", id, current_reading: draft ?? row.current_reading, export_current: row.export_current, notes: row.notes, ...extra,
+        action: "reading", id, current_reading: row.current_reading, export_current: row.export_current, notes: row.notes, ...extra,
       })
       patchRow(id, { ...saved, notes: extra.notes ?? row.notes, export_current: extra.export_current ?? row.export_current, estimate_reason: extra.estimate ? extra.estimate_reason : null })
-      setDrafts((current) => { const next = { ...current }; delete next[id]; return next })
-      if (advance) focusNext(id)
+      setTyped((current) => { const next = { ...current }; delete next[id]; return next })
     } catch (cause) { setRowErrors((current) => ({ ...current, [id]: errorText(cause, tr("تعذر حفظ القراءة")) })) } finally { setSavingId(null) }
+  }
+  // تحرير خلية «الحالية» في الشبكة: يُحفظ عند انتهاء التحرير إن تغيّرت القيمة
+  const commitReading = (id: number, value: number | null) => {
+    const row = rows.find((item) => Number(item.id) === id)
+    if (!row || value === null || !Number.isFinite(value)) return
+    if (row.current_reading != null && Number(row.current_reading) === value) return
+    setTyped((current) => ({ ...current, [id]: value }))
+    void saveRow(row, { current_reading: value })
   }
   const clearRow = async (row: Reading) => {
     setSavingId(Number(row.id))
@@ -346,11 +345,11 @@ function ReadingSheet({ cycleId, onClose, onDeleted }: { cycleId: number; onClos
 
         <div className="flex flex-wrap items-center gap-2 border-b px-5 py-2">
           {([["all", "الكل"], ["pending", "غير مقروء"], ["review", "للمراجعة"], ["estimated", "تقديري"], ["read", "مقروء"]] as [SheetFilter, string][]).map(([key, label]) => (
-            <button key={key} type="button" onClick={() => { setFilter(key); setLimit(PAGE) }}
+            <button key={key} type="button" onClick={() => setFilter(key)}
               className={`rounded-lg px-3 py-1 text-sm font-semibold ${filter === key ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-900 dark:text-slate-300"}`}>
               {tr(label)} <span className="opacity-75">{counts[key]}</span></button>
           ))}
-          <Input value={search} onChange={(event) => { setSearch(event.target.value); setLimit(PAGE) }} placeholder={tr("رقم الاشتراك، المواطن، رقم العداد، المنطقة")} className="h-8 w-64 max-w-full" />
+          <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={tr("رقم الاشتراك، المواطن، رقم العداد، المنطقة")} className="h-8 w-64 max-w-full" />
           <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={withAmounts} onChange={(event) => { setWithAmounts(event.target.checked); void load(event.target.checked) }} />{tr("عرض القيمة بالتعرفة")}</label>
           <div className="ms-auto flex flex-wrap gap-2">
             {open && <Button size="sm" variant="outline" disabled={busy} onClick={() => void refreshSheet()}><RefreshCw className="me-1 h-4 w-4" />{tr("تحديث الورقة")}</Button>}
@@ -370,62 +369,17 @@ function ReadingSheet({ cycleId, onClose, onDeleted }: { cycleId: number; onClos
         </div>}
 
         <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_300px]">
-          <div className="min-h-0 overflow-auto">
-            <table className="w-full min-w-[900px] text-sm">
-              <thead className="sticky top-0 z-10 bg-slate-50 text-xs text-slate-500 dark:bg-slate-900">
-                <tr>
-                  <th className="p-2 text-start">#</th><th className="p-2 text-start">{tr("الاشتراك")}</th><th className="p-2 text-start">{tr("المواطن")}</th>
-                  <th className="p-2 text-start">{tr("العداد")}</th><th className="p-2 text-end">{tr("السابقة")}</th><th className="w-36 p-2 text-start">{tr("الحالية")}</th>
-                  <th className="p-2 text-end">{tr("الاستهلاك")}</th><th className="p-2 text-end">{tr("المعدل")}</th>
-                  {withAmounts && <th className="p-2 text-end">{tr("القيمة")}</th>}<th className="p-2 text-start">{tr("الحالة")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map((row) => {
-                  const id = Number(row.id)
-                  const draft = drafts[id]
-                  const rowError = rowErrors[id]
-                  const active = selectedId === id
-                  return (
-                    <tr key={id} onClick={() => setSelectedId(id)}
-                      className={`border-b align-top ${active ? "bg-emerald-50 dark:bg-emerald-950/40" : row.review_required ? "bg-amber-50/60 dark:bg-amber-950/20" : ""}`}>
-                      <td className="p-2 text-xs text-slate-400">{row.route_order ?? ""}</td>
-                      <td className="p-2 font-semibold" dir="ltr">{row.subscription_code}</td>
-                      <td className="p-2"><div>{row.citizen_name}</div><div className="text-xs text-slate-500">{[row.town, row.neighbourhood].filter(Boolean).join(" — ")}</div></td>
-                      <td className="p-2" dir="ltr">{row.meter_serial}{Number(row.multiplier) !== 1 ? <span className="text-xs text-slate-500"> ×{Number(row.multiplier)}</span> : null}</td>
-                      <td className="p-2 text-end font-mono">{Number(row.prev_reading)}</td>
-                      <td className="p-2">
-                        <div className="flex items-center gap-1">
-                          <Input ref={(el) => { if (el) inputs.current.set(id, el); else inputs.current.delete(id) }} type="number" dir="ltr" disabled={!open || Boolean(row.bill_id)}
-                            value={draft ?? str(row.current_reading)} onFocus={() => setSelectedId(id)}
-                            onChange={(event) => setDrafts((current) => ({ ...current, [id]: event.target.value }))}
-                            onKeyDown={(event) => {
-                              if (event.key === "Enter") { event.preventDefault(); void saveRow(row) }
-                              if (event.key === "Escape") setDrafts((current) => { const next = { ...current }; delete next[id]; return next })
-                            }}
-                            className={`h-8 font-mono ${draft !== undefined ? "border-amber-400" : ""} ${rowError ? "border-rose-500" : ""}`} />
-                          {savingId === id && <Loader2 className="h-4 w-4 animate-spin text-slate-400" />}
-                        </div>
-                        {rowError && <div className="mt-1 text-xs text-rose-600">{rowError}
-                          {open && draft !== undefined && Number(draft) < Number(row.prev_reading) && <button type="button" className="ms-1 font-bold underline" onClick={() => void saveRow(row, { rollover: true })}>{tr("حفظ كدوران عداد")}</button>}
-                        </div>}
-                      </td>
-                      <td className="p-2 text-end font-mono font-semibold">{row.consumption == null ? "" : Number(row.consumption)}{Number(row.carry_consumption) ? <div className="text-xs font-normal text-slate-500">{tr("منها {0} من العداد المفكوك", Number(row.carry_consumption))}</div> : null}</td>
-                      <td className="p-2 text-end font-mono text-slate-500">{row.average_consumption == null ? "" : Number(row.average_consumption)}</td>
-                      {withAmounts && <td className="p-2 text-end font-mono">{row.amount == null ? "" : Number(row.amount).toFixed(2)}</td>}
-                      <td className="p-2"><ReadingStatusBadge status={row.status} />{row.flags?.length ? <div className={`mt-1 text-xs ${row.review_required ? "text-amber-700" : "text-slate-500"}`}>{flagText(row.flags)}</div> : null}</td>
-                    </tr>
-                  )
-                })}
-                {!shown.length && <tr><td colSpan={withAmounts ? 10 : 9} className="p-6 text-center text-slate-500">{rows.length ? tr("لا نتائج") : tr("الورقة فارغة — لا اشتراكات بعداد مركّب لهذه الخدمة والمنطقة")}</td></tr>}
-              </tbody>
-            </table>
-            {visible.length > limit && <div className="p-3 text-center"><Button variant="outline" size="sm" onClick={() => setLimit(limit + PAGE)}>{tr("عرض المزيد ({0} متبقٍ)", visible.length - limit)}</Button></div>}
+          <div className="min-h-0 p-2">
+            <ReadingGrid rows={visible} open={open} withAmounts={withAmounts} errors={rowErrors} savingId={savingId}
+              onSelect={setSelectedId} onCommit={commitReading} emptyText={rows.length ? tr("لا نتائج") : tr("الورقة فارغة — لا اشتراكات بعداد مركّب لهذه الخدمة والمنطقة")} />
           </div>
 
           <aside className="min-h-0 overflow-y-auto border-s bg-slate-50 p-3 max-lg:hidden dark:bg-slate-900">
+            {selected && rowErrors[Number(selected.id)] && <div className="mb-3 rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:bg-rose-950/40">{rowErrors[Number(selected.id)]}
+              {open && typed[Number(selected.id)] !== undefined && typed[Number(selected.id)] < Number(selected.prev_reading) && <button type="button" className="ms-1 font-bold underline" onClick={() => void saveRow(selected, { current_reading: typed[Number(selected.id)], rollover: true })}>{tr("حفظ كدوران عداد")}</button>}
+            </div>}
             {selected ? <ReadingDetail row={selected} open={open} busy={savingId === Number(selected.id)}
-              onSave={(extra) => void saveRow(selected, extra, false)} onClear={() => void clearRow(selected)} onApprove={() => void approve([Number(selected.id)])}
+              onSave={(extra) => void saveRow(selected, extra)} onClear={() => void clearRow(selected)} onApprove={() => void approve([Number(selected.id)])}
               onPatch={(patch) => patchRow(Number(selected.id), patch)} />
               : <p className="text-sm text-slate-500">{tr("اختر سطراً لعرض تفاصيله. اكتب القراءة واضغط Enter للحفظ والانتقال للعداد التالي")}</p>}
           </aside>
@@ -502,6 +456,147 @@ function ReadingDetail({ row, open, busy, onSave, onClear, onApprove, onPatch }:
         {row.status !== "pending" && <Button size="sm" variant="outline" className="text-rose-600" disabled={busy} onClick={onClear}><Eraser className="me-2 h-4 w-4" />{tr("مسح القراءة")}</Button>}
       </div>}
       {row.bill_id && <p className="flex items-center gap-1 text-xs text-slate-500"><FileSpreadsheet className="h-4 w-4" />{tr("صدرت فاتورة على هذه القراءة")}</p>}
+    </div>
+  )
+}
+
+// ورقة القراءة (DataGridView): «الحالية» وحدها قابلة للتحرير — Enter/Tab يحفظ وينتقل لعداد السطر التالي.
+// الحفظ غير متزامن، فالقيم تُحدَّث في عناصر الشبكة نفسها (بلا إعادة بناء المصدر) حتى لا يقفز التحديد لأول سطر.
+const READING_GRID_CSS = `
+.mun-reading-grid .wj-cell.mun-read-review:not(.wj-state-selected) { background: #fffbeb; }
+.mun-reading-grid .wj-cell.mun-read-error:not(.wj-state-selected) { background: #fff1f2; color: #be123c; }
+.mun-reading-grid .wj-cell[data-status="read"] { color: #047857; font-weight: 700; }
+.mun-reading-grid .wj-cell[data-status="estimated"] { color: #b45309; font-weight: 700; }
+.mun-reading-grid .wj-cell[data-status="pending"] { color: #64748b; }
+.mun-reading-grid .wj-cell.mun-read-locked { color: #64748b; }
+.dark .mun-reading-grid .wj-cell.mun-read-review:not(.wj-state-selected) { background: rgba(120,53,15,.25); }
+.dark .mun-reading-grid .wj-cell.mun-read-error:not(.wj-state-selected) { background: rgba(136,19,55,.3); color: #fda4af; }
+`
+const flexOf = (grid: any): any => (grid && "control" in grid ? grid.control : grid)
+function gridItem(row: Reading, error: string | undefined) {
+  return {
+    id: Number(row.id), route_order: row.route_order ?? "", subscription_code: row.subscription_code, citizen_name: row.citizen_name,
+    area: [row.town, row.neighbourhood].filter(Boolean).join(" — "), meter_serial: `${row.meter_serial || ""}${Number(row.multiplier || 1) !== 1 ? ` ×${Number(row.multiplier)}` : ""}`,
+    prev_reading: Number(row.prev_reading), current_reading: row.current_reading == null ? null : Number(row.current_reading),
+    consumption: row.consumption == null ? null : Number(row.consumption), average_consumption: row.average_consumption == null ? null : Number(row.average_consumption),
+    amount: row.amount == null ? null : Number(row.amount), status: row.status,
+    status_text: tr(READING_STATUS_LABEL[row.status as ReadingStatus] || row.status),
+    notes_text: error || flagText(row.flags), review: Boolean(row.review_required), locked: Boolean(row.bill_id), has_error: Boolean(error),
+  }
+}
+function ReadingGrid({ rows, open, withAmounts, errors, savingId, onSelect, onCommit, emptyText }: {
+  rows: Reading[]; open: boolean; withAmounts: boolean; errors: Record<number, string>; savingId: number | null
+  onSelect: (id: number | null) => void; onCommit: (id: number, value: number | null) => void; emptyText: string
+}) {
+  const hasRows = rows.length > 0
+  const gridRef = useRef<any>(null)
+  const commitRef = useRef(onCommit)
+  commitRef.current = onCommit
+  const view = useMemo(() => { const v = new wjcCore.CollectionView<any>([]); try { v.refreshOnEdit = false } catch { /* */ } return v }, [])
+
+  useEffect(() => {
+    const grid = flexOf(gridRef.current)
+    const items = rows.map((row) => gridItem(row, errors[Number(row.id)]))
+    const current = view.sourceCollection as any[]
+    const same = current.length === items.length && current.every((item, index) => item.id === items[index].id)
+    if (same) {
+      // نفس الأسطر: تحديث القيم في مكانها (السطر قيد التحرير لا يُمس)
+      const editingRow = grid?.activeEditor ? grid.selection?.row : -1
+      items.forEach((item, index) => { if (index !== editingRow) Object.assign(current[index], item) })
+      try { grid?.invalidate() } catch { /* */ }
+    } else {
+      view.sourceCollection = items
+    }
+  }, [rows, errors, view])
+
+  // تلوين: سطر للمراجعة/خطأ، وحالة القراءة
+  useEffect(() => {
+    const grid = flexOf(gridRef.current)
+    if (!grid?.formatItem) return
+    const handler = (_: any, e: any) => {
+      if (e.panel !== grid.cells) return
+      const item = grid.rows[e.row]?.dataItem
+      if (!item) return
+      const binding = grid.columns[e.col]?.binding
+      e.cell.classList.toggle("mun-read-review", item.review && !item.has_error)
+      e.cell.classList.toggle("mun-read-error", item.has_error)
+      if (binding === "status_text") e.cell.dataset.status = item.status
+      else delete e.cell.dataset.status
+      if (binding === "current_reading") e.cell.classList.toggle("mun-read-locked", !open || item.locked)
+    }
+    grid.formatItem.addHandler(handler)
+    grid.invalidate()
+    return () => { try { grid.formatItem.removeHandler(handler) } catch { /* */ } }
+  }, [open, hasRows])
+
+  const scheme = useMemo(() => ({
+    name: "MunReadingSheet", showFooter: false, sortable: false, filter: false,
+    columns: [
+      { header: "#", name: "route_order", width: 55, isReadOnly: true },
+      { header: tr("الاشتراك"), name: "subscription_code", width: 120, isReadOnly: true },
+      { header: tr("المواطن"), name: "citizen_name", width: "*", minWidth: 170, isReadOnly: true },
+      { header: tr("المنطقة"), name: "area", width: 150, isReadOnly: true },
+      { header: tr("العداد"), name: "meter_serial", width: 120, isReadOnly: true },
+      { header: tr("السابقة"), name: "prev_reading", width: 110, dataType: wjcCore.DataType.Number, format: "n0", isReadOnly: true },
+      { header: tr("الحالية"), name: "current_reading", width: 120, dataType: wjcCore.DataType.Number, format: "n0", isReadOnly: !open },
+      { header: tr("الاستهلاك"), name: "consumption", width: 100, dataType: wjcCore.DataType.Number, format: "n0", isReadOnly: true },
+      { header: tr("المعدل"), name: "average_consumption", width: 90, dataType: wjcCore.DataType.Number, format: "n0", isReadOnly: true },
+      ...(withAmounts ? [{ header: tr("القيمة"), name: "amount", width: 100, dataType: wjcCore.DataType.Number, format: "n2", isReadOnly: true }] : []),
+      { header: tr("الحالة"), name: "status_text", width: 90, isReadOnly: true },
+      { header: tr("ملاحظات التدقيق"), name: "notes_text", width: 220, isReadOnly: true },
+    ],
+  }), [open, withAmounts])
+
+  const focusRow = (row: number) => {
+    const grid = flexOf(gridRef.current)
+    if (!grid?.rows || row < 0 || row >= grid.rows.length) return
+    try { grid.select(row, grid.columns.getColumn("current_reading")?.index ?? 0); grid.focus() } catch { /* */ }
+  }
+  const beginningEdit = (grid: any, e: any) => {
+    const col = grid?.columns?.[e.col]?.binding
+    const item = grid?.rows?.[e.row]?.dataItem
+    if (col !== "current_reading" || !open || !item || item.locked) e.cancel = true
+  }
+  const cellEditEnded = (grid: any, e: any) => {
+    if (grid?.disposed || e?.cancel) return
+    if (grid?.columns?.[e.col]?.binding !== "current_reading") return
+    const item = grid.rows[e.row]?.dataItem
+    const raw = grid.getCellData(e.row, e.col, false)
+    if (item) commitRef.current(item.id, raw === null || raw === undefined || raw === "" ? null : Number(raw))
+  }
+  const keyDownCapture = (grid: any, e: any) => {
+    if (e.key !== "Enter" && e.key !== "Tab") return
+    const sel = grid?.selection
+    if (!sel || sel.row < 0) return
+    e.preventDefault(); e.stopPropagation()
+    try { grid.finishEditing() } catch { /* */ }
+    const next = e.shiftKey ? sel.row - 1 : sel.row + 1
+    setTimeout(() => focusRow(next), 20)
+  }
+
+  return (
+    <div className="mun-reading-grid h-full min-h-[240px] overflow-hidden rounded-lg border" aria-busy={savingId != null}>
+      <style>{READING_GRID_CSS}</style>
+      {rows.length === 0 ? <p className="p-6 text-center text-sm text-slate-500">{emptyText}</p> : (
+        <DataGridView
+          innerRef={gridRef}
+          containerStyle={{ height: "100%", minHeight: 0 }}
+          style={{ height: "100%", minHeight: 0 }}
+          scheme={scheme}
+          dataSource={view}
+          idProperty="id"
+          isReport={false}
+          allowSorting={false}
+          showContextMenu={false}
+          dontConvertToCards
+          beginningEdit={beginningEdit}
+          cellEditEnded={cellEditEnded}
+          onKeyDownCapture={keyDownCapture}
+          onRowClick={(item: any) => onSelect(item ? Number(item.id) : null)}
+          keyActionEnter={KeyAction.None}
+          keyActionTab={KeyAction.None}
+        />
+      )}
     </div>
   )
 }

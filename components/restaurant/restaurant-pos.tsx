@@ -37,9 +37,10 @@ import {
   PosPaymentDetailsDialog, type CurrencyOption, type LookupOption, type PaymentDetail, type PaymentMethod,
 } from "@/components/pos/pos-payment-details-dialog"
 import {
-  AddonsDialog, addonsText, attributesText, extrasLines, EXTRAS_GROUP, isExtraAddon, ExtrasWizard, type ExtraChoice, FollowupPickDialog, ValueDialog, OrderDiscountDialog, TakeawayInfoDialog, ItemEditDialog, LineQuantities, money, PayScopeDialog, qtyText, round2, round4, TablePickerDialog,
+  AddonsDialog, addonsText, attributesText, extrasLines, EXTRAS_GROUP, isExtraAddon, ExtrasWizard, type ExtraChoice, FollowupPickDialog, ValueDialog, TakeawayInfoDialog, ItemEditDialog, LineQuantities, money, PayScopeDialog, qtyText, round2, round4, TablePickerDialog,
   type Addon, type EditableLine, type FloorLocation, type FloorTable, type OrderItem,
 } from "./restaurant-dialogs"
+import { PosDiscountDialog } from "@/components/pos/pos-discount-dialog"
 import { RestaurantFloor, type FloorStatusFilter, type Takeaway } from "./restaurant-floor"
 import { AssignWaiterDialog, SetPinDialog, SwitchWaiterDialog, WaiterHeaderControls, WaiterLockScreen } from "./restaurant-waiter"
 import { localPrintAvailable } from "@/lib/local-print"
@@ -1673,8 +1674,11 @@ export default function RestaurantPos() {
       {waiterDialogs}
       {guestButton}
 
-      <OrderDiscountDialog open={valueDialog === "discount"} onOpenChange={(value) => { if (!value) setValueDialog(null) }} busy={busy}
-        percent={Number(order.discount_percent || 0)} base={remainingBeforeDiscount} currency={currency} onConfirm={(percent) => void saveValueDialog(String(percent))} />
+      {/* نفس نافذة «خصم الفاتورة» في الكاشير: مبلغ ↔ نسبة ↔ صافٍ، بحد «أعلى نسبة خصم» لموقع المطعم */}
+      {valueDialog === "discount" && <PosDiscountDialog subtotal={remainingBeforeDiscount}
+        itemDiscount={round2(remainingLines.reduce((sum, { item, quantity }) => sum + Number(item.price) * quantity * Number(item.discount || 0) / 100, 0))}
+        customer={order.customer_name || tr("عميل نقدي")} maximum={Number(catalog?.point?.max_discount_percent ?? 100)} initialPercent={Number(order.discount_percent || 0)}
+        onApply={(percent) => void saveValueDialog(String(Math.round(percent * 1e6) / 1e6))} onClose={() => setValueDialog(null)} />}
       <TakeawayInfoDialog open={valueDialog === "takeaway_name"} onOpenChange={(value) => { if (!value) setValueDialog(null) }} busy={busy}
         value={takeawayInfoValue} onConfirm={(info) => void saveTakeawayInfo(info)} />
 
