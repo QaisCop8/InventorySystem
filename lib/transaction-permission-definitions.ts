@@ -500,7 +500,7 @@ export function legacyTransactionPermissionName(family: TransactionFamily, actio
 }
 
 // شاشات القائمة (section بـapp/page.tsx) لكل نوع حركة — لصلاحية "الدخول لشاشة"
-const TRANSACTION_SECTIONS: Record<string, TransactionFamily> = {
+export const TRANSACTION_SECTIONS: Record<string, TransactionFamily> = {
   "sales-orders": "sales_order",
   "purchase-orders": "purchase_order",
   "purchase-planning": "purchase_planning",

@@ -18,7 +18,7 @@ import {
 } from "@/lib/file-permission-definitions"
 import { REPORT_DEFINITIONS, reportPermissionNameForTitle, type ReportPermissionAction } from "@/lib/report-permission-definitions"
 import {
-  POS_CASHIER_PERMISSION_CATEGORY, RESTAURANT_PERMISSION_CATEGORY, TRANSACTION_FAMILIES, TRANSACTION_PERMISSION_NAME_OVERRIDES,
+  POS_CASHIER_PERMISSION_CATEGORY, RESTAURANT_PERMISSION_CATEGORY, TRANSACTION_FAMILIES, TRANSACTION_PERMISSION_NAME_OVERRIDES, TRANSACTION_SECTIONS,
   type TransactionFamily,
 } from "@/lib/transaction-permission-definitions"
 
@@ -299,9 +299,34 @@ const SCREEN_MODULES = (() => {
   menuItems.forEach((item) => { if (item.submenu) walk(item.submenu, item.title) })
   return map
 })()
+// عائلة الصلاحية ⇐ القسم الرئيسي عبر شاشاتها (TRANSACTION_SECTIONS)، لا عبر تشابه العناوين: «قراءات العدادات» في البلديات
+// كانت تُطابق «قراءات العدادات» في المحروقات. عائلة بلا شاشة (حركات الاشتراك) تأخذ قسم أخواتها بنفس البادئة (mun_).
+const FAMILY_MODULES = (() => {
+  const bySection = new Map<string, string>()
+  const walk = (items: MenuItem[], top: string) => items.forEach((item) => { if (item.section && !bySection.has(item.section)) bySection.set(item.section, top); if (item.submenu) walk(item.submenu, top) })
+  menuItems.forEach((item) => { if (item.submenu) walk(item.submenu, item.title) })
+  const byFamily = new Map<string, string>()
+  for (const [section, family] of Object.entries(TRANSACTION_SECTIONS)) { const top = bySection.get(section); if (top && !byFamily.has(family)) byFamily.set(family, top) }
+  // البادئة تُعتمد فقط إن كانت كل أخواتها ذات الشاشات في القسم نفسه
+  const prefixTops = new Map<string, Set<string>>()
+  for (const [family, top] of byFamily) { const prefix = family.split("_")[0]; prefixTops.set(prefix, (prefixTops.get(prefix) || new Set()).add(top)) }
+  const byPrefix = new Map<string, string>()
+  for (const [prefix, tops] of prefixTops) if (tops.size === 1) byPrefix.set(prefix, [...tops][0])
+  const byLabel = new Map<string, string>()
+  for (const [family, label] of Object.entries(TRANSACTION_FAMILIES as Record<string, unknown>)) {
+    const top = byFamily.get(family) || byPrefix.get(family.split("_")[0])
+    if (!top || typeof label !== "string") continue
+    byLabel.set(normalize(label), top)
+    const override = (TRANSACTION_PERMISSION_NAME_OVERRIDES as Record<string, unknown>)[family]
+    if (typeof override === "string") byLabel.set(normalize(override), top)
+  }
+  return byLabel
+})()
 function moduleOf(screen: string, category: string) {
   if (!GENERIC_CATEGORIES.has(category)) return category
   const key = normalize(screen)
+  const byFamily = FAMILY_MODULES.get(key)
+  if (byFamily) return byFamily
   const exact = SCREEN_MODULES.get(key)
   if (exact) return exact
   for (const [title, top] of SCREEN_MODULES) if (title.length > 3 && (key.includes(title) || title.includes(key))) return top
