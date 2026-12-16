@@ -83,3 +83,5 @@ Posted
 Top-up date
 Receipt no.
 Municipal prepaid (import top-up sales, post = journal)
+Send the items to the kitchen first
+No unpaid items sent to the kitchen — send the items first, then add the discount

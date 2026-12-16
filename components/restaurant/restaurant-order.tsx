@@ -197,7 +197,8 @@ export function RestaurantOrder(p: Props) {
   // F5 = خصم الطلب (كالكاشير) — حين لا تكون نافذة مفتوحة
   const discountRef = useRef(p.onDiscount)
   discountRef.current = p.onDiscount
-  const discountAllowed = can("discount") && !p.busy
+  // الخصم على ما أُرسل للمطبخ ولم يُدفع فقط (الأصناف الجديدة غير المرسلة لا تُحسب)
+  const discountAllowed = can("discount") && !p.busy && hasRemaining
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "F5" || !discountAllowed || document.querySelector('[role="dialog"]')) return
@@ -449,7 +450,7 @@ export function RestaurantOrder(p: Props) {
             <div className="ro-sums">
               {order.totals.paid > 0 && <div className="is-paid"><span>{tr("مدفوع")}</span><span>{money(order.totals.paid)}</span></div>}
               <div>
-                <button type="button" className="ro-discount-btn" disabled={!can("discount") || p.busy} onClick={p.onDiscount}>
+                <button type="button" className="ro-discount-btn" disabled={!discountAllowed} title={!hasRemaining ? tr("أرسل الأصناف للمطبخ أولاً") : undefined} onClick={p.onDiscount}>
                   <Percent size={17} /><span>{tr("خصم الطلب")}</span>
                   {order.discount_percent > 0 && <b dir="ltr">{Number(Number(order.discount_percent).toFixed(2))}%</b>}
                   <kbd>F5</kbd>

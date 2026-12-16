@@ -1675,7 +1675,7 @@ export default function RestaurantPos() {
       {guestButton}
 
       {/* نفس نافذة «خصم الفاتورة» في الكاشير: مبلغ ↔ نسبة ↔ صافٍ، بحد «أعلى نسبة خصم» لموقع المطعم */}
-      {valueDialog === "discount" && <PosDiscountDialog subtotal={remainingBeforeDiscount}
+      {valueDialog === "discount" && remainingLines.length > 0 && <PosDiscountDialog subtotal={remainingBeforeDiscount}
         itemDiscount={round2(remainingLines.reduce((sum, { item, quantity }) => sum + Number(item.price) * quantity * Number(item.discount || 0) / 100, 0))}
         customer={order.customer_name || tr("عميل نقدي")} maximum={Number(catalog?.point?.max_discount_percent ?? 100)} initialPercent={Number(order.discount_percent || 0)}
         onApply={(percent) => void saveValueDialog(String(Math.round(percent * 1e6) / 1e6))} onClose={() => setValueDialog(null)} />}

@@ -232,6 +232,11 @@ async function handleUpdateOrder(ctx: Ctx, order: any) {
     discount = Math.round(num(ctx.data.discount_percent) * 1e6) / 1e6
     if (discount < 0 || discount > 100) throw fail("نسبة الخصم غير صالحة")
     if (discount !== num(order.discount_percent)) requireDiscountPermission(ctx, discount || 1)
+    // خصم الطلب على أصناف مُرسلة للمطبخ وغير مدفوعة فقط (إزالة الخصم مسموحة دائماً)
+    if (discount > 0 && discount !== num(order.discount_percent)) {
+      const [open] = await sql`SELECT 1 FROM restaurant_order_items_tbl WHERE order_id = ${Number(order.id)} AND quantity > COALESCE(paid_quantity, 0) LIMIT 1`
+      if (!open) throw fail("لا أصناف مرسلة للمطبخ غير مدفوعة — أرسل الأصناف أولاً ثم أضف الخصم")
+    }
   }
   const takeawayName = ctx.data.takeaway_name === undefined ? order.takeaway_name : String(ctx.data.takeaway_name || "").trim().slice(0, 100) || null
   const takeawayMobile = ctx.data.takeaway_mobile === undefined ? order.takeaway_mobile ?? null : String(ctx.data.takeaway_mobile || "").trim().slice(0, 30) || null
