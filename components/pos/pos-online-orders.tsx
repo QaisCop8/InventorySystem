@@ -115,23 +115,23 @@ export function PosOnlineOrdersButton({ pointId, onLoad, activeOrderId, variant 
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent dir={appDir()} className="max-h-[92vh] max-w-5xl overflow-hidden p-0">
-          <div className="flex items-center gap-2 border-b bg-gradient-to-l from-emerald-50 to-white px-5 py-3">
+        <DialogContent dir={appDir()} className="max-h-[92vh] w-[calc(100vw-1rem)] max-w-5xl overflow-hidden p-0">
+          <div className="flex flex-wrap items-center gap-2 border-b bg-gradient-to-l from-emerald-50 to-white py-3 pe-12 ps-3 sm:flex-nowrap sm:ps-5">
             <ShoppingBag className="h-5 w-5 text-emerald-700" />
             <DialogTitle className="text-base font-bold">{tr("طلبات الزبائن")}</DialogTitle>
             <DialogDescription className="sr-only">{tr("الطلب أونلاين من المتجر")}</DialogDescription>
             <button type="button" title={tr("تحديث")} disabled={refreshing} onClick={() => void refresh()} className="ms-auto inline-flex h-8 items-center gap-1 rounded-lg border border-emerald-200 bg-white px-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-60"><RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />{tr("تحديث")}</button>
-            <div className="me-8 flex rounded-lg bg-slate-100 p-0.5 text-sm">
+            <div className="order-last flex w-full rounded-lg bg-slate-100 p-0.5 text-sm sm:order-none sm:w-auto">
               {([["orders", tr("الطلبات"), ShoppingBag], ["share", tr("رابط وQR المتجر"), QrCode]] as const).map(([key, label, Icon]) => (
-                <button key={key} type="button" onClick={() => setTab(key)} className={`flex items-center gap-1 rounded-md px-3 py-1.5 font-semibold ${tab === key ? "bg-white text-emerald-800 shadow-sm" : "text-slate-500"}`}><Icon className="h-4 w-4" />{label}</button>
+                <button key={key} type="button" onClick={() => setTab(key)} className={`flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-md px-3 py-1.5 font-semibold sm:flex-none ${tab === key ? "bg-white text-emerald-800 shadow-sm" : "text-slate-500"}`}><Icon className="h-4 w-4" />{label}</button>
               ))}
             </div>
           </div>
           {error && <p className="mx-5 mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
-          <div className="max-h-[calc(92vh-70px)] overflow-y-auto overflow-x-hidden bg-slate-50/50 p-5">
+          <div className="max-h-[calc(92vh-110px)] overflow-y-auto overflow-x-hidden bg-slate-50/50 p-3 sm:max-h-[calc(92vh-70px)] sm:p-5">
             {tab === "share" ? <StoreShare store={store} onSave={(body) => run(-1, async () => { const data = await post({ action: "settings", ...body }); setStore(data.store) })} onRegenerate={() => run(-2, async () => { const data = await post({ action: "regenerate" }); setStore(data.store) })} busy={working < 0} />
               : !orders.length
-                ? <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 p-10 text-center text-sm text-slate-500">
+                ? <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 p-6 text-center text-sm text-slate-500 sm:p-10">
                     <span className="grid h-14 w-14 place-items-center rounded-full bg-white text-emerald-600 shadow-sm"><ShoppingBag className="h-7 w-7" /></span>
                     <b className="text-base text-slate-700">{store?.online_ordering ? tr("لا توجد طلبات حالياً") : tr("الطلب أونلاين غير مفعّل لهذه النقطة")}</b>
                     {store?.online_ordering && <span>{tr("شارك رابط المتجر مع زبائنك لتصلك طلباتهم هنا")}</span>}
@@ -267,20 +267,20 @@ function StoreShare({ store, onSave, onRegenerate, busy }: { store: StoreInfo | 
   }
 
   return (
-    <div className="grid min-w-0 gap-5 md:grid-cols-[minmax(0,1fr)_240px]">
+    <div className="grid min-w-0 gap-3 sm:gap-5 md:grid-cols-[minmax(0,1fr)_240px]">
       <div className="min-w-0 space-y-4">
-        <div className="space-y-3 rounded-xl border p-4">
-          <label className="flex items-center justify-between gap-3"><span className="flex items-center gap-2 font-semibold"><Globe className="h-4 w-4 text-emerald-600" />{tr("تفعيل الطلب أونلاين لهذه النقطة")}</span><Switch checked={enabled} onCheckedChange={setEnabled} /></label>
-          <label className="flex items-center justify-between gap-3"><span className="flex items-center gap-2 font-semibold"><Bike className="h-4 w-4 text-emerald-600" />{tr("السماح بالتوصيل (الزبون يكتب عنوانه)")}</span><Switch checked={delivery} onCheckedChange={setDelivery} /></label>
+        <div className="space-y-3 rounded-xl border bg-white p-3 sm:p-4">
+          <label className="flex items-center justify-between gap-3"><span className="flex min-w-0 items-start gap-2 font-semibold leading-snug"><Globe className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />{tr("تفعيل الطلب أونلاين لهذه النقطة")}</span><Switch checked={enabled} onCheckedChange={setEnabled} /></label>
+          <label className="flex items-center justify-between gap-3"><span className="flex min-w-0 items-start gap-2 font-semibold leading-snug"><Bike className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />{tr("السماح بالتوصيل (الزبون يكتب عنوانه)")}</span><Switch checked={delivery} onCheckedChange={setDelivery} /></label>
           <Input value={note} maxLength={300} onChange={(event) => setNote(event.target.value)} placeholder={tr("ملاحظة تظهر للزبون")} />
           <p className="text-xs text-slate-500">{tr("الأصناف والأسعار من فئة سعر نقطة البيع ومستودعها؛ الأصناف النافدة لا تظهر إلا إن سُمح بالرصيد السالب.")}</p>
-          <Button disabled={!dirty || busy} onClick={() => onSave({ online_ordering: enabled, online_delivery: delivery, note })} className="gap-1 bg-emerald-600 text-white hover:bg-emerald-700">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{tr("حفظ")}</Button>
+          <Button disabled={!dirty || busy} onClick={() => onSave({ online_ordering: enabled, online_delivery: delivery, note })} className="w-full gap-1 bg-emerald-600 sm:w-auto text-white hover:bg-emerald-700">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{tr("حفظ")}</Button>
         </div>
-        <div className="space-y-2 rounded-xl border p-4">
-          <h3 className="font-semibold">{tr("رابط المتجر — للنشر على فيسبوك وواتساب")}</h3>
+        <div className="space-y-2 rounded-xl border bg-white p-3 sm:p-4">
+          <h3 className="font-semibold leading-snug">{tr("رابط المتجر — للنشر على فيسبوك وواتساب")}</h3>
           {!store.online_ordering && <p className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">{tr("فعّل الطلب أونلاين أولاً وإلا يظهر للزبون أن الطلب غير متاح")}</p>}
           <pre dir="ltr" className="whitespace-pre-wrap break-all rounded-lg bg-slate-50 p-2 text-xs">{url}</pre>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             <Button size="sm" variant="outline" className="gap-1" onClick={() => { void navigator.clipboard.writeText(shareText).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000) }) }}><Copy className="h-4 w-4" />{copied ? tr("تم النسخ") : tr("نسخ للنشر")}</Button>
             <Button size="sm" variant="outline" className="gap-1" onClick={() => window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`, "_blank", "noopener")}><Globe className="h-4 w-4" />{tr("مشاركة على فيسبوك")}</Button>
             <Button size="sm" variant="outline" className="gap-1" onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, "_blank", "noopener")}><Phone className="h-4 w-4" />{tr("واتساب")}</Button>
@@ -289,8 +289,8 @@ function StoreShare({ store, onSave, onRegenerate, busy }: { store: StoreInfo | 
           <Button size="sm" variant="ghost" disabled={busy} className="gap-1 text-amber-700" onClick={() => setConfirmRegenerate(true)}><RefreshCw className="h-4 w-4" />{tr("رابط جديد (إبطال القديم)")}</Button>
         </div>
       </div>
-      <div className="flex flex-col items-center gap-2 rounded-xl border bg-emerald-50/40 p-4">
-        {qr ? <img src={qr} alt="QR" className="w-full rounded-lg bg-white p-2" /> : <Loader2 className="h-6 w-6 animate-spin" />}
+      <div className="order-first mx-auto flex w-full max-w-[260px] flex-col items-center gap-2 rounded-xl border bg-emerald-50/40 p-3 sm:p-4 md:order-none md:max-w-none">
+        {qr ? <img src={qr} alt="QR" className="aspect-square w-full max-w-[200px] rounded-lg bg-white p-2 md:max-w-none" /> : <Loader2 className="h-6 w-6 animate-spin" />}
         <a href={qr} download="store-qr.png" className="inline-flex w-full items-center justify-center gap-1 rounded-md border bg-white px-3 py-1.5 text-sm font-semibold"><Download className="h-4 w-4" />{tr("تنزيل QR")}</a>
         <Button size="sm" variant="outline" className="w-full gap-1" disabled={!qr} onClick={() => void printPoster()}><Printer className="h-4 w-4" />{tr("طباعة ملصق QR")}</Button>
       </div>
