@@ -3,7 +3,7 @@ import { tr, appDir } from "@/lib/i18n"
 import { amountFractionOptions } from "@/lib/decimals"
 
 import { useCallback, useEffect, useState, type FormEvent } from "react"
-import { BadgeCheck, Building2, CalendarRange, Clock3, FileText, Landmark, Loader2, Phone, Printer, Send, Upload, XCircle } from "lucide-react"
+import { BadgeCheck, Building2, Droplets, CalendarRange, Clock3, FileText, Landmark, Loader2, Phone, Printer, Send, Upload, XCircle } from "lucide-react"
 
 type Line = { voucher_id: number; code: string; date: string; type: number; type_name: string; note: string; debit: number; credit: number; balance: number }
 type Payment = { id: number; amount: string | number; transfer_date: string; reference: string | null; status: string; review_note: string | null; created_at: string; currency_code: string | null; receipt_code: string | null }
@@ -20,6 +20,12 @@ type PortalData = {
   balance: number
   payments: Payment[]
   /** النقاط الذهبية (lib/loyalty.ts) إن كان الحساب مرتبطاً بعضو */
+  /** البلديات (lib/municipality-collection.ts portalMunicipalBills) إن كان الحساب حساب اشتراك */
+  municipal?: {
+    subscription: { code: string; status: string; service_name: string; unit: string | null; citizen_name: string }
+    bills: { period_key: number; vch_code: string | null; consumption: number | null; amount: number; paid: number; remaining: number; bill_date: string; due_date: string }[]
+    plan: { total: number; paid: number; next_due: string | null; overdue: number } | null
+  } | null
   loyalty?: { program_name: string; card_number: string; points: number; value: number; tier: string; next_tier: { name: string; remaining: number } | null; expiring_soon: { points: number; first_date: string } | null; min_redeem_points: number } | null
 }
 
@@ -151,6 +157,46 @@ export default function CustomerPortalView({ token }: { token: string }) {
               {data.loyalty.next_tier && <p>{tr("باقي {0} للمستوى {1}", money(data.loyalty.next_tier.remaining), data.loyalty.next_tier.name)}</p>}
               {data.loyalty.expiring_soon && <p className="font-semibold text-rose-600">{tr("{0} نقطة تنتهي بتاريخ {1}", money(data.loyalty.expiring_soon.points), data.loyalty.expiring_soon.first_date)}</p>}
             </div>
+          </section>
+        )}
+
+        {data.municipal && (
+          <section className="rounded-3xl border border-sky-200 bg-white p-4 shadow-sm md:p-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-lg font-black"><Droplets className="h-5 w-5 text-sky-600" />{tr("فواتير الاشتراك")}</h2>
+              <p className="text-sm text-slate-600">{data.municipal.subscription.service_name} · <span dir="ltr" className="font-mono font-bold">{data.municipal.subscription.code}</span></p>
+            </div>
+            {data.municipal.plan && (
+              <p className="mb-3 rounded-2xl bg-sky-50 px-4 py-2 text-sm text-sky-800">
+                {tr("ترتيب تقسيط: مسدد {0} من {1}", money(data.municipal.plan.paid), money(data.municipal.plan.total))}
+                {data.municipal.plan.next_due ? ` · ${tr("القسط القادم {0}", data.municipal.plan.next_due)}` : ""}
+                {data.municipal.plan.overdue > 0 ? <span className="font-bold text-rose-600"> · {tr("متأخر {0}", money(data.municipal.plan.overdue))}</span> : null}
+              </p>
+            )}
+            {data.municipal.bills.length === 0 ? <p className="text-sm text-slate-500">{tr("لا فواتير بعد")}</p> : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[560px] text-sm">
+                  <thead className="bg-slate-50 text-xs text-slate-500"><tr>
+                    <th className="p-2 text-start">{tr("الفترة")}</th><th className="p-2 text-start">{tr("رقم الفاتورة")}</th><th className="p-2 text-end">{tr("الاستهلاك")}</th>
+                    <th className="p-2 text-end">{tr("المبلغ")}</th><th className="p-2 text-end">{tr("المسدد")}</th><th className="p-2 text-end">{tr("المتبقي")}</th><th className="p-2 text-start">{tr("تاريخ الاستحقاق")}</th>
+                  </tr></thead>
+                  <tbody>{data.municipal.bills.map((bill) => {
+                    const late = bill.remaining > 0 && bill.due_date < todayText()
+                    return (
+                      <tr key={`${bill.period_key}-${bill.vch_code}`} className="border-t">
+                        <td className="p-2" dir="ltr">{String(bill.period_key).slice(4)}/{String(bill.period_key).slice(0, 4)}</td>
+                        <td className="p-2 font-mono" dir="ltr">{bill.vch_code || ""}</td>
+                        <td className="p-2 text-end tabular-nums">{bill.consumption == null ? "" : `${bill.consumption} ${data.municipal!.subscription.unit || ""}`}</td>
+                        <td className="p-2 text-end tabular-nums">{money(bill.amount)}</td>
+                        <td className="p-2 text-end tabular-nums text-emerald-700">{money(bill.paid)}</td>
+                        <td className={`p-2 text-end font-bold tabular-nums ${late ? "text-rose-600" : ""}`}>{bill.remaining > 0 ? money(bill.remaining) : tr("مسددة")}</td>
+                        <td className={`p-2 ${late ? "font-semibold text-rose-600" : ""}`}>{bill.due_date}</td>
+                      </tr>
+                    )
+                  })}</tbody>
+                </table>
+              </div>
+            )}
           </section>
         )}
 

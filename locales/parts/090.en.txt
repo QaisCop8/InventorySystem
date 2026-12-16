@@ -1,0 +1,42 @@
+Select the citizen
+Could not load the dashboard
+Municipality dashboard
+Billing, collection, receivables and meter reading at a glance
+Connected: {0}
+Billed, last 12 months
+Collected, last 12 months
+Open receivables
+Overdue
+To review: {0}
+Open disconnection orders
+Billed vs collected
+Subscription statuses
+No subscribers
+Open receivables by service
+No open bills
+Not overdue
+Legacy ref.
+Special tariff
+Validation notes
+Estimated
+Tier
+Not due
+1 - 30 days
+31 - 60 days
+61 - 90 days
+Over 90 days
+Collected
+Could not run the report
+Municipality reports
+Subscribers, statements, readings, consumption, aging, collections and revenue
+Reading status
+No data for these filters
+Subscribers report
+Citizen statement
+Readings and unread meters
+Consumption by category and area
+Tier analysis
+Receivables aging by service
+Collections by collector and day
+Revenue by service and tariff
+Opening balance

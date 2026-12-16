@@ -15,6 +15,11 @@ import {
 import {
   billingSetupOptions, cancelBill, createRun, deleteDraftBill, deleteRun, getBillingSettings, listRuns, loadBill, loadRun, postRun, saveBillingSettings, subscriptionBills,
 } from "@/lib/municipality-billing"
+import {
+  addDunningAction, cancelDunningAction, citizenDues, collectPayment, executeDisconnectOrder, issueClearance, listClearances, listDunningActions, overdueList, paymentHistory, verifyClearance,
+  createInstalmentPlan, cancelInstalmentPlan, listInstalmentPlans,
+} from "@/lib/municipality-collection"
+import { munDashboard, runMunReport } from "@/lib/municipality-reports"
 
 export const dynamic = "force-dynamic"
 
@@ -117,6 +122,34 @@ export async function GET(request: NextRequest) {
       }
       return NextResponse.json({ rows: await listRuns({ serviceId: num("service_id"), year: num("year") }) }, NO_STORE)
     }
+    if (["dues", "payments", "overdue", "dunning", "instalments", "clearances", "verify-clearance"].includes(view)) {
+      const auth = await authorizeTransaction(request, "mun_collection", "view")
+      if (!auth.ok) return auth.response
+      if (view === "dues") {
+        const dues = await citizenDues(num("citizen_id") || 0)
+        if (!dues) return NextResponse.json({ error: "المواطن غير موجود" }, { status: 404 })
+        const branches = await sql`SELECT id, branch_name AS name FROM branches WHERE COALESCE(status, 1) <> 3 ORDER BY id`
+        return NextResponse.json({ dues, branches, payments: await paymentHistory(num("citizen_id") || 0) }, NO_STORE)
+      }
+      if (view === "overdue") return NextResponse.json({ rows: await overdueList({ days: num("days") || 0, minAmount: num("min_amount") || 0, serviceId: num("service_id"), zoneId: num("zone_id") }) }, NO_STORE)
+      if (view === "dunning") return NextResponse.json({ rows: await listDunningActions(params.get("status") || null) }, NO_STORE)
+      if (view === "instalments") return NextResponse.json({ rows: await listInstalmentPlans(params.get("status") || null) }, NO_STORE)
+      if (view === "clearances") return NextResponse.json({ rows: await listClearances(num("citizen_id")) }, NO_STORE)
+      const found = await verifyClearance(params.get("code") || "")
+      if (!found) return NextResponse.json({ error: "لا توجد وثيقة بهذا الرقم أو الرمز" }, { status: 404 })
+      return NextResponse.json({ clearance: found }, NO_STORE)
+    }
+    if (view === "report" || view === "dashboard") {
+      const auth = await authorizeTransaction(request, "mun_reports", "view")
+      if (!auth.ok) return auth.response
+      if (view === "dashboard") return NextResponse.json(await munDashboard(), NO_STORE)
+      const date = (key: string) => (/^\d{4}-\d{2}-\d{2}$/.test(params.get(key) || "") ? params.get(key) : null)
+      const rows = await runMunReport(params.get("report") || "", {
+        serviceId: num("service_id"), zoneId: num("zone_id"), categoryId: num("category_id"), status: params.get("status") || null, citizenId: num("citizen_id"),
+        from: date("from"), to: date("to"), year: num("year"), month: num("month"),
+      })
+      return NextResponse.json({ rows }, NO_STORE)
+    }
     if (view === "subscription-readings") {
       const auth = await authorizeAnyTransaction(request, ["mun_readings", "mun_citizens"], "view")
       if (!auth.ok) return auth.response
@@ -189,6 +222,19 @@ export async function POST(request: NextRequest) {
         tiers: (version.tiers || []).map((tier: any) => ({ from_qty: Number(tier.from_qty) || 0, to_qty: tier.to_qty === "" || tier.to_qty == null ? null : Number(tier.to_qty), price: Number(tier.price) || 0 })),
         charges: (version.charges || []).map((charge: any) => ({ name: String(charge.name || ""), kind: charge.kind, amount: Number(charge.amount) || 0 })),
       }, Number(body.consumption) || 0, { months: Number(body.months) || 1, metered: body.metered !== false }))
+    }
+    const collectionActions: Record<string, "create" | "update" | "post"> = { collect: "create", dunning: "update", dunning_cancel: "update", disconnect_order: "post", clearance: "create", instalment_plan: "create", instalment_cancel: "update" }
+    if (collectionActions[action]) {
+      const auth = await authorizeTransaction(request, "mun_collection", collectionActions[action])
+      if (!auth.ok) return auth.response
+      const userId = String(auth.userId)
+      if (action === "collect") return NextResponse.json(await collectPayment(request, body, userId))
+      if (action === "dunning") return NextResponse.json(await addDunningAction(body, userId))
+      if (action === "dunning_cancel") { await cancelDunningAction(Number(body.id) || 0, userId); return NextResponse.json({ ok: true }) }
+      if (action === "disconnect_order") { await executeDisconnectOrder(Number(body.id) || 0, body, userId); return NextResponse.json({ ok: true }) }
+      if (action === "instalment_plan") return NextResponse.json(await createInstalmentPlan(body, userId))
+      if (action === "instalment_cancel") { await cancelInstalmentPlan(Number(body.id) || 0, userId); return NextResponse.json({ ok: true }) }
+      return NextResponse.json(await issueClearance(body, userId))
     }
     const billingActions: Record<string, "create" | "update" | "post" | "delete"> = { billing_settings: "update", run: "create", run_post: "post", bill_cancel: "update" }
     if (billingActions[action]) {

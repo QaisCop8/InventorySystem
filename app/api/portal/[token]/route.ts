@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import sql from "@/lib/database"
 import { PortalAccessError, portalCompany, portalStatement, withPortalLink } from "@/lib/customer-portal"
 import { portalLoyalty } from "@/lib/loyalty"
+import { portalMunicipalBills } from "@/lib/municipality-collection"
 
 // بوابة العملاء (عام — بلا جلسة): كشف حساب العميل صاحب الرابط + آخر دفعاته المرفوعة.
 export async function GET(request: NextRequest, { params }: { params: Promise<{ token: string }> }) {
@@ -9,7 +10,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   try {
     const search = request.nextUrl.searchParams
     return await withPortalLink(token, async (link) => {
-      const [company, statement, payments, loyalty] = await Promise.all([
+      const [company, statement, payments, loyalty, municipal] = await Promise.all([
         portalCompany(),
         portalStatement(link.account_id, search.get("from"), search.get("to")),
         sql`
@@ -18,8 +19,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           FROM customer_portal_payments_tbl p LEFT JOIN currency c ON c.id=p.currency_id
           WHERE p.account_id=${link.account_id} ORDER BY p.created_at DESC LIMIT 20`,
         portalLoyalty(Number(link.account_id)),
+        portalMunicipalBills(Number(link.account_id)).catch(() => null),
       ])
-      return NextResponse.json({ company, ...statement, payments, loyalty }, { headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } })
+      return NextResponse.json({ company, ...statement, payments, loyalty, municipal }, { headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } })
     })
   } catch (error) {
     if (error instanceof PortalAccessError) return NextResponse.json({ error: error.message }, { status: 404 })

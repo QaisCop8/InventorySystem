@@ -1,0 +1,43 @@
+{0}: a settlement discount needs a payment with it
+{0}: the settlement discount ({1}) exceeds the amount paid ({2})
+{0}: payment plus discount exceeds the subscription balance ({1})
+You are not allowed to add credit notes — a settlement discount cannot be given
+Select the subscription
+Number of instalments must be between 2 and 120
+Enter the first instalment date
+Subscription not found or has no receivable account
+Subscription {0} has no balance to split into instalments
+Instalment amount ({0}) exceeds the subscription balance ({1})
+Subscription {0} already has an active instalment plan — cancel it first
+Instalments
+Settlement discount
+Instalments: paid {0} of {1}
+Next instalment {0}
+Overdue {0}
+Instalment plan created
+Issue receipts for {0} with a settlement discount of {1} for citizen {2}?
+Could not create the instalment plan
+Instalment plan — {0}
+Payments on the subscription after the plan is created settle the instalments in order; it appears in the overdue list only when an instalment is late.
+Instalment amount
+Number of instalments
+First instalment date
+Every (months)
+Instalment ≈ {0} × {1}
+Save plan
+Could not load instalment plans
+Instalment plan cancelled
+Plans are created from the citizen cash desk with the «Instalments» button on a subscription
+Instalment plans
+No instalment plans
+Next instalment
+Instalment schedule — {0}
+Instalment
+The schedule is shown for active plans
+Cancel the instalment plan on subscription {0}? The subscription returns to overdue-bill follow-up.
+Instalment plan
+Subscription bills
+Instalment plan: paid {0} of {1}
+No bills yet
+Portal link for subscription {0} (copied): {1}
+Portal link

@@ -1,0 +1,72 @@
+No document with this number or code
+Choose the cash / bank account
+Enter a payment amount for at least one subscription
+The subscription does not belong to this citizen
+Subscription {0} has no receivable account
+Select the subscriptions
+Disconnect order not found
+The disconnect order is closed
+Disconnect order for non-payment
+Cannot issue a clearance — {0} is due on {1}
+Nothing is due from the citizen — issue a clearance instead of a claim
+Municipal collection
+The citizen's cash desk for all their subscriptions, overdue follow-up, and clearance certificates
+Citizen cash desk
+Overdue
+Follow-up actions
+Clearance
+Citizen name, ID number, subscription no., phone
+Could not load the citizen's dues
+Collected {0} — receipts: {1}
+Could not collect
+Total due
+Unpaid bills
+No subscriptions for this citizen
+Cash / bank account *
+Search for the cash account
+Collect {0}
+Citizen payments
+Issue receipts for {0} for citizen {1}?
+Could not load overdue subscriptions
+{0} disconnect orders issued
+{0} notices recorded
+Overdue subscriptions
+Total overdue
+With an open action
+Overdue more than (days)
+Amount at least
+Record notice ({0})
+Issue disconnect order ({0})
+No overdue subscriptions for these conditions
+Overdue bills
+Open action
+Could not load actions
+Service disconnected for subscription {0}
+Action cancelled
+No actions
+Overdue at the time of action
+Execute disconnection
+Disconnect the service for subscription {0} ({1})? A "Disconnect service" event is recorded
+Cancel this action?
+Could not issue the document
+Could not verify
+Purpose of the document
+Clearance certificate
+Financial claim
+Verify a document
+Document number or verification code
+Valid until {0}
+Due {0}
+Clearance certificates
+No documents
+Purpose
+Valid until
+Document no.
+We certify that citizen {0} owes the municipality {1} as detailed below.
+We certify that citizen {0} is clear of any dues to the municipality on their subscriptions to date.
+The document can be verified by its number or code in the municipal collection screen
+Notice
+Disconnect order
+Executed
+Paid
+Municipal collection
