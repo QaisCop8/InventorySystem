@@ -146,9 +146,15 @@ export const STORE_PAGE_SIZE = 60
 const searchIndex = new WeakMap<StoreMenuItem[], string[]>()
 
 export function storeCategories(items: StoreMenuItem[]) {
-  const counts = new Map<string, number>()
-  for (const item of items) counts.set(item.category, (counts.get(item.category) || 0) + 1)
-  return [...counts].map(([name, count]) => ({ name, count }))
+  // image_id: أول صنف بصورة في التصنيف — صورة بطاقة التصنيف في واجهة المتجر
+  const counts = new Map<string, { count: number; image_id: number | null }>()
+  for (const item of items) {
+    const row = counts.get(item.category) || { count: 0, image_id: null }
+    row.count += 1
+    if (row.image_id == null && item.has_image) row.image_id = item.id
+    counts.set(item.category, row)
+  }
+  return [...counts].map(([name, row]) => ({ name, count: row.count, image_id: row.image_id }))
 }
 
 /** صفحة من الأصناف: category ("all" = الكل)، q (بحث عربي بكل الكلمات)، offset/limit. ids = أصناف محددة (أسطر السلة) */

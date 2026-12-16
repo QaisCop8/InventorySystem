@@ -903,14 +903,16 @@ function HomePageContent() {
       // الرابط يتبع القسم (/pos-cashier) مع خطوة في سجل المتصفح — pushState لا تنقّل Next فلا تُعاد تركيب الصفحة
       setSectionUrl(sectionHref(resolved, window.location.search), "push")
     }
+    // «فتح الصفحات كتبويبات»: الشاشة الجديدة تُفتح بتبويب جديد والحالية تبقى كما هي ⇐ لا سؤال عن الحفظ (ولا للكاشير)
+    const replaced = tabsReplacedByOpen()
+    if (!replaced.length) { navigate(); return }
     const navigationRequest = new CustomEvent("pos-cashier:navigate-request", {
       cancelable: true,
       detail: { continueNavigation: navigate },
     })
     if (!window.dispatchEvent(navigationRequest)) return
     // بقية الشاشات (سندات/تعريفات): نافذة التحقق من التغييرات للشاشة التي ستُستبدل (lib/navigation-guard.ts)
-    const replaced = tabsReplacedByOpen()
-    if (replaced.length && !requestGuardedNavigation(navigate, replaced)) return
+    if (!requestGuardedNavigation(navigate, replaced)) return
     navigate()
   }
 
