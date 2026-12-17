@@ -1351,6 +1351,20 @@ export default function RestaurantPos() {
     const data = await act("update_item", { order_id: order.id, item_id: editing.item.id, quantity: value.quantity, discount: value.discount, note: value.note })
     if (data) setEditing(null)
   }
+  // ± على صنف مُرسل للمطبخ: الزيادة/الإنقاص عبر update_item، والإنقاص من 1 = حذف (صلاحية الحذف + تأكيد)
+  const changeItemQty = async (item: OrderItem, delta: number) => {
+    if (!order || busy) return
+    if (!(await ensurePermission("editItems", order.location_id))) return
+    const next = Math.round((Number(item.quantity) + delta) * 1000) / 1000
+    if (next < Number(item.paid_quantity || 0)) return
+    if (next <= 0) {
+      if (!(await ensurePermission("deleteItems", order.location_id))) return
+      if (!(await confirmYesNo(tr("حذف {0} من الطاولة؟", item.product_name)))) return
+      await act("remove_item", { order_id: order.id, item_id: item.id })
+      return
+    }
+    await act("update_item", { order_id: order.id, item_id: item.id, quantity: next, discount: item.discount, note: item.note || "" })
+  }
   const deleteEdit = async () => {
     if (!editing || !order) return
     if (editing.kind === "pending") { logPendingChange(editing.key, 0); setPending((rows) => rows.filter((row) => row.key !== editing.key)); setEditing(null); return }
@@ -1649,7 +1663,7 @@ export default function RestaurantPos() {
         onBack={() => void backToFloor()} onAddProduct={onAddProduct} onOpenItemSearch={() => setItemSearchOpen(true)}
         onPendingQty={(key, delta) => { const row = pending.find((line) => line.key === key); if (row && delta < 0) logPendingChange(key, round4(row.quantity + delta)); setPending((rows) => syncExtras(rows.flatMap((row) => row.key !== key ? [row] : row.quantity + delta > 0 ? [{ ...row, quantity: round4(row.quantity + delta) }] : []))) }}
         onPendingRemove={(key) => { logPendingChange(key, 0); setPending((rows) => syncExtras(rows.filter((row) => row.key !== key))) }}
-        onEditPending={(key) => setEditing({ kind: "pending", key })} onEditItem={(item) => gated("editItems", () => setEditing({ kind: "item", item }), order.location_id)()} onRemoveService={(item) => void removeService(item)}
+        onEditPending={(key) => setEditing({ kind: "pending", key })} onItemQty={(item, delta) => void changeItemQty(item, delta)} onEditItem={(item) => gated("editItems", () => setEditing({ kind: "item", item }), order.location_id)()} onRemoveService={(item) => void removeService(item)}
         relatedCountOf={(productId) => { const row = productById.get(productId); return row ? relatedOptionsOf(row).length : 0 }}
         onRelated={(productId) => { const row = productById.get(productId); if (row) gated("addItems", () => openRelatedFor(row), order.location_id)() }}
         onPendingAddons={(key) => setAddonsTarget({ kind: "pending", key })} onItemAddons={(item) => gated("editItems", () => setAddonsTarget({ kind: "item", item }), order.location_id)()}

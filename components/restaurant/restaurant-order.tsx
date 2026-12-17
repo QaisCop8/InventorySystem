@@ -58,7 +58,7 @@ type Props = {
   actions: OrderAction[]
   onBack: () => void; onAddProduct: (product: Product) => void; onOpenItemSearch: () => void
   onPendingQty: (key: string, delta: number) => void; onPendingRemove: (key: string) => void
-  onEditPending: (key: string) => void; onEditItem: (item: OrderItem) => void; onRemoveService: (item: OrderItem) => void
+  onEditPending: (key: string) => void; onEditItem: (item: OrderItem) => void; onItemQty: (item: OrderItem, delta: number) => void; onRemoveService: (item: OrderItem) => void
   onPendingAddons: (key: string) => void; onItemAddons: (item: OrderItem) => void
   /** «الاصناف التابعة» على سطر الصنف: عدد توابعه المتاحة في قائمة الموقع، وفتح نافذة اختيارها */
   relatedCountOf?: (productId: number) => number; onRelated?: (productId: number) => void
@@ -403,6 +403,14 @@ export function RestaurantOrder(p: Props) {
                   )}
                   {canEdit && (
                     <div className="ro-line-tools">
+                      {/* الكمية بعد الإرسال للمطبخ: ± على الصنف المُرسل (لا تنزل عن المدفوع منه) */}
+                      {can("editItems") && (
+                        <span className="ro-stepper">
+                          <button type="button" disabled={p.busy} onClick={() => p.onItemQty(item, -1)} aria-label={tr("إنقاص")}>{item.quantity <= 1 ? <X className="h-4 w-4" /> : <Minus className="h-4 w-4" />}</button>
+                          <span>{qtyText(item.quantity)}</span>
+                          <button type="button" disabled={p.busy} onClick={() => p.onItemQty(item, 1)} aria-label={tr("زيادة")}><Plus className="h-4 w-4" /></button>
+                        </span>
+                      )}
                       {can("editItems") && (product?.addonGroups.length || item.addons?.length) ? <button type="button" className="ro-tool" disabled={p.busy} onClick={() => p.onItemAddons(item)}><Sparkles className="h-3.5 w-3.5" />{tr("إضافات")}</button> : null}
                       {p.onRelated && (p.relatedCountOf?.(item.product_id) || 0) > 0 ? <button type="button" className="ro-tool" disabled={p.busy} onClick={() => p.onRelated?.(item.product_id)}><ListPlus className="h-3.5 w-3.5" />{tr("الاصناف التابعة")}</button> : null}
                       <button type="button" className="ro-tool" disabled={p.busy} onClick={() => p.onEditItem(item)}><Pencil className="h-3.5 w-3.5" />{tr("تعديل")}</button>
