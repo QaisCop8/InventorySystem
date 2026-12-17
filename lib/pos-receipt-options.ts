@@ -6,6 +6,8 @@ export const POS_RECEIPT_SETTING_KEY = "pos_receipt_print"
 
 export type PosReceiptOptions = {
   show_logo: boolean
+  // الشعار كترويسة بعرض الورقة كاملاً (مثل سندات النظام logo_banner) — 2026-12-17
+  logo_banner: boolean
   show_company_name: boolean
   show_company_address: boolean
   show_company_phone: boolean
@@ -37,6 +39,7 @@ export type PosReceiptOptions = {
 
 export const DEFAULT_POS_RECEIPT_OPTIONS: PosReceiptOptions = {
   show_logo: true,
+  logo_banner: true,
   show_company_name: true,
   show_company_address: true,
   show_company_phone: true,
