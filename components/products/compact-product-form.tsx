@@ -29,6 +29,7 @@ import ProductNumbers from "./ProductNumbers"
 import ProductSearchPopup from "./ProductSearchPopup"
 import { Toast } from 'primereact/toast';
 import PrimeDropdown from '@/components/common/FocusDropdown'
+import { LOOKUP_TARGETS } from "@/lib/lookup-add"
 import MultiSelect from '@/components/common/MultiSelect'
 import SearchCostCenterDialog from "@/components/customer/search-cost-center-dialog"
 import SearchBrandDialog from "@/components/customer/search-brand-dialog"
@@ -2707,6 +2708,25 @@ export function CompactProductForm({
     })
   }
 
+  // زر «+» بجانب القوائم (lib/lookup-add.ts): عند العودة من تبويب الإضافة تُعاد قراءة القائمة المعنية فقط
+  // (fetchDefinitions كاملة تعيد بناء صفوف العلامات التجارية وغيرها)
+  const refreshDefinition = async (key: "units" | "price_category" | "product_category" | "categories" | "tax_classifications" | "warehouses" | "currencies" | "measurment_types") => {
+    const url = { units: "/api/units", price_category: "/api/pricecategory", product_category: "/api/product-categories", categories: "/api/item-groups",
+      tax_classifications: "/api/tax-classifications", warehouses: "/api/warehouses", currencies: "/api/exchange-rates", measurment_types: "/api/measurment-types" }[key]
+    try {
+      const response = await fetch(url, { cache: "no-store" })
+      if (!response.ok) return
+      const body = await response.json()
+      let list: any = body
+      if (key === "product_category") list = body.categories
+      else if (key === "tax_classifications") list = body.categories || body || []
+      else if (key === "currencies") list = (body.rates || []).map((currency: any) => ({ ...currency, id: Number(currency.currency_id) })).filter((currency: any) => Number.isInteger(currency.id) && currency.id > 0)
+      if (!Array.isArray(list)) return
+      ;(definitionsRef.current as any)[key] = list
+      setDefinitions((prev) => ({ ...prev, [key]: list }))
+    } catch { /* تبقى القائمة الحالية */ }
+  }
+
   const fetchDefinitions = async () => {
     try {
       const definitionsObj: any = {}
@@ -3229,7 +3249,7 @@ export function CompactProductForm({
                         </Label>
                         <div className={sharedDropdownStyles.dropDownWrapper}>
                           <PrimeDropdown
-                            inputId="category_id"
+                            inputId="category_id" addTarget={LOOKUP_TARGETS.product_category} onAddRefresh={() => refreshDefinition("product_category")}
                             value={formData.category_id ? Number(formData.category_id) : null}
                             options={[
                               { label: tr("بلا"), value: null },
@@ -3255,7 +3275,7 @@ export function CompactProductForm({
                         </Label>
                         <div className={sharedDropdownStyles.dropDownWrapper}>
                           <PrimeDropdown
-                            inputId="main_stock_id"
+                            inputId="main_stock_id" addTarget={LOOKUP_TARGETS.item_group} onAddRefresh={() => refreshDefinition("categories")}
                             value={formData.main_stock_id ? Number(formData.main_stock_id) : null}
                             options={[
                               { label: tr("بلا"), value: null },
@@ -3300,7 +3320,7 @@ export function CompactProductForm({
                         </Label>
                         <div className={sharedDropdownStyles.dropDownWrapper}>
                           <PrimeDropdown
-                            inputId="tax_classification"
+                            inputId="tax_classification" addTarget={LOOKUP_TARGETS.tax_classification} onAddRefresh={() => refreshDefinition("tax_classifications")}
                             value={formData.tax_classification_id || null}
                             options={[
                               { label: tr("بلا"), value: null },
@@ -3923,7 +3943,7 @@ export function CompactProductForm({
                             </Label>
                             <div className={sharedDropdownStyles.dropDownWrapper}>
                               <PrimeDropdown
-                                inputId="currency_id"
+                                inputId="currency_id" addTarget={LOOKUP_TARGETS.currency} onAddRefresh={() => refreshDefinition("currencies")}
                                 value={formData.currency_id ? Number(formData.currency_id) : null}
                                 options={(definitions.currencies || []).map((currency) => ({
                                   label: currency.currency_name,
@@ -4180,7 +4200,7 @@ export function CompactProductForm({
                             </Label>
                             <div className={sharedDropdownStyles.dropDownWrapper}>
                               <PrimeDropdown
-                                inputId="default_store"
+                                inputId="default_store" addTarget={LOOKUP_TARGETS.warehouse} onAddRefresh={() => refreshDefinition("warehouses")}
                                 value={formData.default_store ? Number(formData.default_store) : null}
                                 className={`${sharedDropdownStyles.dropDown} w-full`}
                                 panelClassName={sharedDropdownStyles.dropDownPanel}
@@ -4424,6 +4444,7 @@ export function CompactProductForm({
         open={unitPickerOpen}
         onOpenChange={setUnitPickerOpen}
         title={tr("اختر الوحدة")}
+        addTarget={LOOKUP_TARGETS.unit} onAddRefresh={() => refreshDefinition("units")}
         items={(definitions.units || []).map((u: any): SimpleListPickerItem => ({ id: u.id, label: u.unit_name }))}
         onSelect={(item) => {
           if (unitPickerRow == null) return
@@ -4434,6 +4455,8 @@ export function CompactProductForm({
       <SimpleListPicker
         open={pricesPickerOpen}
         onOpenChange={setPricesPickerOpen}
+        addTarget={pricesPickerField === "category" ? LOOKUP_TARGETS.price_category : pricesPickerField === "unit" ? undefined : LOOKUP_TARGETS.currency}
+        onAddRefresh={() => refreshDefinition(pricesPickerField === "category" ? "price_category" : "currencies")}
         title={pricesPickerField === "category" ? tr("اختر فئة السعر") : pricesPickerField === "unit" ? tr("اختر الوحدة") : tr("اختر العملة")}
         items={
           pricesPickerField === "category"
@@ -4458,6 +4481,7 @@ export function CompactProductForm({
         open={storePickerOpen}
         onOpenChange={setStorePickerOpen}
         title={tr("اختر المستودع")}
+        addTarget={LOOKUP_TARGETS.warehouse} onAddRefresh={() => refreshDefinition("warehouses")}
         items={(definitions.warehouses || []).map((w: any): SimpleListPickerItem => ({ id: w.id, label: w.warehouse_name }))}
         onSelect={(item) => {
           if (storePickerRow == null) return

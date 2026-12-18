@@ -38,7 +38,8 @@ export type ProfitLine = {
 
 const num = (value: unknown) => { const parsed = Number(value); return Number.isFinite(parsed) ? parsed : 0 }
 
-async function loadSalesLines(filters: ProfitFilters) {
+/** أسطر سندات الأصناف (أي أنواع في filters.types) مع بيانات السند والصنف — تستخدمها أيضاً تقارير الخصم والبونص */
+export async function loadSalesLines(filters: ProfitFilters) {
   const values: unknown[] = [filters.from, filters.to, filters.types]
   const where = [
     // بصيغة يقدّر المخطط صفوفها (COALESCE(col,..) يُقدَّر بـ 0.5% فيختار حلقات متداخلة) — 2026-11-16

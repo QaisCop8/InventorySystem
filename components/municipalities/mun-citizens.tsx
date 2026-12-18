@@ -370,7 +370,7 @@ export default function MunCitizens() {
               <option value="">{tr("اختر الخدمة")}</option>
               {setup.services.filter((service) => service.is_active || String(service.id) === subForm.service_id).map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}
             </select>)}
-            {!subForm.id && field(tr("رقم الاشتراك"), <Input dir="ltr" value={subForm.code} onChange={(event) => setSubForm({ ...subForm, code: event.target.value })} placeholder={tr("تلقائي")} className="h-9" />)}
+            {!subForm.id && field(tr("رقم الاشتراك"), <Input dir="ltr" value={subForm.code} onChange={(event) => setSubForm({ ...subForm, code: event.target.value.toUpperCase() })} placeholder={(() => { const prefix = setup.services.find((service) => String(service.id) === subForm.service_id)?.code_prefix; return prefix ? tr("تلقائي — يبدأ بـ {0}", prefix) : tr("تلقائي") })()} className="h-9" />)}
             {field(`${tr("الفئة")} *`, categorySelect(subForm.category_id, (value) => setSubForm({ ...subForm, category_id: value })))}
             {field(tr("العقار"), <select value={subForm.premise_id} onChange={(event) => setSubForm({ ...subForm, premise_id: event.target.value })} className={SELECT_CLASS}>
               <option value="">{tr("بدون")}</option>{detail.premises.map((premise) => <option key={premise.id} value={premise.id}>{premise.description || premise.address || premise.parcel_no}</option>)}

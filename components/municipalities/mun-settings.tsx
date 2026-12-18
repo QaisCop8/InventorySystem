@@ -19,7 +19,7 @@ type Tab = "service" | "category" | "zone" | "meter_type"
 type Form = Record<string, string | boolean>
 
 const EMPTY: Record<Tab, Form> = {
-  service: { id: "", code: "", name: "", name_en: "", kind: "metered", unit: "", parent_account_id: "", billing_months: "1", is_active: true },
+  service: { id: "", code: "", code_prefix: "", name: "", name_en: "", kind: "metered", unit: "", parent_account_id: "", billing_months: "1", is_active: true },
   category: { id: "", name: "", name_en: "", is_active: true },
   zone: { id: "", town: "", neighbourhood: "", route_code: "", reservoir: "", notes: "", is_active: true },
   meter_type: { id: "", service_id: "", name: "", digits: "6", multiplier: "1", max_monthly_consumption: "", is_prepaid: false, is_active: true },
@@ -86,6 +86,7 @@ export default function MunSettings() {
         {text("code", tr("رمز الخدمة"), { required: true })}
         {text("name", tr("اسم الخدمة"), { required: true })}
         {text("name_en", tr("الاسم بالإنجليزية"))}
+        {text("code_prefix", tr("بداية رقم الاشتراك"))}
         <div className="grid gap-1"><Label>{tr("طريقة الاحتساب")} *</Label>
           <select value={String(form.kind)} onChange={(event) => patch({ kind: event.target.value })} className={SELECT_CLASS}>
             {SERVICE_KIND_OPTIONS.map((option) => <option key={option.id} value={option.id}>{tr(option.name)}</option>)}
@@ -139,6 +140,7 @@ export default function MunSettings() {
     ? <ReportGrid rows={setup.services} exportFileName={tr("خدمات البلدية")} onRowDoubleClick={(row) => guarded(() => select("service", row))} onRowEnter={(row) => guarded(() => select("service", row))}
         columns={[
           { key: "code", label: tr("الرمز"), width: 80 }, { key: "name", label: tr("الخدمة"), width: "*", minWidth: 160 },
+          { key: "code_prefix", label: tr("بداية رقم الاشتراك"), width: 130 },
           { key: "kind", label: tr("طريقة الاحتساب"), width: 170, value: (row) => optionName(SERVICE_KIND_OPTIONS, row.kind) },
           { key: "unit", label: tr("الوحدة"), width: 80 }, { key: "billing_months", label: tr("دورة الفوترة (شهر)"), width: 120, type: "number", decimals: 0 },
           { key: "parent_account_name", label: tr("الحساب الأب"), width: 220, value: (row) => [row.parent_account_code, row.parent_account_name].filter(Boolean).join(" - ") },

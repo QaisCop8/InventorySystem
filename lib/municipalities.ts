@@ -239,6 +239,13 @@ export async function ensureMunicipalityTables() {
         ON CONFLICT (code) DO NOTHING
       `
     }
+    // حرف بداية رقم الاشتراك لكل خدمة (كهرباء E، مياه W…) — 2026-12-18
+    await sql`ALTER TABLE mun_services ADD COLUMN IF NOT EXISTS code_prefix VARCHAR(5)`
+    await sql`
+      UPDATE mun_services SET code_prefix = CASE code WHEN 'WAT' THEN 'W' WHEN 'ELE' THEN 'E' WHEN 'GAS' THEN 'G' WHEN 'GRB' THEN 'R'
+        WHEN 'EDU' THEN 'D' WHEN 'ENG' THEN 'H' WHEN 'IND' THEN 'I' WHEN 'SGN' THEN 'S' END
+      WHERE code_prefix IS NULL AND code IN ('WAT','ELE','GAS','GRB','EDU','ENG','IND','SGN')
+    `
     for (const [name, nameEn] of DEFAULT_CATEGORIES) {
       await sql`INSERT INTO mun_categories (name, name_en) VALUES (${name}, ${nameEn}) ON CONFLICT (name) DO NOTHING`
     }
@@ -278,6 +285,12 @@ export async function saveService(input: any) {
   }
   const duplicate = (await sql`SELECT id FROM mun_services WHERE code = ${code} AND id <> ${id || 0}`)[0]
   if (duplicate) throw new MunicipalityError(`رمز الخدمة ${code} مستخدم لخدمة أخرى`)
+  const prefix = text(input.code_prefix, 5).toUpperCase() || null
+  if (prefix && !/^[A-Z]{1,5}$/.test(prefix)) throw new MunicipalityError("بداية رقم الاشتراك أحرف إنجليزية فقط (حتى 5)")
+  if (prefix) {
+    const usedPrefix = (await sql`SELECT name FROM mun_services WHERE code_prefix = ${prefix} AND id <> ${id || 0} LIMIT 1`)[0] as any
+    if (usedPrefix) throw new MunicipalityError(`بداية رقم الاشتراك ${prefix} مستخدمة لخدمة «${usedPrefix.name}»`)
+  }
   if (id) {
     if (kind !== "metered") {
       const metered = (await sql`SELECT 1 FROM mun_meter_types WHERE service_id = ${id} LIMIT 1`)[0]
@@ -285,15 +298,15 @@ export async function saveService(input: any) {
     }
     await sql`
       UPDATE mun_services SET code = ${code}, name = ${name}, name_en = ${text(input.name_en, 100) || null}, kind = ${kind}, unit = ${text(input.unit, 20) || null},
-        parent_account_id = ${parentId}, billing_months = ${months}, is_active = ${input.is_active !== false}
+        parent_account_id = ${parentId}, billing_months = ${months}, is_active = ${input.is_active !== false}, code_prefix = ${prefix}
       WHERE id = ${id}
     `
     return id
   }
   const row = (await sql`
-    INSERT INTO mun_services (code, name, name_en, kind, unit, parent_account_id, billing_months, sort_order, is_active)
+    INSERT INTO mun_services (code, name, name_en, kind, unit, parent_account_id, billing_months, sort_order, is_active, code_prefix)
     VALUES (${code}, ${name}, ${text(input.name_en, 100) || null}, ${kind}, ${text(input.unit, 20) || null}, ${parentId}, ${months},
-      (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM mun_services), ${input.is_active !== false})
+      (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM mun_services), ${input.is_active !== false}, ${prefix})
     RETURNING id
   `)[0] as any
   return Number(row.id)
@@ -556,7 +569,23 @@ export async function deletePremise(id: number) {
 // الاشتراكات: مشترك (customers.type 4) + حساب ذمم تحت الحساب الأب للخدمة
 // ------------------------------------------------------------------
 
-async function createSubscriberCustomer(citizen: any, service: any, code?: string) {
+/** أول رقم اشتراك متاح بعد أعلى رقم «حرف الخدمة + أرقام»: E0000001، E0000002… (8 خانات كرموز الشامل) */
+async function nextPrefixedSubscriberCode(prefix: string) {
+  const pattern = `^${prefix}[0-9]+$`
+  const row = (await sql`
+    SELECT MAX(SUBSTRING(customer_code FROM ${prefix.length + 1})::bigint) AS last FROM customers WHERE customer_code ~ ${pattern}
+  `)[0] as any
+  const width = Math.max(1, 8 - prefix.length)
+  let next = Number(row?.last || 0) + 1
+  for (;;) {
+    const candidate = `${prefix}${String(next).padStart(width, "0")}`
+    const used = (await sql`SELECT 1 FROM customers WHERE customer_code = ${candidate} UNION ALL SELECT 1 FROM account_tbl WHERE code = ${candidate} LIMIT 1`)[0]
+    if (!used) return candidate
+    next += 1
+  }
+}
+
+async function createSubscriberCustomer(citizen: any, service: any, code?: string, options: { legacy?: boolean } = {}) {
   await ensureCustomerCompatibilityColumns()
   let hierarchy
   try {
@@ -567,12 +596,15 @@ async function createSubscriberCustomer(citizen: any, service: any, code?: strin
     }
     throw error
   }
-  let customerCode = text(code, 30)
+  let customerCode = text(code, 30).toUpperCase()
+  // رقم الاشتراك يبدأ بحرف الخدمة (كهرباء E، مياه W…) — الاستيراد من الشامل يُبقي أرقامه القديمة كما هي
+  const prefix = String(service.code_prefix || "").trim().toUpperCase()
   if (customerCode) {
+    if (prefix && !options.legacy && !customerCode.startsWith(prefix)) throw new MunicipalityError(`رقم اشتراك ${service.name} يجب أن يبدأ بـ ${prefix}`)
     const used = (await sql`SELECT 1 FROM customers WHERE customer_code = ${customerCode} LIMIT 1`)[0]
     if (used) throw new MunicipalityError(`رقم الاشتراك ${customerCode} مستخدم لعميل أو مشترك آخر`)
   } else {
-    customerCode = await generateCustomerNumber(4)
+    customerCode = prefix ? await nextPrefixedSubscriberCode(prefix) : await generateCustomerNumber(4)
   }
   const name = `${citizen.name} - ${service.name}`.slice(0, 100)
   const accountId = await ensureCustomerAccount({
@@ -911,7 +943,7 @@ export async function importSubscriptions(rows: ImportRow[], userId: string) {
           const dup = (await sql`SELECT code FROM mun_subscriptions WHERE legacy_ref = ${legacy} AND service_id = ${service.id} LIMIT 1`)[0] as any
           if (dup) throw new MunicipalityError(`الاشتراك حسب السجلات ${legacy} مستورد مسبقاً برقم ${dup.code}`)
         }
-        const customer = await createSubscriberCustomer(citizen, service, get("subscription_code") || undefined)
+        const customer = await createSubscriberCustomer(citizen, service, get("subscription_code") || undefined, { legacy: true })
         const routeOrder = get("route_order") ? Math.round(Number(get("route_order"))) : null
         const sub = (await sql`
           INSERT INTO mun_subscriptions (code, citizen_id, service_id, category_id, customer_id, account_id, status, zone_id, route_order, legacy_ref, avg_consumption, insert_user)

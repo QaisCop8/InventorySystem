@@ -90,3 +90,27 @@ Online ordering
 Share the online ordering link with your customers to receive their orders here
 Online ordering link — for posting on Facebook and WhatsApp
 Full-width logo
+Detailed discount
+Total discount
+Detailed bonus
+Total bonus
+Every item line with a discount: amount before discount, item and invoice discount, percentage and amount after discount
+Total discount per item or customer for the period, with its share of the amount before discount
+Every item line with a bonus: quantity, bonus, price and bonus value
+Total quantity and bonus per item in the main unit, with bonus percentage, average price and bonus value
+Choose item discount or invoice discount
+Group by
+Item discount
+Show lines without discount
+Show lines without bonus
+Amount before discount
+Total discount
+Discount %
+Amount after discount
+Bonus value
+Net amount
+Bonus value % of amount
+ lines
+Subscription number prefix
+Automatic — starts with {0}
+Add {0} — opens in a new tab

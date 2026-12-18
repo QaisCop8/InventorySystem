@@ -1987,6 +1987,7 @@ export default function Customers({ isSupplier, isSubscriber, isSalesman }: Cust
               updateField={updateField as any}
               validationErrors={validationErrors}
               requiredContactFields={entityTypeCode === 1 ? requiredContactFields : undefined}
+              onReloadLookups={(kind) => kind === "pricecategory" ? fetchPriceClass() : kind === "salesmen" ? fetchSalesmen() : fetchClassifications()}
               classifications={classifications}
               pricecategory={pricecategory}
               salesmen={salesmen}

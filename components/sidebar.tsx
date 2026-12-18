@@ -72,7 +72,7 @@ import {
   PanelRightOpen,
   PanelTop,
   PanelRight,
-  LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Check, Container, Medal, Hammer, Route, Smartphone } from "lucide-react"
+  LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Check, Container, Medal, Hammer, Route, Smartphone, Gift } from "lucide-react"
 import { useMenuTheme, isDarkColor } from "@/contexts/menu-theme-context"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { useSavingLock } from "@/lib/saving-lock"
@@ -270,19 +270,19 @@ export const menuItems: MenuItem[] = [
     title: tr("البلديات"),
     icon: Landmark,
     submenu: [
-      { title: tr("المواطنون والاشتراكات"), section: "mun-citizens", icon: Users },
+      { title: tr("إعدادات البلديات"), section: "mun-settings", icon: Settings },
+      { title: tr("تعرفة الخدمات"), section: "mun-tariffs", icon: ReceiptText },
       { title: tr("سجل العدادات"), section: "mun-meters", icon: Gauge },
+      { title: tr("المواطنون والاشتراكات"), section: "mun-citizens", icon: Users },
+      { title: tr("استيراد المشتركين والعدادات"), section: "mun-import", icon: FileSpreadsheet },
       { title: tr("قراءات العدادات"), section: "mun-readings", icon: Gauge },
       { title: tr("قراءة العدادات من الجوال"), section: "mun-mobile-reading", icon: Smartphone },
-      { title: tr("تعرفة الخدمات"), section: "mun-tariffs", icon: ReceiptText },
       { title: tr("فوترة البلديات"), section: "mun-billing", icon: Receipt },
       { title: tr("تحصيل البلديات"), section: "mun-collection", icon: HandCoins },
-      { title: tr("العدادات الرئيسية والفاقد"), section: "mun-water-loss", icon: Droplets },
       { title: tr("الدفع المسبق"), section: "mun-prepaid", icon: Banknote },
+      { title: tr("العدادات الرئيسية والفاقد"), section: "mun-water-loss", icon: Droplets },
       { title: tr("تقارير البلديات"), section: "mun-reports", icon: PieChart },
       { title: tr("لوحة مؤشرات البلديات"), section: "mun-dashboard", icon: LayoutDashboard },
-      { title: tr("استيراد المشتركين والعدادات"), section: "mun-import", icon: FileSpreadsheet },
-      { title: tr("إعدادات البلديات"), section: "mun-settings", icon: Settings },
     ],
   },
   {
@@ -634,6 +634,10 @@ export const menuItems: MenuItem[] = [
           { title: tr("أرصدة الأصناف حسب تاريخ الصلاحية"), section: "expiry-balances-report", icon: CalendarDays },
           { title: tr("الأصناف الأكثر مبيعاً"), section: "best-selling-items-report", icon: TrendingUp },
           { title: tr("أصناف لم تتحرك منذ"), section: "stagnant-items-report", icon: CalendarDays },
+          { title: tr("الخصم تفصيلي"), section: "discount-detailed-report", icon: BadgePercent },
+          { title: tr("الخصم اجمالي"), section: "discount-total-report", icon: BadgePercent },
+          { title: tr("البونص تفصيلي"), section: "bonus-detailed-report", icon: Gift },
+          { title: tr("البونص اجمالي"), section: "bonus-total-report", icon: Gift },
           { title: tr("أرشفة الرقم التشغيلي"), section: "batch-log-report", icon: Package },
           { title: tr("تقرير حركات السيريال"), section: "serial-movements-report", icon: Package },
           {

@@ -24,6 +24,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Plus, AlertCircle, Search, UserRound } from "lucide-react"
 import { RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import PrimeDropdown from "@/components/common/FocusDropdown"
+import { LOOKUP_TARGETS } from "@/lib/lookup-add"
 import { ReportMultiChoice, type ReportOption } from "@/components/reports/account-statement-report"
 import ProgressSpinner from "../ProgressSpinner/ProgressSpinner"
 import { attachEnterAsTab } from "@/components/common/enterAsTab"
@@ -136,6 +137,8 @@ interface UnifiedCustomersProps {
   onPrevious?: () => void
   onNext?: () => void
   onLast?: () => void
+  /** زر «+» بجانب فئة السعر/المندوب/التصنيف: إعادة قراءة القائمة من الشاشة الأم عند العودة من تبويب الإضافة */
+  onReloadLookups?: (kind: "pricecategory" | "salesmen" | "classifications") => unknown
   isNewRecord?: boolean
   onNew?: () => void
   onSave?: () => void
@@ -238,6 +241,7 @@ export default function UnifiedCustomers({
   onPrevious = () => undefined,
   onNext = () => undefined,
   onLast = () => undefined,
+  onReloadLookups,
   isNewRecord = false,
   onNew = () => undefined,
   onSave = () => undefined,
@@ -390,6 +394,10 @@ export default function UnifiedCustomers({
       }
     })
   }, [])
+
+  const reloadCities = async () => {
+    try { const response = await fetch("/api/cities", { cache: "no-store" }); if (response.ok) { const list = await response.json(); if (Array.isArray(list)) setCities(list) } } catch { /* تبقى القائمة */ }
+  }
 
   const loadData = useCallback(async () => {
     setLoading(true)
@@ -1305,7 +1313,7 @@ export default function UnifiedCustomers({
             <div>
               <Label htmlFor="pricecategory" className="text-sm font-medium">{tr("فئة السعر")}</Label>
               <PrimeDropdown
-                inputId="pricecategory"
+                inputId="pricecategory" addTarget={LOOKUP_TARGETS.price_category} onAddRefresh={() => onReloadLookups?.("pricecategory")}
                 value={formData.pricecategory || null}
                 options={pricecategory.map((item) => ({ label: item.name, value: item.id }))}
                 optionLabel="label"
@@ -1321,7 +1329,7 @@ export default function UnifiedCustomers({
             <div>
               <Label htmlFor="salesman" className="text-sm font-medium">{tr("المندوب")}</Label>
               <PrimeDropdown
-                inputId="salesman"
+                inputId="salesman" addTarget={isSalesman ? undefined : LOOKUP_TARGETS.salesman} onAddRefresh={() => onReloadLookups?.("salesmen")}
                 value={formData.salesman || null}
                 options={salesmen.map((item) => ({ label: item.name, value: item.name }))}
                 optionLabel="label"
@@ -1337,7 +1345,7 @@ export default function UnifiedCustomers({
             <div>
                   <Label htmlFor="classification" className="text-sm font-medium">{tr("تصنيف ")}{entityLabel}</Label>
                   <PrimeDropdown
-                    inputId="classification"
+                    inputId="classification" addTarget={isSupplier ? LOOKUP_TARGETS.supplier_category : LOOKUP_TARGETS.customer_category} onAddRefresh={() => onReloadLookups?.("classifications")}
                     value={formData.classification || null}
                     options={classifications.map((item) => ({ label: item.group_name || item.name || "", value: item.group_name || item.name || "" }))}
                     optionLabel="label"
@@ -1376,7 +1384,7 @@ export default function UnifiedCustomers({
                 <div>
                   <Label htmlFor="city" className="text-sm font-medium">{tr("المدينة")}</Label>
                   <PrimeDropdown
-                    inputId="city"
+                    inputId="city" addTarget={LOOKUP_TARGETS.city} onAddRefresh={() => void reloadCities()}
                     value={formData.city_id || null}
                     options={cities.map((city: any) => ({ label: city.name || city.city_name || city.name_ar || city.name_en || "", value: String(city.id) }))}
                     optionLabel="label"

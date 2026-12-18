@@ -4,7 +4,7 @@ import { tr } from "@/lib/i18n"
 import { useCallback, useEffect, useState } from "react"
 
 // مشترك بين شاشات البلديات (lib/municipalities.ts): تحميل التهيئة، شارات الحالة، نداء الـ API.
-export type MunService = { id: number; code: string; name: string; name_en: string | null; kind: "metered" | "flat" | "periodic"; unit: string | null; parent_account_id: number | null; parent_account_code?: string; parent_account_name?: string; billing_months: number; sort_order: number; is_active: boolean }
+export type MunService = { id: number; code: string; code_prefix?: string | null; name: string; name_en: string | null; kind: "metered" | "flat" | "periodic"; unit: string | null; parent_account_id: number | null; parent_account_code?: string; parent_account_name?: string; billing_months: number; sort_order: number; is_active: boolean }
 export type MunCategory = { id: number; name: string; name_en: string | null; is_active: boolean }
 export type MunZone = { id: number; town: string; neighbourhood: string | null; route_code: string | null; reservoir: string | null; notes: string | null; is_active: boolean }
 export type MunMeterType = { id: number; service_id: number; service_name: string; name: string; digits: number; multiplier: number; max_monthly_consumption: number | null; is_prepaid: boolean; is_active: boolean }

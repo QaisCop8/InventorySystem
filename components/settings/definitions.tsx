@@ -239,7 +239,31 @@ const currencies_initial = [
 
 
 
+// فتح من زر «+» في الملفات (lib/lookup-add.ts): التبويب الصحيح ثم فتح نموذج إضافة البطاقة المطلوبة
+const DEFS_FOCUS_TAB: Record<string, string> = {
+  units: "items", tax_classifications: "items", cities: "definitions", prices: "definitions", customer_categories: "definitions",
+  supplier_categories: "definitions", product_categories: "definitions", cost_centers: "financial-definitions",
+}
+
 function Definitions() {
+  const [focusTarget] = useState(() => (typeof window === "undefined" ? "" : sessionStorage.getItem("definitions_focus") || ""))
+  useEffect(() => {
+    if (!focusTarget) return
+    sessionStorage.removeItem("definitions_focus")
+    let tries = 0
+    const timer = window.setInterval(() => {
+      const button = document.querySelector<HTMLButtonElement>(`[data-defs-add="${focusTarget}"]`)
+      if (button || ++tries > 40) window.clearInterval(timer)
+      if (!button) return
+      button.click()
+      window.setTimeout(() => {
+        const card = button.closest<HTMLElement>("[dir]")
+        card?.scrollIntoView({ behavior: "smooth", block: "start" })
+        card?.querySelector<HTMLInputElement>("input:not([type=hidden]):not([disabled])")?.focus()
+      }, 150)
+    }, 250)
+    return () => window.clearInterval(timer)
+  }, [focusTarget])
   const { license: companyLicense, reload: reloadLicense } = useCompanyLicense()
   const branchLicenseRequest = useLicenseRequestDialog(() => void reloadLicense())
   const [cities, setCities] = useState<City[]>([])
@@ -2522,7 +2546,7 @@ function Definitions() {
         </div>
       </header>
 
-      <Tabs defaultValue="definitions" className="w-full" dir={appDir()}>
+      <Tabs defaultValue={DEFS_FOCUS_TAB[focusTarget] || "definitions"} className="w-full" dir={appDir()}>
         <TabsList className="defs-tabs mb-5 grid h-auto w-full grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm lg:grid-cols-4 dark:border-slate-800 dark:bg-slate-900">
           {[
             { value: "definitions", label: tr("التعريفات الأساسية"), hint: tr("مدن، مستودعات، رخص، تصنيفات"), icon: Package },
@@ -2835,7 +2859,7 @@ function Definitions() {
                     <Currency className="h-4 w-4 text-primary" />
                     {tr("التصنيف الضريبي")}
                   </CardTitle>
-                  <Button
+                  <Button data-defs-add="tax_classifications"
                     size="sm"
                     variant="outline"
                     onClick={() => { setShowTaxClassificationForm(!showTaxClassificationForm); if (!showTaxClassificationForm) setTaxClassificationForm({ name: '', tax_percent: 0, status: 1 }) }}
@@ -2938,7 +2962,7 @@ function Definitions() {
                     <Package2 className="h-4 w-4 text-primary" />
                     {tr("الوحدات (")}{units.length})
                   </CardTitle>
-                  <Button
+                  <Button data-defs-add="units"
                     size="sm"
                     variant="outline"
                     onClick={() => {
@@ -3054,7 +3078,7 @@ function Definitions() {
                     <MapPin className="h-5 w-5 text-primary" />
                     {tr("المدن (")}{cities.length})
                   </CardTitle>
-                  <Button className="erp-btn-primary" size="sm" onClick={() => setShowCityForm(!showCityForm)}>
+                  <Button data-defs-add="cities" className="erp-btn-primary" size="sm" onClick={() => setShowCityForm(!showCityForm)}>
                     <Plus className="h-4 w-4 ms-2" />
                     {tr("إضافة مدينة")}
                   </Button>
@@ -3142,7 +3166,7 @@ function Definitions() {
                     <Package2 className="h-4 w-4 text-primary" />
                     {tr("فئات الأسعار")}
                   </CardTitle>
-                  <Button
+                  <Button data-defs-add="prices"
                     className="erp-btn-primary"
                     size="sm"
                     onClick={() => {
@@ -3276,7 +3300,7 @@ function Definitions() {
                     <Users className="h-4 w-4 text-primary" />
                     {tr("تصنيفات العملاء")}
                   </CardTitle>
-                  <Button
+                  <Button data-defs-add="customer_categories"
                     size="sm"
                     variant="outline"
                     onClick={() => {
@@ -3381,7 +3405,7 @@ function Definitions() {
                     <Package className="h-4 w-4 text-primary" />
                     {tr("تصنيفات الموردين")}
                   </CardTitle>
-                  <Button
+                  <Button data-defs-add="supplier_categories"
                     size="sm"
                     variant="outline"
                     onClick={() => {
@@ -3472,7 +3496,7 @@ function Definitions() {
                     <Package className="h-4 w-4 text-primary" />
                     {tr("تصنيفات الأصناف")}
                   </CardTitle>
-                  <Button
+                  <Button data-defs-add="product_categories"
                     size="sm"
                     variant="outline"
                     onClick={() => {
@@ -4164,7 +4188,7 @@ function Definitions() {
                     <CreditCard className="h-5 w-5 text-primary" />
                     {tr("مراكز التكلفة (")}{costCenters.length})
                   </CardTitle>
-                  <Button
+                  <Button data-defs-add="cost_centers"
                     className="erp-btn-primary"
                     size="sm"
                     onClick={() => {
