@@ -11,7 +11,7 @@ import { VisitChart } from "@/components/hospitals/hos-visit-chart"
 import { CheckoutDialog, printHospitalReceipt } from "@/components/hospitals/hos-registration"
 import {
   Badge, errorText, esc, Field, fmtDate, fmtDateTime, genderName, HOS_DIALOG_CLASS, HOS_SMALL_DIALOG_CLASS, HosTabs, hosGet, hosPost, INPUT_CLASS, matches, MiniTable,
-  money, Notice, printHtml, type Row, SELECT_CLASS, useHosSetup,
+  money, Notice, PatientPicker, printHtml, type Row, SELECT_CLASS, useHosSetup,
 } from "@/components/hospitals/hos-shared"
 
 // التنويم: لوحة الأسرّة حسب الأجنحة، الإدخال (من لوحة الأسرّة أو زر «إدخال مريض»)، ملف الإدخال (الملف الطبي، MAR، الأدوية المصروفة،
@@ -24,39 +24,6 @@ const BED_TONE: Record<string, string> = {
 const ADMISSION_STATUS: Record<string, string> = { admitted: "منوَّم", discharged: "خرج", cancelled: "ملغى" }
 const DISCHARGE_TYPE: Record<string, string> = { home: "خروج إلى المنزل", transfer: "تحويل إلى مستشفى آخر", against_advice: "خروج على مسؤوليته", death: "وفاة", other: "أخرى" }
 const MAR_STATUS: Record<string, string> = { given: "أُعطيت", held: "أُجّلت", refused: "رفض المريض" }
-
-function PatientPicker({ value, onChange }: { value: Row | null; onChange: (patient: Row | null) => void }) {
-  const [query, setQuery] = useState("")
-  const [hits, setHits] = useState<Row[]>([])
-  useEffect(() => {
-    if (!query.trim()) { setHits([]); return }
-    const timer = setTimeout(() => { hosGet<{ rows: Row[] }>(`view=patients&limit=15&search=${encodeURIComponent(query)}`).then((r) => setHits(r.rows)).catch(() => setHits([])) }, 250)
-    return () => clearTimeout(timer)
-  }, [query])
-  if (value) {
-    return (
-      <div className="flex items-center gap-2 rounded-md border bg-teal-50 px-2 py-1.5 text-sm dark:bg-teal-950">
-        <b className="grow">{value.full_name}</b><span className="text-xs text-slate-500">{value.mrn}</span>
-        <button type="button" className="text-xs text-rose-600" onClick={() => onChange(null)}>{tr("تغيير")}</button>
-      </div>
-    )
-  }
-  return (
-    <div className="relative">
-      <Search className="pointer-events-none absolute start-2 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-      <input className={`${INPUT_CLASS} ps-8`} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr("اسم المريض أو رقم الملف أو الهوية")} autoFocus />
-      {hits.length > 0 && (
-        <div className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-md border bg-white shadow-lg dark:bg-slate-950">
-          {hits.map((p) => (
-            <button key={p.id} type="button" className="flex w-full items-center gap-2 px-2 py-1.5 text-start text-sm hover:bg-teal-50 dark:hover:bg-slate-900" onClick={() => { onChange(p); setQuery(""); setHits([]) }}>
-              <b className="grow">{p.full_name}</b><span className="text-xs text-slate-500">{p.mrn}</span>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
 
 function freeBeds(board: Row | null, exceptId?: number) {
   return (board?.wards || []).flatMap((w: Row) => w.beds.filter((b: Row) => b.status === "available" && b.id !== exceptId).map((b: Row) => ({ ...b, ward_name: w.name })))

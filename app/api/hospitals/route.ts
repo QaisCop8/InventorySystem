@@ -14,6 +14,13 @@ import {
   admitPatient, bedBoard, cancelAdmission, dischargePatient, dispenseDrugs, drugPrice, listAdmissions, loadAdmission, pharmacyQueue, recordMar, returnDispense,
   setBedStatus, transferBed, visitDispenses,
 } from "@/lib/hospital-inpatient"
+import {
+  appointmentsDay, assignErDoctor, bookAppointment, checkInAppointment, DANGER_SIGNS, emergencyBoard, ESI_TARGET_MIN, freeSlots, listSurgeries, loadSurgery,
+  registerEmergency, retriage, saveOperativeNote, scheduleSurgery, setAppointmentStatus, setSurgeryStatus, surgeryBoard,
+} from "@/lib/hospital-scheduling"
+import * as Care from "@/lib/hospital-care"
+import * as Sup from "@/lib/hospital-support"
+import { getSmsSettings, logSms, sendSmsRaw } from "@/lib/sms"
 import { cancelInvoice, checkout, listInvoices, listPayments, paymentPrint, visitBillingState } from "@/lib/hospital-billing"
 
 export const dynamic = "force-dynamic"
@@ -23,6 +30,11 @@ export const dynamic = "force-dynamic"
 //     |history&id&exclude|billing-state&id|invoices&from&to&status|payments&from&to|payment-print&id|me|doctor-queue&date&status&doctor_id
 //     |visit&id|nurse-station&date&department_id|lab-worklist&status&date|radiology-worklist&status&date
 //     |bed-board|admissions&status&search&from&to|admission&id|pharmacy-queue&date&pending&search|dispenses&id(visit)|drug-price&id
+//     |blood-board|blood-units&status&component_id&search|donors&search|blood-compatible&id(request)|pregnancies&status&search|pregnancy&id
+//     |dialysis-day&date|dialysis-plans&all|dialysis-history&id(patient)|rehab-plans&status&search|rehab-plan&id|rehab-kpis&from&to
+//     |cssd-board|cssd-recall&id(cycle)|deaths&status&search|death&id|mortuary|waiting&status&kind&specialty_id&search|waiting-contacts&id
+//     |survey-candidates&days|survey-results&from&to
+//     |appointments&date&doctor_id|free-slots&doctor_id&date&duration|er-board&closed|surgery-board&date|surgeries&from&to&status|surgery&id
 // POST { action, ... }   DELETE ?kind=lookup&type=&id= | ?kind=visit_service&id=
 const NO_STORE = { headers: { "Cache-Control": "no-store" } }
 
@@ -50,7 +62,7 @@ export async function GET(request: NextRequest) {
     const any = (families: TransactionFamily[]) => authorizeAnyTransaction(request, families, "access")
 
     if (view === "setup") {
-      const auth = await any(["hos_settings", "hos_patients", "hos_registration", "hos_clinical", "hos_nursing", "hos_lab", "hos_radiology", "hos_billing", "hos_inpatient", "hos_pharmacy"])
+      const auth = await any(["hos_settings", "hos_patients", "hos_registration", "hos_clinical", "hos_nursing", "hos_lab", "hos_radiology", "hos_billing", "hos_inpatient", "hos_pharmacy", "hos_appointments", "hos_emergency", "hos_surgery", "hos_blood_bank", "hos_maternity", "hos_dialysis", "hos_rehab", "hos_cssd", "hos_deaths", "hos_waiting_list", "hos_surveys"])
       if (!auth.ok) return auth.response
       return ok(await loadSetup())
     }
@@ -125,6 +137,76 @@ export async function GET(request: NextRequest) {
       if (view === "dispenses") return ok({ rows: await visitDispenses(id) })
       if (view === "drug-price") return ok({ price: await drugPrice(id) })
       return ok({ rows: await pharmacyQueue({ date: params.get("date"), pending: params.get("pending") === "1", search: params.get("search") }) })
+    }
+    if (view === "appointments" || view === "free-slots") {
+      const auth = await any(["hos_appointments", "hos_registration"])
+      if (!auth.ok) return auth.response
+      if (view === "free-slots") return ok({ slots: await freeSlots(Number(params.get("doctor_id")) || 0, date, Number(params.get("duration")) || null) })
+      return ok(await appointmentsDay(date, Number(params.get("doctor_id")) || null))
+    }
+    if (view === "er-board") {
+      const auth = await any(["hos_emergency", "hos_clinical", "hos_nursing"])
+      if (!auth.ok) return auth.response
+      return ok({ rows: await emergencyBoard(params.get("closed") === "1"), danger_signs: DANGER_SIGNS, targets: ESI_TARGET_MIN })
+    }
+    if (view === "surgery-board" || view === "surgeries" || view === "surgery") {
+      const auth = await any(["hos_surgery", "hos_inpatient", "hos_clinical"])
+      if (!auth.ok) return auth.response
+      if (view === "surgery") return ok(await loadSurgery(id))
+      if (view === "surgeries") return ok({ rows: await listSurgeries({ from: params.get("from"), to: params.get("to"), status: params.get("status"), patientId: Number(params.get("patient_id")) || null }) })
+      return ok(await surgeryBoard(date))
+    }
+    if (["blood-board", "blood-units", "donors", "blood-compatible"].includes(view)) {
+      const auth = view === "blood-board" ? await any(["hos_blood_bank", "hos_clinical", "hos_inpatient"]) : await need("hos_blood_bank")
+      if (!auth.ok) return auth.response
+      if (view === "blood-board") return ok(await Care.bloodBoard())
+      if (view === "donors") return ok({ rows: await Care.listDonors(params.get("search")) })
+      if (view === "blood-compatible") return ok(await Care.compatibleUnits(id))
+      return ok({ rows: await Care.listBloodUnits({ status: params.get("status"), componentId: Number(params.get("component_id")) || null, search: params.get("search") }) })
+    }
+    if (view === "pregnancies" || view === "pregnancy") {
+      const auth = await any(["hos_maternity", "hos_clinical"])
+      if (!auth.ok) return auth.response
+      if (view === "pregnancy") return ok(await Care.loadPregnancy(id))
+      return ok({ rows: await Care.listPregnancies({ status: params.get("status"), search: params.get("search") }) })
+    }
+    if (["dialysis-day", "dialysis-plans", "dialysis-history"].includes(view)) {
+      const auth = await any(["hos_dialysis", "hos_clinical"])
+      if (!auth.ok) return auth.response
+      if (view === "dialysis-day") return ok(await Care.dialysisDay(date))
+      if (view === "dialysis-history") return ok({ rows: await Care.dialysisHistory(id) })
+      return ok({ rows: await Care.listDialysisPlans(params.get("all") !== "1") })
+    }
+    if (["rehab-plans", "rehab-plan", "rehab-kpis"].includes(view)) {
+      const auth = await any(["hos_rehab", "hos_clinical"])
+      if (!auth.ok) return auth.response
+      if (view === "rehab-plan") return ok(await Care.loadRehabPlan(id))
+      if (view === "rehab-kpis") return ok(await Care.rehabKpis(params.get("from"), params.get("to")))
+      return ok({ rows: await Care.listRehabPlans({ status: params.get("status"), search: params.get("search") }) })
+    }
+    if (view === "cssd-board" || view === "cssd-recall") {
+      const auth = await any(["hos_cssd", "hos_surgery"])
+      if (!auth.ok) return auth.response
+      return ok(view === "cssd-board" ? await Sup.cssdBoard() : { rows: await Sup.cssdRecall(id) })
+    }
+    if (view === "deaths" || view === "death" || view === "mortuary") {
+      const auth = await any(["hos_deaths"])
+      if (!auth.ok) return auth.response
+      if (view === "death") return ok(await Sup.loadDeath(id))
+      if (view === "mortuary") return ok({ rows: await Sup.mortuaryBoard() })
+      return ok({ rows: await Sup.listDeaths({ status: params.get("status"), search: params.get("search") }) })
+    }
+    if (view === "waiting" || view === "waiting-contacts") {
+      const auth = await any(["hos_waiting_list", "hos_surgery", "hos_clinical"])
+      if (!auth.ok) return auth.response
+      if (view === "waiting-contacts") return ok({ rows: await Sup.waitingContacts(id) })
+      return ok(await Sup.listWaiting({ status: params.get("status"), kind: params.get("kind"), specialtyId: Number(params.get("specialty_id")) || null, search: params.get("search") }))
+    }
+    if (view === "survey-candidates" || view === "survey-results") {
+      const auth = await need("hos_surveys")
+      if (!auth.ok) return auth.response
+      if (view === "survey-candidates") return ok({ rows: await Sup.surveyCandidates(Number(params.get("days")) || 7) })
+      return ok(await Sup.surveyResults(params.get("from"), params.get("to")))
     }
     return NextResponse.json({ error: "طلب غير معروف" }, { status: 400 })
   } catch (error) {
@@ -233,6 +315,129 @@ export async function POST(request: NextRequest) {
       if (!auth.ok) return auth.response
       if (action === "dispense") return ok(await dispenseDrugs(body, auth.userId))
       return ok(await returnDispense(id, Number(body.quantity) || 0))
+    }
+    if (["appointment", "appointment_status", "appointment_checkin"].includes(action)) {
+      const act: TransactionAction = action === "appointment" ? (id ? "update" : "create") : action === "appointment_checkin" ? "create" : "update"
+      const auth = await authorizeAnyTransaction(request, ["hos_appointments", "hos_registration"], act)
+      if (!auth.ok) return auth.response
+      if (action === "appointment") return ok(await bookAppointment(body, auth.userId))
+      if (action === "appointment_checkin") return ok(await checkInAppointment(id, auth.userId, auth.branchId || null))
+      await setAppointmentStatus(id, String(body.status || ""), String(body.reason || ""))
+      return ok({ ok: true })
+    }
+    if (["er_register", "er_retriage", "er_doctor"].includes(action)) {
+      const auth = await guard("hos_emergency", action === "er_register" ? "create" : "update")
+      if (!auth.ok) return auth.response
+      if (action === "er_register") return ok(await registerEmergency(body, auth.userId, auth.branchId || null))
+      if (action === "er_retriage") await retriage(visitId, body, auth.userId)
+      else await assignErDoctor(visitId, Number(body.doctor_id) || null)
+      return ok({ ok: true })
+    }
+    if (["surgery", "surgery_status", "surgery_note"].includes(action)) {
+      const act: TransactionAction = action === "surgery" ? (id ? "update" : "create") : body.status === "cancelled" ? "delete" : "update"
+      const auth = await guard("hos_surgery", act)
+      if (!auth.ok) return auth.response
+      if (action === "surgery") return ok(await scheduleSurgery(body, auth.userId, auth.branchId || null))
+      if (action === "surgery_status") return ok(await setSurgeryStatus(id, body, auth.userId))
+      await saveOperativeNote(id, String(body.operative_note || ""))
+      return ok({ ok: true })
+    }
+    if (action === "blood_request" || action === "blood_request_cancel") {
+      const auth = await authorizeAnyTransaction(request, ["hos_blood_bank", "hos_clinical", "hos_inpatient"], action === "blood_request" ? "create" : "delete")
+      if (!auth.ok) return auth.response
+      if (action === "blood_request") return ok(await Care.createBloodRequest(body, auth.userId))
+      await Care.cancelBloodRequest(id, String(body.reason || ""))
+      return ok({ ok: true })
+    }
+    if (["donor", "donation", "blood_receive", "blood_screen", "blood_discard", "blood_issue"].includes(action)) {
+      const act: TransactionAction = action === "blood_discard" ? "delete" : action === "donor" && id ? "update" : action === "blood_screen" || action === "blood_issue" ? "update" : "create"
+      const auth = await guard("hos_blood_bank", act)
+      if (!auth.ok) return auth.response
+      if (action === "donor") return ok(await Care.saveDonor(body, auth.userId))
+      if (action === "donation") return ok(await Care.recordDonation(body, auth.userId))
+      if (action === "blood_issue") return ok(await Care.issueUnit(id, Number(body.unit_id) || 0, body, auth.userId))
+      if (action === "blood_receive") await Care.receiveUnit(body, auth.userId)
+      else if (action === "blood_screen") await Care.screenUnit(id, body, auth.userId)
+      else await Care.discardUnit(id, String(body.reason || ""))
+      return ok({ ok: true })
+    }
+    if (["pregnancy", "antenatal", "delivery", "pregnancy_close"].includes(action)) {
+      const act: TransactionAction = action === "pregnancy" && id ? "update" : action === "pregnancy_close" ? "update" : "create"
+      const auth = await guard("hos_maternity", act)
+      if (!auth.ok) return auth.response
+      if (action === "pregnancy") return ok(await Care.savePregnancy(body, auth.userId))
+      if (action === "delivery") return ok(await Care.recordDelivery(id, body, auth.userId))
+      if (action === "antenatal") await Care.addAntenatalVisit(id, body, auth.userId)
+      else await Care.closePregnancy(id, String(body.reason || ""))
+      return ok({ ok: true })
+    }
+    if (["dialysis_plan", "dialysis_generate", "dialysis_start", "dialysis_finish", "dialysis_mark"].includes(action)) {
+      const act: TransactionAction = action === "dialysis_plan" ? (id ? "update" : "create") : action === "dialysis_generate" ? "create" : "update"
+      const auth = await guard("hos_dialysis", act)
+      if (!auth.ok) return auth.response
+      if (action === "dialysis_plan") return ok(await Care.saveDialysisPlan(body, auth.userId))
+      if (action === "dialysis_generate") return ok(await Care.generateDialysisWeek(String(body.from || ""), auth.userId))
+      if (action === "dialysis_start") return ok(await Care.startDialysis(id, body, auth.userId, auth.branchId || null))
+      if (action === "dialysis_finish") return ok(await Care.finishDialysis(id, body, auth.userId))
+      await Care.markDialysis(id, String(body.status || ""), String(body.reason || ""))
+      return ok({ ok: true })
+    }
+    if (["rehab_plan", "rehab_session", "rehab_close"].includes(action)) {
+      const auth = await guard("hos_rehab", action === "rehab_close" ? "update" : "create")
+      if (!auth.ok) return auth.response
+      if (action === "rehab_plan") return ok(await Care.createRehabPlan(body, auth.userId, auth.branchId || null))
+      if (action === "rehab_session") return ok(await Care.addRehabSession(id, body, auth.userId))
+      await Care.closeRehabPlan(id, body)
+      return ok({ ok: true })
+    }
+    if (["cssd_cycle", "cssd_bio", "cssd_issue", "cssd_return"].includes(action)) {
+      const auth = await guard("hos_cssd", action === "cssd_cycle" ? "create" : "update")
+      if (!auth.ok) return auth.response
+      if (action === "cssd_cycle") return ok(await Sup.runCssdCycle(body, auth.userId))
+      if (action === "cssd_bio") return ok(await Sup.cssdBioResult(id, body.pass === true, auth.userId))
+      if (action === "cssd_issue") await Sup.issueCssdSet(id, body, auth.userId)
+      else await Sup.returnCssdSet(id, String(body.note || ""), auth.userId)
+      return ok({ ok: true })
+    }
+    if (["death", "death_update", "death_finalize", "mortuary_receive", "mortuary_release"].includes(action)) {
+      const auth = await guard("hos_deaths", action === "death" ? "create" : "update")
+      if (!auth.ok) return auth.response
+      if (action === "death") return ok(await Sup.registerDeath(body, auth.userId))
+      if (action === "death_update") await Sup.updateDeath(id, body)
+      else if (action === "death_finalize") {
+        // الاعتماد للطبيب المصدِّق، أو لمن له صلاحية «حذف» على الوفيات (اعتماد أي شهادة)
+        const mine = await doctorForUser(auth.userId)
+        const override = await authorizeTransaction(request, "hos_deaths", "delete")
+        await Sup.finalizeDeath(id, auth.userId, mine?.id ?? null, override.ok)
+      } else if (action === "mortuary_receive") await Sup.mortuaryReceive(id, Number(body.drawer_id) || 0, auth.userId)
+      else await Sup.mortuaryRelease(id, body, auth.userId)
+      return ok({ ok: true })
+    }
+    if (action === "waiting" || action === "waiting_action") {
+      const auth = await guard("hos_waiting_list", action === "waiting" && !id ? "create" : "update")
+      if (!auth.ok) return auth.response
+      if (action === "waiting") return ok(await Sup.saveWaiting(body, auth.userId))
+      await Sup.waitingAction(id, body, auth.userId)
+      return ok({ ok: true })
+    }
+    if (action === "survey_invite" || action === "survey_followup") {
+      const auth = await guard("hos_surveys", action === "survey_invite" ? "create" : "update")
+      if (!auth.ok) return auth.response
+      if (action === "survey_followup") { await Sup.surveyFollowUp(id, String(body.note || ""), auth.userId); return ok({ ok: true }) }
+      const invites = await Sup.createSurveyInvites(Array.isArray(body.visit_ids) ? body.visit_ids : [], auth.userId)
+      const base = String(body.base_url || request.nextUrl.origin).replace(/\/+$/, "")
+      const links = invites.map((invite) => ({ ...invite, url: `${base}/survey/${invite.token}`, sms: null as null | boolean }))
+      if (body.send_sms) {
+        const settings = await getSmsSettings()
+        for (const link of links) {
+          if (!link.phone) continue
+          const message = `${link.full_name.split(" ")[0]}، نرجو تقييم زيارتك لنا: ${link.url}`
+          const result = await sendSmsRaw(link.phone, message, settings)
+          link.sms = result.sent
+          await logSms({ docKey: "hospital_survey", mobile: link.phone, message, result, partyName: link.full_name, userId: auth.userId }).catch(() => {})
+        }
+      }
+      return ok({ links })
     }
     return NextResponse.json({ error: "إجراء غير معروف" }, { status: 400 })
   } catch (error) {

@@ -157,10 +157,11 @@ export async function checkout(request: NextRequest, visitId: number, input: any
         const id = line.kind === "consultation" ? settings.consultation_product_id
           : line.kind === "drug" ? Number(line.product_id)
           : line.kind === "bed" ? settings.bed_product_id
+          : line.kind === "charge" ? Number(line.product_id) || settings.service_product_id
           : line.kind === "service" ? Number(line.product_id) || settings.service_product_id
             : line.kind === "lab" ? settings.lab_product_id : settings.radiology_product_id
         if (!id) {
-          const label = { consultation: "صنف الكشفيات", service: "صنف الخدمات", lab: "صنف المختبر", radiology: "صنف الأشعة", bed: "صنف أجرة السرير" }[String(line.kind)] || "صنف الفوترة"
+          const label = { consultation: "صنف الكشفيات", service: "صنف الخدمات", lab: "صنف المختبر", radiology: "صنف الأشعة", bed: "صنف أجرة السرير", charge: "صنف الخدمات" }[String(line.kind)] || "صنف الفوترة"
           throw new HospitalError(`حدد ${label} في إعدادات المستشفى`)
         }
         return Number(id)

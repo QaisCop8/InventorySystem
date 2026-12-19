@@ -457,7 +457,7 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
             className="order-2 ms-auto flex h-12 shrink-0 items-center gap-2 rounded-full bg-stone-100 px-4 text-sm font-bold text-[#1e2a4a] transition hover:bg-stone-200 md:order-3 md:ms-0">
             <UserRoundPen className="h-5 w-5" /><span className="hidden sm:inline">بياناتي</span>
           </button>
-          {isStore && data.loyalty_enabled && (
+          {data.loyalty_enabled && (
             <button type="button" onClick={() => setLoyaltyOpen(true)} aria-label="رصيد النقاط الذهبية" className="order-2 flex h-12 shrink-0 items-center gap-2 rounded-full bg-amber-50 px-4 text-sm font-bold text-amber-700 ring-1 ring-amber-200 transition hover:bg-amber-100 md:order-3 md:ms-0">
               <Crown className="h-5 w-5" /><span className="hidden sm:inline">رصيد النقاط الذهبية</span>
             </button>

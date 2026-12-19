@@ -1,14 +1,18 @@
 "use client"
 
-import { tr } from "@/lib/i18n"
+import { tr, appDir } from "@/lib/i18n"
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { useCallback, useEffect, useState, type ReactNode } from "react"
 import { normalizeArabicSearch } from "@/lib/arabic-search"
+import { Search } from "lucide-react"
 
 // مشترك بين شاشات المستشفيات (lib/hospitals.ts): نداء الـ API، التهيئة، التسميات والشارات.
 export type Row = Record<string, any>
 export type HosSetup = {
   departments: Row[]; specialties: Row[]; doctors: Row[]; service_categories: Row[]; services: Row[]; lab_tests: Row[]
-  radiology_exams: Row[]; insurers: Row[]; diagnoses: Row[]; settings: Row; wards?: Row[]; beds?: Row[]
+  radiology_exams: Row[]; insurers: Row[]; diagnoses: Row[]; settings: Row; wards?: Row[]; beds?: Row[]; or_rooms?: Row[]; blood_components?: Row[]; dialysis_stations?: Row[]
+  cssd_sets?: Row[]; mortuary_drawers?: Row[]; survey_questions?: Row[]
 }
 const EMPTY_SETUP: HosSetup = { departments: [], specialties: [], doctors: [], service_categories: [], services: [], lab_tests: [], radiology_exams: [], insurers: [], diagnoses: [], settings: {} }
 
@@ -162,3 +166,70 @@ export function printHtml(title: string, body: string) {
   win.document.close()
 }
 export const esc = (value: unknown) => String(value ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]!))
+
+/** بحث واختيار مريض (الاسم/رقم الملف/الهوية/الهاتف) */
+export function PatientPicker({ value, onChange }: { value: Row | null; onChange: (patient: Row | null) => void }) {
+  const [query, setQuery] = useState("")
+  const [hits, setHits] = useState<Row[]>([])
+  useEffect(() => {
+    if (!query.trim()) { setHits([]); return }
+    const timer = setTimeout(() => { hosGet<{ rows: Row[] }>(`view=patients&limit=15&search=${encodeURIComponent(query)}`).then((r) => setHits(r.rows)).catch(() => setHits([])) }, 250)
+    return () => clearTimeout(timer)
+  }, [query])
+  if (value) {
+    return (
+      <div className="flex items-center gap-2 rounded-md border bg-teal-50 px-2 py-1.5 text-sm dark:bg-teal-950">
+        <b className="grow">{value.full_name}</b><span className="text-xs text-slate-500">{value.mrn}</span>
+        <button type="button" className="text-xs text-rose-600" onClick={() => onChange(null)}>{tr("تغيير")}</button>
+      </div>
+    )
+  }
+  return (
+    <div className="relative">
+      <Search className="pointer-events-none absolute start-2 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      <input className={`${INPUT_CLASS} ps-8`} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr("اسم المريض أو رقم الملف أو الهوية")} autoFocus />
+      {hits.length > 0 && (
+        <div className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-md border bg-white shadow-lg dark:bg-slate-950">
+          {hits.map((p) => (
+            <button key={p.id} type="button" className="flex w-full items-center gap-2 px-2 py-1.5 text-start text-sm hover:bg-teal-50 dark:hover:bg-slate-900" onClick={() => { onChange(p); setQuery(""); setHits([]) }}>
+              <b className="grow">{p.full_name}</b><span className="text-xs text-slate-500">{p.mrn}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** نافذة نص إجباري (سبب إلغاء/إعادة فرز/تقرير) — الحفظ متاح دائماً والتحقق عند الضغط */
+export function ReasonDialog({ open, title, label, multiline, initial, confirmLabel, onClose, onSubmit }: {
+  open: boolean; title: string; label: string; multiline?: boolean; initial?: string; confirmLabel?: string
+  onClose: () => void; onSubmit: (value: string) => Promise<void>
+}) {
+  const [value, setValue] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  useEffect(() => { if (open) { setValue(initial || ""); setError("") } }, [open, initial])
+  const submit = async () => {
+    if (!value.trim()) { setError(tr("هذا الحقل إجباري")); return }
+    setBusy(true); setError("")
+    try { await onSubmit(value.trim()) } catch (cause) { setError(errorText(cause, tr("تعذر الحفظ"))) } finally { setBusy(false) }
+  }
+  return (
+    <Dialog open={open} onOpenChange={(v) => { if (!v) onClose() }}>
+      <DialogContent className={HOS_SMALL_DIALOG_CLASS} dir={appDir()} onInteractOutside={(e) => e.preventDefault()}>
+        <DialogTitle className="font-bold">{title}</DialogTitle>
+        {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{error}</p>}
+        <Field label={label} required>
+          {multiline
+            ? <textarea className={`${INPUT_CLASS} h-48 py-1.5`} value={value} onChange={(e) => setValue(e.target.value)} autoFocus />
+            : <input className={INPUT_CLASS} value={value} onChange={(e) => setValue(e.target.value)} autoFocus onKeyDown={(e) => { if (e.key === "Enter") void submit() }} />}
+        </Field>
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose}>{tr("رجوع")}</Button>
+          <Button className="bg-teal-600 hover:bg-teal-700" onClick={() => { if (!busy) void submit() }}>{confirmLabel || tr("حفظ")}</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}

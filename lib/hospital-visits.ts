@@ -32,7 +32,7 @@ export function linesSql(where: string) {
              1::numeric AS quantity, COALESCE(CASE WHEN v.is_followup THEN d.followup_fee ELSE d.consultation_fee END, 0) AS price,
              NULL::int AS product_id, d.name AS doctor_name, u.full_name AS user_name, v.created_at
       FROM hos_visits v LEFT JOIN hos_doctors d ON d.id = v.doctor_id LEFT JOIN user_settings u ON u.user_id::text = v.insert_user
-      WHERE ${where} AND v.status <> 'cancelled' AND v.doctor_id IS NOT NULL AND v.kind <> 'inpatient'
+      WHERE ${where} AND v.status <> 'cancelled' AND v.doctor_id IS NOT NULL AND v.kind NOT IN ('inpatient', 'surgery')
       UNION ALL
       SELECT 'service', vs.id, v.id, v.patient_id, s.name, vs.quantity, vs.unit_price, s.product_id, d.name, u.full_name, vs.created_at
       FROM hos_visit_services vs JOIN hos_visits v ON v.id = vs.visit_id JOIN hos_services s ON s.id = vs.service_id
@@ -60,6 +60,11 @@ export function linesSql(where: string) {
       CROSS JOIN LATERAL (SELECT GREATEST(m.to_at::date - m.from_at::date, CASE WHEN m.is_first AND a.discharged_at IS NOT NULL AND a.discharged_at::date = a.admitted_at::date THEN 1 ELSE 0 END)::numeric AS nights) n
       LEFT JOIN hos_doctors d ON d.id = a.doctor_id LEFT JOIN user_settings u ON u.user_id::text = m.insert_user
       WHERE ${where} AND v.status <> 'cancelled' AND a.status <> 'cancelled' AND m.to_at IS NOT NULL AND n.nights > 0
+      UNION ALL
+      SELECT 'charge', c.id, v.id, v.patient_id, c.description, c.quantity, c.unit_price, c.product_id, d.name, u.full_name, c.created_at
+      FROM hos_charges c JOIN hos_visits v ON v.id = c.visit_id
+      LEFT JOIN hos_doctors d ON d.id = v.doctor_id LEFT JOIN user_settings u ON u.user_id::text = c.insert_user
+      WHERE ${where} AND v.status <> 'cancelled' AND NOT c.cancelled
     ) x`
 }
 
@@ -67,8 +72,9 @@ export function linesSql(where: string) {
 // إنشاء تسجيل
 // ------------------------------------------------------------------
 export async function createVisitInTx(patientId: number, doctorId: number | null, kind: string, chiefComplaint: string | null, userId: string, branchId: number | null) {
-  const [patient] = (await sql`SELECT is_active FROM hos_patients WHERE id = ${patientId}`) as any[]
+  const [patient] = (await sql`SELECT is_active, deceased_at FROM hos_patients WHERE id = ${patientId}`) as any[]
   if (!patient || !patient.is_active) throw new HospitalError("المريض غير موجود أو موقوف")
+  if (patient.deceased_at) throw new HospitalError("المريض متوفى — لا يُفتح له تسجيل أو إدخال")
   let departmentId: number | null = null
   if (doctorId) {
     const [doctor] = (await sql`SELECT department_id, is_active FROM hos_doctors WHERE id = ${doctorId}`) as any[]
@@ -474,6 +480,8 @@ export async function setVisitStatus(visitId: number, status: string) {
   if (!["waiting", "in_progress", "done"].includes(status)) throw new HospitalError("حالة غير صحيحة")
   await openVisit(visitId)
   await sql`UPDATE hos_visits SET status = ${status}, closed_at = ${status === "done" ? new Date() : null} WHERE id = ${visitId}`
+  // الطوارئ: أول بدء معاينة = وقت رؤية الطبيب (مؤشر الوقت حتى الطبيب)
+  if (status !== "waiting") await sql`UPDATE hos_triage SET seen_at = now() WHERE visit_id = ${visitId} AND seen_at IS NULL`
 }
 
 const VITAL_RANGES: Record<string, [number, number, string]> = {

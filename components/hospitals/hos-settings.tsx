@@ -15,7 +15,7 @@ import { errorText, Field, hosDelete, hosGet, hosPost, HosTabs, INPUT_CLASS, Not
 
 // إعدادات وتعريفات المستشفى: الربط مع نون (الحسابات، أصناف الفوترة، دفتر الفواتير، الفرع والمستودع) + الأقسام والتخصصات والأطباء
 // والخدمات والفحوص وصور الأشعة وشركات التأمين والتشخيصات.
-type Kind = "department" | "specialty" | "doctor" | "service_category" | "service" | "lab_test" | "radiology_exam" | "insurer" | "diagnosis" | "ward" | "bed"
+type Kind = "department" | "specialty" | "doctor" | "service_category" | "service" | "lab_test" | "radiology_exam" | "insurer" | "diagnosis" | "ward" | "bed" | "or_room" | "blood_component" | "dialysis_station" | "cssd_set" | "mortuary_drawer" | "survey_question"
 type Tab = "general" | Kind
 type FieldDef = { key: string; label: string; type: "text" | "num" | "bool" | "select" | "account" | "product" | "user"; options?: () => Row[]; required?: boolean; wide?: boolean }
 type Options = { books: Row[]; branches: Row[]; warehouses: Row[]; products: Row[]; users: Row[]; price_categories?: Row[] }
@@ -76,13 +76,28 @@ export default function HosSettings() {
       { key: "daily_price", label: "أجرة السرير اليومية", type: "num" }, { key: "is_active", label: "فعّال", type: "bool" }],
     bed: [{ key: "code", label: "رمز السرير", type: "text", required: true }, { key: "ward_id", label: "الجناح", type: "select", options: () => setup.wards || [], required: true },
       { key: "room", label: "الغرفة", type: "text" }, { key: "daily_price", label: "أجرة يومية خاصة (فارغ = أجرة الجناح)", type: "num" }, { key: "is_active", label: "فعّال", type: "bool" }],
+    or_room: [{ key: "name", label: "اسم غرفة العمليات", type: "text", required: true }, { key: "is_active", label: "فعّالة", type: "bool" }],
+    blood_component: [{ key: "code", label: "الرمز", type: "text", required: true }, { key: "name", label: "اسم المكوّن", type: "text", required: true },
+      { key: "kind", label: "قاعدة التوافق", type: "select", options: () => [{ id: "rbc", name: "كريات حمراء / دم كامل" }, { id: "plasma", name: "بلازما" }, { id: "platelet", name: "صفائح" }] },
+      { key: "shelf_days", label: "مدة الصلاحية (يوم)", type: "num", required: true }, { key: "price", label: "سعر الوحدة", type: "num" },
+      { key: "product_id", label: "صنف الفوترة (اختياري)", type: "product", wide: true }, { key: "is_active", label: "فعّال", type: "bool" }],
+    cssd_set: [{ key: "code", label: "رمز الطقم", type: "text", required: true }, { key: "name", label: "اسم الطقم", type: "text", required: true },
+      { key: "method", label: "طريقة التعقيم", type: "select", options: () => [{ id: "steam", name: "بخار (أوتوكلاف)" }, { id: "eto", name: "أكسيد الإيثيلين" }, { id: "plasma", name: "بلازما" }] },
+      { key: "shelf_days", label: "يبقى معقماً (يوم)", type: "num", required: true }, { key: "department_id", label: "القسم المالك", type: "select", options: () => setup.departments },
+      { key: "is_active", label: "فعّال", type: "bool" }],
+    mortuary_drawer: [{ key: "name", label: "اسم/رقم الدرج", type: "text", required: true }, { key: "is_active", label: "فعّال", type: "bool" }],
+    survey_question: [{ key: "text", label: "نص السؤال", type: "text", required: true, wide: true },
+      { key: "kind", label: "نوع الإجابة", type: "select", options: () => [{ id: "rating", name: "تقييم 1–5" }, { id: "nps", name: "احتمال التوصية 0–10" }, { id: "yesno", name: "نعم / لا" }, { id: "text", name: "نص حر" }] },
+      { key: "sort", label: "الترتيب", type: "num" }, { key: "is_active", label: "فعّال", type: "bool" }],
+    dialysis_station: [{ key: "name", label: "اسم الجهاز", type: "text", required: true }, { key: "hbv_only", label: "مخصص لمرضى التهاب الكبد ب", type: "bool" }, { key: "is_active", label: "فعّال", type: "bool" }],
   }
   const ROWS: Record<Kind, Row[]> = {
     department: setup.departments, specialty: setup.specialties, doctor: setup.doctors, service_category: setup.service_categories, service: setup.services,
     lab_test: setup.lab_tests, radiology_exam: setup.radiology_exams, insurer: setup.insurers, diagnosis: setup.diagnoses,
-    ward: setup.wards || [], bed: setup.beds || [],
+    ward: setup.wards || [], bed: setup.beds || [], or_room: setup.or_rooms || [], blood_component: setup.blood_components || [], dialysis_station: setup.dialysis_stations || [],
+    cssd_set: setup.cssd_sets || [], mortuary_drawer: setup.mortuary_drawers || [], survey_question: setup.survey_questions || [],
   }
-  const blank = (kind: Tab): Row => kind === "general" ? { ...setup.settings } : { is_active: true, ...(kind === "doctor" ? { followup_days: 7 } : {}), ...(kind === "insurer" ? { default_coverage: 80 } : {}), ...(kind === "department" ? { kind: "clinic" } : {}) }
+  const blank = (kind: Tab): Row => kind === "general" ? { ...setup.settings } : { is_active: true, ...(kind === "doctor" ? { followup_days: 7 } : {}), ...(kind === "insurer" ? { default_coverage: 80 } : {}), ...(kind === "department" ? { kind: "clinic" } : {}), ...(kind === "blood_component" ? { kind: "rbc", shelf_days: 35 } : {}), ...(kind === "dialysis_station" ? { hbv_only: false } : {}), ...(kind === "cssd_set" ? { method: "steam", shelf_days: 30 } : {}), ...(kind === "survey_question" ? { kind: "rating", sort: 0 } : {}) }
 
   const guarded = (action: () => void) => {
     if (dirty) { pendingRef.current = action; setConfirm("unsaved"); return }
@@ -184,6 +199,11 @@ export default function HosSettings() {
       <h3 className="col-span-full mt-2 text-sm font-bold text-teal-700">{tr("الصيدلية")}</h3>
       {plainSelect("price_category_id", "فئة سعر الأدوية", options.price_categories || [])}
       <p className="col-span-full text-xs text-muted-foreground">{tr("الأدوية المصروفة تُفوتر بأصنافها وتخرج من المستودع أعلاه بفاتورة المبيعات")}</p>
+      <h3 className="col-span-full mt-2 text-sm font-bold text-teal-700">{tr("المواعيد")}</h3>
+      <Field label={tr("بداية دوام العيادات")}><input className={INPUT_CLASS} type="time" dir="ltr" value={form.appt_start || "08:00"} onChange={(e) => patch({ appt_start: e.target.value })} /></Field>
+      <Field label={tr("نهاية دوام العيادات")}><input className={INPUT_CLASS} type="time" dir="ltr" value={form.appt_end || "16:00"} onChange={(e) => patch({ appt_end: e.target.value })} /></Field>
+      <Field label={tr("صلاحية رابط استبيان الرضا (يوم)")}><input className={INPUT_CLASS} type="number" dir="ltr" min={1} max={90} value={form.survey_expiry_days ?? 14} onChange={(e) => patch({ survey_expiry_days: e.target.value })} /></Field>
+      <Field label={tr("مدة الموعد (دقيقة)")}><input className={INPUT_CLASS} type="number" dir="ltr" min={5} max={120} value={form.appt_slot ?? 15} onChange={(e) => patch({ appt_slot: e.target.value })} /></Field>
     </section>
   )
 
@@ -213,6 +233,15 @@ export default function HosSettings() {
       { key: "beds", label: tr("الأسرّة"), width: 80, type: "number", decimals: 0 }, { key: "is_active", label: tr("فعّال"), width: 70, value: (r: Row) => yes(r.is_active) }],
     bed: [{ key: "code", label: tr("السرير"), width: 100 }, { key: "ward_name", label: tr("الجناح"), width: "*" }, { key: "room", label: tr("الغرفة"), width: 90 },
       { key: "daily_price", label: tr("أجرة خاصة"), width: 100, type: "number" }, { key: "status", label: tr("الحالة"), width: 90 }, { key: "is_active", label: tr("فعّال"), width: 70, value: (r: Row) => yes(r.is_active) }],
+    or_room: [{ key: "name", label: tr("غرفة العمليات"), width: "*" }, { key: "is_active", label: tr("فعّالة"), width: 70, value: (r: Row) => yes(r.is_active) }],
+    blood_component: [{ key: "code", label: tr("الرمز"), width: 80 }, { key: "name", label: tr("المكوّن"), width: "*" }, { key: "shelf_days", label: tr("الصلاحية (يوم)"), width: 100, type: "number", decimals: 0 },
+      { key: "price", label: tr("السعر"), width: 90, type: "number" }, { key: "product_name", label: tr("صنف الفوترة"), width: 160 }, { key: "is_active", label: tr("فعّال"), width: 70, value: (r: Row) => yes(r.is_active) }],
+    cssd_set: [{ key: "code", label: tr("الرمز"), width: 90 }, { key: "name", label: tr("الطقم"), width: "*" }, { key: "method", label: tr("الطريقة"), width: 90 },
+      { key: "shelf_days", label: tr("الصلاحية (يوم)"), width: 100, type: "number", decimals: 0 }, { key: "department_name", label: tr("القسم"), width: 130 }, { key: "is_active", label: tr("فعّال"), width: 70, value: (r: Row) => yes(r.is_active) }],
+    mortuary_drawer: [{ key: "name", label: tr("الدرج"), width: "*" }, { key: "is_active", label: tr("فعّال"), width: 70, value: (r: Row) => yes(r.is_active) }],
+    survey_question: [{ key: "sort", label: tr("الترتيب"), width: 70, type: "number", decimals: 0 }, { key: "text", label: tr("السؤال"), width: "*" }, { key: "kind", label: tr("النوع"), width: 90 },
+      { key: "answers", label: tr("الإجابات"), width: 80, type: "number", decimals: 0 }, { key: "is_active", label: tr("فعّال"), width: 70, value: (r: Row) => yes(r.is_active) }],
+    dialysis_station: [{ key: "name", label: tr("الجهاز"), width: "*" }, { key: "hbv_only", label: tr("التهاب الكبد ب"), width: 110, value: (r: Row) => yes(r.hbv_only) }, { key: "is_active", label: tr("فعّال"), width: 70, value: (r: Row) => yes(r.is_active) }],
   }
 
   const tabs: { key: Tab; label: string; count?: number }[] = [
@@ -228,6 +257,12 @@ export default function HosSettings() {
     { key: "diagnosis", label: tr("التشخيصات"), count: setup.diagnoses.length },
     { key: "ward", label: tr("الأجنحة"), count: (setup.wards || []).length },
     { key: "bed", label: tr("الأسرّة"), count: (setup.beds || []).length },
+    { key: "or_room", label: tr("غرف العمليات"), count: (setup.or_rooms || []).length },
+    { key: "blood_component", label: tr("مكوّنات الدم"), count: (setup.blood_components || []).length },
+    { key: "dialysis_station", label: tr("أجهزة الغسيل"), count: (setup.dialysis_stations || []).length },
+    { key: "cssd_set", label: tr("أطقم التعقيم"), count: (setup.cssd_sets || []).length },
+    { key: "mortuary_drawer", label: tr("أدراج المشرحة"), count: (setup.mortuary_drawers || []).length },
+    { key: "survey_question", label: tr("أسئلة الاستبيان"), count: (setup.survey_questions || []).length },
   ]
 
   return (

@@ -78,7 +78,7 @@ import {
   PanelRightOpen,
   PanelTop,
   PanelRight,
-  LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Check, Container, Medal, Hammer, Route, Smartphone, Gift, UsersRound, BedDouble, Pill } from "lucide-react"
+  LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Check, Container, Medal, Hammer, Route, Smartphone, Gift, UsersRound, BedDouble, Pill, Siren, CalendarClock, Baby, Waves, Accessibility, ListOrdered, ShieldCheck, FileHeart, SmilePlus } from "lucide-react"
 import { useMenuTheme, isDarkColor } from "@/contexts/menu-theme-context"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { useSavingLock } from "@/lib/saving-lock"
@@ -298,12 +298,23 @@ export const menuItems: MenuItem[] = [
     icon: Hospital,
     submenu: [
       { title: tr("التسجيل والاستقبال"), section: "hos-registration", icon: ClipboardPlus },
+      { title: tr("مواعيد العيادات"), section: "hos-appointments", icon: CalendarClock },
+      { title: tr("الطوارئ والفرز"), section: "hos-emergency", icon: Siren },
       { title: tr("ملفات المرضى"), section: "hos-patients", icon: Users },
       { title: tr("صفحة الطبيب"), section: "hos-doctor", icon: Stethoscope },
       { title: tr("محطة التمريض"), section: "hos-nurse", icon: HeartPulse },
       { title: tr("المختبر"), section: "hos-lab", icon: FlaskConical },
       { title: tr("الأشعة"), section: "hos-radiology", icon: ScanLine },
       { title: tr("التنويم والأسرّة"), section: "hos-inpatient", icon: BedDouble },
+      { title: tr("العمليات الجراحية"), section: "hos-surgery", icon: Scissors },
+      { title: tr("بنك الدم"), section: "hos-blood-bank", icon: Droplets },
+      { title: tr("الأمومة والولادة"), section: "hos-maternity", icon: Baby },
+      { title: tr("غسيل الكلى"), section: "hos-dialysis", icon: Waves },
+      { title: tr("التأهيل والعلاج الطبيعي"), section: "hos-rehab", icon: Accessibility },
+      { title: tr("قوائم الانتظار"), section: "hos-waiting-list", icon: ListOrdered },
+      { title: tr("التعقيم المركزي"), section: "hos-cssd", icon: ShieldCheck },
+      { title: tr("الوفيات والمشرحة"), section: "hos-deaths", icon: FileHeart },
+      { title: tr("استبيانات رضا المرضى"), section: "hos-surveys", icon: SmilePlus },
       { title: tr("صيدلية المستشفى"), section: "hos-pharmacy", icon: Pill },
       { title: tr("فواتير ومقبوضات المستشفى"), section: "hos-billing", icon: Receipt },
       { title: tr("إعدادات وتعريفات المستشفى"), section: "hos-settings", icon: Settings },
