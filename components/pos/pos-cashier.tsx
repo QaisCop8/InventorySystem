@@ -21,6 +21,7 @@ import {PosPartyPicker,PosPartyButton,type PosParty} from "./pos-party-picker"
 import {PosStartSessionDialog} from "./pos-start-session-dialog"
 import {PosHandoverDialog} from "./pos-handover-dialog"
 import {PosPaymentDetailsDialog,type PaymentDetail} from "./pos-payment-details-dialog"
+import {GuestProfilesButton} from "@/components/guest-profiles/guest-profiles-screen"
 import {PosOnlineOrdersButton,onlineOrderNote,type OnlineOrder} from "@/components/pos/pos-online-orders"
 import {LoyaltyMemberDialog,loyaltyRedeemCap,useLoyaltyConfig,type LoyaltyMemberInfo} from "@/components/loyalty/loyalty-member-dialog"
 import {PosInvoiceHistoryDialog,type PosInvoice} from "./pos-invoice-history-dialog"
@@ -648,6 +649,7 @@ export default function PosCashier(){
     <button type="button" title={tr("بحث المسودات")} onClick={()=>requestTransactionAction(()=>void loadDrafts())} disabled={draftLoading}><FolderOpen size={16}/>{tr("بحث المسودات")}</button>
     <button type="button" title={tr("العهدة")} onClick={()=>requestTransactionAction(()=>void openCustodyDialog())}><HandCoins size={16}/>{tr("العهدة ")}<kbd>F2</kbd></button>
     <PosOnlineOrdersButton variant="nav" pointId={pointId} activeOrderId={onlineOrderId} onLoad={loadOnlineOrder}/>
+    <GuestProfilesButton/>
     <button type="button" title={tr("مزامنة")} onClick={()=>void syncPending()} disabled={syncing||!online}><RefreshCw size={16} className={cn(syncing&&"animate-spin")}/>{tr("مزامنة")}{pendingCount>0&&<span className="pos-badge">{pendingCount}</span>}</button>
    </nav>
    <span className={cn("pos-connection",!online&&"is-offline")} role="status" title={online?tr("متصل"):tr("غير متصل")} aria-label={online?tr("متصل"):tr("غير متصل")}>{online?<Wifi size={15}/>:<WifiOff size={15}/>} {online?tr("متصل"):tr("غير متصل")}</span>

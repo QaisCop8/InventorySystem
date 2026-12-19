@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { clientIp } from "@/lib/rate-limit"
 import { GuestOrderError } from "@/lib/restaurant-guest-orders"
+import { deviceHasProfile, saveGuestProfile } from "@/lib/guest-profiles"
 import { storeCategories, storeCompany, storeItemsPage, storeMenu, storeOrdersForDevice, submitStoreOrder, withStorePoint } from "@/lib/pos-online-orders"
 
 // الطلب أونلاين من المتجر (عام — بلا جلسة؛ الرمز السري لنقطة البيع هو الصلاحية). lib/pos-online-orders.ts
@@ -30,12 +31,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       })
     }
     return await withStorePoint(token, async (store) => {
-      const [company, menu, requests] = await Promise.all([storeCompany(), storeMenu(store), storeOrdersForDevice(store, device)])
+      const [company, menu, requests, profile] = await Promise.all([storeCompany(), storeMenu(store), storeOrdersForDevice(store, device), deviceHasProfile(device).catch(() => null)])
       const first = storeItemsPage(menu.items, {})
       return NextResponse.json({
         company, store: { name: store.name, delivery: store.online_delivery, note: store.note },
         currency: menu.currency, paged: true, categories: storeCategories(menu.items), items: first.items, items_total: first.total,
-        catalog_count: menu.catalogCount, requests,
+        catalog_count: menu.catalogCount, requests, profile_known: !!profile,
       }, { headers })
     })
   } catch (error) {
@@ -47,6 +48,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const { token } = await params
   try {
     const body = await request.json().catch(() => ({}))
+    // نافذة أول زيارة: بيانات الزبون للتسويق (lib/guest-profiles.ts)
+    if (body?.action === "profile") {
+      return await withStorePoint(token, async (store) => NextResponse.json(await saveGuestProfile({ kind: "store", posPointId: store.id, name: store.name }, body, clientIp(request) || ""), { headers }))
+    }
     return await withStorePoint(token, async (store) => NextResponse.json(await submitStoreOrder(store, body, clientIp(request) || ""), { headers }))
   } catch (error) {
     return failure(error, "تعذر إرسال الطلب")

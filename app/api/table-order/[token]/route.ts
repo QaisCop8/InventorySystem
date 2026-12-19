@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { clientIp } from "@/lib/rate-limit"
+import { deviceHasProfile, saveGuestProfile } from "@/lib/guest-profiles"
 import { GuestOrderError, guestCompany, guestMenu, guestRequestsForDevice, submitGuestRequest, withGuestTable } from "@/lib/restaurant-guest-orders"
 
 // الطلب الذاتي عبر QR (عام — بلا جلسة؛ الرمز السري للطاولة هو الصلاحية). lib/restaurant-guest-orders.ts
@@ -20,9 +21,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       return await withGuestTable(token, async (table) => NextResponse.json({ requests: await guestRequestsForDevice(table, device) }, { headers }))
     }
     return await withGuestTable(token, async (table) => {
-      const [company, menu, requests] = await Promise.all([guestCompany(), guestMenu(table), guestRequestsForDevice(table, device)])
+      const [company, menu, requests, profile] = await Promise.all([guestCompany(), guestMenu(table), guestRequestsForDevice(table, device), deviceHasProfile(device).catch(() => null)])
       return NextResponse.json({
-        company, table: { name: table.name, location: table.location_name }, currency: menu.currency, items: menu.items, catalog_count: menu.catalogCount, requests,
+        company, table: { name: table.name, location: table.location_name }, currency: menu.currency, items: menu.items, catalog_count: menu.catalogCount, requests, profile_known: !!profile,
       }, { headers })
     })
   } catch (error) {
@@ -34,6 +35,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const { token } = await params
   try {
     const body = await request.json().catch(() => ({}))
+    // نافذة أول زيارة: بيانات الزبون للتسويق (lib/guest-profiles.ts)
+    if (body?.action === "profile") {
+      return await withGuestTable(token, async (table) => NextResponse.json(await saveGuestProfile({ kind: "table", locationId: table.location_id, tableId: table.id, name: table.location_name }, body, clientIp(request) || ""), { headers }))
+    }
     return await withGuestTable(token, async (table) => NextResponse.json(await submitGuestRequest(table, body, clientIp(request) || ""), { headers }))
   } catch (error) {
     return failure(error, "تعذر إرسال الطلب")

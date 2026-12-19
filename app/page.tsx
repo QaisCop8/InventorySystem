@@ -196,6 +196,7 @@ const BankReconciliation = lazyDefault(() => import("@/components/accounting/ban
 const Promotions = lazyDefault(() => import("@/components/sales/promotions"))
 const AidProgram = lazyDefault(() => import("@/components/aid/aid-program"))
 const LoyaltyProgram = lazyDefault(() => import("@/components/loyalty/loyalty-program"))
+const GuestProfilesScreen = lazyDefault(() => import("@/components/guest-profiles/guest-profiles-screen"))
 const PeriodLocks = lazyDefault(() => import("@/components/accounting/period-locks"))
 const LandedCosts = lazyDefault(() => import("@/components/accounting/landed-costs"))
 const YearEndClosing = lazyDefault(() => import("@/components/accounting/year-end-closing"))
@@ -396,6 +397,16 @@ const componentMap: Record<string, React.ComponentType<any>> = {
   "mun-tariffs": lazyNamed(() => import("@/components/municipalities/mun-tariffs"), "default"),
   "mun-import": lazyNamed(() => import("@/components/municipalities/mun-import"), "default"),
   "mun-settings": lazyNamed(() => import("@/components/municipalities/mun-settings"), "default"),
+  "hos-settings": lazyNamed(() => import("@/components/hospitals/hos-settings"), "default"),
+  "hos-patients": lazyNamed(() => import("@/components/hospitals/hos-patients"), "default"),
+  "hos-registration": lazyNamed(() => import("@/components/hospitals/hos-registration"), "default"),
+  "hos-doctor": lazyNamed(() => import("@/components/hospitals/hos-doctor"), "default"),
+  "hos-nurse": lazyNamed(() => import("@/components/hospitals/hos-nurse"), "default"),
+  "hos-lab": lazyNamed(() => import("@/components/hospitals/hos-lab"), "HosLab"),
+  "hos-radiology": lazyNamed(() => import("@/components/hospitals/hos-lab"), "HosRadiology"),
+  "hos-inpatient": lazyNamed(() => import("@/components/hospitals/hos-inpatient"), "HosInpatient"),
+  "hos-pharmacy": lazyNamed(() => import("@/components/hospitals/hos-pharmacy"), "HosPharmacy"),
+  "hos-billing": lazyNamed(() => import("@/components/hospitals/hos-billing"), "default"),
   "bill-notes-in-report": lazyNamed(() => import("@/components/reports/bill-notes-report"), "BillNotesInReport"),
   "bill-notes-in-periods-report": lazyNamed(() => import("@/components/reports/bill-notes-report"), "BillNotesInPeriodsReport"),
   "bill-notes-in-payments-report": lazyNamed(() => import("@/components/reports/bill-notes-report"), "BillNotesInPaymentsReport"),
@@ -526,6 +537,7 @@ const componentMap: Record<string, React.ComponentType<any>> = {
   promotions: Promotions,
   "aid-program": AidProgram,
   "loyalty-program": LoyaltyProgram,
+  "guest-profiles": GuestProfilesScreen,
   "period-locks": PeriodLocks,
   "landed-costs": LandedCosts,
   "year-end-closing": YearEndClosing,

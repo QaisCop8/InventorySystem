@@ -12,6 +12,8 @@ export const COMPANY_MODULES = {
     "bill-notes-out-report", "bill-notes-out-periods-report", "bill-notes-out-payments-report", "bill-notes-out-total-report"] },
   // البلديات (~/.claude/plans/municipalities.md) — فوترة الخدمات البلدية: مياه، كهرباء، غاز، نفايات ورسوم
   municipalities: { label: "البلديات (المواطنون والاشتراكات، العدادات والقراءات، فوترة المياه والكهرباء والغاز والنفايات والرسوم، التحصيل)", sections: ["mun-settings", "mun-citizens", "mun-meters", "mun-import", "mun-tariffs", "mun-readings", "mun-mobile-reading", "mun-billing", "mun-collection", "mun-reports", "mun-dashboard", "mun-water-loss", "mun-prepaid"] },
+  // المستشفيات (~/.claude/plans/hospitals-noon.md) — العيادات الخارجية، الطبيب، التمريض، المختبر والأشعة، الفوترة
+  hospitals: { label: "المستشفيات (ملفات المرضى، التسجيل والاستقبال، صفحة الطبيب، التمريض، المختبر والأشعة، التنويم والأسرّة، الصيدلية، الفوترة والقبض)", sections: ["hos-settings", "hos-patients", "hos-registration", "hos-doctor", "hos-nurse", "hos-lab", "hos-radiology", "hos-inpatient", "hos-pharmacy", "hos-billing"] },
 } as const
 
 export type CompanyModule = keyof typeof COMPANY_MODULES

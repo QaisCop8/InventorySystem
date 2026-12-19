@@ -5,6 +5,7 @@ import { normalizeArabicSearch, smartWordsMatch } from "@/lib/arabic-search"
 import { playPosBeep } from "@/lib/pos-beeps"
 import { effectiveDiscountPercent, roundedPercentDiscount } from "@/lib/discount-rounding"
 import { tr, appDir } from "@/lib/i18n"
+import { GuestProfilesButton } from "@/components/guest-profiles/guest-profiles-screen"
 import { LoyaltyMemberDialog, loyaltyRedeemCap, useLoyaltyConfig, type LoyaltyMemberInfo } from "@/components/loyalty/loyalty-member-dialog"
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
 import { currentPosTenantKey, custodyOfflineMessage, loadPosCatalog, savePosCatalog } from "@/lib/pos-offline"
@@ -1562,6 +1563,7 @@ export default function RestaurantPos() {
     <GuestRequestsButton busy={busy} onAccept={acceptGuest} variant="header" />
     <WaiterHeaderControls name={waiter?.user.name || floor?.me?.name || ""} switched={Boolean(waiter)} shared={sharedDevice}
       onSwitch={() => { setPinError(""); setPinDialog("switch") }} onSetPin={() => void openSetPin()} onLock={() => void lockWaiter()} onToggleShared={toggleShared} />
+    <GuestProfilesButton className="inline-flex h-10 items-center gap-1 rounded-md border border-input bg-background px-3 text-sm font-medium hover:bg-accent" />
     <Button variant="outline" className="h-10" title={tr("مظهر الكاشير")} onClick={() => setThemeOpen(true)}><Palette className="me-1 h-4 w-4" />{tr("المظهر")}</Button>
     </>
   )

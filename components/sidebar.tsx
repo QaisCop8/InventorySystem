@@ -38,6 +38,12 @@ import {
   DatabaseZap,
   SendHorizontal,
   Landmark,
+  Hospital,
+  Stethoscope,
+  HeartPulse,
+  FlaskConical,
+  ScanLine,
+  ClipboardPlus,
   Car,
   IdCard,
   Wallet,
@@ -72,7 +78,7 @@ import {
   PanelRightOpen,
   PanelTop,
   PanelRight,
-  LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Check, Container, Medal, Hammer, Route, Smartphone, Gift } from "lucide-react"
+  LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Check, Container, Medal, Hammer, Route, Smartphone, Gift, UsersRound, BedDouble, Pill } from "lucide-react"
 import { useMenuTheme, isDarkColor } from "@/contexts/menu-theme-context"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { useSavingLock } from "@/lib/saving-lock"
@@ -286,6 +292,24 @@ export const menuItems: MenuItem[] = [
     ],
   },
   {
+    // المستشفيات — وحدة الشركة hospitals (lib/hospitals.ts)، تظهر فقط إن فُعّلت للشركة من إدارة المنصة
+    id: "hospitals-menu",
+    title: tr("المستشفيات"),
+    icon: Hospital,
+    submenu: [
+      { title: tr("التسجيل والاستقبال"), section: "hos-registration", icon: ClipboardPlus },
+      { title: tr("ملفات المرضى"), section: "hos-patients", icon: Users },
+      { title: tr("صفحة الطبيب"), section: "hos-doctor", icon: Stethoscope },
+      { title: tr("محطة التمريض"), section: "hos-nurse", icon: HeartPulse },
+      { title: tr("المختبر"), section: "hos-lab", icon: FlaskConical },
+      { title: tr("الأشعة"), section: "hos-radiology", icon: ScanLine },
+      { title: tr("التنويم والأسرّة"), section: "hos-inpatient", icon: BedDouble },
+      { title: tr("صيدلية المستشفى"), section: "hos-pharmacy", icon: Pill },
+      { title: tr("فواتير ومقبوضات المستشفى"), section: "hos-billing", icon: Receipt },
+      { title: tr("إعدادات وتعريفات المستشفى"), section: "hos-settings", icon: Settings },
+    ],
+  },
+  {
     id: "item-management",
     title: tr("ادارة الاصناف"),
     icon: Package,
@@ -457,6 +481,7 @@ export const menuItems: MenuItem[] = [
       { title: tr("بطاقات الخصم"), section: "pos-discount-cards", icon: BadgePercent },
       { title: tr("برامج المساعدات"), section: "aid-program", icon: HeartHandshake },
       { title: tr("نظام النقاط الذهبية"), section: "loyalty-program", icon: Crown },
+      { title: tr("بيانات زبائن QR"), section: "guest-profiles", icon: UsersRound },
       { title: tr("كاشير نقطة البيع"), section: "pos-cashier", icon: ShoppingCart },
       {
         title: tr("التقارير"),
@@ -481,6 +506,7 @@ export const menuItems: MenuItem[] = [
       { title: tr("شاشة المطعم"), section: "restaurant-pos", icon: UtensilsCrossed },
       { title: tr("شاشة المطبخ"), section: "restaurant-kitchen", icon: ChefHat },
       { title: tr("نظام النقاط الذهبية"), section: "loyalty-program", icon: Crown },
+      { title: tr("بيانات زبائن QR"), section: "guest-profiles", icon: UsersRound },
       {
         title: tr("التقارير"),
         section: "restaurant-reports",

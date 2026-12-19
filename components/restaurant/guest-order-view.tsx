@@ -5,6 +5,7 @@
 // variant="store": صفحة الطلب أونلاين من المتجر (app/s/[token]، lib/pos-online-orders.ts) — بلا نادل/حساب، مع اسم وجوال
 // الزبون واستلام/توصيل، والطلب يصل لكاشير نقطة البيع «طلبات الزبائن».
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
+import { GuestProfilePopup } from "@/components/restaurant/guest-profile-popup"
 import { Bell, Bike, Check, ChefHat, ChevronLeft, ChevronRight, Clock, Eye, EyeOff, Minus, Package, Plus, Receipt, Search, ShoppingBag, Store, Trash2, Wallet, X } from "lucide-react"
 
 type AddonGroup = { name: string; values: string[]; prices: Record<string, number> }
@@ -17,6 +18,8 @@ type Data = {
   table?: { name: string; location: string }
   store?: { name: string; delivery: boolean; note: string }
   /** المتجر: الأصناف على صفحات من الخادم (items = الصفحة الأولى فقط) */
+  /** هل سجّل هذا الجهاز بياناته في نافذة أول زيارة؟ (lib/guest-profiles.ts) */
+  profile_known?: boolean
   paged?: boolean; categories?: { name: string; count: number; image_id?: number | null }[]; items_total?: number
 }
 type Variant = "table" | "store"
@@ -116,6 +119,21 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
   }, [isStore])
 
   const api = `/api/${isStore ? "store-order" : "table-order"}/${encodeURIComponent(token)}`
+
+  // نافذة أول زيارة: بيانات الزبون للعروض وأعياد الميلاد — مرة واحدة لكل جهاز، «لاحقاً» يؤجلها 7 أيام
+  const [profileOpen, setProfileOpen] = useState(false)
+  const profileChecked = useRef(false)
+  useEffect(() => {
+    if (!data || profileChecked.current) return
+    profileChecked.current = true
+    try {
+      if (data.profile_known || localStorage.getItem("guest_profile_done")) return
+      const later = Number(localStorage.getItem("guest_profile_later") || 0)
+      if (later && Date.now() - later < 7 * 86_400_000) return
+    } catch { return }
+    const timer = window.setTimeout(() => setProfileOpen(true), 800)
+    return () => window.clearTimeout(timer)
+  }, [data])
 
   const load = useCallback(async () => {
     try {
@@ -701,6 +719,22 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
             </div>
           </div>
         </div>
+      )}
+
+      {profileOpen && data && (
+        <GuestProfilePopup
+          api={api} device={device.current} items={data.items}
+          initial={{ name: customer.name, phone: customer.phone, address: customer.address }}
+          onLater={() => { try { localStorage.setItem("guest_profile_later", String(Date.now())) } catch { /* */ } setProfileOpen(false) }}
+          onDone={(saved) => {
+            try { localStorage.setItem("guest_profile_done", "1") } catch { /* */ }
+            const next = { ...customer, name: saved.name, phone: saved.phone, address: saved.address || customer.address }
+            setCustomer(next)
+            try { localStorage.setItem("store_customer", JSON.stringify(next)) } catch { /* */ }
+            setProfileOpen(false)
+            setToast({ type: "ok", text: "شكراً! تم حفظ بياناتك" })
+          }}
+        />
       )}
 
       {picker && (
