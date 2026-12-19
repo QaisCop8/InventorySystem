@@ -3,13 +3,14 @@
 // بيانات زبائن QR (نافذة أول زيارة في /s و /t — lib/guest-profiles.ts): عرض وفلترة (أعياد الميلاد، المصدر، الموافقة)
 // وإرسال SMS جماعي من الخادم أو واتساب من المتصفح (wa.me) زبوناً زبوناً. تُفتح من القائمة ومن الكاشير والمطعم.
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Cake, Loader2, MapPin, MessageCircle, MessageSquareText, Pencil, RefreshCw, Search, Send, Trash2, UsersRound, X } from "lucide-react"
+import { Cake, Loader2, MapPin, MessageCircle, MessageSquareText, Pencil, Search, Send, Trash2, UsersRound, X } from "lucide-react"
 import { tr, appDir } from "@/lib/i18n"
 import { normalizeArabicSearch } from "@/lib/arabic-search"
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
 import { ReportFilters } from "@/components/reports/report-filters"
+import { Button } from "@/components/ui/button"
 
 type Profile = {
   id: number; name: string; phone: string; birth_date: string | null; age: number | null; birthday_this_year: string | null; gender: "M" | "F" | null
@@ -114,9 +115,9 @@ export function GuestProfilesPanel() {
               <option value="">{tr("الكل")}</option><option value="sms">{tr("موافق على SMS")}</option><option value="whatsapp">{tr("موافق على واتساب")}</option>
             </select>
           </div>
-          <div className="report-filter-actions">
-            <button type="button" onClick={() => void load()} data-report-apply><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("عرض")}</button>
-          </div>
+        </div>
+        <div className="report-filter-actions">
+          <Button data-report-apply onClick={() => void load()} disabled={loading}>{loading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Search className="me-2 h-4 w-4" />}{tr("عرض التقرير")}</Button>
         </div>
       </ReportFilters>
 
