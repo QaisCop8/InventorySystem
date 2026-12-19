@@ -1,9 +1,9 @@
 "use client"
 
-// نافذة أول زيارة لصفحتي QR (المتجر /s والطاولة /t): الاسم، تاريخ الميلاد، الجوال، الموقع، الأصناف المفضلة وموافقة الرسائل.
+// نافذة أول زيارة لصفحتي QR (المتجر /s والطاولة /t) — 3 خطوات: الاسم والجوال، الميلاد والجنس والموقع، الأصناف المفضلة والموافقة.
 // تُحفظ في guest_profiles_tbl (lib/guest-profiles.ts) لحملات SMS/واتساب وتهاني أعياد الميلاد. الزبون يستطيع «لاحقاً».
 import { useEffect, useState } from "react"
-import { Cake, Check, Gift, Heart, Loader2, MapPin, Phone, Search, User, X } from "lucide-react"
+import { Cake, Check, Crown, Gift, Heart, Loader2, MapPin, Phone, Search, User, X } from "lucide-react"
 
 type Item = { id: number; name: string; category: string }
 export type GuestProfileSaved = { name: string; phone: string; address: string }
@@ -11,39 +11,55 @@ export type GuestProfileSaved = { name: string; phone: string; address: string }
 const toLatinDigits = (value: string) => value.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
 const normalize = (value: string) => value.toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[ً-ْ]/g, "").trim()
 
-export function GuestProfilePopup({ api, device, items, initial, onDone, onLater }: {
-  api: string; device: string; items: Item[]; initial: { name: string; phone: string; address: string }
+const MONTHS = ["كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"]
+const daysIn = (year: number, month: number) => new Date(year || 2000, month, 0).getDate()
+
+/** نافذة أول زيارة — 3 خطوات قصيرة (التصميم المعتمد 2026-12-19): 1 الاسم والجوال، 2 الميلاد والجنس والموقع، 3 الأصناف المفضلة والموافقة. */
+export type GuestProfileInitial = {
+  name: string; phone: string; address: string
+  birth_date?: string | null; gender?: string | null; city?: string | null; latitude?: number | null; longitude?: number | null; favourites?: Item[]; consent_sms?: boolean
+}
+
+/** edit = «بياناتي»: نفس الخطوات معبأة بالبيانات المحفوظة، والحفظ يستبدل سجل هذا الجهاز */
+export function GuestProfilePopup({ api, device, items, initial, edit = false, onDone, onLater }: {
+  api: string; device: string; items: Item[]; initial: GuestProfileInitial; edit?: boolean
   onDone: (saved: GuestProfileSaved) => void; onLater: () => void
 }) {
+  const [step, setStep] = useState<1 | 2 | 3>(1)
   const [name, setName] = useState(initial.name)
   const [phone, setPhone] = useState(initial.phone)
-  const [birth, setBirth] = useState("")
-  const [gender, setGender] = useState<"" | "M" | "F">("")
-  const [city, setCity] = useState("")
+  const [dob, setDob] = useState(() => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(initial.birth_date || "")
+    return m ? { day: String(Number(m[3])), month: String(Number(m[2])), year: m[1] } : { day: "", month: "", year: "" }
+  })
+  const [gender, setGender] = useState<"" | "M" | "F">(initial.gender === "M" || initial.gender === "F" ? initial.gender : "")
+  const [city, setCity] = useState(initial.city || "")
   const [address, setAddress] = useState(initial.address)
-  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null)
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(initial.latitude != null && initial.longitude != null ? { lat: Number(initial.latitude), lng: Number(initial.longitude) } : null)
   const [locating, setLocating] = useState(false)
-  const [favourites, setFavourites] = useState<Item[]>([])
+  const [favourites, setFavourites] = useState<Item[]>(initial.favourites || [])
   const [query, setQuery] = useState("")
-  const [found, setFound] = useState<Item[]>(items.slice(0, 24))
-  const [consent, setConsent] = useState(true)
+  const [category, setCategory] = useState("")
+  const [found, setFound] = useState<Item[]>(items.slice(0, 40))
+  const [consent, setConsent] = useState(initial.consent_sms !== false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
 
-  // بحث الأصناف من الخادم (قوائم المتجر مقسّمة لصفحات) مع رجوع إلى الأصناف المحمّلة
+  const categories = [...new Set(items.map((item) => item.category).filter(Boolean))].slice(0, 12)
+
+  // بحث الأصناف: محلياً أولاً ثم من الخادم (قوائم المتجر مقسّمة لصفحات)
   useEffect(() => {
     const q = query.trim()
-    if (!q) { setFound(items.slice(0, 24)); return }
-    const local = items.filter((item) => normalize(item.name).includes(normalize(q))).slice(0, 24)
-    setFound(local)
+    if (!q && !category) { setFound(items.slice(0, 40)); return }
+    setFound(items.filter((item) => (!category || item.category === category) && (!q || normalize(item.name).includes(normalize(q)))).slice(0, 40))
     const timer = window.setTimeout(() => {
-      void fetch(`${api}?items=1&q=${encodeURIComponent(q)}&offset=0`, { cache: "no-store" })
-        .then((response) => response.ok ? response.json() : null)
-        .then((body) => { if (Array.isArray(body?.items)) setFound(body.items.slice(0, 24)) })
+      void fetch(`${api}?items=1&q=${encodeURIComponent(q)}&category=${encodeURIComponent(category)}&offset=0`, { cache: "no-store" })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((body) => { if (Array.isArray(body?.items) && body.items.length) setFound(body.items.slice(0, 40)) })
         .catch(() => {})
     }, 300)
     return () => window.clearTimeout(timer)
-  }, [query, items, api])
+  }, [query, category, items, api])
 
   const toggle = (item: Item) => setFavourites((current) => current.some((row) => row.id === item.id) ? current.filter((row) => row.id !== item.id) : current.length >= 15 ? current : [...current, item])
 
@@ -52,23 +68,44 @@ export function GuestProfilePopup({ api, device, items, initial, onDone, onLater
     setLocating(true); setError("")
     navigator.geolocation.getCurrentPosition(
       (position) => { setCoords({ lat: Number(position.coords.latitude.toFixed(6)), lng: Number(position.coords.longitude.toFixed(6)) }); setLocating(false) },
-      () => { setError("لم نتمكن من تحديد موقعك — اكتب العنوان بدلاً من ذلك"); setLocating(false) },
+      () => { setError("لم نتمكن من تحديد موقعك — اكتب مدينتك بدلاً من ذلك"); setLocating(false) },
       { enableHighAccuracy: true, timeout: 12000 },
     )
   }
 
-  const today = new Date().toISOString().slice(0, 10)
+  const thisYear = new Date().getFullYear()
+  const years = Array.from({ length: 100 }, (_, index) => thisYear - index)
+  const maxDay = daysIn(Number(dob.year), Number(dob.month) || 1)
+  const birthDate = () => {
+    if (!dob.day && !dob.month && !dob.year) return { value: null as string | null, problem: "" }
+    if (!dob.day || !dob.month || !dob.year) return { value: null, problem: "أكمل تاريخ الميلاد (اليوم والشهر والسنة) أو اتركه فارغاً" }
+    const value = `${dob.year}-${dob.month.padStart(2, "0")}-${String(Math.min(Number(dob.day), maxDay)).padStart(2, "0")}`
+    return { value, problem: value > new Date().toISOString().slice(0, 10) ? "تاريخ الميلاد بعد اليوم" : "" }
+  }
+
+  const next = () => {
+    setError("")
+    if (step === 1) {
+      const digits = toLatinDigits(phone).replace(/\D/g, "")
+      if (name.trim().length < 2) { setError("اكتب اسمك"); return }
+      if (digits.length < 9) { setError("اكتب رقم جوال صحيح"); return }
+      setStep(2)
+    } else if (step === 2) {
+      const { problem } = birthDate()
+      if (problem) { setError(problem); return }
+      setStep(3)
+    }
+  }
+
   const save = async () => {
     if (saving) return
     const digits = toLatinDigits(phone).replace(/\D/g, "")
-    const problem = name.trim().length < 2 ? "اكتب اسمك" : digits.length < 9 ? "اكتب رقم جوال صحيح" : birth && birth > today ? "تاريخ الميلاد بعد اليوم" : ""
-    if (problem) { setError(problem); return }
     setSaving(true); setError("")
     try {
       const response = await fetch(api, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action: "profile", device, name: name.trim(), phone: digits, birth_date: birth || null, gender: gender || null, city, address,
+          action: "profile", edit, device, name: name.trim(), phone: digits, birth_date: birthDate().value, gender: gender || null, city, address,
           latitude: coords?.lat ?? null, longitude: coords?.lng ?? null,
           favourite_product_ids: favourites.map((item) => item.id), favourite_names: favourites.map((item) => item.name),
           consent_sms: consent, consent_whatsapp: consent,
@@ -84,84 +121,187 @@ export function GuestProfilePopup({ api, device, items, initial, onDone, onLater
     }
   }
 
-  const input = "h-11 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 text-sm outline-none focus:border-emerald-500 focus:bg-white"
-  const label = "mb-1 flex items-center gap-1.5 text-xs font-bold text-stone-600"
+  const field = "flex h-14 items-center gap-3 rounded-2xl border-2 border-transparent bg-[#f4f6fa] px-4 transition focus-within:border-[#1e2a4a] focus-within:bg-white"
+  const select = "h-[52px] w-full min-w-0 appearance-none rounded-2xl bg-[#f4f6fa] bg-[length:12px] bg-[position:left_14px_center] bg-no-repeat px-3 text-[15px] font-bold text-[#1e2a4a] outline-none focus:ring-2 focus:ring-[#1e2a4a]"
+  const chevron = { backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%239aa3b8' stroke-width='2'/%3E%3C/svg%3E\")" }
+  const label = "mb-1.5 block text-[13px] font-bold text-[#4a5578]"
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 sm:items-center sm:p-4" role="dialog" aria-modal="true">
-      <div className="flex max-h-[94dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
-        <div className="relative bg-gradient-to-l from-emerald-700 to-emerald-900 px-5 pb-5 pt-6 text-white">
-          <button type="button" aria-label="لاحقاً" onClick={onLater} className="absolute end-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-white/15"><X className="h-4 w-4" /></button>
-          <div className="mb-2 grid h-12 w-12 place-items-center rounded-2xl bg-lime-300 text-emerald-900"><Gift className="h-6 w-6" /></div>
-          <h2 className="text-xl font-extrabold">أهلاً بك! عرّفنا عليك</h2>
-          <p className="mt-1 text-sm text-white/80">سجّل بياناتك مرة واحدة لتصلك العروض الخاصة وهدية عيد ميلادك، وليكون طلبك القادم أسرع.</p>
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-[#0f1628]/60 backdrop-blur-[3px] sm:items-center sm:p-4" role="dialog" aria-modal="true">
+      <div className="flex max-h-[94dvh] w-full max-w-[440px] flex-col overflow-hidden rounded-t-[28px] bg-white text-[#1e2a4a] shadow-2xl sm:rounded-[28px]">
+        <div className="mx-auto mt-2.5 h-1.5 w-11 shrink-0 rounded-full bg-[#d5dae5] sm:hidden" />
+        <div className="flex shrink-0 items-center gap-3 px-5 pb-1 pt-3.5">
+          <div className="flex flex-1 gap-1.5">{[1, 2, 3].map((n) => <i key={n} className={`h-1.5 flex-1 rounded-full transition-colors ${n <= step ? "bg-amber-500" : "bg-[#e6e9f0]"}`} />)}</div>
+          <span className="text-xs font-bold text-[#9aa3b8]">{step} من 3</span>
+          <button type="button" aria-label="لاحقاً" onClick={onLater} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#f1f3f8] text-[#6b7590]"><X className="h-4 w-4" /></button>
         </div>
 
-        <div className="flex-1 space-y-4 overflow-y-auto p-5">
-          <div>
-            <label className={label}><User className="h-3.5 w-3.5" />الاسم *</label>
-            <input className={input} value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={120} />
-          </div>
-          <div>
-            <label className={label}><Phone className="h-3.5 w-3.5" />رقم الجوال *</label>
-            <input className={input} dir="ltr" inputMode="tel" value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" maxLength={20} />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className={label}><Cake className="h-3.5 w-3.5" />تاريخ الميلاد</label>
-              <input type="date" className={input} max={today} value={birth} onChange={(event) => setBirth(event.target.value)} />
-            </div>
-            <div>
-              <label className={label}>الجنس</label>
-              <div className="flex h-11 gap-1 rounded-xl bg-stone-100 p-1">
-                {([["M", "ذكر"], ["F", "أنثى"]] as const).map(([value, text]) => (
-                  <button key={value} type="button" onClick={() => setGender(gender === value ? "" : value)} className={`flex-1 rounded-lg text-sm font-bold ${gender === value ? "bg-white text-emerald-800 shadow-sm" : "text-stone-500"}`}>{text}</button>
-                ))}
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-2">
+          {step === 1 && (
+            <>
+              <div className="px-2 pb-2 pt-3 text-center">
+                <div className="mx-auto mb-3 grid h-[72px] w-[72px] place-items-center rounded-3xl bg-gradient-to-br from-amber-200 to-amber-500 text-white shadow-[0_10px_24px_rgba(245,158,11,.35)]"><Gift className="h-9 w-9" /></div>
+                <h2 className="text-[22px] font-extrabold">{edit ? "تعديل بياناتي" : "أهلاً بك! عرّفنا عليك"}</h2>
+                <p className="mt-1 text-sm leading-7 text-[#6b7590]">{edit ? "حدّث بياناتك لتصلك العروض المناسبة لك" : "سجّل مرة واحدة لتصلك العروض الخاصة وهدية عيد ميلادك"}</p>
+              </div>
+              <div className="grid gap-3 pt-3">
+                <label className={field}><User className="h-5 w-5 shrink-0 text-[#9aa3b8]" />
+                  <input className="h-full w-0 min-w-0 flex-1 bg-transparent text-base font-semibold outline-none placeholder:font-normal placeholder:text-[#9aa3b8]" value={name} onChange={(event) => setName(event.target.value)} placeholder="الاسم" autoComplete="name" maxLength={120} /></label>
+                <label className={field}><Phone className="h-5 w-5 shrink-0 text-[#9aa3b8]" />
+                  <input className="h-full w-0 min-w-0 flex-1 bg-transparent text-base font-semibold outline-none placeholder:font-normal placeholder:text-[#9aa3b8]" dir="ltr" style={{ textAlign: "right" }} inputMode="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="رقم الجوال" autoComplete="tel" maxLength={20} /></label>
+                <div className="flex items-center gap-2.5 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-[13px] text-amber-800">⭐ عروض حصرية على أصنافك المفضلة — بلا رسائل مزعجة</div>
+              </div>
+            </>
+          )}
+
+          {step === 2 && (
+            <div className="grid gap-4 pt-2">
+              <div><h2 className="flex items-center gap-2 text-xl font-extrabold"><Cake className="h-6 w-6 text-pink-500" />متى عيد ميلادك؟</h2><p className="text-[13px] text-[#6b7590]">لنرسل لك هدية في يومك — اختياري</p></div>
+              <div>
+                <span className={label}>تاريخ الميلاد</span>
+                <div className="grid grid-cols-[0.8fr_1.4fr_1.1fr] gap-2">
+                  <select aria-label="اليوم" className={select} style={chevron} value={dob.day} onChange={(event) => setDob({ ...dob, day: event.target.value })}>
+                    <option value="">اليوم</option>{Array.from({ length: maxDay }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}
+                  </select>
+                  <select aria-label="الشهر" className={select} style={chevron} value={dob.month} onChange={(event) => setDob({ ...dob, month: event.target.value })}>
+                    <option value="">الشهر</option>{MONTHS.map((month, index) => <option key={month} value={index + 1}>{month}</option>)}
+                  </select>
+                  <select aria-label="السنة" className={select} style={chevron} value={dob.year} onChange={(event) => setDob({ ...dob, year: event.target.value })}>
+                    <option value="">السنة</option>{years.map((year) => <option key={year} value={year}>{year}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <span className={label}>الجنس</span>
+                <div className="grid grid-cols-2 gap-2">
+                  {([["M", "ذكر"], ["F", "أنثى"]] as const).map(([value, text]) => (
+                    <button key={value} type="button" onClick={() => setGender(gender === value ? "" : value)}
+                      className={`h-12 rounded-2xl text-[15px] font-bold transition ${gender === value ? "bg-[#1e2a4a] text-white" : "bg-[#f4f6fa] text-[#6b7590]"}`}>{text}</button>
+                  ))}
+                </div>
+              </div>
+              <div className="grid gap-2">
+                <span className={label}>موقعك</span>
+                <button type="button" onClick={locate} className={`flex h-[52px] items-center justify-center gap-2 rounded-2xl border-2 text-[15px] font-bold transition ${coords ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-dashed border-[#c9d0e0] text-[#1e2a4a]"}`}>
+                  {locating ? <Loader2 className="h-5 w-5 animate-spin" /> : coords ? <Check className="h-5 w-5" /> : <MapPin className="h-5 w-5 text-rose-500" />}
+                  {coords ? "تم تحديد موقعي" : "استخدم موقعي الحالي"}
+                </button>
+                <input className="h-[52px] w-full min-w-0 rounded-2xl bg-[#f4f6fa] px-4 text-[15px] outline-none placeholder:text-[#9aa3b8] focus:ring-2 focus:ring-[#1e2a4a]" value={city} onChange={(event) => setCity(event.target.value)} placeholder="المدينة / المنطقة" maxLength={80} />
+                <input className="h-[52px] w-full min-w-0 rounded-2xl bg-[#f4f6fa] px-4 text-[15px] outline-none placeholder:text-[#9aa3b8] focus:ring-2 focus:ring-[#1e2a4a]" value={address} onChange={(event) => setAddress(event.target.value)} placeholder="العنوان بالتفصيل" maxLength={250} />
               </div>
             </div>
-          </div>
-          <div>
-            <label className={label}><MapPin className="h-3.5 w-3.5" />الموقع</label>
-            <div className="grid grid-cols-[1fr_auto] gap-2">
-              <input className={input} value={city} onChange={(event) => setCity(event.target.value)} placeholder="المدينة / المنطقة" maxLength={80} />
-              <button type="button" onClick={locate} className={`flex h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-bold ${coords ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200" : "bg-stone-100 text-stone-700"}`}>
-                {locating ? <Loader2 className="h-4 w-4 animate-spin" /> : coords ? <Check className="h-4 w-4" /> : <MapPin className="h-4 w-4" />}
-                {coords ? "تم تحديد موقعي" : "موقعي الحالي"}
-              </button>
-            </div>
-            <input className={`${input} mt-2`} value={address} onChange={(event) => setAddress(event.target.value)} placeholder="العنوان بالتفصيل" maxLength={250} />
-          </div>
-          <div>
-            <label className={label}><Heart className="h-3.5 w-3.5" />أصنافك المفضلة {favourites.length ? `(${favourites.length})` : ""}</label>
-            {favourites.length > 0 && (
-              <div className="mb-2 flex flex-wrap gap-1.5">
-                {favourites.map((item) => (
-                  <button key={item.id} type="button" onClick={() => toggle(item)} className="flex items-center gap-1 rounded-full bg-emerald-700 px-3 py-1 text-xs font-bold text-white">{item.name}<X className="h-3 w-3" /></button>
-                ))}
+          )}
+
+          {step === 3 && (
+            <div className="grid gap-3 pt-2">
+              <div><h2 className="flex items-center gap-2 text-xl font-extrabold"><Heart className="h-6 w-6 fill-rose-500 text-rose-500" />ماذا تحب؟</h2>
+                <p className="text-[13px] text-[#6b7590]">اختر أصنافك المفضلة{favourites.length ? ` — ${favourites.length} مختارة` : " — اختياري"}</p></div>
+              <label className="flex h-12 items-center gap-2 rounded-2xl bg-[#f4f6fa] px-4 focus-within:ring-2 focus-within:ring-[#1e2a4a]">
+                <Search className="h-4 w-4 shrink-0 text-[#9aa3b8]" />
+                <input className="h-full w-0 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-[#9aa3b8]" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث عن صنف" />
+              </label>
+              {categories.length > 1 && (
+                <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5 pb-0.5 [scrollbar-width:none]">
+                  {["", ...categories].map((cat) => (
+                    <button key={cat || "all"} type="button" onClick={() => setCategory(cat)}
+                      className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-bold ${category === cat ? "bg-[#1e2a4a] text-white" : "bg-[#f1f3f8] text-[#4a5578]"}`}>{cat || "الكل"}</button>
+                  ))}
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                {[...favourites.filter((item) => !found.some((row) => row.id === item.id)), ...found].map((item) => {
+                  const on = favourites.some((row) => row.id === item.id)
+                  return (
+                    <button key={item.id} type="button" onClick={() => toggle(item)} aria-pressed={on}
+                      className={`flex min-h-[62px] items-start gap-2 rounded-2xl border-2 p-2.5 text-start text-[13px] font-bold leading-snug transition ${on ? "border-amber-500 bg-amber-50" : "border-[#edf0f5] bg-white"}`}>
+                      <span className={`mt-0.5 grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full border-2 ${on ? "border-amber-500 bg-amber-500 text-white" : "border-[#c9d0e0]"}`}>{on && <Check className="h-3 w-3" strokeWidth={3} />}</span>
+                      <span className="line-clamp-2">{item.name}</span>
+                    </button>
+                  )
+                })}
+                {!found.length && <p className="col-span-2 py-6 text-center text-sm text-[#9aa3b8]">لا أصناف مطابقة</p>}
               </div>
-            )}
-            <div className="relative">
-              <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
-              <input className={`${input} ps-9`} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث عن صنف" />
+              <label className="flex items-center gap-2.5 rounded-2xl bg-[#f4f6fa] p-3 text-[13px] text-[#4a5578]">
+                <input type="checkbox" className="h-5 w-5 shrink-0 accent-[#1e2a4a]" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
+                أوافق على استلام العروض والتهاني عبر الرسائل القصيرة وواتساب
+              </label>
             </div>
-            <div className="mt-2 flex max-h-36 flex-wrap gap-1.5 overflow-y-auto">
-              {found.filter((item) => !favourites.some((row) => row.id === item.id)).map((item) => (
-                <button key={item.id} type="button" onClick={() => toggle(item)} className="rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-700 hover:bg-emerald-50">{item.name}</button>
-              ))}
-            </div>
-          </div>
-          <label className="flex items-start gap-2 rounded-xl bg-stone-50 p-3 text-sm">
-            <input type="checkbox" className="mt-0.5 h-4 w-4 accent-emerald-700" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
-            <span>أوافق على استلام العروض والتهاني عبر الرسائل القصيرة وواتساب</span>
-          </label>
-          {error && <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm font-bold text-rose-700">{error}</p>}
+          )}
+          {error && <p className="mt-3 rounded-2xl bg-rose-50 px-4 py-2.5 text-sm font-bold text-rose-700">{error}</p>}
         </div>
 
-        <div className="flex gap-2 border-t border-stone-100 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <button type="button" onClick={() => void save()} disabled={saving} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-emerald-700 text-base font-extrabold text-white">
-            {saving ? <Loader2 className="h-5 w-5 animate-spin" /> : <Check className="h-5 w-5" />}حفظ ومتابعة
-          </button>
-          <button type="button" onClick={onLater} className="h-12 rounded-2xl bg-stone-100 px-5 text-sm font-bold text-stone-600">لاحقاً</button>
+        <div className="shrink-0 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3">
+          {step === 1 ? (
+            <div className="grid gap-1">
+              <button type="button" onClick={next} className="flex h-[54px] items-center justify-center gap-2 rounded-2xl bg-[#1e2a4a] text-[17px] font-extrabold text-white">التالي <span aria-hidden>←</span></button>
+              <button type="button" onClick={onLater} className="h-10 text-sm font-semibold text-[#6b7590]">{edit ? "إلغاء" : "لاحقاً"}</button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-[auto_1fr] gap-2">
+              <button type="button" onClick={() => { setError(""); setStep(step === 3 ? 2 : 1) }} className="h-[54px] rounded-2xl bg-[#f1f3f8] px-5 font-bold text-[#4a5578]">رجوع</button>
+              {step === 2
+                ? <button type="button" onClick={next} className="flex h-[54px] items-center justify-center gap-2 rounded-2xl bg-[#1e2a4a] text-[17px] font-extrabold text-white">التالي <span aria-hidden>←</span></button>
+                : <button type="button" onClick={() => void save()} disabled={saving} className="flex h-[54px] items-center justify-center gap-2 rounded-2xl bg-amber-500 text-[17px] font-extrabold text-[#1e2a4a] disabled:opacity-70">
+                    {saving ? <Loader2 className="h-5 w-5 animate-spin" /> : <Check className="h-5 w-5" strokeWidth={3} />}{edit ? "حفظ التعديلات" : "حفظ والبدء"}</button>}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** «رصيد النقاط الذهبية» في صفحة المتجر: رقم البطاقة ⇐ الرصيد وقيمته والمستوى (lib/store-loyalty.ts). الرقم يُحفظ على الجهاز. */
+export function StoreLoyaltyDialog({ api, currency, onClose }: { api: string; currency: string; onClose: () => void }) {
+  const [card, setCard] = useState(() => { try { return localStorage.getItem("store_loyalty_card") || "" } catch { return "" } })
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const [result, setResult] = useState<any>(null)
+  const check = async () => {
+    const value = toLatinDigits(card).trim()
+    if (value.length < 4) { setError("أدخل رقم البطاقة"); return }
+    setBusy(true); setError(""); setResult(null)
+    try {
+      const response = await fetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "loyalty_balance", card: value }) })
+      const body = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(body?.error || "تعذر الاستعلام")
+      setResult(body)
+      try { localStorage.setItem("store_loyalty_card", value) } catch { /* */ }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "تعذر الاستعلام")
+    } finally {
+      setBusy(false)
+    }
+  }
+  const fmt = (n: number) => (Math.round(n * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })
+  return (
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" onClick={onClose}>
+      <div className="w-full max-w-md overflow-hidden rounded-t-[28px] bg-white shadow-2xl sm:rounded-[28px]" onClick={(event) => event.stopPropagation()}>
+        <div className="mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-stone-200 sm:hidden" />
+        <div className="flex items-center gap-3 border-b border-stone-100 px-5 py-4">
+          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-amber-50 text-amber-500"><Crown className="h-6 w-6" /></div>
+          <div className="min-w-0"><h2 className="text-lg font-extrabold text-[#1e2a4a]">{result?.program_name || "رصيد النقاط الذهبية"}</h2><p className="text-xs text-stone-500">أدخل رقم بطاقتك لمعرفة رصيدك</p></div>
+          <button type="button" aria-label="إغلاق" onClick={onClose} className="ms-auto grid h-9 w-9 shrink-0 place-items-center rounded-full bg-stone-100 text-stone-500"><X className="h-4 w-4" /></button>
+        </div>
+        <div className="grid gap-3 p-5">
+          <div className="flex gap-2">
+            <input dir="ltr" inputMode="numeric" autoFocus value={card} onChange={(event) => setCard(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void check() }}
+              placeholder="رقم البطاقة" className="h-12 w-0 min-w-0 flex-1 rounded-2xl border-[1.5px] border-stone-200 px-4 text-center text-lg font-bold tracking-widest text-[#1e2a4a] outline-none focus:border-[#1e2a4a]" />
+            <button type="button" onClick={() => void check()} disabled={busy} className="flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-[#1e2a4a] px-5 font-extrabold text-white">
+              {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Search className="h-5 w-5" />}استعلام
+            </button>
+          </div>
+          {error && <p className="rounded-2xl bg-rose-50 px-4 py-2.5 text-sm font-bold text-rose-700">{error}</p>}
+          {result && (
+            <div className="overflow-hidden rounded-3xl bg-gradient-to-br from-[#1e2a4a] to-[#2c3d66] p-5 text-white">
+              <div className="flex items-center gap-2 text-sm text-white/80">أهلاً {result.first_name}{result.tier && <span className="ms-auto rounded-full bg-amber-400 px-3 py-0.5 text-xs font-extrabold text-[#1e2a4a]">{result.tier}</span>}</div>
+              <div className="mt-2 flex items-end gap-2"><b className="text-4xl font-black tabular-nums">{fmt(result.points)}</b><span className="pb-1 text-sm text-white/80">نقطة</span></div>
+              <div className="mt-1 text-sm text-amber-300">قيمتها {fmt(result.value)} {currency}</div>
+              {result.next_tier && <div className="mt-3 rounded-xl bg-white/10 px-3 py-2 text-xs">باقي {fmt(result.next_tier.remaining)} {currency} مشتريات للوصول إلى «{result.next_tier.name}»</div>}
+              {result.expiring_soon && <div className="mt-2 rounded-xl bg-rose-500/20 px-3 py-2 text-xs">{fmt(result.expiring_soon.points)} نقطة تنتهي في {result.expiring_soon.first_date}</div>}
+              {result.points < result.min_redeem_points && <div className="mt-2 text-xs text-white/70">يمكن الاستبدال من {fmt(result.min_redeem_points)} نقطة</div>}
+            </div>
+          )}
         </div>
       </div>
     </div>

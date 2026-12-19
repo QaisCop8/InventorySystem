@@ -5,7 +5,8 @@
 // variant="store": صفحة الطلب أونلاين من المتجر (app/s/[token]، lib/pos-online-orders.ts) — بلا نادل/حساب، مع اسم وجوال
 // الزبون واستلام/توصيل، والطلب يصل لكاشير نقطة البيع «طلبات الزبائن».
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
-import { GuestProfilePopup } from "@/components/restaurant/guest-profile-popup"
+import { GuestProfilePopup, StoreLoyaltyDialog, type GuestProfileInitial } from "@/components/restaurant/guest-profile-popup"
+import { Crown, UserRoundPen } from "lucide-react"
 import { Bell, Bike, Check, ChefHat, ChevronLeft, ChevronRight, Clock, Eye, EyeOff, Minus, Package, Plus, Receipt, Search, ShoppingBag, Store, Trash2, Wallet, X } from "lucide-react"
 
 type AddonGroup = { name: string; values: string[]; prices: Record<string, number> }
@@ -20,6 +21,8 @@ type Data = {
   /** المتجر: الأصناف على صفحات من الخادم (items = الصفحة الأولى فقط) */
   /** هل سجّل هذا الجهاز بياناته في نافذة أول زيارة؟ (lib/guest-profiles.ts) */
   profile_known?: boolean
+  /** المتجر: برنامج النقاط الذهبية مفعّل ⇐ زر «رصيد النقاط» */
+  loyalty_enabled?: boolean
   paged?: boolean; categories?: { name: string; count: number; image_id?: number | null }[]; items_total?: number
 }
 type Variant = "table" | "store"
@@ -122,6 +125,25 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
 
   // نافذة أول زيارة: بيانات الزبون للعروض وأعياد الميلاد — مرة واحدة لكل جهاز، «لاحقاً» يؤجلها 7 أيام
   const [profileOpen, setProfileOpen] = useState(false)
+  const [loyaltyOpen, setLoyaltyOpen] = useState(false)
+  // «بياناتي»: تعديل البيانات المحفوظة لهذا الجهاز (أو تسجيلها إن لم تُسجَّل بعد)
+  const [profileEdit, setProfileEdit] = useState<GuestProfileInitial | null>(null)
+  const [profileLoading, setProfileLoading] = useState(false)
+  const openMyProfile = async () => {
+    if (profileLoading) return
+    setProfileLoading(true)
+    try {
+      const response = await fetch(`${api}?profile=1&device=${device.current}`, { cache: "no-store" })
+      const body = await response.json().catch(() => ({}))
+      if (body?.profile) setProfileEdit(body.profile)
+      else setProfileEdit(null)
+      setProfileOpen(true)
+    } catch {
+      setToast({ type: "error", text: "تعذر تحميل بياناتك" })
+    } finally {
+      setProfileLoading(false)
+    }
+  }
   const profileChecked = useRef(false)
   useEffect(() => {
     if (!data || profileChecked.current) return
@@ -431,7 +453,16 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
                 : <p className="truncate text-xs text-stone-500">{data.table?.location} · طاولة <b className="font-extrabold text-emerald-700">{data.table?.name}</b></p>}
             </div>
           </div>
-          <button type="button" onClick={() => setCartOpen(true)} disabled={!count} aria-label="السلة" className="relative order-2 ms-auto flex h-12 shrink-0 items-center gap-2.5 rounded-full bg-emerald-700 pe-5 ps-4 text-sm font-bold text-white shadow-lg shadow-stone-900/20 transition hover:bg-emerald-800 disabled:bg-stone-100 disabled:text-stone-500 disabled:shadow-none md:order-3 md:ms-0">
+          <button type="button" onClick={() => void openMyProfile()} aria-label="بياناتي" title="بياناتي"
+            className="order-2 ms-auto flex h-12 shrink-0 items-center gap-2 rounded-full bg-stone-100 px-4 text-sm font-bold text-[#1e2a4a] transition hover:bg-stone-200 md:order-3 md:ms-0">
+            <UserRoundPen className="h-5 w-5" /><span className="hidden sm:inline">بياناتي</span>
+          </button>
+          {isStore && data.loyalty_enabled && (
+            <button type="button" onClick={() => setLoyaltyOpen(true)} aria-label="رصيد النقاط الذهبية" className="order-2 flex h-12 shrink-0 items-center gap-2 rounded-full bg-amber-50 px-4 text-sm font-bold text-amber-700 ring-1 ring-amber-200 transition hover:bg-amber-100 md:order-3 md:ms-0">
+              <Crown className="h-5 w-5" /><span className="hidden sm:inline">رصيد النقاط الذهبية</span>
+            </button>
+          )}
+          <button type="button" onClick={() => setCartOpen(true)} disabled={!count} aria-label="السلة" className={`relative order-2 flex h-12 shrink-0 items-center gap-2.5 rounded-full bg-emerald-700 pe-5 ps-4 text-sm font-bold text-white shadow-lg shadow-stone-900/20 transition hover:bg-emerald-800 disabled:bg-stone-100 disabled:text-stone-500 disabled:shadow-none md:order-3 md:ms-0`}>
             <ShoppingBag className="h-5 w-5" />
             <span className="hidden sm:inline">السلة</span>
             {count > 0 && <span className="hidden border-s border-white/20 ps-3 font-black tabular-nums sm:inline">{money(total)} <small className="text-[10px] font-bold opacity-70">{currency}</small></span>}
@@ -721,18 +752,20 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
         </div>
       )}
 
+      {loyaltyOpen && <StoreLoyaltyDialog api={api} currency={data.currency} onClose={() => setLoyaltyOpen(false)} />}
       {profileOpen && data && (
         <GuestProfilePopup
           api={api} device={device.current} items={data.items}
-          initial={{ name: customer.name, phone: customer.phone, address: customer.address }}
-          onLater={() => { try { localStorage.setItem("guest_profile_later", String(Date.now())) } catch { /* */ } setProfileOpen(false) }}
+          initial={profileEdit || { name: customer.name, phone: customer.phone, address: customer.address }} edit={!!profileEdit}
+          onLater={() => { if (!profileEdit) { try { localStorage.setItem("guest_profile_later", String(Date.now())) } catch { /* */ } } setProfileOpen(false); setProfileEdit(null) }}
           onDone={(saved) => {
             try { localStorage.setItem("guest_profile_done", "1") } catch { /* */ }
             const next = { ...customer, name: saved.name, phone: saved.phone, address: saved.address || customer.address }
             setCustomer(next)
             try { localStorage.setItem("store_customer", JSON.stringify(next)) } catch { /* */ }
             setProfileOpen(false)
-            setToast({ type: "ok", text: "شكراً! تم حفظ بياناتك" })
+            setToast({ type: "ok", text: profileEdit ? "تم تحديث بياناتك" : "شكراً! تم حفظ بياناتك" })
+            setProfileEdit(null)
           }}
         />
       )}

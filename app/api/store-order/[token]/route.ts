@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { clientIp } from "@/lib/rate-limit"
 import { GuestOrderError } from "@/lib/restaurant-guest-orders"
-import { deviceHasProfile, saveGuestProfile } from "@/lib/guest-profiles"
+import { deviceHasProfile, deviceProfile, saveGuestProfile } from "@/lib/guest-profiles"
+import { storeLoyaltyBalance, storeLoyaltyEnabled } from "@/lib/store-loyalty"
 import { storeCategories, storeCompany, storeItemsPage, storeMenu, storeOrdersForDevice, submitStoreOrder, withStorePoint } from "@/lib/pos-online-orders"
 
 // الطلب أونلاين من المتجر (عام — بلا جلسة؛ الرمز السري لنقطة البيع هو الصلاحية). lib/pos-online-orders.ts
@@ -17,6 +18,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const { token } = await params
   try {
     const device = request.nextUrl.searchParams.get("device") || ""
+    // ?profile=1&device= ⇐ بيانات هذا الجهاز لزر «بياناتي»
+    if (request.nextUrl.searchParams.get("profile")) {
+      return await withStorePoint(token, async () => NextResponse.json({ profile: await deviceProfile(device) }, { headers }))
+    }
     if (request.nextUrl.searchParams.get("status")) {
       return await withStorePoint(token, async (store) => NextResponse.json({ requests: await storeOrdersForDevice(store, device) }, { headers }))
     }
@@ -31,12 +36,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       })
     }
     return await withStorePoint(token, async (store) => {
-      const [company, menu, requests, profile] = await Promise.all([storeCompany(), storeMenu(store), storeOrdersForDevice(store, device), deviceHasProfile(device).catch(() => null)])
+      const [company, menu, requests, profile, loyalty] = await Promise.all([storeCompany(), storeMenu(store), storeOrdersForDevice(store, device), deviceHasProfile(device).catch(() => null), storeLoyaltyEnabled()])
       const first = storeItemsPage(menu.items, {})
       return NextResponse.json({
         company, store: { name: store.name, delivery: store.online_delivery, note: store.note },
         currency: menu.currency, paged: true, categories: storeCategories(menu.items), items: first.items, items_total: first.total,
-        catalog_count: menu.catalogCount, requests, profile_known: !!profile,
+        catalog_count: menu.catalogCount, requests, profile_known: !!profile, loyalty_enabled: loyalty,
       }, { headers })
     })
   } catch (error) {
@@ -49,6 +54,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   try {
     const body = await request.json().catch(() => ({}))
     // نافذة أول زيارة: بيانات الزبون للتسويق (lib/guest-profiles.ts)
+    // «رصيد النقاط الذهبية» برقم البطاقة (lib/store-loyalty.ts)
+    if (body?.action === "loyalty_balance") {
+      return await withStorePoint(token, async () => NextResponse.json(await storeLoyaltyBalance(body.card, clientIp(request) || ""), { headers }))
+    }
     if (body?.action === "profile") {
       return await withStorePoint(token, async (store) => NextResponse.json(await saveGuestProfile({ kind: "store", posPointId: store.id, name: store.name }, body, clientIp(request) || ""), { headers }))
     }

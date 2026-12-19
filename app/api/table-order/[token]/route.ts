@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { clientIp } from "@/lib/rate-limit"
-import { deviceHasProfile, saveGuestProfile } from "@/lib/guest-profiles"
+import { deviceHasProfile, deviceProfile, saveGuestProfile } from "@/lib/guest-profiles"
 import { GuestOrderError, guestCompany, guestMenu, guestRequestsForDevice, submitGuestRequest, withGuestTable } from "@/lib/restaurant-guest-orders"
 
 // الطلب الذاتي عبر QR (عام — بلا جلسة؛ الرمز السري للطاولة هو الصلاحية). lib/restaurant-guest-orders.ts
@@ -17,6 +17,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   try {
     const device = request.nextUrl.searchParams.get("device") || ""
     // ?status=1 ⇐ حالة طلبات هذا الجهاز فقط (تحديث دوري خفيف)
+    // ?profile=1&device= ⇐ بيانات هذا الجهاز لزر «بياناتي»
+    if (request.nextUrl.searchParams.get("profile")) {
+      return await withGuestTable(token, async () => NextResponse.json({ profile: await deviceProfile(device) }, { headers }))
+    }
     if (request.nextUrl.searchParams.get("status")) {
       return await withGuestTable(token, async (table) => NextResponse.json({ requests: await guestRequestsForDevice(table, device) }, { headers }))
     }

@@ -9,6 +9,7 @@ import { normalizeArabicSearch } from "@/lib/arabic-search"
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
+import { ReportFilters } from "@/components/reports/report-filters"
 
 type Profile = {
   id: number; name: string; phone: string; birth_date: string | null; age: number | null; birthday_this_year: string | null; gender: "M" | "F" | null
@@ -27,7 +28,7 @@ const TEMPLATES = () => [
   { label: tr("اشتقنا لك"), text: tr("اشتقنا لك يا {الاسم_الأول}! زُرنا هذا الأسبوع واستمتع بخصم خاص.") },
 ]
 
-export function GuestProfilesPanel({ compact = false }: { compact?: boolean }) {
+export function GuestProfilesPanel() {
   const [filters, setFilters] = useState<Filters>({ q: "", birthday: "", source: "", consent: "" })
   const [rows, setRows] = useState<Profile[]>([])
   const [countryCode, setCountryCode] = useState("")
@@ -85,36 +86,39 @@ export function GuestProfilesPanel({ compact = false }: { compact?: boolean }) {
 
   const box = "h-8 rounded-md border border-slate-200 bg-slate-50 px-2 text-sm outline-none focus:border-sky-500 focus:bg-white"
   return (
-    <div dir={appDir()} className={compact ? "flex h-full flex-col gap-3" : "flex flex-col gap-3 p-4"}>
-      {!compact && (
-        <VoucherListHero title={tr("بيانات زبائن QR")} category={tr("نظام البيع بالتجزئة")} icon={UsersRound}
-          subtitle={tr("الزبائن الذين سجّلوا بياناتهم من صفحة المتجر أو QR الطاولة — للعروض وتهاني أعياد الميلاد")} />
-      )}
+    <div dir={appDir()} className="flex flex-col gap-3 p-3 md:p-4">
+      <VoucherListHero title={tr("بيانات زبائن QR")} category={tr("التسويق")} icon={UsersRound}
+        subtitle={tr("الزبائن الذين سجّلوا بياناتهم من صفحة المتجر أو QR الطاولة — للعروض وتهاني أعياد الميلاد")} />
 
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-[minmax(14rem,1fr)_auto_auto_auto_auto] md:items-end">
-        <label className="col-span-2 flex flex-col gap-1 text-xs text-slate-500 md:col-span-1">{tr("بحث")}
-          <span className="relative"><Search className="pointer-events-none absolute start-2 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input className={`${box} w-full ps-8`} value={filters.q} onChange={(event) => setFilters({ ...filters, q: event.target.value })} placeholder={tr("الاسم أو الجوال أو المدينة أو الصنف")} /></span>
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-slate-500">{tr("عيد الميلاد")}
-          <select className={box} value={filters.birthday} onChange={(event) => setFilters({ ...filters, birthday: event.target.value as Filters["birthday"] })}>
-            <option value="">{tr("الكل")}</option><option value="today">{tr("اليوم")}</option><option value="week">{tr("خلال 7 أيام")}</option><option value="month">{tr("هذا الشهر")}</option>
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-slate-500">{tr("المصدر")}
-          <select className={box} value={filters.source} onChange={(event) => setFilters({ ...filters, source: event.target.value as Filters["source"] })}>
-            <option value="">{tr("الكل")}</option><option value="store">{tr("المتجر (الكاشير)")}</option><option value="table">{tr("طاولات المطعم")}</option>
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-slate-500">{tr("الموافقة على الرسائل")}
-          <select className={box} value={filters.consent} onChange={(event) => setFilters({ ...filters, consent: event.target.value as Filters["consent"] })}>
-            <option value="">{tr("الكل")}</option><option value="sms">{tr("موافق على SMS")}</option><option value="whatsapp">{tr("موافق على واتساب")}</option>
-          </select>
-        </label>
-        <button type="button" onClick={() => void load()} data-report-apply className="flex h-8 items-center justify-center gap-1.5 rounded-md bg-slate-100 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-200">
-          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}
-        </button>
-      </div>
+      <ReportFilters title={tr("فلاتر الزبائن")}>
+        <div className="grid">
+          <div>
+            <label>{tr("بحث")}</label>
+            <input value={filters.q} onChange={(event) => setFilters({ ...filters, q: event.target.value })} placeholder={tr("الاسم أو الجوال أو المدينة أو الصنف")} />
+          </div>
+          <div>
+            <label>{tr("عيد الميلاد")}</label>
+            <select value={filters.birthday} onChange={(event) => setFilters({ ...filters, birthday: event.target.value as Filters["birthday"] })}>
+              <option value="">{tr("الكل")}</option><option value="today">{tr("اليوم")}</option><option value="week">{tr("خلال 7 أيام")}</option><option value="month">{tr("هذا الشهر")}</option>
+            </select>
+          </div>
+          <div>
+            <label>{tr("المصدر")}</label>
+            <select value={filters.source} onChange={(event) => setFilters({ ...filters, source: event.target.value as Filters["source"] })}>
+              <option value="">{tr("الكل")}</option><option value="store">{tr("المتجر (الكاشير)")}</option><option value="table">{tr("طاولات المطعم")}</option>
+            </select>
+          </div>
+          <div>
+            <label>{tr("الموافقة على الرسائل")}</label>
+            <select value={filters.consent} onChange={(event) => setFilters({ ...filters, consent: event.target.value as Filters["consent"] })}>
+              <option value="">{tr("الكل")}</option><option value="sms">{tr("موافق على SMS")}</option><option value="whatsapp">{tr("موافق على واتساب")}</option>
+            </select>
+          </div>
+          <div className="report-filter-actions">
+            <button type="button" onClick={() => void load()} data-report-apply><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("عرض")}</button>
+          </div>
+        </div>
+      </ReportFilters>
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="rounded-full bg-slate-100 px-3 py-1 font-semibold text-slate-700">{tr("عدد الزبائن")}: {visible.length}</span>
@@ -133,7 +137,7 @@ export function GuestProfilesPanel({ compact = false }: { compact?: boolean }) {
       {error && <div className="rounded-md bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{error}</div>}
       {notice && <div className="flex items-center gap-2 rounded-md bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">{notice}<button type="button" className="ms-auto" onClick={() => setNotice("")}><X className="h-4 w-4" /></button></div>}
 
-      <div className={`overflow-auto rounded-lg border border-slate-200 bg-white ${compact ? "min-h-0 flex-1" : "max-h-[calc(100vh-20rem)]"}`}>
+      <div className={`overflow-auto rounded-lg border border-slate-200 bg-white max-h-[calc(100vh-20rem)]`}>
         <table className="w-full min-w-[60rem] text-sm">
           <thead className="sticky top-0 z-10 bg-slate-50 text-xs text-slate-600">
             <tr className="[&>th]:border-b [&>th]:border-slate-200 [&>th]:px-2 [&>th]:py-2 [&>th]:text-start [&>th]:font-semibold">
@@ -300,26 +304,6 @@ function EditDialog({ profile, onClose, onSaved }: { profile: Profile; onClose: 
         </div>
       </DialogContent>
     </Dialog>
-  )
-}
-
-/** زر في الكاشير والمطعم يفتح الشاشة في نافذة كاملة */
-export function GuestProfilesButton({ className, label = true }: { className?: string; label?: boolean }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <>
-      <button type="button" title={tr("بيانات زبائن QR")} onClick={() => setOpen(true)} className={className}>
-        <UsersRound size={16} />{label && tr("بيانات الزبائن")}
-      </button>
-      {open && (
-        <Dialog open onOpenChange={(value) => { if (!value) setOpen(false) }}>
-          <DialogContent inline dir={appDir()} className="flex h-[92vh] w-[96vw] max-w-[96vw] flex-col">
-            <DialogTitle className="flex items-center gap-2"><UsersRound className="h-5 w-5" />{tr("بيانات زبائن QR")}</DialogTitle>
-            <div className="min-h-0 flex-1"><GuestProfilesPanel compact /></div>
-          </DialogContent>
-        </Dialog>
-      )}
-    </>
   )
 }
 

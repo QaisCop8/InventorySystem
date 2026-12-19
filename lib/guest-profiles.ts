@@ -57,6 +57,19 @@ export async function deviceHasProfile(device: string) {
   return row ? { name: String(row.name), phone: String(row.phone) } : null
 }
 
+/** «بياناتي» في صفحة QR: البيانات المحفوظة لهذا الجهاز لتعديلها */
+export async function deviceProfile(device: string) {
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(device)) return null
+  await ensureGuestProfileTables()
+  const [row] = (await sql`
+    SELECT name, phone, to_char(birth_date, 'YYYY-MM-DD') AS birth_date, gender, city, address, latitude::float8 AS latitude, longitude::float8 AS longitude,
+           favourite_product_ids, favourite_names, consent_sms
+    FROM guest_profiles_tbl WHERE device_key = ${device} ORDER BY updated_at DESC LIMIT 1`) as any[]
+  if (!row) return null
+  const ids: number[] = row.favourite_product_ids || [], names: string[] = row.favourite_names || []
+  return { ...row, favourites: ids.map((id, index) => ({ id: Number(id), name: String(names[index] || ""), category: "" })) }
+}
+
 export async function saveGuestProfile(source: GuestProfileSource, input: any, ip: string) {
   await ensureGuestProfileTables()
   const name = text(input.name, 120)
@@ -82,6 +95,21 @@ export async function saveGuestProfile(source: GuestProfileSource, input: any, i
   if (ip) {
     const [recent] = (await sql`SELECT COUNT(*)::int AS n FROM guest_profiles_tbl WHERE ip = ${ip} AND updated_at > now() - interval '1 hour'`) as any[]
     if (Number(recent?.n) >= 10) throw new GuestOrderError("محاولات كثيرة — حاول لاحقاً", 429)
+  }
+  // تعديل من «بياناتي»: يُستبدل سجل هذا الجهاز كما أدخله الزبون (ويُسمح بتغيير الجوال إن لم يكن لزبون آخر)
+  if (input.edit === true && device) {
+    const [own] = (await sql`SELECT id FROM guest_profiles_tbl WHERE device_key = ${device} ORDER BY updated_at DESC LIMIT 1`) as any[]
+    if (own) {
+      const [taken] = (await sql`SELECT id FROM guest_profiles_tbl WHERE phone = ${phone} AND id <> ${own.id}`) as any[]
+      if (taken) throw new GuestOrderError("رقم الجوال مسجّل لزبون آخر")
+      await sql`
+        UPDATE guest_profiles_tbl SET name = ${name}, phone = ${phone}, birth_date = ${birth}, gender = ${gender}, city = ${text(input.city, 80) || null},
+          address = ${text(input.address, 250) || null}, latitude = ${hasLocation ? lat : null}, longitude = ${hasLocation ? lng : null},
+          favourite_product_ids = ${favouriteIds}::int[], favourite_names = ${favouriteNames}::text[],
+          consent_sms = ${input.consent_sms !== false}, consent_whatsapp = ${input.consent_whatsapp !== false}, ip = ${ip || null}, updated_at = now()
+        WHERE id = ${own.id}`
+      return { ok: true, id: Number(own.id) }
+    }
   }
   const pointId = source.kind === "store" ? source.posPointId : null
   const locationId = source.kind === "table" ? source.locationId : null
