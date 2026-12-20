@@ -78,7 +78,7 @@ import {
   PanelRightOpen,
   PanelTop,
   PanelRight,
-  LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Check, Container, Medal, Hammer, Route, Smartphone, Gift, UsersRound, BedDouble, Pill, Siren, CalendarClock, Baby, Waves, Accessibility, ListOrdered, ShieldCheck, FileHeart, SmilePlus } from "lucide-react"
+  LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Check, Container, Medal, Hammer, Route, Smartphone, Gift, UsersRound, BedDouble, Pill, Siren, CalendarClock, Baby, Waves, Accessibility, ListOrdered, ShieldCheck, ShieldAlert, FileHeart, SmilePlus, Cable, ShieldPlus } from "lucide-react"
 import { useMenuTheme, isDarkColor } from "@/contexts/menu-theme-context"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { useSavingLock } from "@/lib/saving-lock"
@@ -297,14 +297,21 @@ export const menuItems: MenuItem[] = [
     title: tr("المستشفيات"),
     icon: Hospital,
     submenu: [
+      { title: tr("لوحة المستشفى"), section: "hos-dashboard", icon: LayoutDashboard },
+      { title: tr("تقارير المستشفى"), section: "hos-reports", icon: BarChart3 },
+      { title: tr("مؤشرات الجودة"), section: "hos-quality", icon: Gauge },
+      { title: tr("بلاغات السلامة والشكاوى"), section: "hos-incidents", icon: ShieldAlert },
+      { title: tr("الموافقات المستنيرة"), section: "hos-consents", icon: FileSignature },
       { title: tr("التسجيل والاستقبال"), section: "hos-registration", icon: ClipboardPlus },
       { title: tr("مواعيد العيادات"), section: "hos-appointments", icon: CalendarClock },
       { title: tr("الطوارئ والفرز"), section: "hos-emergency", icon: Siren },
       { title: tr("ملفات المرضى"), section: "hos-patients", icon: Users },
       { title: tr("صفحة الطبيب"), section: "hos-doctor", icon: Stethoscope },
       { title: tr("محطة التمريض"), section: "hos-nurse", icon: HeartPulse },
+      { title: tr("الإنذار المبكر (NEWS2)"), section: "hos-ews", icon: Activity },
       { title: tr("المختبر"), section: "hos-lab", icon: FlaskConical },
       { title: tr("الأشعة"), section: "hos-radiology", icon: ScanLine },
+      { title: tr("مكتب الدخول"), section: "hos-admissions-office", icon: ClipboardList },
       { title: tr("التنويم والأسرّة"), section: "hos-inpatient", icon: BedDouble },
       { title: tr("العمليات الجراحية"), section: "hos-surgery", icon: Scissors },
       { title: tr("بنك الدم"), section: "hos-blood-bank", icon: Droplets },
@@ -317,6 +324,9 @@ export const menuItems: MenuItem[] = [
       { title: tr("استبيانات رضا المرضى"), section: "hos-surveys", icon: SmilePlus },
       { title: tr("صيدلية المستشفى"), section: "hos-pharmacy", icon: Pill },
       { title: tr("فواتير ومقبوضات المستشفى"), section: "hos-billing", icon: Receipt },
+      { title: tr("الأسعار الخاصة (التأمين والأطباء)"), section: "hos-prices", icon: BadgePercent },
+      { title: tr("ربط الأجهزة (المختبر والأشعة)"), section: "hos-devices", icon: Cable },
+      { title: tr("سلامة الأدوية (التداخلات والحساسية)"), section: "hos-drug-safety", icon: ShieldPlus },
       { title: tr("إعدادات وتعريفات المستشفى"), section: "hos-settings", icon: Settings },
     ],
   },

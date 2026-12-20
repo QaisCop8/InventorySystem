@@ -1,5 +1,5 @@
 import sql, { withTenantTransaction } from "@/lib/database"
-import { ensureHospitalTables, getHospitalSettings, hhmm, HospitalError, idOrNull, isoDate, nextNo, num, text, today } from "@/lib/hospitals"
+import { ensureHospitalTables, getHospitalSettings, hhmm, HospitalError, idOrNull, isoDate, itemPrice, nextNo, num, patientPriceContext, text, today } from "@/lib/hospitals"
 import { addVitals, createVisitInTx } from "@/lib/hospital-visits"
 
 // المرحلة ج (1): المواعيد (منع التعارض، الحضور ⇐ تسجيل عند الطبيب)، فرز الطوارئ (ESI 1–5 والوقت المستهدف حتى الطبيب)،
@@ -338,7 +338,7 @@ export async function scheduleSurgery(input: any, userId: string, branchId: numb
     if (serviceId) {
       const [service] = (await sql`SELECT price, is_active FROM hos_services WHERE id = ${serviceId}`) as any[]
       if (!service?.is_active) throw new HospitalError("خدمة العملية غير موجودة أو موقوفة")
-      if (fee == null) fee = num(service.price)
+      if (fee == null) fee = await itemPrice("service", serviceId, await patientPriceContext(patientId, surgeonId))
     }
     const [room] = (await sql`SELECT is_active FROM hos_or_rooms WHERE id = ${roomId}`) as any[]
     if (!room?.is_active) throw new HospitalError("غرفة العمليات غير موجودة أو موقوفة")

@@ -2,12 +2,14 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useState } from "react"
-import { CheckCircle2, FlaskConical, Printer, RefreshCw, Save, ScanLine, TestTube } from "lucide-react"
+import { Barcode, Cable, CheckCircle2, ExternalLink, FlaskConical, Printer, RefreshCw, Save, ScanLine, TestTube } from "lucide-react"
+import JsBarcode from "jsbarcode"
 import { Button } from "@/components/ui/button"
 import FormErrorMessages from "@/components/common/FormErrorMessages"
 import { Badge, errorText, esc, Field, fmtDateTime, hosGet, hosPost, INPUT_CLASS, LAB_STATUS, matches, PRIORITY, printHtml, RAD_STATUS, type Row, SELECT_CLASS } from "@/components/hospitals/hos-shared"
 
 // المختبر: قائمة العمل (مطلوب/سُحبت العينة/مكتمل)، سحب العينة، إدخال النتائج (العلامة مرتفع/منخفض من حدود الفحص)، طباعة التقرير.
+// الباركود: رقم طلب المختبر (CODE128) — يقرؤه المحلل ويرسل النتائج إلى /api/hospital-devices (lib/hospital-devices.ts).
 // الأشعة: قائمة العمل، كتابة الوصف والخلاصة، اعتماد التقرير.
 function Shell({ title, icon, status, setStatus, statuses, date, setDate, onRefresh, search, setSearch, list, selected, onSelect, render, error }: {
   title: string; icon: React.ReactNode; status: string; setStatus: (v: string) => void; statuses: Record<string, string>; date: string; setDate: (v: string) => void
@@ -66,7 +68,7 @@ export function HosLab() {
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState("")
   const sel = w.selected
-  useEffect(() => { setResults((sel?.items || []).map((i: Row) => ({ id: i.id, result: i.result ?? "", result_note: i.result_note ?? "" }))); setNotice("") }, [sel?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setResults((sel?.items || []).map((i: Row) => ({ id: i.id, result: i.result ?? "", result_note: i.result_note ?? "" }))); setNotice("") }, [sel?.id, (sel?.items || []).map((i: Row) => `${i.id}:${i.resulted_at ?? ""}`).join()]) // eslint-disable-line react-hooks/exhaustive-deps
   const act = async (fn: () => Promise<unknown>, message: string) => {
     setBusy(true); w.setError("")
     try { await fn(); setNotice(message); await w.load() } catch (cause) { w.setError(errorText(cause, tr("تعذر الحفظ"))) } finally { setBusy(false) }
@@ -77,6 +79,16 @@ export function HosLab() {
     printHtml(tr("نتيجة مختبر"), `<h1>${esc(tr("تقرير المختبر"))} ${esc(sel.order_no)}</h1><div class="meta"><span>${esc(tr("المريض"))}: <b>${esc(sel.patient_name)}</b></span><span>${esc(tr("رقم الملف"))}: ${esc(sel.mrn)}</span><span>${esc(tr("الطبيب"))}: ${esc(sel.doctor_name || "")}</span><span>${esc(fmtDateTime(sel.ordered_at))}</span></div>
       <table><thead><tr><th>${esc(tr("الفحص"))}</th><th>${esc(tr("النتيجة"))}</th><th>${esc(tr("الوحدة"))}</th><th>${esc(tr("المدى الطبيعي"))}</th><th>${esc(tr("ملاحظة"))}</th></tr></thead><tbody>${rows}</tbody></table>`)
   }
+  // ملصق العينة: الاسم ورقم الملف وباركود رقم الطلب — نسخة لكل نوع عينة
+  const printLabel = () => {
+    if (!sel) return
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg")
+    JsBarcode(svg, String(sel.order_no), { format: "CODE128", height: 42, width: 1.6, fontSize: 13, margin: 0 })
+    const samples = Array.from(new Set(sel.items.map((i: Row) => i.sample_type || ""))) as string[]
+    const labels = (samples.length ? samples : [""]).map((sample) => `<div style="width:50mm;height:25mm;padding:1.5mm;box-sizing:border-box;page-break-after:always;font-size:10px;line-height:1.25;text-align:center;overflow:hidden">
+      <div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(sel.patient_name)}</div><div>${esc(sel.mrn)}${sample ? " · " + esc(sample) : ""}</div>${svg.outerHTML}</div>`).join("")
+    printHtml(tr("ملصق عينة"), `<style>@page{size:50mm 25mm;margin:0}body{margin:0;padding:0}svg{max-width:100%;height:auto}</style>${labels}`)
+  }
   return (
     <Shell title={tr("المختبر")} icon={<FlaskConical className="h-5 w-5 text-teal-600" />} status={w.status} setStatus={w.setStatus} statuses={LAB_STATUS} date={w.date} setDate={w.setDate}
       onRefresh={() => void w.load()} search={w.search} setSearch={w.setSearch} list={w.list} selected={sel} onSelect={(r) => w.setSelectedId(r.id)} error={w.error}
@@ -85,6 +97,7 @@ export function HosLab() {
           <div className="flex flex-wrap items-center gap-2"><b className="text-lg">{sel.patient_name}</b><Badge value={sel.status} labels={LAB_STATUS} /><Badge value={sel.priority} labels={PRIORITY} />
             <span className="text-xs text-slate-500">{sel.order_no} · {sel.mrn} · {sel.visit_no} · {sel.doctor_name}</span><span className="grow" />
             {sel.status === "ordered" && <Button variant="outline" disabled={busy} onClick={() => void act(() => hosPost({ action: "lab_collect", id: sel.id }), tr("سُحبت العينة"))}><TestTube className="me-1.5 h-4 w-4" />{tr("سحب العينة")}</Button>}
+            {sel.status !== "cancelled" && <Button variant="outline" onClick={printLabel}><Barcode className="me-1.5 h-4 w-4" />{tr("ملصق العينة")}</Button>}
             <Button variant="outline" onClick={print}><Printer className="me-1.5 h-4 w-4" />{tr("طباعة")}</Button>
           </div>
           {sel.notes && <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-sm text-amber-800">{sel.notes}</p>}
@@ -96,7 +109,8 @@ export function HosLab() {
               return (
                 <div key={item.id} className={`grid grid-cols-[minmax(160px,1.4fr)_minmax(120px,1fr)_minmax(140px,1.2fr)] items-end gap-2 rounded-lg border p-2 ${item.flag === "H" || item.flag === "L" ? "border-rose-200 bg-rose-50/50" : ""}`}>
                   <div><b className="text-sm">{item.test_name}</b><span className="block text-[11px] text-slate-500">{[item.sample_type, item.unit, item.normal_range && `${tr("طبيعي")}: ${item.normal_range}`].filter(Boolean).join(" · ")}</span>
-                    {item.flag && <span className={`text-xs font-bold ${item.flag === "N" ? "text-emerald-700" : "text-rose-700"}`}>{item.flag === "H" ? tr("مرتفع") : item.flag === "L" ? tr("منخفض") : tr("طبيعي")}</span>}</div>
+                    {item.flag && <span className={`text-xs font-bold ${item.flag === "N" ? "text-emerald-700" : "text-rose-700"}`}>{item.flag === "H" ? tr("مرتفع") : item.flag === "L" ? tr("منخفض") : item.flag === "A" ? tr("غير طبيعي") : tr("طبيعي")}</span>}
+                    {item.device_code && <span className="ms-2 inline-flex items-center gap-0.5 rounded bg-sky-100 px-1.5 text-[11px] font-semibold text-sky-800" title={tr("النتيجة واردة من الجهاز — راجعها ثم احفظ")}><Cable className="h-3 w-3" />{item.device_code}</span>}</div>
                   <Field label={tr("النتيجة")}><input className={INPUT_CLASS} dir="ltr" disabled={sel.status === "cancelled"} value={r.result} onChange={(e) => set({ result: e.target.value })} /></Field>
                   <Field label={tr("ملاحظة")}><input className={INPUT_CLASS} disabled={sel.status === "cancelled"} value={r.result_note} onChange={(e) => set({ result_note: e.target.value })} /></Field>
                 </div>
@@ -137,6 +151,11 @@ export function HosRadiology() {
             <span className="text-xs text-slate-500">{sel.order_no} · {sel.mrn} · {sel.doctor_name}</span><span className="grow" />
             {sel.status === "reported" && <Button variant="outline" onClick={print}><Printer className="me-1.5 h-4 w-4" />{tr("طباعة")}</Button>}
           </div>
+          {(sel.pacs_url || sel.study_instance_uid) && <div className="flex flex-wrap items-center gap-2 rounded-lg bg-sky-50 px-3 py-1.5 text-sm text-sky-900 dark:bg-sky-950 dark:text-sky-100">
+            <Cable className="h-4 w-4" /><span>{tr("الصور جاهزة على PACS")}{sel.performed_at ? ` · ${fmtDateTime(sel.performed_at)}` : ""}</span>
+            {sel.study_instance_uid && <span dir="ltr" className="font-mono text-[11px] text-sky-700">{sel.study_instance_uid}</span>}<span className="grow" />
+            {/^https?:\/\//i.test(sel.pacs_url || "") && <a href={sel.pacs_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold underline"><ExternalLink className="h-4 w-4" />{tr("فتح الصور")}</a>}
+          </div>}
           {sel.clinical_info && <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-sm text-amber-800"><b>{tr("معلومات سريرية")}:</b> {sel.clinical_info}</p>}
           {notice && <p className="rounded-lg bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-700">{notice}</p>}
           <Field label={tr("الوصف (Findings)")}><textarea rows={8} className={`${INPUT_CLASS} h-auto py-1.5`} disabled={sel.status === "cancelled"} value={report.findings} onChange={(e) => setReport({ ...report, findings: e.target.value })} /></Field>

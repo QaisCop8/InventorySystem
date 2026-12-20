@@ -76,6 +76,7 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, onClose, o
   const [list, setList] = useState<Row[]>([])
   const [history, setHistory] = useState<{ visits: Row[]; lines: Row[] }>({ visits: [], lines: [] })
   const [allServices, setAllServices] = useState(false)
+  const [onlyDoctor, setOnlyDoctor] = useState(false)
   const [todayRegs, setTodayRegs] = useState<Row[]>([])
   const [findNo, setFindNo] = useState("")
   const [patientQuery, setPatientQuery] = useState("")
@@ -268,16 +269,17 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, onClose, o
             <legend className="rounded-full border border-teal-100 bg-teal-50 px-3 text-xs font-bold text-teal-800">{tr("الزيارات السابقة")}</legend>
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs text-slate-500">{p ? tr("{0} زيارة", String(history.visits.length)) : tr("اختر المريض لعرض زياراته")}</span>
+              <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" className="accent-teal-600" disabled={!f.doctor_id} checked={onlyDoctor} onChange={(e) => setOnlyDoctor(e.target.checked)} />{tr("عند الطبيب المختار فقط")}</label>
               <Button size="sm" variant="outline" onClick={() => setAllServices(!allServices)}><ListChecks className="me-1.5 h-4 w-4" />{allServices ? tr("عرض حسب الزيارة") : tr("عرض كافة الخدمات")}</Button>
             </div>
             {allServices ? (
-              <MiniTable rows={history.lines.map((r, i): Row => ({ ...r, _i: i }))} rowKey={(r) => r._i} maxHeight={170} empty={tr("لا خدمات سابقة")}
+              <MiniTable rows={history.lines.filter((r) => !onlyDoctor || String(r.doctor_id) === f.doctor_id).map((r, i): Row => ({ ...r, _i: i }))} rowKey={(r) => r._i} maxHeight={170} empty={tr("لا خدمات سابقة")}
                 columns={[{ label: tr("التاريخ"), render: (r) => fmtDate(r.visit_date) }, { label: tr("رقم التسجيل"), render: (r) => r.visit_no }, { label: tr("اسم الطبيب"), render: (r) => r.doctor_name },
                   { label: tr("الخدمة"), render: (r) => r.service, className: "w-full" }, { label: tr("الكمية"), render: (r) => Number(r.quantity) }, { label: tr("السعر"), render: (r) => money(r.price) }]} />
             ) : (
-              <MiniTable rows={history.visits} rowKey={(r) => r.id} maxHeight={170} empty={tr("لا زيارات سابقة")} onOpen={(r) => guard(() => void openVisit(r.id))}
+              <MiniTable rows={history.visits.filter((r) => !onlyDoctor || String(r.doctor_id) === f.doctor_id)} rowKey={(r) => r.id} maxHeight={170} empty={tr("لا زيارات سابقة")} rowClass={(r) => (r.status === "cancelled" ? "text-slate-400 line-through" : "")} onOpen={(r) => guard(() => void openVisit(r.id))}
                 columns={[{ label: tr("التاريخ"), render: (r) => fmtDate(r.visit_date) }, { label: tr("رقم التسجيل"), render: (r) => r.visit_no }, { label: tr("اسم الطبيب"), render: (r) => r.doctor_name },
-                  { label: tr("خدمات العيادات الخارجية"), className: "w-full whitespace-normal", render: (r) => r.services || <span className="text-slate-400">{tr("كشفية فقط")}</span> }]} />
+                  { label: tr("خدمات العيادات الخارجية"), className: "w-full whitespace-normal", render: (r) => r.status === "cancelled" ? <span className="no-underline">{tr("ملغى")}{r.cancel_reason ? ` — ${r.cancel_reason}` : ""}</span> : r.services || <span className="text-slate-400">{tr("كشفية فقط")}</span> }]} />
             )}
           </fieldset>
         </div>
@@ -323,8 +325,11 @@ export function CheckoutDialog({ open, patient, visits, onClose, onDone }: { ope
   const unbilled = (state?.lines || []).reduce((sum: number, l: Row) => sum + Number(l.quantity) * Number(l.price), 0)
   const dv = Number(discount) || 0
   const dAmount = Math.round((pct ? unbilled * dv / 100 : dv) * 100) / 100
+  // حصة التأمين لكل بند من الخادم (نوع تغطية الإدخال: نسبة/درجة/سقف يومي/سقف مبلغ)
   const cov = Number(state?.visit?.coverage || 0)
-  const estimate = Math.round(((unbilled - dAmount) * (1 - cov / 100) + Number(state?.due || 0)) * 100) / 100
+  const insurerGross = Number(state?.insurer_gross || 0)
+  const insurerNet = unbilled > 0 ? insurerGross - (dAmount * insurerGross) / unbilled : 0
+  const estimate = Math.round((unbilled - dAmount - insurerNet + Number(state?.due || 0)) * 100) / 100
 
   const pay = async () => {
     setError("")
@@ -355,6 +360,8 @@ export function CheckoutDialog({ open, patient, visits, onClose, onDone }: { ope
             <div><div className="text-xs text-slate-500">{tr("التأمين")}</div><b>{cov}%</b></div>
             <div><div className="text-xs text-slate-500">{tr("مستحق سابق")}</div><b>{money(state?.due)}</b></div>
           </div>
+          {state?.coverage_type && state.coverage_type !== "percent" && <p className="text-xs text-teal-700">{tr("تغطية الإدخال")}: {tr({ class: "حسب درجة الغرفة", daily: "سقف يومي حسب الدرجة", ceiling: "سقف مبلغ" }[String(state.coverage_type)] || "")} — {tr("حصة التأمين قبل الخصم")} {money(insurerGross)}</p>}
+          {state?.coverage_warning && <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800">{state.coverage_warning}</p>}
           <div className="grid grid-cols-[1fr_auto] items-end gap-2">
             <Field label={tr("الخصم")}><input className={INPUT_CLASS} type="number" dir="ltr" value={discount} onChange={(e) => setDiscount(e.target.value)} /></Field>
             <div className="flex h-9 overflow-hidden rounded-md border text-sm">

@@ -9,6 +9,7 @@ import FormErrorMessages from "@/components/common/FormErrorMessages"
 import { ReportGrid } from "@/components/reports/report-grid"
 import { VisitChart } from "@/components/hospitals/hos-visit-chart"
 import { CheckoutDialog, printHospitalReceipt } from "@/components/hospitals/hos-registration"
+import { ADMISSION_SOURCE, AdmissionDialog } from "@/components/hospitals/hos-admissions"
 import {
   Badge, errorText, esc, Field, fmtDate, fmtDateTime, genderName, HOS_DIALOG_CLASS, HOS_SMALL_DIALOG_CLASS, HosTabs, hosGet, hosPost, INPUT_CLASS, matches, MiniTable,
   money, Notice, PatientPicker, printHtml, type Row, SELECT_CLASS, useHosSetup,
@@ -22,56 +23,11 @@ const BED_TONE: Record<string, string> = {
   cleaning: "border-amber-300 bg-amber-50 dark:bg-amber-950/40", maintenance: "border-slate-300 bg-slate-100 dark:bg-slate-800",
 }
 const ADMISSION_STATUS: Record<string, string> = { admitted: "منوَّم", discharged: "خرج", cancelled: "ملغى" }
-const DISCHARGE_TYPE: Record<string, string> = { home: "خروج إلى المنزل", transfer: "تحويل إلى مستشفى آخر", against_advice: "خروج على مسؤوليته", death: "وفاة", other: "أخرى" }
+const DISCHARGE_TYPE: Record<string, string> = { home: "خروج إلى المنزل", transfer: "تحويل إلى مستشفى آخر", against_advice: "خروج على مسؤوليته", death: "وفاة", other: "أخرى", forced: "إخراج إجباري" }
 const MAR_STATUS: Record<string, string> = { given: "أُعطيت", held: "أُجّلت", refused: "رفض المريض" }
 
 function freeBeds(board: Row | null, exceptId?: number) {
   return (board?.wards || []).flatMap((w: Row) => w.beds.filter((b: Row) => b.status === "available" && b.id !== exceptId).map((b: Row) => ({ ...b, ward_name: w.name })))
-}
-
-function AdmitDialog({ open, bedId, board, onClose, onDone }: { open: boolean; bedId: number | null; board: Row | null; onClose: () => void; onDone: (admissionId: number) => void }) {
-  const { setup } = useHosSetup()
-  const [patient, setPatient] = useState<Row | null>(null)
-  const [form, setForm] = useState({ doctor_id: "", bed_id: "", reason: "", admit_diagnosis: "" })
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState("")
-  useEffect(() => { if (open) { setPatient(null); setForm({ doctor_id: "", bed_id: bedId ? String(bedId) : "", reason: "", admit_diagnosis: "" }); setError("") } }, [open, bedId])
-  const beds = freeBeds(board)
-  const save = async () => {
-    setError("")
-    if (!patient) { setError(tr("اختر المريض")); return }
-    setBusy(true)
-    try { const res = await hosPost<Row>({ action: "admit", patient_id: patient.id, ...form }); onDone(Number(res.id)) }
-    catch (cause) { setError(errorText(cause, tr("تعذر إدخال المريض"))) } finally { setBusy(false) }
-  }
-  return (
-    <Dialog open={open} onOpenChange={(v) => { if (!v) onClose() }}>
-      <DialogContent className={HOS_SMALL_DIALOG_CLASS} dir={appDir()} onInteractOutside={(e) => e.preventDefault()}>
-        <DialogTitle className="flex items-center gap-2 font-bold"><BedDouble className="h-5 w-5 text-teal-600" />{tr("إدخال مريض")}</DialogTitle>
-        <FormErrorMessages error={error} />
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={tr("المريض")} wide required><PatientPicker value={patient} onChange={setPatient} /></Field>
-          {patient?.allergies && <div className="sm:col-span-2"><Notice tone="warn" text={`${tr("حساسية")}: ${patient.allergies}`} /></div>}
-          <Field label={tr("الطبيب المعالج")} required>
-            <select className={SELECT_CLASS} value={form.doctor_id} onChange={(e) => setForm({ ...form, doctor_id: e.target.value })}>
-              <option value="" />{setup.doctors.filter((d) => d.is_active).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-            </select>
-          </Field>
-          <Field label={tr("السرير")} required>
-            <select className={SELECT_CLASS} value={form.bed_id} onChange={(e) => setForm({ ...form, bed_id: e.target.value })}>
-              <option value="" />{beds.map((b: Row) => <option key={b.id} value={b.id}>{b.ward_name} / {b.code}{b.room ? ` (${b.room})` : ""} — {money(b.daily_price)}</option>)}
-            </select>
-          </Field>
-          <Field label={tr("سبب الإدخال")} wide required><textarea className={`${INPUT_CLASS} h-20 py-1`} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} /></Field>
-          <Field label={tr("التشخيص المبدئي")} wide><input className={INPUT_CLASS} value={form.admit_diagnosis} onChange={(e) => setForm({ ...form, admit_diagnosis: e.target.value })} /></Field>
-        </div>
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose}>{tr("إلغاء")}</Button>
-          <Button className="bg-teal-600 hover:bg-teal-700" disabled={busy} onClick={() => void save()}><BedDouble className="me-1.5 h-4 w-4" />{tr("إدخال")}</Button>
-        </div>
-      </DialogContent>
-    </Dialog>
-  )
 }
 
 /** نافذة صغيرة عامة: نقل/خروج/إلغاء */
@@ -162,6 +118,7 @@ function AdmissionView({ admissionId, board, onClose, onChanged }: { admissionId
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
   const [marForm, setMarForm] = useState<Row | null>(null)
+  const [editInfo, setEditInfo] = useState(false)
   const load = useCallback(async () => {
     try {
       const res = await hosGet<Row>(`view=admission&id=${admissionId}`)
@@ -191,12 +148,16 @@ function AdmissionView({ admissionId, board, onClose, onChanged }: { admissionId
                   <Badge value={a.status} labels={ADMISSION_STATUS} tone={active ? "bg-sky-100 text-sky-800" : undefined} /></div>
                 <div className="text-xs text-slate-600">{a.admission_no} · {a.ward_name} / {a.bed_code} · {a.doctor_name} · {tr("منذ")} {fmtDate(a.admitted_at)} ({a.days} {tr("يوم")})</div>
                 {a.allergies && <div className="text-xs font-bold text-rose-600">{tr("حساسية")}: {a.allergies}</div>}
+                <div className="text-xs text-slate-500">{[a.source_kind && `${tr("المصدر")}: ${tr(ADMISSION_SOURCE[a.source_kind] || a.source_kind)}${a.referrer_name ? ` (${a.referrer_name})` : ""}`,
+                  a.has_companion && `${tr("مرافق")}: ${a.companion_name || ""}${a.companion_relation ? ` (${a.companion_relation})` : ""}`, a.room_class_name && `${tr("الدرجة")}: ${a.room_class_name}`,
+                  a.insurer_name && `${tr("التأمين")}: ${a.insurer_name}`].filter(Boolean).join(" · ")}</div>
               </div>
               <span className="grow" />
               <div className="text-end text-xs"><div className="text-slate-500">{tr("غير مفوتر")}</div><b className="text-base">{money(unbilled)}</b>
                 {Number(due?.due) > 0 && <div className="text-rose-600">{tr("مستحق")} {money(due?.due)}</div>}</div>
               {active && <Button variant="outline" size="sm" onClick={() => setAction("transfer")}><ArrowLeftRight className="me-1.5 h-4 w-4" />{tr("نقل")}</Button>}
               {active && <Button size="sm" className="bg-teal-600 hover:bg-teal-700" onClick={() => setAction("discharge")}><LogOut className="me-1.5 h-4 w-4" />{tr("خروج")}</Button>}
+              {a.status !== "cancelled" && <Button variant="outline" size="sm" onClick={() => setEditInfo(true)}><ClipboardList className="me-1.5 h-4 w-4" />{tr("بيانات الإدخال")}</Button>}
               <Button variant="outline" size="sm" onClick={() => setCheckout(true)}><Wallet className="me-1.5 h-4 w-4" />{tr("الفوترة والقبض")}</Button>
               {a.status === "discharged" && <Button variant="outline" size="sm" onClick={() => printDischarge(data!)}><Printer className="me-1.5 h-4 w-4" />{tr("ملخص الخروج")}</Button>}
               {active && <Button variant="ghost" size="sm" className="text-rose-600" onClick={() => setAction("cancel")}><Ban className="me-1.5 h-4 w-4" />{tr("إلغاء الإدخال")}</Button>}
@@ -254,6 +215,7 @@ function AdmissionView({ admissionId, board, onClose, onChanged }: { admissionId
             </div>
             <ActionDialog kind={action} admission={a} board={board} onClose={() => setAction(null)}
               onDone={(kind) => { setAction(null); setNotice(kind === "discharge" ? tr("تم خروج المريض — أصدر الفاتورة واقبض المستحق") : kind === "transfer" ? tr("تم نقل المريض") : tr("تم إلغاء الإدخال")); void load(); onChanged() }} />
+            <AdmissionDialog open={editInfo} admissionId={admissionId} onClose={() => setEditInfo(false)} onDone={() => { setEditInfo(false); setNotice(tr("حُفظت بيانات الإدخال")); void load(); onChanged() }} />
             <CheckoutDialog open={checkout} patient={{ full_name: a.patient_name }} visits={[{ id: a.visit_id, visit_no: a.admission_no, doctor_name: a.doctor_name, due: due?.due || 0, unbilled }]}
               onClose={() => setCheckout(false)}
               onDone={(paymentId) => { setCheckout(false); void load(); onChanged(); if (paymentId) void printHospitalReceipt(paymentId) }} />
@@ -370,7 +332,7 @@ export function HosInpatient() {
           ]} />
       )}
 
-      <AdmitDialog open={admitBed !== undefined} bedId={admitBed ?? null} board={board} onClose={() => setAdmitBed(undefined)}
+      <AdmissionDialog open={admitBed !== undefined} admissionId={null} bedId={admitBed ?? null} onClose={() => setAdmitBed(undefined)}
         onDone={(id) => { setAdmitBed(undefined); refresh(); setOpenId(id) }} />
       {openId && <AdmissionView admissionId={openId} board={board} onClose={() => setOpenId(null)} onChanged={refresh} />}
     </div>

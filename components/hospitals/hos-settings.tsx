@@ -15,9 +15,9 @@ import { errorText, Field, hosDelete, hosGet, hosPost, HosTabs, INPUT_CLASS, Not
 
 // إعدادات وتعريفات المستشفى: الربط مع نون (الحسابات، أصناف الفوترة، دفتر الفواتير، الفرع والمستودع) + الأقسام والتخصصات والأطباء
 // والخدمات والفحوص وصور الأشعة وشركات التأمين والتشخيصات.
-type Kind = "department" | "specialty" | "doctor" | "service_category" | "service" | "lab_test" | "radiology_exam" | "insurer" | "diagnosis" | "ward" | "bed" | "or_room" | "blood_component" | "dialysis_station" | "cssd_set" | "mortuary_drawer" | "survey_question"
+type Kind = "department" | "specialty" | "doctor" | "service_category" | "service" | "lab_test" | "radiology_exam" | "insurer" | "diagnosis" | "ward" | "bed" | "or_room" | "blood_component" | "dialysis_station" | "cssd_set" | "mortuary_drawer" | "survey_question" | "consent_template" | "room_class" | "admission_category"
 type Tab = "general" | Kind
-type FieldDef = { key: string; label: string; type: "text" | "num" | "bool" | "select" | "account" | "product" | "user"; options?: () => Row[]; required?: boolean; wide?: boolean }
+type FieldDef = { key: string; label: string; type: "text" | "longtext" | "num" | "bool" | "select" | "account" | "product" | "user"; options?: () => Row[]; required?: boolean; wide?: boolean }
 type Options = { books: Row[]; branches: Row[]; warehouses: Row[]; products: Row[]; users: Row[]; price_categories?: Row[] }
 
 const DEPARTMENT_KINDS = [
@@ -54,17 +54,17 @@ export default function HosSettings() {
     service_category: [{ key: "name", label: "اسم المجموعة", type: "text", required: true }, { key: "is_active", label: "فعّالة", type: "bool" }],
     service: [
       { key: "code", label: "الرمز", type: "text" }, { key: "name", label: "اسم الخدمة", type: "text", required: true },
-      { key: "category_id", label: "المجموعة", type: "select", options: () => setup.service_categories }, { key: "price", label: "السعر", type: "num" },
+      { key: "category_id", label: "المجموعة", type: "select", options: () => setup.service_categories }, { key: "price", label: "سعر المراجعين", type: "num" }, { key: "inpatient_price", label: "سعر المنوَّمين (فارغ = نفس السعر)", type: "num" },
       { key: "product_id", label: "صنف الفوترة (اختياري)", type: "product", wide: true }, { key: "is_active", label: "فعّالة", type: "bool" },
     ],
     lab_test: [
       { key: "code", label: "الرمز", type: "text" }, { key: "name", label: "اسم الفحص", type: "text", required: true }, { key: "sample_type", label: "نوع العينة", type: "text" },
       { key: "unit", label: "الوحدة", type: "text" }, { key: "normal_range", label: "المدى الطبيعي", type: "text" },
-      { key: "low", label: "الحد الأدنى", type: "num" }, { key: "high", label: "الحد الأعلى", type: "num" }, { key: "price", label: "السعر", type: "num" }, { key: "is_active", label: "فعّال", type: "bool" },
+      { key: "low", label: "الحد الأدنى", type: "num" }, { key: "high", label: "الحد الأعلى", type: "num" }, { key: "price", label: "سعر المراجعين", type: "num" }, { key: "inpatient_price", label: "سعر المنوَّمين (فارغ = نفس السعر)", type: "num" }, { key: "is_active", label: "فعّال", type: "bool" },
     ],
     radiology_exam: [
       { key: "code", label: "الرمز", type: "text" }, { key: "name", label: "اسم الصورة", type: "text", required: true }, { key: "modality", label: "الجهاز (X-Ray, CT, MRI, US)", type: "text" },
-      { key: "price", label: "السعر", type: "num" }, { key: "is_active", label: "فعّالة", type: "bool" },
+      { key: "price", label: "سعر المراجعين", type: "num" }, { key: "inpatient_price", label: "سعر المنوَّمين (فارغ = نفس السعر)", type: "num" }, { key: "is_active", label: "فعّالة", type: "bool" },
     ],
     insurer: [
       { key: "code", label: "الرمز", type: "text" }, { key: "name", label: "اسم الشركة", type: "text", required: true }, { key: "phone", label: "الهاتف", type: "text" },
@@ -72,7 +72,12 @@ export default function HosSettings() {
       { key: "is_active", label: "فعّالة", type: "bool" },
     ],
     diagnosis: [{ key: "code", label: "الرمز (ICD-10)", type: "text" }, { key: "name", label: "التشخيص", type: "text", required: true, wide: true }, { key: "is_active", label: "فعّال", type: "bool" }],
+    room_class: [{ key: "code", label: "الرمز", type: "text" }, { key: "name", label: "اسم الدرجة", type: "text", required: true },
+      { key: "level", label: "المستوى (لسقف التغطية اليومي)", type: "select", options: () => [{ id: "1", name: "درجة أولى" }, { id: "2", name: "درجة ثانية" }, { id: "3", name: "درجة ثالثة" }, { id: "icu", name: "عناية مركزة" }] },
+      { key: "daily_price", label: "أجرة الدرجة اليومية (تغطية «حسب الدرجة»)", type: "num" }, { key: "is_active", label: "فعّالة", type: "bool" }],
+    admission_category: [{ key: "name", label: "التصنيف", type: "text", required: true }, { key: "is_active", label: "فعّال", type: "bool" }],
     ward: [{ key: "name", label: "اسم الجناح", type: "text", required: true }, { key: "department_id", label: "القسم", type: "select", options: () => setup.departments },
+      { key: "room_class_id", label: "درجة الغرف", type: "select", options: () => setup.room_classes || [] },
       { key: "daily_price", label: "أجرة السرير اليومية", type: "num" }, { key: "is_active", label: "فعّال", type: "bool" }],
     bed: [{ key: "code", label: "رمز السرير", type: "text", required: true }, { key: "ward_id", label: "الجناح", type: "select", options: () => setup.wards || [], required: true },
       { key: "room", label: "الغرفة", type: "text" }, { key: "daily_price", label: "أجرة يومية خاصة (فارغ = أجرة الجناح)", type: "num" }, { key: "is_active", label: "فعّال", type: "bool" }],
@@ -89,15 +94,19 @@ export default function HosSettings() {
     survey_question: [{ key: "text", label: "نص السؤال", type: "text", required: true, wide: true },
       { key: "kind", label: "نوع الإجابة", type: "select", options: () => [{ id: "rating", name: "تقييم 1–5" }, { id: "nps", name: "احتمال التوصية 0–10" }, { id: "yesno", name: "نعم / لا" }, { id: "text", name: "نص حر" }] },
       { key: "sort", label: "الترتيب", type: "num" }, { key: "is_active", label: "فعّال", type: "bool" }],
+    consent_template: [{ key: "code", label: "الرمز", type: "text", required: true }, { key: "name", label: "اسم النموذج", type: "text", required: true },
+      { key: "body", label: "نص الموافقة — المتغيرات: {patient} {mrn} {procedure} {doctor} {date} {hospital}", type: "longtext", required: true, wide: true },
+      { key: "requires_witness", label: "يحتاج شاهداً", type: "bool" }, { key: "is_active", label: "فعّال", type: "bool" }],
     dialysis_station: [{ key: "name", label: "اسم الجهاز", type: "text", required: true }, { key: "hbv_only", label: "مخصص لمرضى التهاب الكبد ب", type: "bool" }, { key: "is_active", label: "فعّال", type: "bool" }],
   }
   const ROWS: Record<Kind, Row[]> = {
     department: setup.departments, specialty: setup.specialties, doctor: setup.doctors, service_category: setup.service_categories, service: setup.services,
     lab_test: setup.lab_tests, radiology_exam: setup.radiology_exams, insurer: setup.insurers, diagnosis: setup.diagnoses,
     ward: setup.wards || [], bed: setup.beds || [], or_room: setup.or_rooms || [], blood_component: setup.blood_components || [], dialysis_station: setup.dialysis_stations || [],
-    cssd_set: setup.cssd_sets || [], mortuary_drawer: setup.mortuary_drawers || [], survey_question: setup.survey_questions || [],
+    cssd_set: setup.cssd_sets || [], mortuary_drawer: setup.mortuary_drawers || [], survey_question: setup.survey_questions || [], consent_template: setup.consent_templates || [],
+    room_class: setup.room_classes || [], admission_category: setup.admission_categories || [],
   }
-  const blank = (kind: Tab): Row => kind === "general" ? { ...setup.settings } : { is_active: true, ...(kind === "doctor" ? { followup_days: 7 } : {}), ...(kind === "insurer" ? { default_coverage: 80 } : {}), ...(kind === "department" ? { kind: "clinic" } : {}), ...(kind === "blood_component" ? { kind: "rbc", shelf_days: 35 } : {}), ...(kind === "dialysis_station" ? { hbv_only: false } : {}), ...(kind === "cssd_set" ? { method: "steam", shelf_days: 30 } : {}), ...(kind === "survey_question" ? { kind: "rating", sort: 0 } : {}) }
+  const blank = (kind: Tab): Row => kind === "general" ? { ...setup.settings } : { is_active: true, ...(kind === "doctor" ? { followup_days: 7 } : {}), ...(kind === "insurer" ? { default_coverage: 80 } : {}), ...(kind === "department" ? { kind: "clinic" } : {}), ...(kind === "blood_component" ? { kind: "rbc", shelf_days: 35 } : {}), ...(kind === "dialysis_station" ? { hbv_only: false } : {}), ...(kind === "cssd_set" ? { method: "steam", shelf_days: 30 } : {}), ...(kind === "survey_question" ? { kind: "rating", sort: 0 } : {}), ...(kind === "consent_template" ? { requires_witness: true } : {}), ...(kind === "room_class" ? { level: "1", daily_price: 0 } : {}) }
 
   const guarded = (action: () => void) => {
     if (dirty) { pendingRef.current = action; setConfirm("unsaved"); return }
@@ -150,6 +159,8 @@ export default function HosSettings() {
         ) : field.type === "user" ? (
           <SearchableSelect value={value ?? ""} options={[{ id: "", name: tr("بدون") }, ...options.users]} optionLabel="name" optionValue="id"
             onChange={(next) => patch({ [field.key]: next || null })} />
+        ) : field.type === "longtext" ? (
+          <textarea rows={7} className="w-full rounded-md border bg-white p-2 text-sm leading-6 dark:bg-slate-950" value={value ?? ""} onChange={(e) => patch({ [field.key]: e.target.value })} />
         ) : (
           <input className={INPUT_CLASS} type={field.type === "num" ? "number" : "text"} dir={field.type === "num" ? "ltr" : undefined} value={value ?? ""}
             onChange={(e) => patch({ [field.key]: e.target.value })} />
@@ -202,7 +213,16 @@ export default function HosSettings() {
       <h3 className="col-span-full mt-2 text-sm font-bold text-teal-700">{tr("المواعيد")}</h3>
       <Field label={tr("بداية دوام العيادات")}><input className={INPUT_CLASS} type="time" dir="ltr" value={form.appt_start || "08:00"} onChange={(e) => patch({ appt_start: e.target.value })} /></Field>
       <Field label={tr("نهاية دوام العيادات")}><input className={INPUT_CLASS} type="time" dir="ltr" value={form.appt_end || "16:00"} onChange={(e) => patch({ appt_end: e.target.value })} /></Field>
+      <Field label={tr("اسم المستشفى (في الموافقات والشهادات)")}><input className={INPUT_CLASS} value={form.hospital_name ?? ""} onChange={(e) => patch({ hospital_name: e.target.value })} /></Field>
       <Field label={tr("صلاحية رابط استبيان الرضا (يوم)")}><input className={INPUT_CLASS} type="number" dir="ltr" min={1} max={90} value={form.survey_expiry_days ?? 14} onChange={(e) => patch({ survey_expiry_days: e.target.value })} /></Field>
+      <h3 className="col-span-full mt-2 text-sm font-bold text-teal-700">{tr("التسجيل الخارجي")}</h3>
+      <Field label={tr("ترقيم الدور")}>
+        <select className={SELECT_CLASS} value={form.queue_mode || "doctor"} onChange={(e) => patch({ queue_mode: e.target.value })}>
+          <option value="doctor">{tr("دور لكل طبيب")}</option><option value="department">{tr("دور لكل عيادة (قسم)")}</option><option value="day">{tr("دور واحد لليوم")}</option><option value="none">{tr("بدون دور")}</option>
+        </select>
+      </Field>
+      <label className="flex items-center gap-2 self-end text-sm font-semibold"><input type="checkbox" checked={!!form.queue_with_appointments} onChange={(e) => patch({ queue_with_appointments: e.target.checked })} />{tr("الدور يبدأ بعد عدد المواعيد المحجوزة لليوم")}</label>
+      <label className="flex items-center gap-2 self-end text-sm font-semibold"><input type="checkbox" checked={!!form.require_phone} onChange={(e) => patch({ require_phone: e.target.checked })} />{tr("لا تسجيل لمريض بلا رقم هاتف/جوال صالح")}</label>
       <Field label={tr("مدة الموعد (دقيقة)")}><input className={INPUT_CLASS} type="number" dir="ltr" min={5} max={120} value={form.appt_slot ?? 15} onChange={(e) => patch({ appt_slot: e.target.value })} /></Field>
     </section>
   )
@@ -222,10 +242,10 @@ export default function HosSettings() {
       { key: "user_name", label: tr("المستخدم"), width: 140 }, { key: "is_active", label: tr("فعّال"), width: 70, value: (r: Row) => yes(r.is_active) }],
     service_category: [{ key: "name", label: tr("المجموعة"), width: "*" }, { key: "is_active", label: tr("فعّالة"), width: 70, value: (r: Row) => yes(r.is_active) }],
     service: [{ key: "code", label: tr("الرمز"), width: 80 }, { key: "name", label: tr("الخدمة"), width: "*", minWidth: 160 }, { key: "category_name", label: tr("المجموعة"), width: 140 },
-      { key: "price", label: tr("السعر"), width: 90, type: "number" }, { key: "product_name", label: tr("صنف الفوترة"), width: 160 }, { key: "is_active", label: tr("فعّالة"), width: 70, value: (r: Row) => yes(r.is_active) }],
+      { key: "price", label: tr("سعر المراجعين"), width: 100, type: "number" }, { key: "inpatient_price", label: tr("سعر المنوَّمين"), width: 100, type: "number" }, { key: "product_name", label: tr("صنف الفوترة"), width: 160 }, { key: "is_active", label: tr("فعّالة"), width: 70, value: (r: Row) => yes(r.is_active) }],
     lab_test: [{ key: "code", label: tr("الرمز"), width: 80 }, { key: "name", label: tr("الفحص"), width: "*", minWidth: 160 }, { key: "sample_type", label: tr("العينة"), width: 100 },
-      { key: "unit", label: tr("الوحدة"), width: 80 }, { key: "normal_range", label: tr("المدى الطبيعي"), width: 120 }, { key: "price", label: tr("السعر"), width: 90, type: "number" }],
-    radiology_exam: [{ key: "code", label: tr("الرمز"), width: 80 }, { key: "name", label: tr("الصورة"), width: "*" }, { key: "modality", label: tr("الجهاز"), width: 100 }, { key: "price", label: tr("السعر"), width: 90, type: "number" }],
+      { key: "unit", label: tr("الوحدة"), width: 80 }, { key: "normal_range", label: tr("المدى الطبيعي"), width: 120 }, { key: "price", label: tr("سعر المراجعين"), width: 100, type: "number" }, { key: "inpatient_price", label: tr("سعر المنوَّمين"), width: 100, type: "number" }],
+    radiology_exam: [{ key: "code", label: tr("الرمز"), width: 80 }, { key: "name", label: tr("الصورة"), width: "*" }, { key: "modality", label: tr("الجهاز"), width: 100 }, { key: "price", label: tr("سعر المراجعين"), width: 100, type: "number" }, { key: "inpatient_price", label: tr("سعر المنوَّمين"), width: 100, type: "number" }],
     insurer: [{ key: "code", label: tr("الرمز"), width: 80 }, { key: "name", label: tr("الشركة"), width: "*" }, { key: "default_coverage", label: tr("التغطية %"), width: 90, type: "number" },
       { key: "account_name", label: tr("الحساب"), width: 200, value: (r: Row) => [r.account_code, r.account_name].filter(Boolean).join(" - ") }, { key: "is_active", label: tr("فعّالة"), width: 70, value: (r: Row) => yes(r.is_active) }],
     diagnosis: [{ key: "code", label: tr("الرمز"), width: 100 }, { key: "name", label: tr("التشخيص"), width: "*" }],
@@ -241,6 +261,11 @@ export default function HosSettings() {
     mortuary_drawer: [{ key: "name", label: tr("الدرج"), width: "*" }, { key: "is_active", label: tr("فعّال"), width: 70, value: (r: Row) => yes(r.is_active) }],
     survey_question: [{ key: "sort", label: tr("الترتيب"), width: 70, type: "number", decimals: 0 }, { key: "text", label: tr("السؤال"), width: "*" }, { key: "kind", label: tr("النوع"), width: 90 },
       { key: "answers", label: tr("الإجابات"), width: 80, type: "number", decimals: 0 }, { key: "is_active", label: tr("فعّال"), width: 70, value: (r: Row) => yes(r.is_active) }],
+    room_class: [{ key: "code", label: tr("الرمز"), width: 80 }, { key: "name", label: tr("الدرجة"), width: "*" }, { key: "level", label: tr("المستوى"), width: 90, value: (r: Row) => (r.level === "icu" ? tr("عناية") : r.level) },
+      { key: "daily_price", label: tr("الأجرة اليومية"), width: 110, type: "number" }, { key: "is_active", label: tr("فعّالة"), width: 70, value: (r: Row) => yes(r.is_active) }],
+    admission_category: [{ key: "name", label: tr("التصنيف"), width: "*" }, { key: "is_active", label: tr("فعّال"), width: 70, value: (r: Row) => yes(r.is_active) }],
+    consent_template: [{ key: "code", label: tr("الرمز"), width: 80 }, { key: "name", label: tr("النموذج"), width: "*" }, { key: "requires_witness", label: tr("شاهد"), width: 70, value: (r: Row) => yes(r.requires_witness) },
+      { key: "is_active", label: tr("فعّال"), width: 70, value: (r: Row) => yes(r.is_active) }],
     dialysis_station: [{ key: "name", label: tr("الجهاز"), width: "*" }, { key: "hbv_only", label: tr("التهاب الكبد ب"), width: 110, value: (r: Row) => yes(r.hbv_only) }, { key: "is_active", label: tr("فعّال"), width: 70, value: (r: Row) => yes(r.is_active) }],
   }
 
@@ -257,12 +282,15 @@ export default function HosSettings() {
     { key: "diagnosis", label: tr("التشخيصات"), count: setup.diagnoses.length },
     { key: "ward", label: tr("الأجنحة"), count: (setup.wards || []).length },
     { key: "bed", label: tr("الأسرّة"), count: (setup.beds || []).length },
+    { key: "room_class", label: tr("درجات الغرف"), count: (setup.room_classes || []).length },
+    { key: "admission_category", label: tr("تصنيفات الإدخال"), count: (setup.admission_categories || []).length },
     { key: "or_room", label: tr("غرف العمليات"), count: (setup.or_rooms || []).length },
     { key: "blood_component", label: tr("مكوّنات الدم"), count: (setup.blood_components || []).length },
     { key: "dialysis_station", label: tr("أجهزة الغسيل"), count: (setup.dialysis_stations || []).length },
     { key: "cssd_set", label: tr("أطقم التعقيم"), count: (setup.cssd_sets || []).length },
     { key: "mortuary_drawer", label: tr("أدراج المشرحة"), count: (setup.mortuary_drawers || []).length },
     { key: "survey_question", label: tr("أسئلة الاستبيان"), count: (setup.survey_questions || []).length },
+    { key: "consent_template", label: tr("نماذج الموافقة"), count: (setup.consent_templates || []).length },
   ]
 
   return (

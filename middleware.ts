@@ -14,6 +14,7 @@ const PUBLIC_API_PREFIXES = [
   "/api/portal/", // بوابة العملاء: رابط برمز مُشفَّر
   "/api/store-order/", // الطلب أونلاين من المتجر: رمز سري لكل نقطة بيع (lib/pos-online-orders.ts)
   "/api/table-order/", // الطلب الذاتي عبر QR الطاولة: رمز سري لكل طاولة (lib/restaurant-guest-orders.ts)
+  "/api/hospital-devices/", // جسور أجهزة المختبر والأشعة: مفتاح جهاز (X-Device-Key) مُجزّأ لكل جهاز (lib/hospital-devices.ts)
   "/api/hospital-survey/", // استبيان رضا المرضى: رمز عشوائي لكل دعوة، مخزَّن مُجزّأً (lib/hospital-support.ts)
   "/api/shamel-migration/agent", // معالج الترحيل من الشامل: رمز تشغيل في ترويسة Authorization
   "/api/whatsapp/webhook",

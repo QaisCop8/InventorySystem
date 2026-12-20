@@ -1,5 +1,5 @@
 import sql, { withTenantTransaction } from "@/lib/database"
-import { ensureHospitalTables, HospitalError, idOrNull, isoDate, nextNo, num, numOrNull, text, today } from "@/lib/hospitals"
+import { ensureHospitalTables, HospitalError, idOrNull, isoDate, itemPrice, nextNo, num, numOrNull, patientPriceContext, text, today, visitPriceContext } from "@/lib/hospitals"
 import { createVisitInTx } from "@/lib/hospital-visits"
 import { addChargeInTx } from "@/lib/hospital-scheduling"
 
@@ -598,9 +598,10 @@ export async function finishDialysis(id: number, input: any, userId: string) {
     await sql`UPDATE hos_dialysis_sessions SET status = 'done', ended_at = now(), post_weight = ${post}, post_bp_sys = ${sys}, post_bp_dia = ${dia}, uf_removed = ${uf},
       notes = ${text(input.notes, 1000) || null} WHERE id = ${id}`
     await sql`UPDATE hos_visits SET status = 'done', closed_at = now() WHERE id = ${s.visit_id}`
-    if (num(s.price) > 0) {
+    const sessionPrice = s.service_id ? await itemPrice("service", Number(s.service_id), await visitPriceContext(Number(s.visit_id))) : 0
+    if (sessionPrice > 0) {
       await addChargeInTx({ visitId: Number(s.visit_id), source: "dialysis", sourceId: id, description: `${s.service_name || "جلسة غسيل كلى"} — ${String(s.session_date).slice(0, 10)}`,
-        unitPrice: num(s.price), productId: s.product_id ? Number(s.product_id) : null, userId })
+        unitPrice: sessionPrice, productId: s.product_id ? Number(s.product_id) : null, userId })
     }
     return { ok: true }
   })
@@ -660,7 +661,7 @@ export async function createRehabPlan(input: any, userId: string, branchId: numb
   if (serviceId) {
     const [service] = (await sql`SELECT price, is_active FROM hos_services WHERE id = ${serviceId}`) as any[]
     if (!service?.is_active) throw new HospitalError("الخدمة غير موجودة أو موقوفة")
-    if (price == null) price = num(service.price)
+    if (price == null) price = await itemPrice("service", serviceId, await patientPriceContext(patientId, idOrNull(input.referring_doctor_id)))
   }
   return withTenantTransaction(async () => {
     const visitId = await createVisitInTx(patientId, null, "rehab", `خطة تأهيل — ${goals.slice(0, 120)}`, userId, branchId)

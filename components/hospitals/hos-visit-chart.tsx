@@ -2,7 +2,8 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import { useEffect, useMemo, useState } from "react"
-import { AlertTriangle, CheckCircle2, FlaskConical, Loader2, PackageSearch, Pill, Plus, Save, ScanLine, Stethoscope, Trash2, X } from "lucide-react"
+import { AlertTriangle, CheckCircle2, FlaskConical, Loader2, PackageSearch, Pill, Plus, Save, ScanLine, ShieldPlus, Stethoscope, Trash2, X } from "lucide-react"
+import { AllergiesDialog, NEWS_RISK, NewsBadge, RxAlertList, RxAlertsDialog } from "@/components/hospitals/hos-safety"
 import { Button } from "@/components/ui/button"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
 import FormErrorMessages from "@/components/common/FormErrorMessages"
@@ -44,7 +45,22 @@ export function VisitChart({ visitId, mode, onChanged }: { visitId: number; mode
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
   const [confirm, setConfirm] = useState<null | { message: string; run: () => void }>(null)
+  const [allergiesOpen, setAllergiesOpen] = useState(false)
+  const [rxAlerts, setRxAlerts] = useState<Row[] | null>(null)
   const doctor = mode === "doctor"
+  // الوصفة: فحص السلامة أولاً (E1)؛ لا تنبيهات ⇐ حفظ مباشر، وإلا نافذة التنبيهات (المانع يحتاج سبب تجاوز)
+  const saveRx = async (overrideReason?: string) => {
+    setBusy(true); setError("")
+    try {
+      if (overrideReason === undefined) {
+        const { alerts } = await hosPost<{ alerts: Row[] }>({ action: "rx_check", visit_id: visitId, items: rx })
+        if (alerts.length) { setRxAlerts(alerts); return }
+      }
+      setRxAlerts(null)
+      await hosPost({ action: "prescription", visit_id: visitId, items: rx, override_reason: overrideReason || "" })
+      setRx([blankRx()]); setNotice(tr("تم حفظ الوصفة")); await load(); onChanged?.()
+    } catch (cause) { setError(errorText(cause, tr("تعذر الحفظ"))) } finally { setBusy(false) }
+  }
 
   const load = async () => {
     try {
@@ -108,11 +124,15 @@ export function VisitChart({ visitId, mode, onChanged }: { visitId: number; mode
           <Button className="bg-teal-600 hover:bg-teal-700" disabled={busy} onClick={() => setConfirm({ message: tr("إنهاء الزيارة؟"), run: () => void run(() => hosPost({ action: "visit_status", visit_id: visitId, status: "done" }), tr("انتهت الزيارة")) })}><CheckCircle2 className="me-1.5 h-4 w-4" />{tr("إنهاء الزيارة")}</Button>
         </>}
       </div>
-      {(patient.allergies || patient.chronic_diseases) && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
-          <AlertTriangle className="h-4 w-4" />{patient.allergies && <span><b>{tr("حساسية")}:</b> {patient.allergies}</span>}{patient.chronic_diseases && <span><b>{tr("أمراض مزمنة")}:</b> {patient.chronic_diseases}</span>}
-        </div>
-      )}
+      <div className={`flex flex-wrap items-center gap-2 rounded-xl border px-3 py-1.5 text-sm ${data.allergy_list.length || patient.allergies || patient.chronic_diseases ? "border-rose-200 bg-rose-50 text-rose-800" : "text-slate-500"}`}>
+        <AlertTriangle className="h-4 w-4" /><b>{tr("حساسية")}:</b>
+        {data.allergy_list.map((a: Row) => <span key={a.id} dir="ltr" className={`rounded-full px-2 py-0.5 text-xs font-semibold ${a.severity === "severe" ? "bg-rose-600 text-white" : "bg-rose-100 text-rose-800"}`} title={a.reaction || ""}>{a.allergen}</span>)}
+        {patient.allergies && <span>{patient.allergies}</span>}
+        {!data.allergy_list.length && !patient.allergies && <span>{tr("لا حساسية مسجلة")}</span>}
+        {patient.chronic_diseases && <span className="ms-2"><b>{tr("أمراض مزمنة")}:</b> {patient.chronic_diseases}</span>}
+        <span className="grow" />
+        <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setAllergiesOpen(true)}><ShieldPlus className="me-1 h-3.5 w-3.5" />{tr("إدارة الحساسية")}</Button>
+      </div>
       <HosTabs value={tab} onChange={(key) => { setTab(key); setQOrder("") }} tabs={tabs} />
       <FormErrorMessages error={error} />
       {notice && <p className="rounded-lg bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-700">{notice}</p>}
@@ -129,11 +149,22 @@ export function VisitChart({ visitId, mode, onChanged }: { visitId: number; mode
           <div className="grid gap-3">
             {visit.status !== "cancelled" && <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] items-end gap-2 rounded-lg bg-slate-50 p-3 dark:bg-slate-900">
               {VITALS.map(([key, label]) => <Field key={key} label={tr(label)}><input className={INPUT_CLASS} type="number" dir="ltr" value={vitals[key] ?? ""} onChange={(e) => setVitals({ ...vitals, [key]: e.target.value })} /></Field>)}
+              <Field label={tr("الوعي (AVPU)")}><select className={SELECT_CLASS} value={vitals.avpu ?? ""} onChange={(e) => setVitals({ ...vitals, avpu: e.target.value })}>
+                <option value="" />{[["A", "واعٍ (A)"], ["C", "تشوش جديد (C)"], ["V", "يستجيب للصوت (V)"], ["P", "يستجيب للألم (P)"], ["U", "لا يستجيب (U)"]].map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}</select></Field>
+              <label className="flex h-9 items-center gap-1.5 text-sm"><input type="checkbox" checked={!!vitals.on_oxygen} onChange={(e) => setVitals({ ...vitals, on_oxygen: e.target.checked })} />{tr("على أكسجين")}</label>
               <Field label={tr("ملاحظة")}><input className={INPUT_CLASS} value={vitals.note ?? ""} onChange={(e) => setVitals({ ...vitals, note: e.target.value })} /></Field>
-              <Button className="bg-teal-600 hover:bg-teal-700" disabled={busy} onClick={() => void run(() => hosPost({ action: "vitals", visit_id: visitId, ...vitals }), tr("تم تسجيل العلامات الحيوية"), () => setVitals({}))}><Plus className="me-1.5 h-4 w-4" />{tr("تسجيل")}</Button>
+              <Button className="bg-teal-600 hover:bg-teal-700" disabled={busy} onClick={async () => {
+                setBusy(true); setError(""); setNotice("")
+                try {
+                  const res = await hosPost<Row>({ action: "vitals", visit_id: visitId, ...vitals })
+                  setVitals({})
+                  setNotice(res.news2 != null ? `${tr("تم تسجيل العلامات الحيوية")} — NEWS2 = ${res.news2} (${tr(NEWS_RISK[res.news2_risk] || "")})` : tr("تم تسجيل العلامات الحيوية"))
+                  await load(); onChanged?.()
+                } catch (cause) { setError(errorText(cause, tr("تعذر الحفظ"))) } finally { setBusy(false) }
+              }}><Plus className="me-1.5 h-4 w-4" />{tr("تسجيل")}</Button>
             </div>}
             <MiniTable rows={data.vitals} rowKey={(r) => r.id} empty={tr("لا قراءات")}
-              columns={[{ label: tr("الوقت"), render: (r) => fmtDateTime(r.taken_at) }, ...VITALS.map(([key, label]) => ({ label: tr(label), render: (r: Row) => (r[key] == null ? "" : Number(r[key])) })),
+              columns={[{ label: tr("الوقت"), render: (r) => fmtDateTime(r.taken_at) }, { label: "NEWS2", render: (r) => <NewsBadge score={r.news2} risk={r.news2_risk} /> }, { label: "AVPU", render: (r) => `${r.avpu || ""}${r.on_oxygen ? " O2" : ""}` }, ...VITALS.map(([key, label]) => ({ label: tr(label), render: (r: Row) => (r[key] == null ? "" : Number(r[key])) })),
                 { label: tr("ملاحظة"), render: (r) => r.note }, { label: tr("بواسطة"), render: (r) => r.user_name }]} />
           </div>
         )}
@@ -217,15 +248,7 @@ export function VisitChart({ visitId, mode, onChanged }: { visitId: number; mode
               ))}
               <div className="flex flex-wrap justify-between gap-2">
                 <Button variant="outline" onClick={() => setRx([...rx, blankRx()])}><Plus className="me-1.5 h-4 w-4" />{tr("دواء آخر")}</Button>
-                <Button className="bg-teal-600 hover:bg-teal-700" disabled={busy} onClick={async () => {
-                  setBusy(true); setError("")
-                  try { await hosPost({ action: "prescription", visit_id: visitId, items: rx }); setRx([blankRx()]); setNotice(tr("تم حفظ الوصفة")); await load(); onChanged?.() }
-                  catch (cause) {
-                    const message = errorText(cause, tr("تعذر الحفظ"))
-                    if (message.includes("تنبيه حساسية")) setConfirm({ message: `${message}`, run: () => void run(() => hosPost({ action: "prescription", visit_id: visitId, items: rx, override_allergy: true }), tr("تم حفظ الوصفة"), () => setRx([blankRx()])) })
-                    else setError(message)
-                  } finally { setBusy(false) }
-                }}><Pill className="me-1.5 h-4 w-4" />{tr("حفظ الوصفة")}</Button>
+                <Button className="bg-teal-600 hover:bg-teal-700" disabled={busy} onClick={() => void saveRx()}><Pill className="me-1.5 h-4 w-4" />{tr("حفظ الوصفة")}</Button>
               </div>
             </div>}
             {data.prescriptions.map((r: Row) => (
@@ -234,6 +257,7 @@ export function VisitChart({ visitId, mode, onChanged }: { visitId: number; mode
                   <span className="text-xs text-slate-500">{fmtDateTime(r.created_at)} · {r.doctor_name}</span>{r.nurse_seen_at && <span className="text-xs text-teal-700">✓ {tr("اطلع التمريض")} ({r.nurse_seen_by})</span>}<span className="grow" />
                   {doctor && r.status === "active" && <Button size="sm" variant="ghost" className="text-rose-600" onClick={() => setConfirm({ message: tr("إلغاء الوصفة؟"), run: () => void run(() => hosPost({ action: "order_cancel", kind: "prescription", id: r.id }), tr("تم إلغاء الوصفة")) })}><Trash2 className="h-4 w-4" /></Button>}
                 </div>
+                {r.alerts?.length > 0 && <details className="mb-1"><summary className="cursor-pointer text-xs font-semibold text-amber-700">{tr("تنبيهات السلامة")} ({r.alerts.length}){r.override_reason ? ` — ${tr("سبب التجاوز")}: ${r.override_reason}` : ""}</summary><div className="mt-1"><RxAlertList alerts={r.alerts} /></div></details>}
                 <MiniTable rows={r.items} rowKey={(x) => x.id} columns={[{ label: tr("الدواء"), className: "w-full", render: (x) => x.drug_name }, { label: tr("الجرعة"), render: (x) => x.dose },
                   { label: tr("الطريقة"), render: (x) => x.route }, { label: tr("التكرار"), render: (x) => x.frequency }, { label: tr("المدة"), render: (x) => x.duration_days }, { label: tr("الكمية"), render: (x) => (x.quantity == null ? "" : Number(x.quantity)) }, { label: tr("تعليمات"), render: (x) => x.instructions }]} />
               </div>
@@ -274,6 +298,8 @@ export function VisitChart({ visitId, mode, onChanged }: { visitId: number; mode
               { label: tr("التشخيص"), className: "w-full whitespace-normal", render: (r) => r.diagnoses }, { label: tr("الحالة"), render: (r) => <Badge value={r.status} labels={VISIT_STATUS} /> }]} />
         )}
       </div>
+      <AllergiesDialog patientId={Number(patient.id)} open={allergiesOpen} onClose={() => setAllergiesOpen(false)} onChanged={() => void load()} />
+      <RxAlertsDialog alerts={rxAlerts} onCancel={() => setRxAlerts(null)} onConfirm={(reason) => void saveRx(reason)} />
       <ConfirmDialogYesNo useAppDialog visible={Boolean(confirm)} message={confirm?.message || ""}
         onConfirm={() => { const go = confirm?.run; setConfirm(null); go?.() }} onCancel={() => setConfirm(null)} onDismiss={() => setConfirm(null)} />
     </div>

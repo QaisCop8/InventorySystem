@@ -1,6 +1,6 @@
 import sql, { withTenantTransaction } from "@/lib/database"
 import { ensureHospitalTables, getHospitalSettings, HospitalError, idOrNull, isoDate, nextNo, num, text } from "@/lib/hospitals"
-import { createVisitInTx } from "@/lib/hospital-visits"
+import { createVisitInTx, linesSql } from "@/lib/hospital-visits"
 
 // المرحلة ب — التنويم: لوحة الأسرّة، الإدخال (مباشر أو من تسجيل عيادة)، النقل بين الأسرّة، الخروج مع ملخص،
 // MAR (إعطاء الأدوية)، وصرف الصيدلية. لكل إدخال زيارة kind='inpatient' فيعمل عليها ملف الزيارة (ملاحظات، علامات،
@@ -9,6 +9,48 @@ import { createVisitInTx } from "@/lib/hospital-visits"
 export const BED_STATUS = ["available", "occupied", "cleaning", "maintenance"] as const
 export const DISCHARGE_TYPES = ["home", "transfer", "against_advice", "death", "other"] as const
 const MAR_STATUS = ["given", "held", "refused"] as const
+/** مصدر الإدخال (الشامل: اتجاه التحويل) — الطبيب الخاص والمستشفى الخارجي يحتاجان اسم المحوِّل */
+export const ADMISSION_SOURCES = ["er", "clinic", "private_doctor", "outside_hospital", "delivery_room", "delivery"] as const
+export const COVERAGE_TYPES = ["percent", "class", "daily", "ceiling"] as const
+
+/** حقول الإدخال الإدارية (مصدر، مرافق، درجة، تصنيف، اتفاقية، تغطية) — مشتركة بين الإدخال والتعديل */
+async function admissionFields(input: any) {
+  const source = ADMISSION_SOURCES.includes(input.source_kind) ? String(input.source_kind) : null
+  const referrer = text(input.referrer_name, 150) || null
+  if ((source === "private_doctor" || source === "outside_hospital") && !referrer) throw new HospitalError(source === "private_doctor" ? "اكتب اسم الطبيب المحوِّل" : "اكتب اسم المستشفى المحوِّل")
+  const hasCompanion = input.has_companion === true || input.has_companion === "true"
+  const companion = { name: hasCompanion ? text(input.companion_name, 150) || null : null, idNo: hasCompanion ? text(input.companion_id_no, 30) || null : null, relation: hasCompanion ? text(input.companion_relation, 40) || null : null }
+  if (hasCompanion && !companion.name) throw new HospitalError("اكتب اسم المرافق")
+  const roomClass = idOrNull(input.room_class_id), category = idOrNull(input.category_id)
+  if (roomClass) { const [row] = (await sql`SELECT is_active FROM hos_room_classes WHERE id = ${roomClass}`) as any[]; if (!row) throw new HospitalError("درجة الغرفة غير موجودة") }
+  if (category) { const [row] = (await sql`SELECT 1 FROM hos_admission_categories WHERE id = ${category}`) as any[]; if (!row) throw new HospitalError("تصنيف الإدخال غير موجود") }
+  const withDeal = input.with_deal === true || input.with_deal === "true"
+  const diagnosis = text(input.admit_diagnosis, 1000) || null
+  if (withDeal && !diagnosis) throw new HospitalError("الإدخال باتفاقية يحتاج التشخيص")
+  const coverageType = COVERAGE_TYPES.includes(input.coverage_type) ? String(input.coverage_type) : "percent"
+  const money = (v: unknown) => (v === "" || v == null ? null : num(v))
+  const percent = money(input.coverage_percent)
+  if (percent != null && (percent < 0 || percent > 100)) throw new HospitalError("نسبة التغطية بين 0 و 100")
+  const ceilings = { c1: money(input.ceiling_1), c2: money(input.ceiling_2), c3: money(input.ceiling_3), icu: money(input.ceiling_icu), amount: money(input.ceiling_amount) }
+  if (Object.values(ceilings).some((v) => v != null && v < 0)) throw new HospitalError("السقوف لا تكون سالبة")
+  if (coverageType === "class" && !roomClass) throw new HospitalError("التغطية حسب الدرجة تحتاج درجة الغرفة المستحقة")
+  if (coverageType === "daily" && [ceilings.c1, ceilings.c2, ceilings.c3, ceilings.icu].every((v) => v == null)) throw new HospitalError("أدخل سقفاً يومياً لدرجة واحدة على الأقل")
+  if (coverageType === "ceiling" && ceilings.amount == null) throw new HospitalError("أدخل سقف مبلغ التغطية")
+  return {
+    source, referrer: source === "private_doctor" || source === "outside_hospital" ? referrer : null, hasCompanion, companion, roomClass, category, withDeal, diagnosis,
+    coveredCode: text(input.covered_code, 60) || null, coverageType, percent, ceilings,
+    patientPaysExcess: !(input.patient_pays_excess === false || input.patient_pays_excess === "false"),
+  }
+}
+type AdmissionFields = Awaited<ReturnType<typeof admissionFields>>
+async function writeAdmissionFields(admissionId: number, f: AdmissionFields, userId: string | null) {
+  await sql`UPDATE hos_admissions SET source_kind = ${f.source}, referrer_name = ${f.referrer}, has_companion = ${f.hasCompanion}, companion_name = ${f.companion.name},
+    companion_id_no = ${f.companion.idNo}, companion_relation = ${f.companion.relation}, room_class_id = ${f.roomClass}, category_id = ${f.category}, with_deal = ${f.withDeal},
+    admit_diagnosis = ${f.diagnosis}, covered_code = ${f.coveredCode}, coverage_type = ${f.coverageType}, coverage_percent = ${f.percent},
+    ceiling_1 = ${f.ceilings.c1}, ceiling_2 = ${f.ceilings.c2}, ceiling_3 = ${f.ceilings.c3}, ceiling_icu = ${f.ceilings.icu}, ceiling_amount = ${f.ceilings.amount},
+    patient_pays_excess = ${f.patientPaysExcess} WHERE id = ${admissionId}`
+  if (userId) await sql`UPDATE hos_admissions SET update_user = ${userId}, updated_at = now() WHERE id = ${admissionId}`
+}
 
 // ------------------------------------------------------------------
 // لوحة الأسرّة
@@ -58,7 +100,8 @@ async function freeBed(bedId: number) {
 // ------------------------------------------------------------------
 // الإدخال، النقل، الخروج، الإلغاء
 // ------------------------------------------------------------------
-export async function admitPatient(input: any, userId: string, branchId: number | null) {
+/** canReadmit: صلاحية «مكتب الدخول — تعديل» تسمح بإدخال مريض منوَّم أصلاً (الشامل: صلاحية 913) مع سبب */
+export async function admitPatient(input: any, userId: string, branchId: number | null, canReadmit = false) {
   await ensureHospitalTables()
   const patientId = idOrNull(input.patient_id)
   const doctorId = idOrNull(input.doctor_id)
@@ -70,9 +113,13 @@ export async function admitPatient(input: any, userId: string, branchId: number 
   const reason = text(input.reason, 2000)
   if (!reason) throw new HospitalError("اكتب سبب الإدخال")
   const insurer = idOrNull(input.insurer_id)
+  if (!insurer && text(input.insurance_card_no, 60)) throw new HospitalError("رقم البطاقة يحتاج شركة التأمين")
+  const fields = await admissionFields(input)
+  const readmitReason = text(input.readmit_reason, 500)
   return withTenantTransaction(async () => {
     const [current] = (await sql`SELECT admission_no FROM hos_admissions WHERE patient_id = ${patientId} AND status = 'admitted'`) as any[]
-    if (current) throw new HospitalError(`المريض منوَّم حالياً (إدخال ${current.admission_no})`)
+    if (current && !canReadmit) throw new HospitalError(`المريض منوَّم حالياً (إدخال ${current.admission_no})`)
+    if (current && readmitReason.length < 5) throw new HospitalError(`المريض منوَّم حالياً (إدخال ${current.admission_no}) — اكتب سبب إعادة الإدخال للمتابعة`)
     const bed = await freeBed(bedId)
     if (sourceVisitId) {
       const [source] = (await sql`SELECT patient_id, status FROM hos_visits WHERE id = ${sourceVisitId}`) as any[]
@@ -86,10 +133,11 @@ export async function admitPatient(input: any, userId: string, branchId: number 
     const admissionNo = await nextNo("admission", "A")
     const [ward] = (await sql`SELECT ward_id FROM hos_beds WHERE id = ${bedId}`) as any[]
     const [row] = (await sql`
-      INSERT INTO hos_admissions (admission_no, patient_id, visit_id, source_visit_id, doctor_id, ward_id, bed_id, reason, admit_diagnosis, insert_user)
-      VALUES (${admissionNo}, ${patientId}, ${visitId}, ${sourceVisitId}, ${doctorId}, ${ward.ward_id}, ${bedId}, ${reason}, ${text(input.admit_diagnosis, 1000) || null}, ${userId})
+      INSERT INTO hos_admissions (admission_no, patient_id, visit_id, source_visit_id, doctor_id, ward_id, bed_id, reason, admit_diagnosis, readmit_reason, insert_user)
+      VALUES (${admissionNo}, ${patientId}, ${visitId}, ${sourceVisitId}, ${doctorId}, ${ward.ward_id}, ${bedId}, ${reason}, ${text(input.admit_diagnosis, 1000) || null}, ${current ? readmitReason : null}, ${userId})
       RETURNING id
     `) as any[]
+    await writeAdmissionFields(Number(row.id), fields, null)
     await sql`INSERT INTO hos_bed_moves (admission_id, bed_id, daily_price, is_first, insert_user) VALUES (${row.id}, ${bedId}, ${num(bed.price)}, true, ${userId})`
     await sql`UPDATE hos_beds SET status = 'occupied' WHERE id = ${bedId}`
     return { id: Number(row.id), admission_no: admissionNo, visit_id: visitId }
@@ -150,6 +198,14 @@ export async function cancelAdmission(admissionId: number, reason: string) {
     if (invoiced) throw new HospitalError("للإدخال فاتورة — ألغِ الفاتورة أولاً")
     const [dispensed] = (await sql`SELECT 1 FROM hos_dispenses WHERE visit_id = ${admission.visit_id} AND quantity > returned_qty LIMIT 1`) as any[]
     if (dispensed) throw new HospitalError("صُرفت أدوية لهذا الإدخال — أرجعها من الصيدلية أولاً")
+    // الشامل: «هذا المريض عليه حركات لا يمكن حذفه»
+    const [moves] = (await sql`
+      SELECT (SELECT COUNT(*) FROM hos_lab_orders WHERE visit_id = ${admission.visit_id} AND status <> 'cancelled')
+           + (SELECT COUNT(*) FROM hos_radiology_orders WHERE visit_id = ${admission.visit_id} AND status <> 'cancelled')
+           + (SELECT COUNT(*) FROM hos_prescriptions WHERE visit_id = ${admission.visit_id} AND status <> 'cancelled')
+           + (SELECT COUNT(*) FROM hos_visit_services WHERE visit_id = ${admission.visit_id})
+           + (SELECT COUNT(*) FROM hos_charges WHERE visit_id = ${admission.visit_id} AND NOT cancelled) AS n`) as any[]
+    if (Number(moves.n)) throw new HospitalError("على الإدخال حركات (طلبات أو خدمات أو أدوية) — ألغِها أولاً أو أخرج المريض")
     await sql`UPDATE hos_bed_moves SET to_at = now() WHERE admission_id = ${admissionId} AND to_at IS NULL`
     await sql`UPDATE hos_admissions SET status = 'cancelled', cancel_reason = ${why} WHERE id = ${admissionId}`
     await sql`UPDATE hos_visits SET status = 'cancelled', cancel_reason = ${why} WHERE id = ${admission.visit_id}`
@@ -165,10 +221,14 @@ export async function listAdmissions(filters: { status?: string | null; search?:
   const from = isoDate(filters.from), to = isoDate(filters.to)
   return sql`
     SELECT a.id, a.admission_no, a.status, a.admitted_at, a.discharged_at, a.discharge_type, a.visit_id, a.reason,
+           a.source_kind, a.referrer_name, a.has_companion, a.companion_name, a.coverage_type, a.readmit_reason, a.forced_exit_reason, rc.name AS room_class_name,
+           ins.name AS insurer_name, iu.full_name AS insert_user_name, uu.full_name AS update_user_name,
            p.id AS patient_id, p.full_name AS patient_name, p.mrn, d.name AS doctor_name, w.name AS ward_name, b.code AS bed_code,
            (COALESCE(a.discharged_at, now())::date - a.admitted_at::date) AS days
-    FROM hos_admissions a JOIN hos_patients p ON p.id = a.patient_id
+    FROM hos_admissions a JOIN hos_patients p ON p.id = a.patient_id JOIN hos_visits v ON v.id = a.visit_id
     LEFT JOIN hos_doctors d ON d.id = a.doctor_id LEFT JOIN hos_wards w ON w.id = a.ward_id LEFT JOIN hos_beds b ON b.id = a.bed_id
+    LEFT JOIN hos_room_classes rc ON rc.id = a.room_class_id LEFT JOIN hos_insurers ins ON ins.id = v.insurer_id
+    LEFT JOIN user_settings iu ON iu.user_id::text = a.insert_user LEFT JOIN user_settings uu ON uu.user_id::text = a.update_user
     WHERE (${status}::text IS NULL OR a.status = ${status})
       AND (${pattern}::text IS NULL OR p.full_name ILIKE ${pattern} OR p.mrn ILIKE ${pattern} OR a.admission_no ILIKE ${pattern})
       AND (${from}::date IS NULL OR a.admitted_at::date >= ${from}::date) AND (${to}::date IS NULL OR a.admitted_at::date <= ${to}::date)
@@ -176,13 +236,104 @@ export async function listAdmissions(filters: { status?: string | null; search?:
   `
 }
 
+/** تعديل بيانات الإدخال الإدارية (المصدر، المرافق، الدرجة، التغطية، التأمين…). تاريخ الدخول بصلاحية مكتب الدخول — يحرّك بداية أول سرير */
+export async function updateAdmission(admissionId: number, input: any, userId: string, canChangeDate: boolean) {
+  await ensureHospitalTables()
+  const fields = await admissionFields(input)
+  const reason = text(input.reason, 2000)
+  if (!reason) throw new HospitalError("اكتب سبب الإدخال")
+  const insurer = idOrNull(input.insurer_id)
+  if (!insurer && text(input.insurance_card_no, 60)) throw new HospitalError("رقم البطاقة يحتاج شركة التأمين")
+  return withTenantTransaction(async () => {
+    const [admission] = (await sql`SELECT * FROM hos_admissions WHERE id = ${admissionId} FOR UPDATE`) as any[]
+    if (!admission) throw new HospitalError("الإدخال غير موجود")
+    if (admission.status === "cancelled") throw new HospitalError("الإدخال ملغى")
+    await writeAdmissionFields(admissionId, fields, userId)
+    await sql`UPDATE hos_admissions SET reason = ${reason} WHERE id = ${admissionId}`
+    if (input.insurer_id !== undefined) {
+      const [billed] = (await sql`SELECT 1 FROM hos_invoices WHERE visit_id = ${admission.visit_id} AND status <> 'cancelled' LIMIT 1`) as any[]
+      const [visit] = (await sql`SELECT insurer_id FROM hos_visits WHERE id = ${admission.visit_id}`) as any[]
+      if (billed && (Number(visit?.insurer_id) || null) !== insurer) throw new HospitalError("صدرت فاتورة على الإدخال — ألغِها قبل تغيير شركة التأمين")
+      await sql`UPDATE hos_visits SET insurance_set = true, insurer_id = ${insurer}, insurance_card_no = ${insurer ? text(input.insurance_card_no, 60) || null : null} WHERE id = ${admission.visit_id}`
+    }
+    const when = text(input.admitted_at, 30)
+    if (when) {
+      const next = new Date(when)
+      if (Number.isNaN(next.getTime())) throw new HospitalError("تاريخ الدخول غير صالح")
+      if (Math.abs(next.getTime() - new Date(admission.admitted_at).getTime()) > 59000) {
+        if (!canChangeDate) throw new HospitalError("تعديل تاريخ الدخول يحتاج صلاحية «مكتب الدخول — تعديل»")
+        if (next.getTime() > Date.now()) throw new HospitalError("تاريخ الدخول في المستقبل")
+        const [first] = (await sql`SELECT id, to_at FROM hos_bed_moves WHERE admission_id = ${admissionId} AND is_first`) as any[]
+        const [later] = (await sql`SELECT MIN(from_at) AS at FROM hos_bed_moves WHERE admission_id = ${admissionId} AND NOT is_first`) as any[]
+        const limit = first?.to_at || later?.at || admission.discharged_at
+        if (limit && next.getTime() >= new Date(limit).getTime()) throw new HospitalError("تاريخ الدخول بعد نهاية أول إقامة على السرير")
+        const [billedBed] = (await sql`SELECT 1 FROM hos_invoice_lines il JOIN hos_invoices i ON i.id = il.invoice_id WHERE il.source_type = 'bed' AND il.source_id = ${first?.id || 0} AND i.status <> 'cancelled'`) as any[]
+        if (billedBed) throw new HospitalError("فُوترت إقامة السرير الأول — ألغِ الفاتورة قبل تعديل تاريخ الدخول")
+        await sql`UPDATE hos_admissions SET admitted_at = ${next} WHERE id = ${admissionId}`
+        if (first) await sql`UPDATE hos_bed_moves SET from_at = ${next} WHERE id = ${first.id}`
+        await sql`UPDATE hos_visits SET visit_date = ${next}::date WHERE id = ${admission.visit_id}`
+      }
+    }
+    return { ok: true }
+  })
+}
+
+/** الطلبات غير المنجزة على الزيارة (مختبر غير مكتمل، أشعة بلا تقرير) — تحذير قبل المغادرة/الإخراج */
+export async function unfinishedOrders(visitId: number) {
+  const [row] = (await sql`
+    SELECT (SELECT COUNT(*)::int FROM hos_lab_orders WHERE visit_id = ${visitId} AND status IN ('ordered', 'collected'))
+         + (SELECT COUNT(*)::int FROM hos_radiology_orders WHERE visit_id = ${visitId} AND status IN ('ordered', 'performed')) AS n`) as any[]
+  return Number(row?.n || 0)
+}
+
+/** الإخراج الإجباري من مكتب الدخول (الشامل: صلاحية 907) — بلا ملخص طبي، مع سبب، وتأكيد إن وُجدت طلبات غير منجزة */
+export async function forcedExit(admissionId: number, input: any, userId: string) {
+  await ensureHospitalTables()
+  const reason = text(input.reason, 500)
+  if (reason.length < 3) throw new HospitalError("اكتب سبب الإخراج الإجباري")
+  return withTenantTransaction(async () => {
+    const admission = await lockAdmitted(admissionId)
+    const pending = await unfinishedOrders(Number(admission.visit_id))
+    if (pending && !input.confirm_unfinished) throw new HospitalError(`للمريض ${pending} فحوص غير منجزة — أكّد الإخراج للمتابعة`)
+    await sql`UPDATE hos_bed_moves SET to_at = now() WHERE admission_id = ${admissionId} AND to_at IS NULL`
+    await sql`UPDATE hos_admissions SET status = 'discharged', discharged_at = now(), discharge_type = 'forced', forced_exit_reason = ${reason},
+      discharge_summary = COALESCE(discharge_summary, ${`إخراج إجباري من مكتب الدخول: ${reason}`}), discharge_user = ${userId} WHERE id = ${admissionId}`
+    await sql`UPDATE hos_beds SET status = 'cleaning' WHERE id = ${admission.bed_id}`
+    await sql`UPDATE hos_visits SET status = 'done', closed_at = now() WHERE id = ${admission.visit_id}`
+    return { ok: true, visit_id: Number(admission.visit_id) }
+  })
+}
+
+/** «المرضى المغادرون» (الشامل: المحوَّلون إلى التسجيل): خرجوا خلال 60 يوماً وعليهم بنود غير مفوترة أو رصيد غير مقبوض */
+export async function leavingPatients() {
+  await ensureHospitalTables()
+  const rows = (await sql`
+    SELECT a.id, a.admission_no, a.visit_id, a.discharged_at, a.discharge_type, a.forced_exit_reason, p.id AS patient_id, p.full_name AS patient_name, p.mrn,
+           d.name AS doctor_name, w.name AS ward_name,
+           COALESCE((SELECT SUM(patient_share) FROM hos_invoices WHERE visit_id = a.visit_id AND status = 'posted'), 0)
+         - COALESCE((SELECT SUM(pm.amount) FROM hos_payments pm LEFT JOIN voucher_header_tbl h ON h.id = pm.receipt_id WHERE pm.visit_id = a.visit_id AND COALESCE(h.status, 2) <> 3), 0) AS due,
+           (SELECT COUNT(*)::int FROM hos_lab_orders WHERE visit_id = a.visit_id AND status IN ('ordered', 'collected'))
+         + (SELECT COUNT(*)::int FROM hos_radiology_orders WHERE visit_id = a.visit_id AND status IN ('ordered', 'performed')) AS unfinished
+    FROM hos_admissions a JOIN hos_patients p ON p.id = a.patient_id LEFT JOIN hos_doctors d ON d.id = a.doctor_id LEFT JOIN hos_wards w ON w.id = a.ward_id
+    WHERE a.status = 'discharged' AND a.discharged_at > now() - interval '60 days'
+    ORDER BY a.discharged_at DESC`) as any[]
+  if (!rows.length) return rows
+  const unbilled = (await sql.unsafe(`SELECT l.visit_id, SUM(l.quantity * l.price) AS amount FROM (${linesSql("v.id = ANY($1::int[])")}) l WHERE NOT l.billed GROUP BY l.visit_id`,
+    [rows.map((r) => Number(r.visit_id))] as any[])) as any[]
+  return rows.map((r) => ({ ...r, due: num(r.due), unbilled: num(unbilled.find((u) => Number(u.visit_id) === Number(r.visit_id))?.amount) }))
+    .filter((r) => r.due > 0.0005 || r.unbilled > 0.0005)
+}
+
 export async function loadAdmission(admissionId: number) {
   await ensureHospitalTables()
   const [admission] = (await sql`
     SELECT a.*, p.full_name AS patient_name, p.mrn, p.gender, p.allergies, date_part('year', age(p.birth_date))::int AS age,
-           d.name AS doctor_name, w.name AS ward_name, b.code AS bed_code, b.room, v.visit_no,
+           d.name AS doctor_name, w.name AS ward_name, b.code AS bed_code, b.room, v.visit_no, v.insurer_id, v.insurance_card_no, v.insurance_set,
+           rc.name AS room_class_name, ac.name AS category_name, ins.name AS insurer_name, uu.full_name AS update_user_name,
            (COALESCE(a.discharged_at, now())::date - a.admitted_at::date) AS days
     FROM hos_admissions a JOIN hos_patients p ON p.id = a.patient_id JOIN hos_visits v ON v.id = a.visit_id
+    LEFT JOIN hos_room_classes rc ON rc.id = a.room_class_id LEFT JOIN hos_admission_categories ac ON ac.id = a.category_id
+    LEFT JOIN hos_insurers ins ON ins.id = v.insurer_id LEFT JOIN user_settings uu ON uu.user_id::text = a.update_user
     LEFT JOIN hos_doctors d ON d.id = a.doctor_id LEFT JOIN hos_wards w ON w.id = a.ward_id LEFT JOIN hos_beds b ON b.id = a.bed_id
     WHERE a.id = ${admissionId}
   `) as any[]

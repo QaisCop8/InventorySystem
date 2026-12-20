@@ -1,0 +1,298 @@
+"use client"
+
+import { tr, appDir } from "@/lib/i18n"
+import { useCallback, useEffect, useState } from "react"
+import { BedDouble, ClipboardList, FileText, LogOut, Pencil, Plus, RefreshCw, Search, Wallet } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
+import FormErrorMessages from "@/components/common/FormErrorMessages"
+import { ReportGrid } from "@/components/reports/report-grid"
+import { sectionHref } from "@/lib/section-url"
+import { CheckoutDialog, printHospitalReceipt } from "@/components/hospitals/hos-registration"
+import {
+  errorText, Field, MiniTable, fmtDateTime, HOS_SMALL_DIALOG_CLASS, HosTabs, hosGet, hosPost, INPUT_CLASS, money, Notice, PatientPicker, ReasonDialog, type Row, SELECT_CLASS, todayIso, shiftDay,
+  useHosSetup,
+} from "@/components/hospitals/hos-shared"
+
+// مكتب الدخول (الشامل: MainRegistration + Registeration): نموذج الإدخال الكامل (المصدر والمحوِّل، المرافق، الدرجة، التصنيف، الاتفاقية،
+// التأمين ونوع التغطية والسقوف)، سجل الإدخالات، المغادرون بانتظار المحاسبة (مع تحذير الفحوص غير المنجزة)، الإخراج الإجباري،
+// وأزرار المحاسبة. lib/hospital-inpatient.ts (admissionFields, updateAdmission, forcedExit, leavingPatients) + lib/hospital-billing.ts insurerTotals.
+export const ADMISSION_SOURCE: Record<string, string> = {
+  er: "قسم الطوارئ", clinic: "العيادات الخارجية", private_doctor: "طبيب خاص", outside_hospital: "مستشفى خارجي", delivery_room: "غرفة الولادة", delivery: "الولادة",
+}
+const COVERAGE_TYPE: Record<string, string> = { percent: "نسبة على كل البنود", class: "حسب درجة الغرفة المستحقة", daily: "سقف يومي لكل درجة", ceiling: "سقف مبلغ للإدخال" }
+const RELATIONS = ["أب", "أم", "زوج", "زوجة", "ابن", "ابنة", "أخ", "أخت", "قريب", "صديق"]
+const ADMISSION_STATUS: Record<string, string> = { admitted: "منوَّم", discharged: "خرج", cancelled: "ملغى" }
+const toLocalInput = (value: unknown) => {
+  if (!value) return ""
+  const d = new Date(String(value))
+  if (Number.isNaN(d.getTime())) return ""
+  const pad = (n: number) => String(n).padStart(2, "0")
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+const blankAdmission = (): Row => ({
+  doctor_id: "", bed_id: "", reason: "", admit_diagnosis: "", source_kind: "", referrer_name: "", has_companion: false, companion_name: "", companion_id_no: "",
+  companion_relation: "", room_class_id: "", category_id: "", with_deal: false, covered_code: "", insurer: "file", insurance_card_no: "", coverage_percent: "",
+  coverage_type: "percent", ceiling_1: "", ceiling_2: "", ceiling_3: "", ceiling_icu: "", ceiling_amount: "", patient_pays_excess: true, readmit_reason: "", admitted_at: "",
+})
+
+/** نموذج الإدخال: جديد (admissionId = null) أو تعديل البيانات الإدارية لإدخال قائم */
+export function AdmissionDialog({ open, admissionId, bedId, onClose, onDone }: { open: boolean; admissionId: number | null; bedId?: number | null; onClose: () => void; onDone: (admissionId: number) => void }) {
+  const { setup } = useHosSetup()
+  const [patient, setPatient] = useState<Row | null>(null)
+  const [form, setForm] = useState<Row>(blankAdmission())
+  const [beds, setBeds] = useState<Row[]>([])
+  const [loaded, setLoaded] = useState<Row | null>(null)
+  const [needsReadmit, setNeedsReadmit] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const set = (patch: Row) => setForm((f) => ({ ...f, ...patch }))
+  useEffect(() => {
+    if (!open) return
+    setError(""); setNeedsReadmit(false); setPatient(null); setLoaded(null)
+    if (admissionId) {
+      hosGet<Row>(`view=admission&id=${admissionId}`).then(({ admission: a }) => {
+        setLoaded(a)
+        const str = (v: unknown) => (v == null ? "" : String(v))
+        setForm({
+          ...blankAdmission(), reason: str(a.reason), admit_diagnosis: str(a.admit_diagnosis), source_kind: str(a.source_kind), referrer_name: str(a.referrer_name),
+          has_companion: !!a.has_companion, companion_name: str(a.companion_name), companion_id_no: str(a.companion_id_no), companion_relation: str(a.companion_relation),
+          room_class_id: str(a.room_class_id), category_id: str(a.category_id), with_deal: !!a.with_deal, covered_code: str(a.covered_code),
+          insurer: a.insurance_set ? str(a.insurer_id) : "file", insurance_card_no: str(a.insurance_card_no), coverage_percent: a.coverage_percent == null ? "" : String(Number(a.coverage_percent)),
+          coverage_type: a.coverage_type || "percent", ceiling_1: str(a.ceiling_1), ceiling_2: str(a.ceiling_2), ceiling_3: str(a.ceiling_3), ceiling_icu: str(a.ceiling_icu),
+          ceiling_amount: str(a.ceiling_amount), patient_pays_excess: a.patient_pays_excess !== false, admitted_at: toLocalInput(a.admitted_at),
+        })
+      }).catch((cause) => setError(errorText(cause, tr("تعذر تحميل الإدخال"))))
+    } else {
+      setForm({ ...blankAdmission(), bed_id: bedId ? String(bedId) : "" })
+      hosGet<Row>("view=bed-board").then((board) => setBeds((board.wards || []).flatMap((w: Row) => w.beds.filter((b: Row) => b.status === "available").map((b: Row) => ({ ...b, ward_name: w.name })))))
+        .catch(() => setBeds([]))
+    }
+  }, [open, admissionId, bedId])
+  if (!open) return null
+  const save = async () => {
+    setError("")
+    if (!admissionId && !patient) { setError(tr("اختر المريض")); return }
+    const { insurer, ...rest } = form
+    const body: Row = { ...rest, ...(insurer === "file" ? {} : { insurer_id: insurer || null }) }
+    if (insurer === "file") delete body.insurance_card_no
+    setBusy(true)
+    try {
+      if (admissionId) { await hosPost({ action: "admission_update", id: admissionId, ...body }); onDone(admissionId) }
+      else { const res = await hosPost<Row>({ action: "admit", patient_id: patient!.id, ...body }); onDone(Number(res.id)) }
+    } catch (cause) {
+      const message = errorText(cause, tr("تعذر الحفظ"))
+      if (message.includes("سبب إعادة الإدخال")) setNeedsReadmit(true)
+      setError(message)
+    } finally { setBusy(false) }
+  }
+  const money3 = (key: string, label: string) => <Field label={tr(label)}><input className={INPUT_CLASS} type="number" dir="ltr" min={0} value={form[key]} onChange={(e) => set({ [key]: e.target.value })} /></Field>
+  const legend = "rounded-full border border-teal-100 bg-teal-50 px-3 text-xs font-bold text-teal-800"
+  return (
+    <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
+      <DialogContent className={`${HOS_SMALL_DIALOG_CLASS} max-w-4xl`} dir={appDir()} onInteractOutside={(e) => e.preventDefault()}>
+        <DialogTitle className="flex items-center gap-2 font-bold"><BedDouble className="h-5 w-5 text-teal-600" />
+          {admissionId ? `${tr("بيانات الإدخال")} ${loaded?.admission_no || ""} — ${loaded?.patient_name || ""}` : tr("إدخال مريض")}</DialogTitle>
+        <FormErrorMessages error={error} />
+        <div className="grid gap-3 sm:grid-cols-3">
+          {!admissionId && <>
+            <Field label={tr("المريض")} wide required><PatientPicker value={patient} onChange={setPatient} /></Field>
+            {patient?.allergies && <div className="sm:col-span-3"><Notice tone="warn" text={`${tr("حساسية")}: ${patient.allergies}`} /></div>}
+            <Field label={tr("الطبيب المعالج")} required>
+              <select className={SELECT_CLASS} value={form.doctor_id} onChange={(e) => set({ doctor_id: e.target.value })}>
+                <option value="" />{setup.doctors.filter((d) => d.is_active).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+            </Field>
+            <Field label={tr("السرير")} required>
+              <select className={SELECT_CLASS} value={form.bed_id} onChange={(e) => set({ bed_id: e.target.value })}>
+                <option value="" />{beds.map((b: Row) => <option key={b.id} value={b.id}>{b.ward_name} / {b.code}{b.room ? ` (${b.room})` : ""} — {money(b.daily_price)}</option>)}
+              </select>
+            </Field>
+          </>}
+          {admissionId && <Field label={tr("تاريخ ووقت الدخول (بصلاحية مكتب الدخول)")}><input className={INPUT_CLASS} type="datetime-local" dir="ltr" value={form.admitted_at} onChange={(e) => set({ admitted_at: e.target.value })} /></Field>}
+          <Field label={tr("مصدر الإدخال")}>
+            <select className={SELECT_CLASS} value={form.source_kind} onChange={(e) => set({ source_kind: e.target.value })}>
+              <option value="" />{Object.entries(ADMISSION_SOURCE).map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}
+            </select>
+          </Field>
+          {(form.source_kind === "private_doctor" || form.source_kind === "outside_hospital") && (
+            <Field label={form.source_kind === "private_doctor" ? tr("اسم الطبيب المحوِّل") : tr("اسم المستشفى المحوِّل")} required><input className={INPUT_CLASS} value={form.referrer_name} onChange={(e) => set({ referrer_name: e.target.value })} /></Field>
+          )}
+          <Field label={tr("سبب الإدخال")} wide required><textarea className={`${INPUT_CLASS} h-16 py-1`} value={form.reason} onChange={(e) => set({ reason: e.target.value })} /></Field>
+          <Field label={tr("التشخيص المبدئي")} wide required={form.with_deal}><input className={INPUT_CLASS} value={form.admit_diagnosis} onChange={(e) => set({ admit_diagnosis: e.target.value })} /></Field>
+          <Field label={tr("درجة الغرفة المستحقة")}>
+            <select className={SELECT_CLASS} value={form.room_class_id} onChange={(e) => set({ room_class_id: e.target.value })}>
+              <option value="">{tr("بلا")}</option>{(setup.room_classes || []).filter((c) => c.is_active || String(c.id) === form.room_class_id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </Field>
+          <Field label={tr("التصنيف")}>
+            <select className={SELECT_CLASS} value={form.category_id} onChange={(e) => set({ category_id: e.target.value })}>
+              <option value="">{tr("بلا")}</option>{(setup.admission_categories || []).filter((c) => c.is_active || String(c.id) === form.category_id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </Field>
+          <label className="flex items-center gap-2 self-end text-sm font-semibold"><input type="checkbox" className="accent-teal-600" checked={form.with_deal} onChange={(e) => set({ with_deal: e.target.checked })} />{tr("إدخال باتفاقية (يحتاج التشخيص)")}</label>
+        </div>
+
+        <fieldset className="grid gap-3 rounded-xl border p-3 sm:grid-cols-4">
+          <legend className={legend}>{tr("المرافق")}</legend>
+          <label className="flex items-center gap-2 self-end text-sm font-semibold"><input type="checkbox" className="accent-teal-600" checked={form.has_companion} onChange={(e) => set({ has_companion: e.target.checked })} />{tr("مع مرافق")}</label>
+          {form.has_companion && <>
+            <Field label={tr("اسم المرافق")} required><input className={INPUT_CLASS} value={form.companion_name} onChange={(e) => set({ companion_name: e.target.value })} /></Field>
+            <Field label={tr("هوية المرافق")}><input className={INPUT_CLASS} dir="ltr" value={form.companion_id_no} onChange={(e) => set({ companion_id_no: e.target.value })} /></Field>
+            <Field label={tr("صلة القرابة")}><input list="hos-relations" className={INPUT_CLASS} value={form.companion_relation} onChange={(e) => set({ companion_relation: e.target.value })} />
+              <datalist id="hos-relations">{RELATIONS.map((r) => <option key={r} value={tr(r)} />)}</datalist></Field>
+          </>}
+        </fieldset>
+
+        <fieldset className="grid gap-3 rounded-xl border p-3 sm:grid-cols-4">
+          <legend className={legend}>{tr("التأمين والتغطية")}</legend>
+          <Field label={tr("شركة التأمين")}>
+            <select className={SELECT_CLASS} value={form.insurer} onChange={(e) => set({ insurer: e.target.value })}>
+              <option value="file">{tr("حسب ملف المريض")}</option><option value="">{tr("بدون تأمين — نقدي")}</option>
+              {setup.insurers.filter((c) => c.is_active || String(c.id) === form.insurer).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </Field>
+          <Field label={tr("رقم البطاقة")}><input className={INPUT_CLASS} dir="ltr" disabled={form.insurer === "file"} value={form.insurance_card_no} onChange={(e) => set({ insurance_card_no: e.target.value })} /></Field>
+          <Field label={tr("نسبة تغطية خاصة % (فارغ = نسبة الشركة)")}><input className={INPUT_CLASS} type="number" dir="ltr" min={0} max={100} value={form.coverage_percent} onChange={(e) => set({ coverage_percent: e.target.value })} /></Field>
+          <Field label={tr("رمز التغطية / الموافقة")}><input className={INPUT_CLASS} dir="ltr" value={form.covered_code} onChange={(e) => set({ covered_code: e.target.value })} /></Field>
+          <Field label={tr("نوع التغطية")} wide>
+            <select className={SELECT_CLASS} value={form.coverage_type} onChange={(e) => set({ coverage_type: e.target.value })}>{Object.entries(COVERAGE_TYPE).map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}</select>
+          </Field>
+          {form.coverage_type === "class" && <p className="self-end text-xs text-slate-500 sm:col-span-2">{tr("يغطي التأمين أجرة السرير حتى أجرة الدرجة المستحقة أعلاه؛ الفرق على المريض.")}</p>}
+          {form.coverage_type === "daily" && <>{money3("ceiling_1", "سقف يومي — درجة أولى")}{money3("ceiling_2", "سقف يومي — درجة ثانية")}{money3("ceiling_3", "سقف يومي — درجة ثالثة")}{money3("ceiling_icu", "سقف يومي — عناية")}</>}
+          {form.coverage_type === "ceiling" && <>
+            {money3("ceiling_amount", "سقف مبلغ التغطية")}
+            <label className="flex items-center gap-2 self-end text-sm font-semibold"><input type="checkbox" className="accent-teal-600" checked={form.patient_pays_excess} onChange={(e) => set({ patient_pays_excess: e.target.checked })} />{tr("المريض يدفع الفرق فوق السقف")}</label>
+          </>}
+        </fieldset>
+        {needsReadmit && <Field label={tr("سبب إعادة الإدخال (المريض منوَّم حالياً)")} required><input className={INPUT_CLASS} value={form.readmit_reason} onChange={(e) => set({ readmit_reason: e.target.value })} /></Field>}
+        {loaded?.update_user_name && <p className="text-xs text-slate-500">{tr("آخر تعديل")}: {loaded.update_user_name} — {fmtDateTime(loaded.updated_at)}</p>}
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose}>{tr("إلغاء")}</Button>
+          <Button className="bg-teal-600 hover:bg-teal-700" disabled={busy} onClick={() => void save()}><BedDouble className="me-1.5 h-4 w-4" />{admissionId ? tr("حفظ") : tr("إدخال")}</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** مكتب الدخول */
+export function HosAdmissionsOffice() {
+  const [tab, setTab] = useState<"list" | "leaving">("leaving")
+  const [filters, setFilters] = useState({ status: "admitted", from: shiftDay(todayIso(), -30), to: todayIso(), search: "" })
+  const [rows, setRows] = useState<Row[]>([])
+  const [leaving, setLeaving] = useState<Row[]>([])
+  const [editing, setEditing] = useState<{ id: number | null } | null>(null)
+  const [selected, setSelected] = useState<Row | null>(null)
+  const [checkout, setCheckout] = useState<Row | null>(null)
+  const [exiting, setExiting] = useState<Row | null>(null)
+  const [confirmExit, setConfirmExit] = useState<{ row: Row; reason: string; message: string } | null>(null)
+  const [error, setError] = useState("")
+  const [notice, setNotice] = useState("")
+  const load = useCallback(async () => {
+    try {
+      const status = filters.status === "all" ? "" : filters.status
+      const [list, out] = await Promise.all([
+        hosGet<{ rows: Row[] }>(`view=admissions&status=${status}&from=${filters.status === "admitted" ? "" : filters.from}&to=${filters.status === "admitted" ? "" : filters.to}&search=${encodeURIComponent(filters.search)}`),
+        hosGet<{ rows: Row[] }>("view=admissions-leaving"),
+      ])
+      setRows(list.rows); setLeaving(out.rows); setError("")
+    } catch (cause) { setError(errorText(cause, tr("تعذر التحميل"))) }
+  }, [filters])
+  useEffect(() => { void load() }, [load])
+  const openSection = (section: string) => window.open(sectionHref(section), "_blank", "noopener")
+  const doExit = async (row: Row, reason: string, confirmUnfinished: boolean) => {
+    try {
+      await hosPost({ action: "forced_exit", id: row.id, reason, confirm_unfinished: confirmUnfinished })
+      setExiting(null); setConfirmExit(null); setNotice(`${tr("أُخرج المريض")} ${row.patient_name}`); await load()
+    } catch (cause) {
+      const message = errorText(cause, tr("تعذر الإخراج"))
+      if (!confirmUnfinished && message.includes("غير منجزة")) { setExiting(null); setConfirmExit({ row, reason, message }); return }
+      throw cause
+    }
+  }
+  const columns = [
+    { key: "admission_no", label: tr("رقم الإدخال"), width: 100 },
+    { key: "patient_name", label: tr("المريض"), width: "*", minWidth: 170 },
+    { key: "mrn", label: tr("الملف"), width: 90 },
+    { key: "status", label: tr("الحالة"), width: 80, value: (r: Row) => tr(ADMISSION_STATUS[r.status] || r.status) },
+    { key: "admitted_at", label: tr("الدخول"), width: 140, value: (r: Row) => fmtDateTime(r.admitted_at) },
+    { key: "source_kind", label: tr("المصدر"), width: 130, value: (r: Row) => [tr(ADMISSION_SOURCE[r.source_kind] || ""), r.referrer_name].filter(Boolean).join(" — ") },
+    { key: "has_companion", label: tr("المرافق"), width: 110, value: (r: Row) => (r.has_companion ? r.companion_name || tr("مع مرافق") : tr("بدون مرافق")) },
+    { key: "ward_name", label: tr("الجناح / السرير"), width: 130, value: (r: Row) => `${r.ward_name || ""} / ${r.bed_code || ""}` },
+    { key: "room_class_name", label: tr("الدرجة"), width: 90 },
+    { key: "insurer_name", label: tr("التأمين"), width: 110 },
+    { key: "doctor_name", label: tr("الطبيب"), width: 130 },
+    { key: "days", label: tr("الأيام"), width: 60, type: "number" as const },
+    { key: "insert_user_name", label: tr("أدخله"), width: 110 },
+    { key: "update_user_name", label: tr("عدّله"), width: 110 },
+    { key: "readmit_reason", label: tr("ملاحظة"), width: 160, value: (r: Row) => r.forced_exit_reason ? `${tr("إخراج إجباري")}: ${r.forced_exit_reason}` : r.readmit_reason ? `${tr("إعادة إدخال")}: ${r.readmit_reason}` : "" },
+  ]
+  return (
+    <div dir={appDir()} className="flex h-full min-h-[calc(100dvh-5rem)] flex-col gap-2 p-2 md:p-3">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-white p-2 dark:bg-slate-950">
+        <ClipboardList className="h-5 w-5 text-teal-600" /><b>{tr("مكتب الدخول")}</b>
+        <HosTabs value={tab} onChange={setTab} tabs={[{ key: "leaving", label: tr("المغادرون بانتظار المحاسبة"), count: leaving.length }, { key: "list", label: tr("سجل الإدخالات") }]} />
+        <span className="grow" />
+        <Button variant="outline" size="icon" title={tr("تحديث")} data-report-apply onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>
+        <Button className="bg-teal-600 hover:bg-teal-700" onClick={() => setEditing({ id: null })}><Plus className="me-1.5 h-4 w-4" />{tr("إدخال مريض")}</Button>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border bg-white px-2 py-1.5 text-sm dark:bg-slate-950">
+        <span className="text-xs font-bold text-slate-500">{tr("المحاسبة")}:</span>
+        {[["receivables-statement-report", "كشف حساب المريض"], ["receipt-vouchers", "سند قبض"], ["payment-vouchers", "سند صرف"], ["debit-notes", "اشعار مدين"], ["credit-notes", "اشعار دائن"]].map(([section, label]) => (
+          <Button key={section} size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => openSection(section)}><FileText className="me-1 h-3.5 w-3.5" />{tr(label)}</Button>
+        ))}
+      </div>
+      <FormErrorMessages error={error} /><Notice text={notice} />
+      {tab === "leaving" && (
+        <ReportGrid rows={leaving} height="calc(100dvh - 15rem)" exportFileName="leaving-patients" emptyText={tr("لا مرضى مغادرين عليهم مستحقات")} showSerial
+          onRowDoubleClick={(r: Row) => setCheckout(r)}
+          rowClassName={(r: Row) => (r.unfinished ? "bg-amber-50 dark:bg-amber-950/40" : "")}
+          columns={[
+            { key: "admission_no", label: tr("رقم الإدخال"), width: 100 },
+            { key: "patient_name", label: tr("المريض"), width: "*", minWidth: 170 },
+            { key: "mrn", label: tr("الملف"), width: 90 },
+            { key: "discharged_at", label: tr("الخروج"), width: 140, value: (r: Row) => fmtDateTime(r.discharged_at) },
+            { key: "discharge_type", label: tr("نوع الخروج"), width: 110, value: (r: Row) => (r.discharge_type === "forced" ? tr("إخراج إجباري") : r.discharge_type || "") },
+            { key: "ward_name", label: tr("الجناح"), width: 110 },
+            { key: "unbilled", label: tr("غير مفوتر"), width: 100, type: "number", decimals: 2, total: true },
+            { key: "due", label: tr("مستحق"), width: 100, type: "number", decimals: 2, total: true },
+            { key: "unfinished", label: tr("فحوص غير منجزة"), width: 110, value: (r: Row) => (r.unfinished ? `⚠ ${r.unfinished}` : "") },
+            { key: "_pay", label: "", width: 110, render: (r: Row) => <Button size="sm" className="h-7 bg-teal-600 px-2 text-xs hover:bg-teal-700" onClick={() => setCheckout(r)}><Wallet className="me-1 h-3.5 w-3.5" />{tr("المحاسبة")}</Button> },
+          ]} />
+      )}
+      {tab === "list" && <>
+        <div className="flex flex-wrap items-end gap-2 rounded-xl border bg-white p-2 dark:bg-slate-950">
+          <Field label={tr("الحالة")}>
+            <select className={`${SELECT_CLASS} w-40`} value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })}>
+              <option value="admitted">{tr("في المستشفى")}</option><option value="discharged">{tr("خرجوا")}</option><option value="cancelled">{tr("ملغاة")}</option><option value="all">{tr("الكل")}</option>
+            </select>
+          </Field>
+          {filters.status !== "admitted" && <>
+            <Field label={tr("من")}><input className={`${INPUT_CLASS} w-36`} type="date" dir="ltr" value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} /></Field>
+            <Field label={tr("إلى")}><input className={`${INPUT_CLASS} w-36`} type="date" dir="ltr" value={filters.to} onChange={(e) => setFilters({ ...filters, to: e.target.value })} /></Field>
+          </>}
+          <Field label={tr("بحث")}><input className={`${INPUT_CLASS} w-56`} placeholder={tr("الاسم، الملف، رقم الإدخال")} value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} /></Field>
+          <Button variant="outline" onClick={() => void load()}><Search className="h-4 w-4" /></Button>
+          <span className="grow" />
+          <Button variant="outline" disabled={!selected} onClick={() => selected && setEditing({ id: Number(selected.id) })}><Pencil className="me-1.5 h-4 w-4" />{tr("بيانات الإدخال")}</Button>
+          <Button variant="outline" className="text-rose-700" disabled={selected?.status !== "admitted"} onClick={() => selected && setExiting(selected)}><LogOut className="me-1.5 h-4 w-4" />{tr("إخراج إجباري")}</Button>
+        </div>
+        <MiniTable rows={rows} rowKey={(r) => r.id} selectedKey={selected?.id} onSelect={setSelected} onOpen={(r) => { setSelected(r); setEditing({ id: Number(r.id) }) }}
+          maxHeight="calc(100dvh - 19rem)" empty={tr("لا إدخالات")} columns={columns.map((c) => ({ label: c.label, className: c.width === "*" ? "w-full" : "whitespace-nowrap", render: (r: Row) => (c.value ? c.value(r) : r[c.key] ?? "") }))} />
+        <p className="text-xs text-slate-500">{tr("انقر صفاً لاختياره، ومرتين لفتح بيانات الإدخال.")}</p>
+      </>}
+      <AdmissionDialog open={!!editing} admissionId={editing?.id ?? null} onClose={() => setEditing(null)}
+        onDone={() => { setNotice(editing?.id ? tr("حُفظت بيانات الإدخال") : tr("تم إدخال المريض")); setEditing(null); void load() }} />
+      <ReasonDialog open={!!exiting} title={`${tr("إخراج إجباري")} — ${exiting?.patient_name || ""}`} label={tr("سبب الإخراج")} multiline confirmLabel={tr("إخراج")}
+        onClose={() => setExiting(null)} onSubmit={(reason: string) => doExit(exiting!, reason, false)} />
+      <ConfirmDialogYesNo useAppDialog visible={!!confirmExit} message={`${confirmExit?.message || ""}`} onCancel={() => setConfirmExit(null)} onDismiss={() => setConfirmExit(null)}
+        onConfirm={() => { const c = confirmExit!; void doExit(c.row, c.reason, true).catch((cause) => { setConfirmExit(null); setError(errorText(cause, tr("تعذر الإخراج"))) }) }} />
+      <CheckoutDialog open={!!checkout} patient={checkout ? { id: checkout.patient_id, full_name: checkout.patient_name } : null}
+        visits={checkout ? [{ id: checkout.visit_id, visit_no: checkout.admission_no, doctor_name: checkout.doctor_name }] : []}
+        onClose={() => setCheckout(null)} onDone={(paymentId) => { setCheckout(null); setNotice(tr("تمت المحاسبة")); void load(); if (paymentId) void printHospitalReceipt(paymentId) }} />
+    </div>
+  )
+}

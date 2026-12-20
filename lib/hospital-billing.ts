@@ -30,12 +30,67 @@ export async function visitBillingState(visitId: number) {
     SELECT v.id, v.visit_no, v.patient_id, v.status, p.full_name AS patient_name, p.mrn, ${COVERAGE_SQL} AS coverage, ${COVERAGE_INSURER_SQL} AS insurer_id
     FROM hos_visits v JOIN hos_patients p ON p.id = v.patient_id ${COVERAGE_JOINS} WHERE v.id = $1`, [visitId] as any[])) as any[]
   if (!visit) throw new HospitalError("التسجيل غير موجود")
+  // نسبة تغطية خاصة بالإدخال (الشامل CoveredPerc2) تتقدّم على نسبة الشركة/الملف
+  if (visit.insurer_id) {
+    const [adm] = (await sql`SELECT coverage_percent FROM hos_admissions WHERE visit_id = ${visitId} AND status <> 'cancelled' AND coverage_percent IS NOT NULL`) as any[]
+    if (adm) visit.coverage = num(adm.coverage_percent)
+  }
   const lines = (await sql.unsafe(`SELECT * FROM (${linesSql("v.id = $1")}) l WHERE NOT l.billed ORDER BY l.created_at`, [visitId] as any[])) as any[]
   const [due] = (await sql`
     SELECT COALESCE((SELECT SUM(patient_share) FROM hos_invoices WHERE visit_id = ${visitId} AND status = 'posted'), 0)
          - COALESCE((SELECT SUM(pm.amount) FROM hos_payments pm LEFT JOIN voucher_header_tbl h ON h.id = pm.receipt_id WHERE pm.visit_id = ${visitId} AND COALESCE(h.status, 2) <> 3), 0) AS due
   `) as any[]
-  return { visit, lines, due: round3(num(due.due)) }
+  const split = await insurerTotals(visitId, lines, Math.max(0, Math.min(100, num(visit.coverage))))
+  return { visit, lines, due: round3(num(due.due)), insurer_gross: round3(split.totals.reduce((a, b) => a + b, 0)), coverage_type: split.type, coverage_warning: split.warning }
+}
+
+/** حصة التأمين لكل بند (قبل الخصم) حسب نوع تغطية الإدخال (الشامل RType):
+ *  percent: النسبة على كل البنود | class: السرير حتى أجرة الدرجة المستحقة | daily: السرير حتى السقف اليومي لدرجة جناحه (1/2/3/عناية)
+ *  ceiling: مجموع حصة التأمين على الإدخال حتى السقف — الزائد على المريض إن «يدفع المريض الفرق»، وإلا تنبيه فقط */
+async function insurerTotals(visitId: number, lines: any[], coverage: number): Promise<{ totals: number[]; type: string; warning: string | null }> {
+  const lineTotal = (line: any) => round3(num(line.quantity) * num(line.price))
+  if (coverage <= 0 || !lines.length) return { totals: lines.map(() => 0), type: "percent", warning: null }
+  const [adm] = (await sql`
+    SELECT a.coverage_type, a.ceiling_1, a.ceiling_2, a.ceiling_3, a.ceiling_icu, a.ceiling_amount, a.patient_pays_excess, rc.daily_price AS class_price
+    FROM hos_admissions a LEFT JOIN hos_room_classes rc ON rc.id = a.room_class_id WHERE a.visit_id = ${visitId} AND a.status <> 'cancelled'`) as any[]
+  const type = String(adm?.coverage_type || "percent")
+  let levels = new Map<number, string | null>()
+  const bedIds = lines.filter((l) => l.kind === "bed").map((l) => Number(l.line_id))
+  if ((type === "class" || type === "daily") && bedIds.length) {
+    const rows = (await sql`SELECT m.id, rc.level FROM hos_bed_moves m JOIN hos_beds b ON b.id = m.bed_id JOIN hos_wards w ON w.id = b.ward_id
+      LEFT JOIN hos_room_classes rc ON rc.id = w.room_class_id WHERE m.id = ANY(${bedIds}::int[])`) as any[]
+    levels = new Map(rows.map((r) => [Number(r.id), r.level ? String(r.level) : null]))
+  }
+  const ceilingFor = (level: string | null) => {
+    const value = level === "1" ? adm.ceiling_1 : level === "2" ? adm.ceiling_2 : level === "3" ? adm.ceiling_3 : level === "icu" ? adm.ceiling_icu : null
+    return value == null ? null : num(value)
+  }
+  const totals = lines.map((line) => {
+    let eligible = lineTotal(line)
+    if (line.kind === "bed" && type === "class" && adm?.class_price != null) eligible = Math.min(eligible, round3(num(adm.class_price) * num(line.quantity)))
+    if (line.kind === "bed" && type === "daily") {
+      const cap = ceilingFor(levels.get(Number(line.line_id)) ?? null)
+      if (cap != null) eligible = Math.min(eligible, round3(cap * num(line.quantity)))
+    }
+    return round3((eligible * coverage) / 100)
+  })
+  let warning: string | null = null
+  if (type === "ceiling" && adm?.ceiling_amount != null) {
+    const [prior] = (await sql`SELECT COALESCE(SUM(insurance_share), 0) AS n FROM hos_invoices WHERE visit_id = ${visitId} AND status <> 'cancelled'`) as any[]
+    const remaining = Math.max(0, round3(num(adm.ceiling_amount) - num(prior.n)))
+    const sum = round3(totals.reduce((a, b) => a + b, 0))
+    if (sum > remaining + 0.0005) {
+      if (adm.patient_pays_excess) {
+        const factor = sum > 0 ? remaining / sum : 0
+        for (let i = 0; i < totals.length; i++) totals[i] = round3(totals[i] * factor)
+        const diff = round3(remaining - totals.reduce((a, b) => a + b, 0))
+        const last = totals.map((t, i) => (t > 0 ? i : -1)).filter((i) => i >= 0).pop()
+        if (diff && last != null) totals[last] = round3(Math.min(lineTotal(lines[last]), totals[last] + diff))
+        warning = `حصة التأمين محدودة بالسقف المتبقي ${remaining} — الزائد على المريض`
+      } else warning = `حصة التأمين ${sum} تتجاوز السقف المتبقي ${remaining} (لا يدفع المريض الفرق)`
+    }
+  }
+  return { totals, type, warning }
 }
 
 async function userReceiptBook(userId: string) {
@@ -91,15 +146,13 @@ async function postSalesInvoice(request: NextRequest, args: {
   return { id: Number(saved.id), code: String(saved.vch_code || vchCode) }
 }
 
-/** يوزّع مبلغاً على البنود بنسبة كل بند، والفرق في آخر بند */
-/** تقسيم البنود بين المريض (1 - insurerFactor) والتأمين: المبالغ والكميات المخزنية متكاملة بالضبط (مجموع الفاتورتين = الأصل) */
-function splitLines(lines: SaleLine[], insurerFactor: number): [SaleLine[], SaleLine[]] {
-  const patientFactor = 1 - insurerFactor
-  const target = round3(lines.reduce((sum, line) => sum + line.total, 0) * patientFactor)
-  const patient = lines.map((line) => ({ ...line, total: round3(line.total * patientFactor), qty: line.stock ? round3(line.qty * patientFactor) : line.qty }))
-  const diff = round3(target - patient.reduce((sum, line) => sum + line.total, 0))
-  if (patient.length && diff) patient[patient.length - 1].total = round3(patient[patient.length - 1].total + diff)
-  const insurer = lines.map((line, index) => ({ ...line, total: round3(line.total - patient[index].total), qty: line.stock ? round3(line.qty - patient[index].qty) : line.qty }))
+/** تقسيم البنود بين التأمين (حصته لكل بند من insurerTotals) والمريض (الباقي): المبالغ والكميات المخزنية متكاملة بالضبط (مجموع الفاتورتين = الأصل) */
+function splitLines(lines: SaleLine[], insurerShares: number[]): [SaleLine[], SaleLine[]] {
+  const insurer = lines.map((line, index) => {
+    const total = round3(Math.min(line.total, Math.max(0, insurerShares[index] || 0)))
+    return { ...line, total, qty: line.stock ? (line.total > 0 ? round3((line.qty * total) / line.total) : 0) : line.qty }
+  })
+  const patient = lines.map((line, index) => ({ ...line, total: round3(line.total - insurer[index].total), qty: line.stock ? round3(line.qty - insurer[index].qty) : line.qty }))
   const keep = (line: SaleLine) => line.total > 0 && line.qty > 0
   return [patient.filter(keep), insurer.filter(keep)]
 }
@@ -129,7 +182,10 @@ export async function checkout(request: NextRequest, visitId: number, input: any
   if (!state.lines.length && state.due <= 0.0005) throw new HospitalError("لا يوجد ما يُفوتر أو يُقبض على هذا التسجيل")
   const coverage = Math.max(0, Math.min(100, num(visit.coverage)))
   const net = round3(gross - discount)
-  const insuranceShare = round3((net * coverage) / 100)
+  const shares = (await insurerTotals(visitId, state.lines, coverage)).totals
+  const insurerGross = round3(shares.reduce((a, b) => a + b, 0))
+  const insurerDiscount = gross > 0 ? round3((discount * insurerGross) / gross) : 0
+  const insuranceShare = round3(insurerGross - insurerDiscount)
   const patientShare = round3(net - insuranceShare)
   const willPay = round3(Math.min(requested ?? state.due + patientShare, state.due + patientShare))
   if (willPay > 0 && !cashAccountId) throw new HospitalError("اختر حساب الصندوق / البنك")
@@ -178,12 +234,11 @@ export async function checkout(request: NextRequest, visitId: number, input: any
           VALUES (${invoiceId}, ${line.kind}, ${line.line_id}, ${String(line.service).slice(0, 250)}, ${num(line.quantity) || 1}, ${num(line.price)}, ${saleLines[index].total}, ${saleLines[index].product_id})`
       }
       const note = `مستشفى — ${visit.patient_name} (ملف ${visit.mrn}) تسجيل ${visit.visit_no}${discount > 0 ? ` — خصم: ${reason}` : ""}`
-      const patientFactor = (100 - coverage) / 100
-      const [patientLines, insurerLines] = splitLines(saleLines, insuranceShare > 0 ? coverage / 100 : 0)
+      const [patientLines, insurerLines] = splitLines(saleLines, insuranceShare > 0 ? shares : shares.map(() => 0))
       if (patientShare > 0 || (insuranceShare <= 0 && gross > 0)) {
         const lines = patientLines
         if (lines.length) {
-          const sale = await postSalesInvoice(request, { settings, accountId: patientAccount, customerName: visit.patient_name, lines, discount: round3(discount * patientFactor), note, userId })
+          const sale = await postSalesInvoice(request, { settings, accountId: patientAccount, customerName: visit.patient_name, lines, discount: insuranceShare > 0 ? round3(discount - insurerDiscount) : discount, note, userId })
           await sql`UPDATE hos_invoices SET patient_voucher_id = ${sale.id}, patient_vch_code = ${sale.code} WHERE id = ${invoiceId}`
           invoiceCodes.push(sale.code)
         }
@@ -192,7 +247,7 @@ export async function checkout(request: NextRequest, visitId: number, input: any
         const lines = insurerLines
         const sale = await postSalesInvoice(request, {
           settings, accountId: Number(insurer.account_id), customerName: `${insurer.name} — ${visit.patient_name}`, lines,
-          discount: round3(discount * coverage / 100), note: `حصة التأمين ${coverage}% — ${note}`, userId,
+          discount: insurerDiscount, note: `حصة التأمين ${coverage}% — ${note}`, userId,
         })
         await sql`UPDATE hos_invoices SET insurer_voucher_id = ${sale.id}, insurer_vch_code = ${sale.code} WHERE id = ${invoiceId}`
         invoiceCodes.push(sale.code)

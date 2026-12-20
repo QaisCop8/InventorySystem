@@ -1,5 +1,6 @@
 import sql, { withTenantTransaction } from "@/lib/database"
-import { ensureHospitalTables, HospitalError, idOrNull, isoDate, nextNo, num, numOrNull, text, today } from "@/lib/hospitals"
+import { checkPrescription } from "@/lib/hospital-safety"
+import { ensureHospitalTables, getHospitalSettings, HospitalError, idOrNull, isoDate, itemPrice, itemPrices, nextNo, num, numOrNull, text, today, visitPriceContext } from "@/lib/hospitals"
 
 // التسجيل والزيارة الخارجية: مكتب التسجيل (بنود اليوم)، نموذج التسجيل، صفحة الطبيب (الملاحظات، العلامات الحيوية، التشخيص،
 // الخدمات، طلبات المختبر والأشعة، الوصفات)، محطة التمريض، وقوائم عمل المختبر والأشعة.
@@ -84,13 +85,7 @@ export async function createVisitInTx(patientId: number, doctorId: number | null
     const [dep] = (await sql`SELECT id FROM hos_departments WHERE kind = 'emergency' AND is_active ORDER BY id LIMIT 1`) as any[]
     departmentId = dep ? Number(dep.id) : null
   }
-  // دور يومي لكل طبيب (قفل حتى لا يتكرر الرقم)
-  const queueKey = doctorId ?? -(departmentId ?? 0)
-  await sql`SELECT pg_advisory_xact_lock(827100, ${queueKey})`
-  const [queue] = (await sql`
-    SELECT COALESCE(MAX(queue_no), 0) + 1 AS n FROM hos_visits
-    WHERE visit_date = CURRENT_DATE AND kind = ${kind} AND (doctor_id = ${doctorId} OR (${doctorId}::int IS NULL AND doctor_id IS NULL AND department_id IS NOT DISTINCT FROM ${departmentId}::int))
-  `) as any[]
+  const queueNo = await nextQueueNo(kind, doctorId, departmentId)
   // مراجعة: زيارة سابقة غير مراجعة عند نفس الطبيب خلال مدة المراجعة
   let isFollowup = false
   if (doctorId && kind === "outpatient") {
@@ -104,10 +99,53 @@ export async function createVisitInTx(patientId: number, doctorId: number | null
   const visitNo = await nextNo("visit", "V")
   const [row] = (await sql`
     INSERT INTO hos_visits (visit_no, patient_id, doctor_id, department_id, kind, queue_no, is_followup, chief_complaint, insert_user, branch_id)
-    VALUES (${visitNo}, ${patientId}, ${doctorId}, ${departmentId}, ${kind}, ${Number(queue.n)}, ${isFollowup}, ${chiefComplaint}, ${userId}, ${branchId})
+    VALUES (${visitNo}, ${patientId}, ${doctorId}, ${departmentId}, ${kind}, ${queueNo}, ${isFollowup}, ${chiefComplaint}, ${userId}, ${branchId})
     RETURNING id
   `) as any[]
   return Number(row.id)
+}
+
+/** رقم الدور اليومي (الشامل: Orders 0/1/2/3). الخارجي يتبع إعداد queue_mode؛ غيره دور لكل طبيب. قفل لكل نطاق حتى لا يتكرر الرقم.
+ *  queue_with_appointments: الدور يبدأ بعد عدد المواعيد المحجوزة لليوم في النطاق نفسه (أرقامها محجوزة لأصحاب المواعيد). */
+export async function nextQueueNo(kind: string, doctorId: number | null, departmentId: number | null): Promise<number | null> {
+  const settings = kind === "outpatient" ? await getHospitalSettings() : null
+  const mode = settings?.queue_mode || "doctor"
+  if (mode === "none") return null
+  if (mode === "day") await sql`SELECT pg_advisory_xact_lock(827103, 0)`
+  else if (mode === "department") await sql`SELECT pg_advisory_xact_lock(827102, ${departmentId ?? 0})`
+  else await sql`SELECT pg_advisory_xact_lock(827100, ${doctorId ?? -(departmentId ?? 0)})`
+  const [queue] = (await sql`
+    SELECT COALESCE(MAX(queue_no), 0) AS n FROM hos_visits
+    WHERE visit_date = CURRENT_DATE AND kind = ${kind} AND (
+      ${mode} = 'day'
+      OR (${mode} = 'department' AND department_id IS NOT DISTINCT FROM ${departmentId}::int)
+      OR (${mode} = 'doctor' AND (doctor_id = ${doctorId} OR (${doctorId}::int IS NULL AND doctor_id IS NULL AND department_id IS NOT DISTINCT FROM ${departmentId}::int))))
+  `) as any[]
+  let base = Number(queue.n)
+  if (settings?.queue_with_appointments) {
+    const [appts] = (await sql`
+      SELECT COUNT(*)::int AS n FROM hos_appointments a JOIN hos_doctors d ON d.id = a.doctor_id
+      WHERE a.appt_date = CURRENT_DATE AND a.status <> 'cancelled' AND (
+        ${mode} = 'day' OR (${mode} = 'department' AND d.department_id IS NOT DISTINCT FROM ${departmentId}::int) OR (${mode} = 'doctor' AND a.doctor_id = ${doctorId}))
+    `) as any[]
+    base = Math.max(base, Number(appts.n))
+  }
+  return base + 1
+}
+
+/** إعداد «لا تسجيل بلا هاتف»: هاتف أو جوال واحد على الأقل، والجوال (يبدأ بـ 05/059) 10 أرقام يبدأ بـ 0، والهاتف 7 أرقام على الأقل */
+export async function assertPatientPhone(patientId: number) {
+  const settings = await getHospitalSettings()
+  if (!settings.require_phone) return
+  const [patient] = (await sql`SELECT phone, phone2 FROM hos_patients WHERE id = ${patientId}`) as any[]
+  const numbers = [patient?.phone, patient?.phone2].map((n) => String(n || "").replace(/[\s\-()]/g, "")).filter(Boolean)
+  if (!numbers.length) throw new HospitalError("لا يمكن تسجيل مريض بدون رقم جوال أو هاتف — افتح ملف المريض وعبّئ الرقم")
+  for (const n of numbers) {
+    const digits = n.replace(/^\+/, "")
+    if (!/^\d+$/.test(digits)) throw new HospitalError(`رقم الهاتف «${n}» غير صحيح — أرقام فقط`)
+    if (digits.startsWith("05") && (digits.length !== 10)) throw new HospitalError(`رقم الجوال «${n}» غير صحيح — يجب أن يكون 10 خانات ويبدأ بـ 0`)
+    if (digits.length < 7) throw new HospitalError(`رقم الهاتف «${n}» غير صحيح — 7 خانات على الأقل`)
+  }
 }
 
 async function addServiceInTx(visitId: number, serviceId: number, quantity: number, note: string | null, userId: string) {
@@ -117,9 +155,10 @@ async function addServiceInTx(visitId: number, serviceId: number, quantity: numb
   const [service] = (await sql`SELECT price, is_active, name FROM hos_services WHERE id = ${serviceId}`) as any[]
   if (!service || !service.is_active) throw new HospitalError("الخدمة غير موجودة أو موقوفة")
   if (!(quantity > 0)) throw new HospitalError("الكمية يجب أن تكون أكبر من صفر")
+  const price = await itemPrice("service", serviceId, await visitPriceContext(visitId))
   const [row] = (await sql`
     INSERT INTO hos_visit_services (visit_id, service_id, quantity, unit_price, note, insert_user)
-    VALUES (${visitId}, ${serviceId}, ${quantity}, ${num(service.price)}, ${note}, ${userId}) RETURNING id
+    VALUES (${visitId}, ${serviceId}, ${quantity}, ${price}, ${note}, ${userId}) RETURNING id
   `) as any[]
   return Number(row.id)
 }
@@ -200,7 +239,7 @@ export async function addRegistrationLine(input: any, userId: string, branchId: 
     `) as any[]
     let visitId = open ? Number(open.id) : 0
     const created = !visitId
-    if (!visitId) visitId = await createVisitInTx(patientId, doctorId, "outpatient", text(input.chief_complaint, 1000) || null, userId, branchId)
+    if (!visitId) { await assertPatientPhone(patientId); visitId = await createVisitInTx(patientId, doctorId, "outpatient", text(input.chief_complaint, 1000) || null, userId, branchId) }
     const lineId = serviceId ? await addServiceInTx(visitId, serviceId, num(input.quantity) || 1, null, userId) : null
     return { visit_id: visitId, created, line_id: lineId }
   })
@@ -222,6 +261,11 @@ export async function cancelRegistration(visitId: number, reason: string) {
            + (SELECT COUNT(*) FROM hos_prescriptions WHERE visit_id = ${visitId} AND status <> 'cancelled') AS n
     `) as any[]
     if (Number(orders.n)) throw new HospitalError("طلب الطبيب فحوصاً أو أدوية على هذا التسجيل — لا يمكن إلغاؤه")
+    // الشامل: «هذا المريض عليه حركات» — كشف الطبيب (تشخيص/علامات/ملاحظات) يمنع الإلغاء أيضاً
+    const [chart] = (await sql`
+      SELECT EXISTS (SELECT 1 FROM hos_visit_diagnoses WHERE visit_id = ${visitId}) OR EXISTS (SELECT 1 FROM hos_vitals WHERE visit_id = ${visitId})
+        OR EXISTS (SELECT 1 FROM hos_visits WHERE id = ${visitId} AND COALESCE(history, '') || COALESCE(examination, '') || COALESCE(plan, '') <> '') AS yes`) as any[]
+    if (chart?.yes) throw new HospitalError("سُجّل للمريض كشف (تشخيص أو علامات حيوية أو ملاحظات) — لا يمكن إلغاء التسجيل")
     await sql`DELETE FROM hos_visit_services WHERE visit_id = ${visitId}`
     await sql`UPDATE hos_visits SET status = 'cancelled', cancel_reason = ${text(reason, 500) || "إلغاء"}, closed_at = now() WHERE id = ${visitId}`
   })
@@ -287,7 +331,7 @@ export async function patientHistory(patientId: number, excludeVisitId: number |
   await ensureHospitalTables()
   const ex = excludeVisitId || 0
   const visits = await sql`
-    SELECT v.id, v.visit_date, v.visit_no, v.kind, v.status, d.name AS doctor_name,
+    SELECT v.id, v.visit_date, v.visit_no, v.kind, v.status, v.doctor_id, v.cancel_reason, d.name AS doctor_name,
       NULLIF(concat_ws('، ',
         (SELECT string_agg(s.name || CASE WHEN vs.quantity <> 1 THEN ' ×' || trim_scale(vs.quantity)::text ELSE '' END, '، ' ORDER BY vs.id)
            FROM hos_visit_services vs JOIN hos_services s ON s.id = vs.service_id WHERE vs.visit_id = v.id),
@@ -296,21 +340,21 @@ export async function patientHistory(patientId: number, excludeVisitId: number |
         (SELECT string_agg(e.name, '، ') FROM hos_radiology_orders o JOIN hos_radiology_exams e ON e.id = o.exam_id WHERE o.visit_id = v.id AND o.status <> 'cancelled')
       ), '') AS services
     FROM hos_visits v LEFT JOIN hos_doctors d ON d.id = v.doctor_id
-    WHERE v.patient_id = ${patientId} AND v.id <> ${ex} AND v.status <> 'cancelled'
+    WHERE v.patient_id = ${patientId} AND v.id <> ${ex}
     ORDER BY v.visit_date DESC, v.id DESC LIMIT 200
   `
   const lines = await sql`
     SELECT x.* FROM (
-      SELECT v.visit_date, v.visit_no, d.name AS doctor_name, s.name AS service, vs.quantity, vs.unit_price AS price
+      SELECT v.visit_date, v.visit_no, v.doctor_id, d.name AS doctor_name, s.name AS service, vs.quantity, vs.unit_price AS price
       FROM hos_visit_services vs JOIN hos_visits v ON v.id = vs.visit_id JOIN hos_services s ON s.id = vs.service_id LEFT JOIN hos_doctors d ON d.id = v.doctor_id
       WHERE v.patient_id = ${patientId} AND v.id <> ${ex} AND v.status <> 'cancelled'
       UNION ALL
-      SELECT v.visit_date, v.visit_no, d.name, 'مختبر — ' || t.name, 1, i.price
+      SELECT v.visit_date, v.visit_no, v.doctor_id, d.name, 'مختبر — ' || t.name, 1, i.price
       FROM hos_lab_order_items i JOIN hos_lab_orders o ON o.id = i.lab_order_id JOIN hos_visits v ON v.id = o.visit_id JOIN hos_lab_tests t ON t.id = i.test_id
       LEFT JOIN hos_doctors d ON d.id = v.doctor_id
       WHERE v.patient_id = ${patientId} AND v.id <> ${ex} AND v.status <> 'cancelled' AND o.status <> 'cancelled'
       UNION ALL
-      SELECT v.visit_date, v.visit_no, d.name, 'أشعة — ' || e.name, 1, o.price
+      SELECT v.visit_date, v.visit_no, v.doctor_id, d.name, 'أشعة — ' || e.name, 1, o.price
       FROM hos_radiology_orders o JOIN hos_visits v ON v.id = o.visit_id JOIN hos_radiology_exams e ON e.id = o.exam_id LEFT JOIN hos_doctors d ON d.id = v.doctor_id
       WHERE v.patient_id = ${patientId} AND v.id <> ${ex} AND v.status <> 'cancelled' AND o.status <> 'cancelled'
     ) x ORDER BY x.visit_date DESC LIMIT 500
@@ -347,12 +391,8 @@ export async function saveRegistration(input: any, userId: string, branchId: num
         if (invoiced) throw new HospitalError("لا يُغيَّر الطبيب بعد الفوترة — ألغِ الفاتورة أولاً")
         const [doctor] = (await sql`SELECT department_id, is_active FROM hos_doctors WHERE id = ${doctorId}`) as any[]
         if (!doctor || !doctor.is_active) throw new HospitalError("الطبيب غير موجود أو موقوف")
-        await sql`SELECT pg_advisory_xact_lock(827100, ${doctorId})`
-        await sql`
-          UPDATE hos_visits SET doctor_id = ${doctorId}, department_id = ${doctor.department_id},
-            queue_no = (SELECT COALESCE(MAX(queue_no), 0) + 1 FROM hos_visits WHERE visit_date = CURRENT_DATE AND kind = 'outpatient' AND doctor_id = ${doctorId})
-          WHERE id = ${id}
-        `
+        const queueNo = await nextQueueNo("outpatient", doctorId, doctor.department_id ? Number(doctor.department_id) : null)
+        await sql`UPDATE hos_visits SET doctor_id = ${doctorId}, department_id = ${doctor.department_id}, queue_no = ${queueNo} WHERE id = ${id}`
       }
       await sql`UPDATE hos_visits SET insurance_set = true, insurer_id = ${insurer}, insurance_card_no = ${card}, insurance_receipt_no = ${receipt},
         referred_to_doctor_id = ${referred} WHERE id = ${id}`
@@ -363,6 +403,7 @@ export async function saveRegistration(input: any, userId: string, branchId: num
         AND kind <> 'inpatient' AND status IN ('waiting', 'in_progress') LIMIT 1
     `) as any[]
     if (dup) throw new HospitalError(`المريض مسجّل اليوم عند هذا الطبيب برقم ${dup.visit_no}`)
+    await assertPatientPhone(patientId)
     const visitId = await createVisitInTx(patientId, doctorId, "outpatient", text(input.chief_complaint, 1000) || null, userId, branchId)
     await sql`UPDATE hos_visits SET insurance_set = true, insurer_id = ${insurer}, insurance_card_no = ${card}, insurance_receipt_no = ${receipt},
       referred_to_doctor_id = ${referred} WHERE id = ${visitId}`
@@ -401,7 +442,7 @@ export async function loadVisit(visitId: number) {
     SELECT p.*, date_part('year', age(p.birth_date))::int AS age, i.name AS insurer_name FROM hos_patients p
     LEFT JOIN hos_insurers i ON i.id = p.insurer_id WHERE p.id = ${visit.patient_id}
   `) as any[]
-  const [vitals, diagnoses, services, labOrders, radiology, prescriptions, nurseNotes, history] = await Promise.all([
+  const [vitals, diagnoses, services, labOrders, radiology, prescriptions, nurseNotes, history, allergyList] = await Promise.all([
     sql`SELECT v.*, u.full_name AS user_name FROM hos_vitals v LEFT JOIN user_settings u ON u.user_id::text = v.insert_user WHERE v.visit_id = ${visitId} ORDER BY v.taken_at DESC`,
     sql`SELECT vd.*, dg.code, dg.name FROM hos_visit_diagnoses vd JOIN hos_diagnoses dg ON dg.id = vd.diagnosis_id WHERE vd.visit_id = ${visitId} ORDER BY vd.is_primary DESC, vd.id`,
     sql`SELECT vs.*, s.name AS service_name, EXISTS (SELECT 1 FROM hos_invoice_lines il JOIN hos_invoices i ON i.id = il.invoice_id
@@ -415,8 +456,9 @@ export async function loadVisit(visitId: number) {
           (SELECT string_agg(dg.name, '، ') FROM hos_visit_diagnoses vd JOIN hos_diagnoses dg ON dg.id = vd.diagnosis_id WHERE vd.visit_id = v.id) AS diagnoses
         FROM hos_visits v LEFT JOIN hos_doctors d ON d.id = v.doctor_id
         WHERE v.patient_id = ${visit.patient_id} AND v.id <> ${visitId} AND v.status <> 'cancelled' ORDER BY v.visit_date DESC, v.id DESC LIMIT 30`,
+    sql`SELECT id, allergen, kind, reaction, severity FROM hos_patient_allergies WHERE patient_id = ${visit.patient_id} ORDER BY CASE severity WHEN 'severe' THEN 0 WHEN 'moderate' THEN 1 ELSE 2 END, allergen`,
   ])
-  return { visit, patient, vitals, diagnoses, services, lab_orders: labOrders, radiology_orders: radiology, prescriptions, nurse_notes: nurseNotes, history }
+  return { visit, patient, allergy_list: allergyList, vitals, diagnoses, services, lab_orders: labOrders, radiology_orders: radiology, prescriptions, nurse_notes: nurseNotes, history }
 }
 
 async function labOrderRows(where: string, params: unknown[]) {
@@ -428,7 +470,7 @@ async function labOrderRows(where: string, params: unknown[]) {
   `, params as any[])) as any[]
   if (!orders.length) return orders
   const items = (await sql`
-    SELECT i.*, t.name AS test_name, t.unit, t.normal_range, t.sample_type FROM hos_lab_order_items i JOIN hos_lab_tests t ON t.id = i.test_id
+    SELECT i.*, t.name AS test_name, t.unit, t.normal_range, t.sample_type, dv.code AS device_code FROM hos_lab_order_items i JOIN hos_lab_tests t ON t.id = i.test_id LEFT JOIN hos_devices dv ON dv.id = i.device_id
     WHERE i.lab_order_id = ANY(${orders.map((o) => Number(o.id))}::int[]) ORDER BY i.id
   `) as any[]
   return orders.map((o) => ({ ...o, items: items.filter((i) => Number(i.lab_order_id) === Number(o.id)) }))
@@ -447,7 +489,8 @@ function radiologyRows(where: string, params: unknown[]) {
 
 async function prescriptionRows(visitId: number) {
   const rows = (await sql`
-    SELECT r.*, d.name AS doctor_name, a.seen_at AS nurse_seen_at, au.full_name AS nurse_seen_by
+    SELECT r.*, d.name AS doctor_name, a.seen_at AS nurse_seen_at, au.full_name AS nurse_seen_by,
+      (SELECT json_agg(json_build_object('kind', x.kind, 'severity', x.severity, 'message', x.message, 'blocking', x.blocking) ORDER BY x.id) FROM hos_prescription_alerts x WHERE x.prescription_id = r.id) AS alerts
     FROM hos_prescriptions r LEFT JOIN hos_doctors d ON d.id = r.doctor_id
     LEFT JOIN hos_order_acks a ON a.kind = 'prescription' AND a.order_id = r.id LEFT JOIN user_settings au ON au.user_id::text = a.seen_by
     WHERE r.visit_id = ${visitId} ORDER BY r.created_at DESC
@@ -496,12 +539,15 @@ export async function addVitals(visitId: number, input: any, userId: string) {
     v[key] = numOrNull(input[key])
     if (v[key] != null && (v[key]! < min || v[key]! > max)) throw new HospitalError(`${label} خارج المدى المعقول (${min} - ${max})`)
   }
-  if (Object.values(v).every((value) => value == null)) throw new HospitalError("أدخل قراءة واحدة على الأقل")
-  await sql`
-    INSERT INTO hos_vitals (visit_id, temperature, pulse, bp_systolic, bp_diastolic, resp_rate, spo2, weight, height, glucose, pain_score, note, insert_user)
+  const avpu = ["A", "C", "V", "P", "U"].includes(String(input.avpu || "").toUpperCase()) ? String(input.avpu).toUpperCase() : null
+  if (Object.values(v).every((value) => value == null) && !avpu) throw new HospitalError("أدخل قراءة واحدة على الأقل")
+  const [row] = (await sql`
+    INSERT INTO hos_vitals (visit_id, temperature, pulse, bp_systolic, bp_diastolic, resp_rate, spo2, weight, height, glucose, pain_score, note, insert_user, avpu, on_oxygen)
     VALUES (${visitId}, ${v.temperature}, ${v.pulse}, ${v.bp_systolic}, ${v.bp_diastolic}, ${v.resp_rate}, ${v.spo2}, ${v.weight}, ${v.height}, ${v.glucose},
-      ${v.pain_score}, ${text(input.note, 500) || null}, ${userId})
-  `
+      ${v.pain_score}, ${text(input.note, 500) || null}, ${userId}, ${avpu}, ${input.on_oxygen === true || input.on_oxygen === "true"})
+    RETURNING news2, news2_risk
+  `) as any[]
+  return row as { news2: number | null; news2_risk: string | null }
 }
 
 export async function saveDiagnoses(visitId: number, lines: any[]) {
@@ -533,11 +579,13 @@ export async function orderLab(visitId: number, input: any, userId: string, user
     const tests = (await sql`SELECT id, price FROM hos_lab_tests WHERE id = ANY(${ids}::int[]) AND is_active`) as any[]
     if (tests.length !== ids.length) throw new HospitalError("فحص غير موجود أو موقوف")
     const orderNo = await nextNo("lab", "L")
+    const doctorId = await orderingDoctor(visit, userDoctorId)
+    const prices = await itemPrices("lab", ids, await visitPriceContext(visitId, doctorId))
     const [order] = (await sql`
       INSERT INTO hos_lab_orders (order_no, visit_id, doctor_id, priority, notes, insert_user)
-      VALUES (${orderNo}, ${visitId}, ${await orderingDoctor(visit, userDoctorId)}, ${priority}, ${text(input.notes, 1000) || null}, ${userId}) RETURNING id
+      VALUES (${orderNo}, ${visitId}, ${doctorId}, ${priority}, ${text(input.notes, 1000) || null}, ${userId}) RETURNING id
     `) as any[]
-    for (const test of tests) await sql`INSERT INTO hos_lab_order_items (lab_order_id, test_id, price) VALUES (${order.id}, ${test.id}, ${num(test.price)})`
+    for (const test of tests) await sql`INSERT INTO hos_lab_order_items (lab_order_id, test_id, price) VALUES (${order.id}, ${test.id}, ${prices.get(Number(test.id)) ?? 0})`
     await sql`UPDATE hos_visits SET status = 'in_progress' WHERE id = ${visitId} AND status = 'waiting'`
     return { id: Number(order.id), order_no: orderNo }
   })
@@ -553,10 +601,11 @@ export async function orderRadiology(visitId: number, input: any, userId: string
     const exams = (await sql`SELECT id, price FROM hos_radiology_exams WHERE id = ANY(${ids}::int[]) AND is_active`) as any[]
     if (exams.length !== ids.length) throw new HospitalError("صورة أشعة غير موجودة أو موقوفة")
     const doctorId = await orderingDoctor(visit, userDoctorId)
+    const prices = await itemPrices("radiology", ids, await visitPriceContext(visitId, doctorId))
     for (const exam of exams) {
       const orderNo = await nextNo("radiology", "R")
       await sql`INSERT INTO hos_radiology_orders (order_no, visit_id, doctor_id, exam_id, price, priority, clinical_info, insert_user)
-        VALUES (${orderNo}, ${visitId}, ${doctorId}, ${exam.id}, ${num(exam.price)}, ${priority}, ${text(input.clinical_info, 1000) || null}, ${userId})`
+        VALUES (${orderNo}, ${visitId}, ${doctorId}, ${exam.id}, ${prices.get(Number(exam.id)) ?? 0}, ${priority}, ${text(input.clinical_info, 1000) || null}, ${userId})`
     }
     await sql`UPDATE hos_visits SET status = 'in_progress' WHERE id = ${visitId} AND status = 'waiting'`
     return { count: exams.length }
@@ -607,21 +656,23 @@ export async function savePrescription(visitId: number, input: any, userId: stri
     if (item.quantity != null && item.quantity <= 0) throw new HospitalError(`كمية ${item.drug_name} يجب أن تكون أكبر من صفر`)
     if (item.duration_days != null && (item.duration_days <= 0 || item.duration_days > 365)) throw new HospitalError(`مدة ${item.drug_name} بين 1 و 365 يوماً`)
   }
-  // تنبيه الحساسية: اسم الدواء مذكور في حساسية المريض
-  const [patient] = (await sql`SELECT p.allergies FROM hos_visits v JOIN hos_patients p ON p.id = v.patient_id WHERE v.id = ${visitId}`) as any[]
-  const allergies = String(patient?.allergies || "").toLowerCase()
-  if (allergies && !input.override_allergy) {
-    const hit = items.find((item: any) => allergies.split(/[،,\n]+/).map((word) => word.trim()).filter((word) => word.length > 2).some((word) => item.drug_name.toLowerCase().includes(word)))
-    if (hit) throw new HospitalError(`تنبيه حساسية: المريض لديه حساسية مسجلة («${patient.allergies}») قد تتعلق بـ ${hit.drug_name} — أكّد التجاوز للمتابعة`)
-  }
+  // سلامة الوصفة (E1): الحساسية + التداخلات + التكرار — التنبيه المانع يحتاج سبب تجاوز، وكل التنبيهات تُحفظ مع الوصفة
+  const alerts = await checkPrescription(visitId, items)
+  const overrideReason = text(input.override_reason, 500)
+  const blocking = alerts.filter((a) => a.blocking)
+  if (blocking.length && overrideReason.length < 5) throw new HospitalError(`تنبيهات سلامة تمنع الحفظ (${blocking.length}) — اكتب سبب التجاوز: ${blocking[0].message}`)
   return withTenantTransaction(async () => {
-    const [row] = (await sql`INSERT INTO hos_prescriptions (visit_id, doctor_id, notes, insert_user) VALUES (${visitId}, ${await orderingDoctor(visit, userDoctorId)}, ${text(input.notes, 1000) || null}, ${userId}) RETURNING id`) as any[]
+    const [row] = (await sql`INSERT INTO hos_prescriptions (visit_id, doctor_id, notes, insert_user, override_reason) VALUES (${visitId}, ${await orderingDoctor(visit, userDoctorId)}, ${text(input.notes, 1000) || null}, ${userId}, ${blocking.length ? overrideReason : null}) RETURNING id`) as any[]
+    for (const alert of alerts) {
+      await sql`INSERT INTO hos_prescription_alerts (prescription_id, kind, severity, message, blocking, override_reason, created_by)
+        VALUES (${row.id}, ${alert.kind}, ${alert.severity}, ${alert.message.slice(0, 500)}, ${alert.blocking}, ${alert.blocking ? overrideReason : null}, ${userId})`
+    }
     for (const item of items) {
       await sql`INSERT INTO hos_prescription_items (prescription_id, product_id, drug_name, dose, route, frequency, duration_days, quantity, instructions)
         VALUES (${row.id}, ${item.product_id}, ${item.drug_name}, ${item.dose}, ${item.route}, ${item.frequency}, ${item.duration_days}, ${item.quantity}, ${item.instructions})`
     }
     await sql`UPDATE hos_visits SET status = 'in_progress' WHERE id = ${visitId} AND status = 'waiting'`
-    return { id: Number(row.id) }
+    return { id: Number(row.id), alerts: alerts.length }
   })
 }
 
@@ -699,8 +750,11 @@ export async function saveLabResults(orderId: number, input: any, userId: string
         else if (item.high != null && value > Number(item.high)) flag = "H"
         else flag = "N"
       }
+      // قيمة الجهاز التي لم يغيّرها الفني تبقى منسوبة للجهاز؛ التعديل اليدوي ينزع النسبة (D3)
       await sql`UPDATE hos_lab_order_items SET result = ${result || null}, flag = ${result ? flag : null}, result_note = ${text(line.result_note, 500) || null},
-        resulted_at = ${result ? new Date() : null}, resulted_by = ${result ? userId : null} WHERE id = ${item.id}`
+        resulted_at = CASE WHEN device_id IS NOT NULL AND result IS NOT DISTINCT FROM ${result || null} THEN resulted_at ELSE ${result ? new Date() : null}::timestamptz END,
+        resulted_by = CASE WHEN device_id IS NOT NULL AND result IS NOT DISTINCT FROM ${result || null} THEN resulted_by ELSE ${result ? userId : null} END,
+        device_id = CASE WHEN result IS NOT DISTINCT FROM ${result || null} THEN device_id ELSE NULL END WHERE id = ${item.id}`
     }
     const [left] = (await sql`SELECT COUNT(*)::int AS n FROM hos_lab_order_items WHERE lab_order_id = ${orderId} AND COALESCE(result, '') = ''`) as any[]
     const status = left.n ? (order.status === "ordered" ? "collected" : order.status === "completed" ? "collected" : order.status) : "completed"

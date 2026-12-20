@@ -12,7 +12,7 @@ export type Row = Record<string, any>
 export type HosSetup = {
   departments: Row[]; specialties: Row[]; doctors: Row[]; service_categories: Row[]; services: Row[]; lab_tests: Row[]
   radiology_exams: Row[]; insurers: Row[]; diagnoses: Row[]; settings: Row; wards?: Row[]; beds?: Row[]; or_rooms?: Row[]; blood_components?: Row[]; dialysis_stations?: Row[]
-  cssd_sets?: Row[]; mortuary_drawers?: Row[]; survey_questions?: Row[]
+  cssd_sets?: Row[]; mortuary_drawers?: Row[]; survey_questions?: Row[]; consent_templates?: Row[]; devices?: Row[]; room_classes?: Row[]; admission_categories?: Row[]
 }
 const EMPTY_SETUP: HosSetup = { departments: [], specialties: [], doctors: [], service_categories: [], services: [], lab_tests: [], radiology_exams: [], insurers: [], diagnoses: [], settings: {} }
 

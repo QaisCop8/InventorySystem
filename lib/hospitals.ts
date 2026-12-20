@@ -196,7 +196,6 @@ export async function ensureHospitalTables() {
         cancel_reason TEXT, insert_user TEXT, discharge_user TEXT
       )`
     await sql`CREATE UNIQUE INDEX IF NOT EXISTS hos_admissions_bed_busy ON hos_admissions (bed_id) WHERE status = 'admitted'`
-    await sql`CREATE UNIQUE INDEX IF NOT EXISTS hos_admissions_patient_busy ON hos_admissions (patient_id) WHERE status = 'admitted'`
     await sql`
       CREATE TABLE IF NOT EXISTS hos_bed_moves (
         id SERIAL PRIMARY KEY, admission_id INTEGER NOT NULL REFERENCES hos_admissions(id) ON DELETE CASCADE,
@@ -339,6 +338,202 @@ export async function ensureHospitalTables() {
       )`
     // ---- المرحلة ج (3): التعقيم المركزي، الوفيات والمشرحة، قوائم الانتظار، استبيانات الرضا ----
     await sql`ALTER TABLE hos_patients ADD COLUMN IF NOT EXISTS deceased_at TIMESTAMPTZ`
+    // ---- سعران لكل خدمة/فحص/صورة: للمراجعين وللمنوَّمين، وأسعار تعاقد خاصة لكل شركة تأمين ----
+    for (const table of ["hos_services", "hos_lab_tests", "hos_radiology_exams"]) {
+      await sql.unsafe(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS inpatient_price NUMERIC(14,3)`)
+      await sql.unsafe(`UPDATE ${table} SET inpatient_price = price WHERE inpatient_price IS NULL`)
+      await sql.unsafe(`ALTER TABLE ${table} ALTER COLUMN inpatient_price SET DEFAULT 0, ALTER COLUMN inpatient_price SET NOT NULL`)
+    }
+    // ---- المرحلة D2: مؤشرات الجودة، بلاغات السلامة والشكاوى، الموافقات المستنيرة ----
+    // بدء المعاينة: أول انتقال من الانتظار (لأي مسار) يُسجَّل في started_at ⇐ مؤشر زمن انتظار العيادات
+    await sql`ALTER TABLE hos_visits ADD COLUMN IF NOT EXISTS started_at TIMESTAMPTZ`
+    await sql.unsafe(`
+      CREATE OR REPLACE FUNCTION hos_visit_started() RETURNS trigger AS $fn$
+      BEGIN
+        IF NEW.started_at IS NULL AND OLD.status = 'waiting' AND NEW.status IN ('in_progress', 'done') THEN NEW.started_at := now(); END IF;
+        RETURN NEW;
+      END $fn$ LANGUAGE plpgsql`)
+    await sql`DROP TRIGGER IF EXISTS hos_visit_started_trg ON hos_visits`
+    await sql`CREATE TRIGGER hos_visit_started_trg BEFORE UPDATE OF status ON hos_visits FOR EACH ROW EXECUTE FUNCTION hos_visit_started()`
+    await sql`
+      CREATE TABLE IF NOT EXISTS hos_incidents (
+        id SERIAL PRIMARY KEY, inc_no VARCHAR(20) NOT NULL UNIQUE, kind VARCHAR(12) NOT NULL, category VARCHAR(20) NOT NULL DEFAULT 'other',
+        severity SMALLINT NOT NULL DEFAULT 1 CHECK (severity BETWEEN 1 AND 5), likelihood SMALLINT NOT NULL DEFAULT 1 CHECK (likelihood BETWEEN 1 AND 5),
+        occurred_at TIMESTAMPTZ NOT NULL DEFAULT now(), department_id INTEGER REFERENCES hos_departments(id), location VARCHAR(120),
+        patient_id INTEGER REFERENCES hos_patients(id), admission_id INTEGER REFERENCES hos_admissions(id), description TEXT NOT NULL, immediate_action VARCHAR(1000),
+        anonymous BOOLEAN NOT NULL DEFAULT false, reported_by TEXT, contact_name VARCHAR(120), contact_phone VARCHAR(30),
+        status VARCHAR(14) NOT NULL DEFAULT 'reported', investigator_user TEXT, root_cause TEXT, outcome VARCHAR(1000),
+        closed_at TIMESTAMPTZ, closed_by TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`
+    await sql`CREATE INDEX IF NOT EXISTS hos_incidents_status_idx ON hos_incidents (status, occurred_at)`
+    await sql`
+      CREATE TABLE IF NOT EXISTS hos_incident_actions (
+        id SERIAL PRIMARY KEY, incident_id INTEGER NOT NULL REFERENCES hos_incidents(id) ON DELETE CASCADE, action VARCHAR(500) NOT NULL, owner VARCHAR(120),
+        due_date DATE, status VARCHAR(8) NOT NULL DEFAULT 'open', done_at TIMESTAMPTZ, created_by TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`
+    await sql`
+      CREATE TABLE IF NOT EXISTS hos_incident_notes (
+        id SERIAL PRIMARY KEY, incident_id INTEGER NOT NULL REFERENCES hos_incidents(id) ON DELETE CASCADE, note VARCHAR(2000) NOT NULL,
+        created_by TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`
+    // نماذج الموافقة: {patient} {mrn} {procedure} {doctor} {date} {hospital}
+    await sql`
+      CREATE TABLE IF NOT EXISTS hos_consent_templates (
+        id SERIAL PRIMARY KEY, code VARCHAR(20) NOT NULL, name VARCHAR(150) NOT NULL, body TEXT NOT NULL,
+        requires_witness BOOLEAN NOT NULL DEFAULT true, is_active BOOLEAN NOT NULL DEFAULT true
+      )`
+    const [hasTemplates] = (await sql`SELECT 1 FROM hos_consent_templates LIMIT 1`) as any[]
+    if (!hasTemplates) {
+      for (const [code, name, body, witness] of CONSENT_SEED) await sql`INSERT INTO hos_consent_templates (code, name, body, requires_witness) VALUES (${code}, ${name}, ${body}, ${witness})`
+    }
+    // النص كما وقّع عليه (لا يتغير بتعديل النموذج لاحقاً)؛ التوقيع صورة PNG مرسومة على الشاشة
+    await sql`
+      CREATE TABLE IF NOT EXISTS hos_consents (
+        id SERIAL PRIMARY KEY, consent_no VARCHAR(20) NOT NULL UNIQUE, template_id INTEGER NOT NULL REFERENCES hos_consent_templates(id),
+        patient_id INTEGER NOT NULL REFERENCES hos_patients(id), visit_id INTEGER REFERENCES hos_visits(id), admission_id INTEGER REFERENCES hos_admissions(id),
+        surgery_id INTEGER REFERENCES hos_surgeries(id), doctor_id INTEGER REFERENCES hos_doctors(id), procedure_text VARCHAR(500), body TEXT NOT NULL,
+        signer_name VARCHAR(150) NOT NULL, signer_relation VARCHAR(12) NOT NULL DEFAULT 'self', signature TEXT NOT NULL, witness_name VARCHAR(150), witness_signature TEXT,
+        status VARCHAR(8) NOT NULL DEFAULT 'signed', signed_at TIMESTAMPTZ NOT NULL DEFAULT now(), revoked_at TIMESTAMPTZ, revoke_reason VARCHAR(300), created_by TEXT
+      )`
+    await sql`CREATE INDEX IF NOT EXISTS hos_consents_patient_idx ON hos_consents (patient_id, signed_at DESC)`
+    // ---- المرحلة D3: ربط أجهزة المختبر (ASTM/HL7) والأشعة (DICOM MWL/PACS) عبر جسر محلي بمفتاح جهاز ----
+    // المفتاح = قاعدة الشركة + سر عشوائي (يُعرض مرة واحدة، ويُخزَّن مُجزّأً sha256)
+    await sql`
+      CREATE TABLE IF NOT EXISTS hos_devices (
+        id SERIAL PRIMARY KEY, code VARCHAR(20) NOT NULL, name VARCHAR(120) NOT NULL, kind VARCHAR(15) NOT NULL DEFAULT 'lab',
+        protocol VARCHAR(10) NOT NULL DEFAULT 'ASTM', connection VARCHAR(250), modality VARCHAR(20), department_id INTEGER REFERENCES hos_departments(id),
+        api_key_hash VARCHAR(100), key_created_at TIMESTAMPTZ, last_seen_at TIMESTAMPTZ, is_active BOOLEAN NOT NULL DEFAULT true
+      )`
+    await sql`CREATE UNIQUE INDEX IF NOT EXISTS hos_devices_key_uq ON hos_devices (api_key_hash) WHERE api_key_hash IS NOT NULL`
+    // رمز الفحص كما يرسله كل جهاز (قد يختلف بين المحللات)؛ بلا ربط ⇐ رمز الفحص نفسه
+    await sql`
+      CREATE TABLE IF NOT EXISTS hos_lab_test_device_codes (
+        id SERIAL PRIMARY KEY, test_id INTEGER NOT NULL REFERENCES hos_lab_tests(id) ON DELETE CASCADE,
+        device_id INTEGER NOT NULL REFERENCES hos_devices(id) ON DELETE CASCADE, device_code VARCHAR(40) NOT NULL, UNIQUE (device_id, device_code)
+      )`
+    await sql`ALTER TABLE hos_lab_order_items ADD COLUMN IF NOT EXISTS device_id INTEGER REFERENCES hos_devices(id)`
+    await sql`ALTER TABLE hos_radiology_orders ADD COLUMN IF NOT EXISTS device_id INTEGER REFERENCES hos_devices(id)`
+    await sql`ALTER TABLE hos_radiology_orders ADD COLUMN IF NOT EXISTS study_instance_uid VARCHAR(80)`
+    await sql`ALTER TABLE hos_radiology_orders ADD COLUMN IF NOT EXISTS pacs_url VARCHAR(400)`
+    await sql`ALTER TABLE hos_radiology_orders ADD COLUMN IF NOT EXISTS performed_at TIMESTAMPTZ`
+    // كل رسالة واردة من الأجهزة تُحفظ كما هي (للتتبع)
+    await sql`
+      CREATE TABLE IF NOT EXISTS hos_device_messages (
+        id BIGSERIAL PRIMARY KEY, device_id INTEGER REFERENCES hos_devices(id) ON DELETE SET NULL, received_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        endpoint VARCHAR(30) NOT NULL, payload JSONB NOT NULL, status VARCHAR(10) NOT NULL DEFAULT 'processed', error TEXT
+      )`
+    await sql`CREATE INDEX IF NOT EXISTS hos_device_messages_idx ON hos_device_messages (device_id, received_at DESC)`
+    // ---- المرحلة E1: سلامة الوصفات + الإنذار المبكر NEWS2 ----
+    // الحساسية المنظَّمة (المادة تُطابق الاسم العلمي/التجاري للدواء)؛ حقل hos_patients.allergies النصي يبقى ويُفحص أيضاً
+    await sql`
+      CREATE TABLE IF NOT EXISTS hos_patient_allergies (
+        id SERIAL PRIMARY KEY, patient_id INTEGER NOT NULL REFERENCES hos_patients(id) ON DELETE CASCADE, allergen VARCHAR(80) NOT NULL,
+        kind VARCHAR(10) NOT NULL DEFAULT 'drug', reaction VARCHAR(200), severity VARCHAR(10) NOT NULL DEFAULT 'moderate',
+        recorded_by TEXT, recorded_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`
+    await sql`CREATE UNIQUE INDEX IF NOT EXISTS hos_patient_allergies_uq ON hos_patient_allergies (patient_id, lower(allergen))`
+    // الحساسية المتصالبة: حساسية «penicillin» تشمل كل مشتقاتها
+    await sql`CREATE TABLE IF NOT EXISTS hos_allergy_classes (id SERIAL PRIMARY KEY, allergen VARCHAR(80) NOT NULL, ingredient VARCHAR(80) NOT NULL)`
+    await sql`CREATE UNIQUE INDEX IF NOT EXISTS hos_allergy_classes_uq ON hos_allergy_classes (lower(allergen), lower(ingredient))`
+    await sql`
+      CREATE TABLE IF NOT EXISTS hos_drug_interactions (
+        id SERIAL PRIMARY KEY, ingredient_a VARCHAR(80) NOT NULL, ingredient_b VARCHAR(80) NOT NULL, severity VARCHAR(16) NOT NULL,
+        effect VARCHAR(300) NOT NULL, advice VARCHAR(300), is_active BOOLEAN NOT NULL DEFAULT true
+      )`
+    await sql`CREATE UNIQUE INDEX IF NOT EXISTS hos_drug_interactions_uq ON hos_drug_interactions (lower(ingredient_a), lower(ingredient_b))`
+    const [hasClasses] = (await sql`SELECT 1 FROM hos_allergy_classes LIMIT 1`) as any[]
+    if (!hasClasses) for (const [allergen, ingredient] of ALLERGY_CLASS_SEED) await sql`INSERT INTO hos_allergy_classes (allergen, ingredient) VALUES (${allergen}, ${ingredient})`
+    const [hasRules] = (await sql`SELECT 1 FROM hos_drug_interactions LIMIT 1`) as any[]
+    if (!hasRules) for (const [a, b, severity, effect, advice] of INTERACTION_SEED) await sql`INSERT INTO hos_drug_interactions (ingredient_a, ingredient_b, severity, effect, advice) VALUES (${a}, ${b}, ${severity}, ${effect}, ${advice})`
+    // الاسم العلمي للدواء (أصناف نون لا تحمله): المطابقة على العلمي + الإنجليزي + اسم الصنف
+    await sql`CREATE TABLE IF NOT EXISTS hos_drug_generics (product_id INTEGER PRIMARY KEY, generic_name VARCHAR(120) NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`
+    await sql`ALTER TABLE hos_prescriptions ADD COLUMN IF NOT EXISTS override_reason VARCHAR(500)`
+    await sql`
+      CREATE TABLE IF NOT EXISTS hos_prescription_alerts (
+        id SERIAL PRIMARY KEY, prescription_id INTEGER NOT NULL REFERENCES hos_prescriptions(id) ON DELETE CASCADE, kind VARCHAR(12) NOT NULL,
+        severity VARCHAR(16) NOT NULL, message VARCHAR(500) NOT NULL, blocking BOOLEAN NOT NULL DEFAULT false, override_reason VARCHAR(500),
+        created_by TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`
+    await sql`CREATE INDEX IF NOT EXISTS hos_prescription_alerts_rx_idx ON hos_prescription_alerts (prescription_id)`
+    // NEWS2 (RCP 2017، مقياس SpO2 الأول): يُحسب عند كل قراءة بثلاثة معايير على الأقل
+    await sql`ALTER TABLE hos_vitals ADD COLUMN IF NOT EXISTS avpu CHAR(1)`
+    await sql`ALTER TABLE hos_vitals ADD COLUMN IF NOT EXISTS on_oxygen BOOLEAN NOT NULL DEFAULT false`
+    await sql`ALTER TABLE hos_vitals ADD COLUMN IF NOT EXISTS news2 SMALLINT`
+    await sql`ALTER TABLE hos_vitals ADD COLUMN IF NOT EXISTS news2_risk VARCHAR(12)`
+    await sql`ALTER TABLE hos_vitals ADD COLUMN IF NOT EXISTS news2_params SMALLINT`
+    await sql`
+      CREATE OR REPLACE FUNCTION hos_news2_calc() RETURNS trigger AS $fn$
+      DECLARE s INT := 0; n INT := 0; red BOOLEAN := false; p INT;
+      BEGIN
+        IF NEW.resp_rate IS NOT NULL THEN
+          p := CASE WHEN NEW.resp_rate <= 8 THEN 3 WHEN NEW.resp_rate <= 11 THEN 1 WHEN NEW.resp_rate <= 20 THEN 0 WHEN NEW.resp_rate <= 24 THEN 2 ELSE 3 END;
+          s := s + p; n := n + 1; red := red OR p = 3;
+        END IF;
+        IF NEW.spo2 IS NOT NULL THEN
+          p := CASE WHEN NEW.spo2 <= 91 THEN 3 WHEN NEW.spo2 <= 93 THEN 2 WHEN NEW.spo2 <= 95 THEN 1 ELSE 0 END;
+          s := s + p; n := n + 1; red := red OR p = 3;
+        END IF;
+        IF NEW.on_oxygen THEN s := s + 2; END IF;
+        IF NEW.bp_systolic IS NOT NULL THEN
+          p := CASE WHEN NEW.bp_systolic <= 90 THEN 3 WHEN NEW.bp_systolic <= 100 THEN 2 WHEN NEW.bp_systolic <= 110 THEN 1 WHEN NEW.bp_systolic <= 219 THEN 0 ELSE 3 END;
+          s := s + p; n := n + 1; red := red OR p = 3;
+        END IF;
+        IF NEW.pulse IS NOT NULL THEN
+          p := CASE WHEN NEW.pulse <= 40 THEN 3 WHEN NEW.pulse <= 50 THEN 1 WHEN NEW.pulse <= 90 THEN 0 WHEN NEW.pulse <= 110 THEN 1 WHEN NEW.pulse <= 130 THEN 2 ELSE 3 END;
+          s := s + p; n := n + 1; red := red OR p = 3;
+        END IF;
+        IF NEW.avpu IS NOT NULL THEN
+          p := CASE WHEN NEW.avpu = 'A' THEN 0 ELSE 3 END;
+          s := s + p; n := n + 1; red := red OR p = 3;
+        END IF;
+        IF NEW.temperature IS NOT NULL THEN
+          p := CASE WHEN NEW.temperature <= 35.0 THEN 3 WHEN NEW.temperature <= 36.0 THEN 1 WHEN NEW.temperature <= 38.0 THEN 0 WHEN NEW.temperature <= 39.0 THEN 1 ELSE 2 END;
+          s := s + p; n := n + 1; red := red OR p = 3;
+        END IF;
+        NEW.news2_params := n;
+        IF n >= 3 THEN
+          NEW.news2 := s;
+          NEW.news2_risk := CASE WHEN s >= 7 THEN 'high' WHEN s >= 5 THEN 'medium' WHEN red THEN 'low_medium' ELSE 'low' END;
+        ELSE
+          NEW.news2 := NULL; NEW.news2_risk := NULL;
+        END IF;
+        RETURN NEW;
+      END $fn$ LANGUAGE plpgsql`
+    await sql`DROP TRIGGER IF EXISTS hos_vitals_news2_trg ON hos_vitals`
+    await sql`CREATE TRIGGER hos_vitals_news2_trg BEFORE INSERT OR UPDATE ON hos_vitals FOR EACH ROW EXECUTE FUNCTION hos_news2_calc()`
+    // ---- تكافؤ التسجيل مع الشامل (OutsideRegistration / MainRegistration) ----
+    // درجة الغرفة: المستوى (1/2/3/عناية) يحدد سقف التغطية اليومي، والأجرة اليومية للدرجة = ما يغطيه التأمين في نوع «حسب الدرجة»
+    await sql`
+      CREATE TABLE IF NOT EXISTS hos_room_classes (
+        id SERIAL PRIMARY KEY, code VARCHAR(20), name VARCHAR(120) NOT NULL, level VARCHAR(5) NOT NULL DEFAULT '1',
+        daily_price NUMERIC(14,3) NOT NULL DEFAULT 0, is_active BOOLEAN NOT NULL DEFAULT true
+      )`
+    await sql`CREATE TABLE IF NOT EXISTS hos_admission_categories (id SERIAL PRIMARY KEY, name VARCHAR(120) NOT NULL, is_active BOOLEAN NOT NULL DEFAULT true)`
+    await sql`ALTER TABLE hos_wards ADD COLUMN IF NOT EXISTS room_class_id INTEGER REFERENCES hos_room_classes(id)`
+    // الإدخال: مصدر التحويل والمحوِّل، المرافق، الدرجة، التصنيف، الاتفاقية، والتغطية (نسبة خاصة + نوع السقف)
+    for (const ddl of [
+      "source_kind VARCHAR(20)", "referrer_name VARCHAR(150)", "has_companion BOOLEAN NOT NULL DEFAULT false", "companion_name VARCHAR(150)",
+      "companion_id_no VARCHAR(30)", "companion_relation VARCHAR(40)", "room_class_id INTEGER REFERENCES hos_room_classes(id)",
+      "category_id INTEGER REFERENCES hos_admission_categories(id)", "with_deal BOOLEAN NOT NULL DEFAULT false", "covered_code VARCHAR(60)",
+      "coverage_percent NUMERIC(5,2)", "coverage_type VARCHAR(10) NOT NULL DEFAULT 'percent'", "ceiling_1 NUMERIC(14,3)", "ceiling_2 NUMERIC(14,3)",
+      "ceiling_3 NUMERIC(14,3)", "ceiling_icu NUMERIC(14,3)", "ceiling_amount NUMERIC(14,3)", "patient_pays_excess BOOLEAN NOT NULL DEFAULT true",
+      "readmit_reason VARCHAR(500)", "forced_exit_reason VARCHAR(500)", "update_user TEXT", "updated_at TIMESTAMPTZ",
+    ]) await sql.unsafe(`ALTER TABLE hos_admissions ADD COLUMN IF NOT EXISTS ${ddl}`)
+    // إعادة الإدخال (الشامل ReAdmit): إدخال ثانٍ قائم مسموح فقط بسبب مكتوب — الفهرس يمنع إدخالين «عاديين» معاً
+    await sql`DROP INDEX IF EXISTS hos_admissions_patient_busy`
+    await sql`CREATE UNIQUE INDEX IF NOT EXISTS hos_admissions_patient_busy2 ON hos_admissions (patient_id) WHERE status = 'admitted' AND readmit_reason IS NULL`
+    // استلام الإنذار: من رأى القراءة الخطرة وماذا فعل
+    await sql`
+      CREATE TABLE IF NOT EXISTS hos_ews_acks (
+        id SERIAL PRIMARY KEY, vitals_id INTEGER NOT NULL UNIQUE REFERENCES hos_vitals(id) ON DELETE CASCADE, action VARCHAR(500) NOT NULL,
+        acked_by TEXT, acked_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`
+    // owner_kind: insurer (سعر تعاقد الشركة) | doctor (سعر الطبيب الخاص)
+    await sql`
+      CREATE TABLE IF NOT EXISTS hos_special_prices (
+        id SERIAL PRIMARY KEY, owner_kind VARCHAR(10) NOT NULL, owner_id INTEGER NOT NULL, item_kind VARCHAR(10) NOT NULL, item_id INTEGER NOT NULL,
+        price NUMERIC(14,3) NOT NULL, inpatient_price NUMERIC(14,3), updated_by TEXT, updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), UNIQUE (owner_kind, owner_id, item_kind, item_id)
+      )`
     await sql`
       CREATE TABLE IF NOT EXISTS hos_cssd_sets (
         id SERIAL PRIMARY KEY, code VARCHAR(30) NOT NULL, name VARCHAR(150) NOT NULL, method VARCHAR(10) NOT NULL DEFAULT 'steam', shelf_days SMALLINT NOT NULL DEFAULT 30,
@@ -439,11 +634,18 @@ export type HospitalSettings = {
   appt_start: string; appt_end: string; appt_slot: number
   /** صلاحية رابط استبيان الرضا بالأيام */
   survey_expiry_days: number
+  /** اسم المستشفى في نماذج الموافقة والشهادات */
+  hospital_name: string
+  /** ترقيم الدور: none بلا دور | day دور واحد لليوم | doctor لكل طبيب | department لكل عيادة (قسم) — وقد يبدأ بعد عدد المواعيد المحجوزة */
+  queue_mode: "none" | "day" | "doctor" | "department"; queue_with_appointments: boolean
+  /** لا تسجيل خارجي لمريض بلا هاتف صالح (الجوال 10 أرقام يبدأ بـ 0، الهاتف 7 أرقام على الأقل) */
+  require_phone: boolean
 }
 const SETTINGS_DEFAULT: HospitalSettings = {
   branch_id: null, warehouse_id: null, book_id: null, patient_account_id: null, patient_parent_account_id: null,
   consultation_product_id: null, service_product_id: null, lab_product_id: null, radiology_product_id: null, vat_percent: 0, tax_account_id: null,
-  bed_product_id: null, price_category_id: null, appt_start: "08:00", appt_end: "16:00", appt_slot: 15, survey_expiry_days: 14,
+  bed_product_id: null, price_category_id: null, appt_start: "08:00", appt_end: "16:00", appt_slot: 15, survey_expiry_days: 14, hospital_name: "",
+  queue_mode: "doctor", queue_with_appointments: false, require_phone: false,
 }
 
 export async function getHospitalSettings(): Promise<HospitalSettings> {
@@ -464,6 +666,10 @@ export async function saveHospitalSettings(input: any) {
     appt_start: hhmm(input.appt_start) || "08:00", appt_end: hhmm(input.appt_end) || "16:00",
     appt_slot: Math.max(5, Math.min(120, Math.round(num(input.appt_slot) || 15))),
     survey_expiry_days: Math.max(1, Math.min(90, Math.round(num(input.survey_expiry_days) || 14))),
+    hospital_name: text(input.hospital_name, 150),
+    queue_mode: ["none", "day", "doctor", "department"].includes(input.queue_mode) ? input.queue_mode : "doctor",
+    queue_with_appointments: input.queue_with_appointments === true || input.queue_with_appointments === "true",
+    require_phone: input.require_phone === true || input.require_phone === "true",
   }
   if (value.appt_end <= value.appt_start) throw new HospitalError("نهاية دوام المواعيد يجب أن تكون بعد بدايته")
   if (value.bed_product_id) await assertServiceProduct(value.bed_product_id)
@@ -494,14 +700,16 @@ const LOOKUPS: Record<string, { table: string; fields: Record<string, FieldType>
     required: ["name"],
   },
   service_category: { table: "hos_service_categories", label: "مجموعة الخدمات", fields: { name: "text", is_active: "bool" }, required: ["name"] },
-  service: { table: "hos_services", label: "الخدمة", fields: { code: "text", name: "text", category_id: "id", price: "num", product_id: "id", is_active: "bool" }, required: ["name"] },
+  service: { table: "hos_services", label: "الخدمة", fields: { code: "text", name: "text", category_id: "id", price: "num", inpatient_price: "num", product_id: "id", is_active: "bool" }, required: ["name"] },
   lab_test: {
     table: "hos_lab_tests", label: "الفحص",
-    fields: { code: "text", name: "text", sample_type: "text", unit: "text", normal_range: "text", low: "num", high: "num", price: "num", is_active: "bool" }, required: ["name"],
+    fields: { code: "text", name: "text", sample_type: "text", unit: "text", normal_range: "text", low: "num", high: "num", price: "num", inpatient_price: "num", is_active: "bool" }, required: ["name"],
   },
-  radiology_exam: { table: "hos_radiology_exams", label: "صورة الأشعة", fields: { code: "text", name: "text", modality: "text", price: "num", is_active: "bool" }, required: ["name"] },
+  radiology_exam: { table: "hos_radiology_exams", label: "صورة الأشعة", fields: { code: "text", name: "text", modality: "text", price: "num", inpatient_price: "num", is_active: "bool" }, required: ["name"] },
   insurer: { table: "hos_insurers", label: "شركة التأمين", fields: { code: "text", name: "text", phone: "text", account_id: "id", default_coverage: "num", is_active: "bool" }, required: ["name"] },
-  ward: { table: "hos_wards", label: "الجناح", fields: { name: "text", department_id: "id", daily_price: "num", is_active: "bool" }, required: ["name"] },
+  ward: { table: "hos_wards", label: "الجناح", fields: { name: "text", department_id: "id", room_class_id: "id", daily_price: "num", is_active: "bool" }, required: ["name"] },
+  room_class: { table: "hos_room_classes", label: "درجة الغرفة", fields: { code: "text", name: "text", level: "text", daily_price: "num", is_active: "bool" }, required: ["name"] },
+  admission_category: { table: "hos_admission_categories", label: "تصنيف الإدخال", fields: { name: "text", is_active: "bool" }, required: ["name"] },
   bed: { table: "hos_beds", label: "السرير", fields: { code: "text", ward_id: "id", room: "text", daily_price: "num", is_active: "bool" }, required: ["code", "ward_id"] },
   blood_component: {
     table: "hos_blood_components", label: "مكوّن الدم",
@@ -514,14 +722,63 @@ const LOOKUPS: Record<string, { table: string; fields: Record<string, FieldType>
   mortuary_drawer: { table: "hos_mortuary_drawers", label: "درج المشرحة", fields: { name: "text", is_active: "bool" }, required: ["name"] },
   survey_question: { table: "hos_survey_questions", label: "سؤال الاستبيان", fields: { text: "text", kind: "text", sort: "num", is_active: "bool" }, required: ["text"] },
   dialysis_station: { table: "hos_dialysis_stations", label: "جهاز الغسيل", fields: { name: "text", hbv_only: "bool", is_active: "bool" }, required: ["name"] },
+  device: {
+    table: "hos_devices", label: "الجهاز",
+    fields: { code: "text", name: "text", kind: "text", protocol: "text", connection: "text", modality: "text", department_id: "id", is_active: "bool" }, required: ["code", "name"],
+  },
+  consent_template: {
+    table: "hos_consent_templates", label: "نموذج الموافقة",
+    fields: { code: "text", name: "text", body: "text", requires_witness: "bool", is_active: "bool" }, required: ["code", "name", "body"],
+  },
   or_room: { table: "hos_or_rooms", label: "غرفة العمليات", fields: { name: "text", is_active: "bool" }, required: ["name"] },
   diagnosis: { table: "hos_diagnoses", label: "التشخيص", fields: { code: "text", name: "text", is_active: "bool" }, required: ["name"] },
 }
 export const LOOKUP_KINDS = Object.keys(LOOKUPS)
 
+const ALLERGY_CLASS_SEED: [string, string][] = [
+  ["penicillin", "penicillin"], ["penicillin", "amoxicillin"], ["penicillin", "ampicillin"], ["penicillin", "cloxacillin"], ["penicillin", "piperacillin"], ["penicillin", "flucloxacillin"],
+  ["cephalosporin", "cef"], ["sulfa", "sulfamethoxazole"], ["sulfa", "sulfasalazine"], ["sulfa", "sulfadiazine"],
+  ["nsaid", "ibuprofen"], ["nsaid", "diclofenac"], ["nsaid", "naproxen"], ["nsaid", "ketoprofen"], ["nsaid", "mefenamic"], ["nsaid", "aspirin"], ["nsaid", "celecoxib"],
+  ["aspirin", "aspirin"], ["macrolide", "erythromycin"], ["macrolide", "clarithromycin"], ["macrolide", "azithromycin"],
+  ["quinolone", "ciprofloxacin"], ["quinolone", "levofloxacin"], ["quinolone", "moxifloxacin"], ["opioid", "morphine"], ["opioid", "codeine"], ["opioid", "tramadol"],
+  ["contrast", "iohexol"], ["contrast", "iopamidol"], ["latex", "latex"],
+]
+const INTERACTION_SEED: [string, string, string, string, string][] = [
+  ["warfarin", "aspirin", "major", "زيادة خطر النزف", "تجنب الجمع أو راقب INR وعلامات النزف"],
+  ["warfarin", "ibuprofen", "major", "زيادة خطر النزف الهضمي", "استخدم باراسيتامول بدلاً منه"],
+  ["warfarin", "diclofenac", "major", "زيادة خطر النزف الهضمي", "استخدم باراسيتامول بدلاً منه"],
+  ["warfarin", "clarithromycin", "major", "ارتفاع INR", "راقب INR خلال العلاج"],
+  ["warfarin", "metronidazole", "major", "ارتفاع INR بشدة", "خفض جرعة الوارفارين وراقب INR"],
+  ["warfarin", "fluconazole", "major", "ارتفاع INR", "راقب INR"],
+  ["simvastatin", "clarithromycin", "contraindicated", "خطر انحلال العضلات (رابدومايوليسس)", "أوقف الستاتين خلال المضاد الحيوي أو استخدم أزيثرومايسين"],
+  ["atorvastatin", "clarithromycin", "major", "ارتفاع مستوى الستاتين وخطر اعتلال العضلات", "خفّض الجرعة أو أوقف مؤقتاً"],
+  ["sildenafil", "nitroglycerin", "contraindicated", "هبوط ضغط شديد", "لا تُجمع"],
+  ["sildenafil", "isosorbide", "contraindicated", "هبوط ضغط شديد", "لا تُجمع"],
+  ["enalapril", "spironolactone", "major", "فرط بوتاسيوم الدم", "راقب البوتاسيوم ووظائف الكلى"],
+  ["lisinopril", "spironolactone", "major", "فرط بوتاسيوم الدم", "راقب البوتاسيوم ووظائف الكلى"],
+  ["captopril", "spironolactone", "major", "فرط بوتاسيوم الدم", "راقب البوتاسيوم"],
+  ["spironolactone", "potassium", "major", "فرط بوتاسيوم الدم", "تجنب مكملات البوتاسيوم"],
+  ["clopidogrel", "omeprazole", "moderate", "نقص فعالية كلوبيدوقرل", "استخدم بانتوبرازول"],
+  ["ciprofloxacin", "theophylline", "major", "تسمم الثيوفيلين", "راقب المستوى أو بدّل المضاد"],
+  ["tramadol", "sertraline", "major", "متلازمة السيروتونين وخطر التشنج", "تجنب أو راقب بدقة"],
+  ["tramadol", "fluoxetine", "major", "متلازمة السيروتونين وخطر التشنج", "تجنب أو راقب بدقة"],
+  ["methotrexate", "trimethoprim", "major", "تثبيط نقي العظم", "تجنب الجمع"],
+  ["digoxin", "amiodarone", "major", "تسمم الديجوكسين", "خفّض جرعة الديجوكسين 50%"],
+  ["ibuprofen", "aspirin", "moderate", "نقص الأثر الواقي للأسبرين وزيادة النزف", "أعطِ الأسبرين قبل الإيبوبروفين بساعتين"],
+  ["metformin", "iohexol", "major", "حماض لبني مع الصبغة", "أوقف الميتفورمين 48 ساعة بعد الصبغة"],
+  ["ceftriaxone", "calcium", "contraindicated", "ترسبات في الرئة والكلى (خاصة للرضع)", "لا تُعطى بنفس الخط الوريدي"],
+  ["amlodipine", "simvastatin", "moderate", "ارتفاع مستوى السيمفاستاتين", "لا تتجاوز 20 ملغ سيمفاستاتين"],
+]
+const CONSENT_SEED: [string, string, string, boolean][] = [
+  ["GEN", "موافقة على العلاج العام", "أنا الموقع أدناه {patient} (ملف {mrn}) أوافق على تلقي الفحوص والعلاجات اللازمة في {hospital} بإشراف الطبيب {doctor}.\nأُقرّ بأنه شُرحت لي طبيعة العلاج وفوائده ومخاطره المحتملة والبدائل المتاحة، وأُتيحت لي فرصة طرح الأسئلة.\nأعلم أن من حقي سحب هذه الموافقة في أي وقت.", false],
+  ["SURG", "موافقة على عملية جراحية وتخدير", "أنا الموقع أدناه أوافق على إجراء: {procedure}\nللمريض {patient} (ملف {mrn}) على يد الطبيب {doctor} والفريق الطبي، وعلى التخدير اللازم.\nشُرحت لي طبيعة العملية ومخاطرها المحتملة (كالنزف والالتهاب ومضاعفات التخدير) والبدائل ونتائج عدم الإجراء.\nأوافق على أي إجراء إضافي ضروري لإنقاذ الحياة يتبيّن أثناء العملية، وعلى نقل الدم إذا لزم.", true],
+  ["BLOOD", "موافقة على نقل الدم ومشتقاته", "أوافق على نقل الدم أو مشتقاته للمريض {patient} (ملف {mrn}) حسب تقدير الطبيب {doctor}.\nشُرحت لي فوائد نقل الدم ومخاطره النادرة (التفاعلات التحسسية والحمّى والعدوى) والبدائل الممكنة.", true],
+  ["DAMA", "الخروج على مسؤولية المريض (رفض العلاج)", "أنا {patient} (ملف {mrn}) أرفض: {procedure}\nوأغادر المستشفى على مسؤوليتي رغم نصيحة الطبيب {doctor}.\nأُقرّ بأنه شُرحت لي المخاطر المترتبة على قراري بما فيها تدهور الحالة أو الوفاة، وأُخلي مسؤولية المستشفى والفريق الطبي.", true],
+]
+
 export async function loadSetup() {
   await ensureHospitalTables()
-  const [departments, specialties, doctors, service_categories, services, lab_tests, radiology_exams, insurers, diagnoses, settings, wards, beds, or_rooms, blood_components, dialysis_stations, cssd_sets, mortuary_drawers, survey_questions] = await Promise.all([
+  const [departments, specialties, doctors, service_categories, services, lab_tests, radiology_exams, insurers, diagnoses, settings, wards, beds, or_rooms, blood_components, dialysis_stations, cssd_sets, mortuary_drawers, survey_questions, consent_templates, devices, room_classes, admission_categories] = await Promise.all([
     sql`SELECT * FROM hos_departments ORDER BY id`,
     sql`SELECT * FROM hos_specialties ORDER BY name`,
     sql`SELECT d.*, s.name AS specialty_name, dp.name AS department_name, u.full_name AS user_name
@@ -544,8 +801,12 @@ export async function loadSetup() {
     sql`SELECT s.*, d.name AS department_name FROM hos_cssd_sets s LEFT JOIN hos_departments d ON d.id = s.department_id ORDER BY s.code`,
     sql`SELECT * FROM hos_mortuary_drawers ORDER BY id`,
     sql`SELECT q.*, (SELECT COUNT(*)::int FROM hos_survey_answers a WHERE a.question_id = q.id) AS answers FROM hos_survey_questions q ORDER BY q.sort, q.id`,
+    sql`SELECT * FROM hos_consent_templates ORDER BY code`,
+    sql`SELECT id, code, name, kind, protocol, connection, modality, department_id, is_active, last_seen_at, key_created_at, api_key_hash IS NOT NULL AS has_key FROM hos_devices ORDER BY code`,
+    sql`SELECT * FROM hos_room_classes ORDER BY level, name`,
+    sql`SELECT * FROM hos_admission_categories ORDER BY name`,
   ])
-  return { departments, specialties, doctors, service_categories, services, lab_tests, radiology_exams, insurers, diagnoses, settings, wards, beds, or_rooms, blood_components, dialysis_stations, cssd_sets, mortuary_drawers, survey_questions }
+  return { departments, specialties, doctors, service_categories, services, lab_tests, radiology_exams, insurers, diagnoses, settings, wards, beds, or_rooms, blood_components, dialysis_stations, cssd_sets, mortuary_drawers, survey_questions, consent_templates, devices, room_classes, admission_categories }
 }
 
 /** قوائم نون لشاشة الإعدادات: الدفاتر، الفروع، المستودعات، أصناف الخدمات، المستخدمون (لربط الأطباء) */
@@ -573,7 +834,7 @@ export async function saveLookup(kind: string, input: any) {
   for (const [key, type] of Object.entries(def.fields)) {
     const raw = input[key]
     values[key] = type === "bool" ? (raw == null ? true : Boolean(raw)) : type === "num" ? numOrNull(raw) : type === "id" ? idOrNull(raw)
-      : type === "user" ? (text(raw, 80) || null) : (text(raw, key === "name" || key === "text" ? 250 : 120) || null)
+      : type === "user" ? (text(raw, 80) || null) : (text(raw, key === "body" ? 6000 : key === "name" || key === "text" ? 250 : 120) || null)
   }
   for (const key of def.required) if (!values[key]) throw new HospitalError(key === "ward_id" ? "اختر الجناح" : key === "code" ? `أدخل رمز ${def.label}` : `أدخل اسم ${def.label}`)
   if (kind === "bed" && id_of(input)) {
@@ -583,7 +844,23 @@ export async function saveLookup(kind: string, input: any) {
   for (const [key, type] of Object.entries(def.fields)) if (type === "num" && values[key] != null && Number(values[key]) < 0) throw new HospitalError("المبالغ والنسب يجب ألا تكون سالبة")
   if (kind === "insurer" && Number(values.default_coverage) > 100) throw new HospitalError("نسبة التغطية بين 0 و 100")
   for (const key of ["consultation_fee", "followup_fee", "price", "default_coverage"]) if (key in values && values[key] == null) values[key] = 0
+  // سعر المنوَّمين فارغ ⇐ نفس سعر المراجعين
+  if ("inpatient_price" in values && values.inpatient_price == null) values.inpatient_price = values.price ?? 0
   if (kind === "doctor" && values.followup_days == null) values.followup_days = 7
+  if (kind === "department" && !values.kind) values.kind = "clinic"
+  if (kind === "room_class") {
+    const level = String(values.level || "1").toLowerCase()
+    if (!["1", "2", "3", "icu"].includes(level)) throw new HospitalError("مستوى الدرجة: 1 أو 2 أو 3 أو icu")
+    values.level = level
+    if (num(values.daily_price) < 0) throw new HospitalError("الأجرة اليومية لا تكون سالبة")
+  }
+  if (kind === "device") {
+    values.kind = values.kind === "radiology" ? "radiology" : "lab"
+    values.protocol = ["ASTM", "HL7", "DICOM", "FILE"].includes(String(values.protocol)) ? values.protocol : values.kind === "radiology" ? "DICOM" : "ASTM"
+    if (!/^[A-Za-z0-9_-]{1,20}$/.test(String(values.code || ""))) throw new HospitalError("رمز الجهاز: أحرف لاتينية وأرقام فقط")
+    const [taken] = (await sql`SELECT 1 FROM hos_devices WHERE lower(code) = lower(${String(values.code)}) AND id <> ${idOrNull(input.id) || 0}`) as any[]
+    if (taken) throw new HospitalError("رمز الجهاز مستخدم")
+  }
   const id = idOrNull(input.id)
   if (kind === "doctor" && values.user_id) {
     const [taken] = (await sql`SELECT name FROM hos_doctors WHERE user_id = ${values.user_id as string} AND id <> ${id || 0}`) as any[]
@@ -626,6 +903,11 @@ export async function deleteLookup(kind: string, id: number) {
   } catch {
     throw new HospitalError(`${def.label} مستخدم في حركات — أوقفه بدل حذفه`)
   }
+  // الأسعار الخاصة لا مرجع لها بعد الحذف
+  const owner = kind === "insurer" || kind === "doctor" ? kind : null
+  const item = ({ service: "service", lab_test: "lab", radiology_exam: "radiology" } as Record<string, string>)[kind]
+  if (owner) await sql`DELETE FROM hos_special_prices WHERE owner_kind = ${owner} AND owner_id = ${id}`
+  if (item) await sql`DELETE FROM hos_special_prices WHERE item_kind = ${item} AND item_id = ${id}`
 }
 
 /** صنف الفوترة يجب أن يكون خدمة (لا مخزون) */
@@ -749,4 +1031,97 @@ export async function doctorForUser(userId: string) {
   await ensureHospitalTables()
   const [row] = (await sql`SELECT id, name FROM hos_doctors WHERE user_id = ${userId} AND is_active`) as any[]
   return row ? { id: Number(row.id), name: String(row.name) } : null
+}
+
+// ------------------------------------------------------------------
+// التسعير: سعر المراجعين/المنوَّمين، وأسعار خاصة لكل شركة تأمين (تعاقد) ولكل طبيب
+// الأولوية: سعر شركة التأمين ⇐ سعر الطبيب ⇐ سعر القائمة
+// ------------------------------------------------------------------
+export type PriceItemKind = "service" | "lab" | "radiology"
+export type PriceOwnerKind = "insurer" | "doctor"
+export const PRICE_ITEM_TABLES: Record<PriceItemKind, string> = { service: "hos_services", lab: "hos_lab_tests", radiology: "hos_radiology_exams" }
+export type PriceContext = { inpatient: boolean; insurerId: number | null; doctorId: number | null }
+const ACTIVE_INSURER_SQL = `CASE WHEN p.insurance_expiry IS NOT NULL AND p.insurance_expiry < CURRENT_DATE THEN NULL ELSE p.insurer_id END`
+
+/** سياق تسعير الزيارة: زيارة الإدخال ⇐ سعر المنوَّمين؛ الشركة = المثبتة على الزيارة وإلا تأمين المريض الساري؛ الطبيب = طبيب الزيارة */
+export async function visitPriceContext(visitId: number, doctorId?: number | null): Promise<PriceContext> {
+  const [row] = (await sql.unsafe(`
+    SELECT v.kind, v.doctor_id, CASE WHEN v.insurance_set THEN v.insurer_id ELSE ${ACTIVE_INSURER_SQL} END AS insurer_id
+    FROM hos_visits v JOIN hos_patients p ON p.id = v.patient_id WHERE v.id = $1`, [visitId])) as any[]
+  const doctor = doctorId ?? (row?.doctor_id ? Number(row.doctor_id) : null)
+  return { inpatient: row?.kind === "inpatient", insurerId: row?.insurer_id ? Number(row.insurer_id) : null, doctorId: doctor }
+}
+
+/** قبل وجود الزيارة: منوَّم إن كان له إدخال قائم */
+export async function patientPriceContext(patientId: number, doctorId: number | null = null): Promise<PriceContext> {
+  const [row] = (await sql.unsafe(`
+    SELECT ${ACTIVE_INSURER_SQL} AS insurer_id, EXISTS (SELECT 1 FROM hos_admissions a WHERE a.patient_id = p.id AND a.status = 'admitted') AS admitted
+    FROM hos_patients p WHERE p.id = $1`, [patientId])) as any[]
+  return { inpatient: !!row?.admitted, insurerId: row?.insurer_id ? Number(row.insurer_id) : null, doctorId }
+}
+
+/** السعر النهائي لكل بند حسب الأولوية؛ في السعر الخاص: منوَّم ⇐ سعر المنوَّمين فيه وإلا سعره العام */
+export async function itemPrices(kind: PriceItemKind, ids: number[], ctx: PriceContext): Promise<Map<number, number>> {
+  const table = PRICE_ITEM_TABLES[kind]
+  if (!table || !ids.length) return new Map()
+  const special = (alias: string) => `(CASE WHEN $3 THEN COALESCE(${alias}.inpatient_price, ${alias}.price) ELSE ${alias}.price END)`
+  const rows = (await sql.unsafe(`
+    SELECT c.id, COALESCE(${special("ip")}, ${special("dp")}, CASE WHEN $3 THEN c.inpatient_price ELSE c.price END) AS price
+    FROM ${table} c
+    LEFT JOIN hos_special_prices ip ON ip.owner_kind = 'insurer' AND ip.owner_id = $2 AND ip.item_kind = $4 AND ip.item_id = c.id
+    LEFT JOIN hos_special_prices dp ON dp.owner_kind = 'doctor' AND dp.owner_id = $5 AND dp.item_kind = $4 AND dp.item_id = c.id
+    WHERE c.id = ANY($1::int[])`, [ids, ctx.insurerId, ctx.inpatient, kind, ctx.doctorId])) as any[]
+  return new Map(rows.map((r) => [Number(r.id), Number(r.price) || 0]))
+}
+export async function itemPrice(kind: PriceItemKind, id: number, ctx: PriceContext) {
+  return (await itemPrices(kind, [id], ctx)).get(id) ?? 0
+}
+
+const OWNER_TABLES: Record<PriceOwnerKind, [string, string]> = { insurer: ["hos_insurers", "شركة التأمين"], doctor: ["hos_doctors", "الطبيب"] }
+
+/** قائمة الأسعار الخاصة لشركة/طبيب: كل البنود الفعّالة مع سعر القائمة والسعر الخاص (فارغ = غير محدد) */
+export async function specialPriceList(ownerKind: PriceOwnerKind, ownerId: number, kind: PriceItemKind) {
+  await ensureHospitalTables()
+  const table = PRICE_ITEM_TABLES[kind]
+  if (!table || !OWNER_TABLES[ownerKind]) throw new HospitalError("نوع غير معروف")
+  const extra = kind === "service" ? "cat.name AS group_name" : kind === "lab" ? "c.sample_type AS group_name" : "c.modality AS group_name"
+  const join = kind === "service" ? "LEFT JOIN hos_service_categories cat ON cat.id = c.category_id" : ""
+  return sql.unsafe(`
+    SELECT c.id AS item_id, c.code, c.name, ${extra}, c.price AS list_price, c.inpatient_price AS list_inpatient_price,
+      sp.price, sp.inpatient_price, sp.updated_at
+    FROM ${table} c ${join} LEFT JOIN hos_special_prices sp ON sp.owner_kind = $1 AND sp.owner_id = $2 AND sp.item_kind = $3 AND sp.item_id = c.id
+    WHERE c.is_active OR sp.id IS NOT NULL ORDER BY c.name`, [ownerKind, ownerId, kind])
+}
+
+/** حفظ الأسعار الخاصة: السعر الفارغ يحذف السعر الخاص (يعود لسعر القائمة) */
+export async function saveSpecialPrices(ownerKind: PriceOwnerKind, ownerId: number, kind: PriceItemKind, rows: any[], userId: string) {
+  await ensureHospitalTables()
+  const owner = OWNER_TABLES[ownerKind]
+  if (!PRICE_ITEM_TABLES[kind] || !owner) throw new HospitalError("نوع غير معروف")
+  const [exists] = (await sql.unsafe(`SELECT id FROM ${owner[0]} WHERE id = $1`, [ownerId])) as any[]
+  if (!exists) throw new HospitalError(`${owner[1]} غير موجود`)
+  const clean = (Array.isArray(rows) ? rows : []).map((r) => {
+    const price = r.price === "" || r.price == null ? null : Number(r.price)
+    const inpatient = r.inpatient_price === "" || r.inpatient_price == null ? null : Number(r.inpatient_price)
+    if ((price != null && !(price >= 0)) || (inpatient != null && !(inpatient >= 0))) throw new HospitalError("الأسعار يجب ألا تكون سالبة")
+    if (price == null && inpatient != null) throw new HospitalError("أدخل سعر المراجعين قبل سعر المنوَّمين")
+    return { itemId: Number(r.item_id), price, inpatient }
+  }).filter((r) => r.itemId > 0)
+  return withTenantTransaction(async () => {
+    let saved = 0, removed = 0
+    for (const r of clean) {
+      if (r.price == null) {
+        const del = (await sql`DELETE FROM hos_special_prices WHERE owner_kind = ${ownerKind} AND owner_id = ${ownerId} AND item_kind = ${kind} AND item_id = ${r.itemId} RETURNING id`) as any[]
+        removed += del.length
+        continue
+      }
+      await sql`
+        INSERT INTO hos_special_prices (owner_kind, owner_id, item_kind, item_id, price, inpatient_price, updated_by)
+        VALUES (${ownerKind}, ${ownerId}, ${kind}, ${r.itemId}, ${r.price}, ${r.inpatient}, ${userId})
+        ON CONFLICT (owner_kind, owner_id, item_kind, item_id) DO UPDATE SET price = EXCLUDED.price, inpatient_price = EXCLUDED.inpatient_price,
+          updated_by = EXCLUDED.updated_by, updated_at = now()`
+      saved++
+    }
+    return { saved, removed }
+  })
 }

@@ -3,7 +3,7 @@ import { moduleDeniedResponse } from "@/lib/company-modules"
 import { authorizeAnyTransaction, authorizeTransaction } from "@/lib/transaction-permissions"
 import type { TransactionAction, TransactionFamily } from "@/lib/transaction-permission-definitions"
 import {
-  createPatientAccount, deleteLookup, doctorForUser, settingsOptions, HospitalError, listPatients, loadPatient, loadSetup, LOOKUP_KINDS, saveHospitalSettings, saveLookup, savePatient,
+  createPatientAccount, deleteLookup, doctorForUser, settingsOptions, HospitalError, listPatients, loadPatient, loadSetup, LOOKUP_KINDS, saveHospitalSettings, saveLookup, savePatient, saveSpecialPrices, specialPriceList, type PriceItemKind, type PriceOwnerKind,
 } from "@/lib/hospitals"
 import {
   ackOrders, addNurseNote, addRegistrationLine, addVisitService, addVitals, cancelOrder, cancelRegistration, collectLabOrder, doctorQueue, findRegistration, labWorklist,
@@ -11,7 +11,7 @@ import {
   registrationFormList, removeVisitService, saveDiagnoses, saveLabResults, savePrescription, saveRadiologyReport, saveRegistration, saveVisitNotes, setVisitStatus,
 } from "@/lib/hospital-visits"
 import {
-  admitPatient, bedBoard, cancelAdmission, dischargePatient, dispenseDrugs, drugPrice, listAdmissions, loadAdmission, pharmacyQueue, recordMar, returnDispense,
+  admitPatient, bedBoard, cancelAdmission, dischargePatient, forcedExit, leavingPatients, updateAdmission, dispenseDrugs, drugPrice, listAdmissions, loadAdmission, pharmacyQueue, recordMar, returnDispense,
   setBedStatus, transferBed, visitDispenses,
 } from "@/lib/hospital-inpatient"
 import {
@@ -19,6 +19,10 @@ import {
   registerEmergency, retriage, saveOperativeNote, scheduleSurgery, setAppointmentStatus, setSurgeryStatus, surgeryBoard,
 } from "@/lib/hospital-scheduling"
 import * as Care from "@/lib/hospital-care"
+import * as Dev from "@/lib/hospital-devices"
+import * as Safety from "@/lib/hospital-safety"
+import * as Qual from "@/lib/hospital-quality"
+import * as Rep from "@/lib/hospital-reports"
 import * as Sup from "@/lib/hospital-support"
 import { getSmsSettings, logSms, sendSmsRaw } from "@/lib/sms"
 import { cancelInvoice, checkout, listInvoices, listPayments, paymentPrint, visitBillingState } from "@/lib/hospital-billing"
@@ -62,9 +66,20 @@ export async function GET(request: NextRequest) {
     const any = (families: TransactionFamily[]) => authorizeAnyTransaction(request, families, "access")
 
     if (view === "setup") {
-      const auth = await any(["hos_settings", "hos_patients", "hos_registration", "hos_clinical", "hos_nursing", "hos_lab", "hos_radiology", "hos_billing", "hos_inpatient", "hos_pharmacy", "hos_appointments", "hos_emergency", "hos_surgery", "hos_blood_bank", "hos_maternity", "hos_dialysis", "hos_rehab", "hos_cssd", "hos_deaths", "hos_waiting_list", "hos_surveys"])
+      const auth = await any(["hos_settings", "hos_patients", "hos_registration", "hos_clinical", "hos_nursing", "hos_lab", "hos_radiology", "hos_billing", "hos_inpatient", "hos_pharmacy", "hos_appointments", "hos_emergency", "hos_surgery", "hos_blood_bank", "hos_maternity", "hos_dialysis", "hos_rehab", "hos_cssd", "hos_deaths", "hos_waiting_list", "hos_surveys", "hos_reports", "hos_quality", "hos_consents", "hos_admissions_office"])
       if (!auth.ok) return auth.response
       return ok(await loadSetup())
+    }
+    if (view === "dashboard" || view === "report") {
+      const auth = await any(["hos_reports"])
+      if (!auth.ok) return auth.response
+      if (view === "dashboard") return ok(await Rep.hospitalDashboard())
+      return ok({ rows: await Rep.hospitalReport(String(params.get("report") || ""), params.get("from"), params.get("to")) })
+    }
+    if (view === "special-prices") {
+      const auth = await any(["hos_settings"])
+      if (!auth.ok) return auth.response
+      return ok({ rows: await specialPriceList(params.get("owner_kind") as PriceOwnerKind, Number(params.get("owner_id")) || 0, params.get("kind") as PriceItemKind) })
     }
     if (view === "settings-options") {
       const auth = await any(["hos_settings"])
@@ -97,7 +112,7 @@ export async function GET(request: NextRequest) {
       return ok(await patientHistory(id, Number(params.get("exclude")) || null))
     }
     if (["billing-state", "invoices", "payments", "payment-print"].includes(view)) {
-      const auth = view === "billing-state" || view === "payment-print" ? await any(["hos_billing", "hos_registration", "hos_inpatient"]) : await need("hos_billing")
+      const auth = view === "billing-state" || view === "payment-print" ? await any(["hos_billing", "hos_registration", "hos_inpatient", "hos_admissions_office"]) : await need("hos_billing")
       if (!auth.ok) return auth.response
       if (view === "billing-state") return ok(await visitBillingState(id))
       if (view === "invoices") return ok({ rows: await listInvoices({ from: params.get("from"), to: params.get("to"), status: params.get("status"), patientId: Number(params.get("patient_id")) || null }) })
@@ -124,8 +139,13 @@ export async function GET(request: NextRequest) {
       const filters = { status: params.get("status") || null, date: params.get("date") || null }
       return ok({ rows: view === "lab-worklist" ? await labWorklist(filters) : await radiologyWorklist(filters) })
     }
+    if (view === "admissions-leaving") {
+      const auth = await any(["hos_admissions_office", "hos_billing", "hos_registration"])
+      if (!auth.ok) return auth.response
+      return ok({ rows: await leavingPatients() })
+    }
     if (view === "bed-board" || view === "admissions" || view === "admission") {
-      const auth = view === "bed-board" ? await any(["hos_inpatient", "hos_nursing"]) : await any(["hos_inpatient", "hos_nursing", "hos_clinical"])
+      const auth = view === "bed-board" ? await any(["hos_inpatient", "hos_nursing", "hos_admissions_office"]) : await any(["hos_inpatient", "hos_nursing", "hos_clinical", "hos_admissions_office"])
       if (!auth.ok) return auth.response
       if (view === "bed-board") return ok(await bedBoard())
       if (view === "admission") return ok(await loadAdmission(id))
@@ -208,6 +228,53 @@ export async function GET(request: NextRequest) {
       if (view === "survey-candidates") return ok({ rows: await Sup.surveyCandidates(Number(params.get("days")) || 7) })
       return ok(await Sup.surveyResults(params.get("from"), params.get("to")))
     }
+    if (view === "allergies") {
+      const auth = await any(["hos_clinical", "hos_nursing", "hos_patients", "hos_registration", "hos_pharmacy"])
+      if (!auth.ok) return auth.response
+      const [rows, suggestions] = await Promise.all([Safety.patientAllergies(id), Safety.allergenSuggestions()])
+      return ok({ rows, suggestions })
+    }
+    if (view === "rx-alerts") {
+      const auth = await any(["hos_clinical", "hos_pharmacy", "hos_nursing"])
+      if (!auth.ok) return auth.response
+      return ok({ rows: await Safety.prescriptionAlerts(id) })
+    }
+    if (view === "drug-safety") {
+      const auth = await any(["hos_settings"])
+      if (!auth.ok) return auth.response
+      return ok(await Safety.drugSafetyData(params.get("q")))
+    }
+    if (view === "ews") {
+      const auth = await any(["hos_nursing", "hos_clinical", "hos_inpatient"])
+      if (!auth.ok) return auth.response
+      return ok({ rows: await Safety.earlyWarningBoard(params.get("acked") === "1") })
+    }
+    if (view === "device-codes" || view === "device-messages") {
+      const auth = await any(["hos_settings", "hos_lab", "hos_radiology"])
+      if (!auth.ok) return auth.response
+      if (view === "device-codes") return ok({ rows: await Dev.deviceCodes(id) })
+      return ok({ rows: await Dev.deviceMessages({ deviceId: id || null, status: params.get("status") }) })
+    }
+    if (view === "quality-kpis") {
+      const auth = await need("hos_quality", "view")
+      if (!auth.ok) return auth.response
+      return ok(await Qual.qualityKpis(params.get("from"), params.get("to")))
+    }
+    if (view === "incidents" || view === "incident") {
+      const auth = await any(["hos_quality"])
+      if (!auth.ok) return auth.response
+      const manager = (await authorizeTransaction(request, "hos_quality", "update")).ok
+      if (view === "incident") return ok({ ...(await Qual.loadIncident(id, auth.userId, manager)), manager })
+      const filters = Object.fromEntries(["status", "kind", "category", "from", "to"].map((key) => [key, params.get(key)]))
+      return ok({ ...(await Qual.listIncidents(filters, auth.userId, manager)), manager })
+    }
+    if (view === "consents" || view === "consent") {
+      const auth = await any(["hos_consents", "hos_surgery", "hos_inpatient"])
+      if (!auth.ok) return auth.response
+      if (view === "consent") return ok(await Qual.loadConsent(id))
+      return ok({ rows: await Qual.listConsents({ patientId: Number(params.get("patient_id")) || null, surgeryId: Number(params.get("surgery_id")) || null,
+        admissionId: Number(params.get("admission_id")) || null, from: params.get("from"), to: params.get("to") }) })
+    }
     return NextResponse.json({ error: "طلب غير معروف" }, { status: 400 })
   } catch (error) {
     return failure(error, "تعذر تحميل بيانات المستشفى")
@@ -228,6 +295,76 @@ export async function POST(request: NextRequest) {
       const auth = await guard("hos_settings", "update")
       if (!auth.ok) return auth.response
       return ok(await saveHospitalSettings(body))
+    }
+    if (action === "rx_check") {
+      const auth = await guard("hos_clinical", "create")
+      if (!auth.ok) return auth.response
+      return ok({ alerts: await Safety.checkPrescription(Number(body.visit_id) || 0, body.items) })
+    }
+    if (action === "allergy_save" || action === "allergy_delete") {
+      const auth = await authorizeAnyTransaction(request, ["hos_clinical", "hos_nursing", "hos_patients"], action === "allergy_save" ? "create" : "delete")
+      if (!auth.ok) return auth.response
+      if (action === "allergy_save") return ok(await Safety.saveAllergy(body, auth.userId))
+      await Safety.deleteAllergy(id)
+      return ok({ ok: true })
+    }
+    if (action === "ews_ack") {
+      const auth = await authorizeAnyTransaction(request, ["hos_nursing", "hos_clinical"], "create")
+      if (!auth.ok) return auth.response
+      return ok(await Safety.ackEarlyWarning(id, body.action_taken, auth.userId))
+    }
+    if (["drug_generic", "allergy_class", "allergy_class_delete", "interaction", "interaction_delete"].includes(action)) {
+      const auth = await guard("hos_settings", "update")
+      if (!auth.ok) return auth.response
+      if (action === "drug_generic") return ok(await Safety.saveDrugGeneric(id, body.generic_name))
+      if (action === "allergy_class") return ok(await Safety.saveAllergyClass(body))
+      if (action === "interaction") return ok(await Safety.saveInteraction(body))
+      if (action === "allergy_class_delete") await Safety.deleteAllergyClass(id)
+      else await Safety.deleteInteraction(id)
+      return ok({ ok: true })
+    }
+    if (["device_key", "device_key_revoke", "device_codes"].includes(action)) {
+      const auth = await guard("hos_settings", "update")
+      if (!auth.ok) return auth.response
+      if (action === "device_key") return ok(await Dev.generateDeviceKey(id))
+      if (action === "device_key_revoke") { await Dev.revokeDeviceKey(id); return ok({ ok: true }) }
+      return ok(await Dev.saveDeviceCodes(id, body.lines))
+    }
+    if (action === "incident") {
+      const auth = await guard("hos_quality", "create")
+      if (!auth.ok) return auth.response
+      return ok(await Qual.reportIncident(body, auth.userId))
+    }
+    if (action === "incident_note") {
+      const auth = await authorizeAnyTransaction(request, ["hos_quality"], "access")
+      if (!auth.ok) return auth.response
+      const manager = (await authorizeTransaction(request, "hos_quality", "update")).ok
+      await Qual.addIncidentNote(id, String(body.note || ""), auth.userId, manager)
+      return ok({ ok: true })
+    }
+    if (["incident_update", "incident_action", "incident_action_done"].includes(action)) {
+      const auth = await guard("hos_quality", "update")
+      if (!auth.ok) return auth.response
+      if (action === "incident_update") await Qual.updateIncident(id, body, auth.userId)
+      else if (action === "incident_action") await Qual.addIncidentAction(id, body, auth.userId)
+      else await Qual.completeIncidentAction(id)
+      return ok({ ok: true })
+    }
+    if (action === "consent_preview" || action === "consent_sign") {
+      const auth = await guard("hos_consents", "create")
+      if (!auth.ok) return auth.response
+      return ok(action === "consent_preview" ? await Qual.previewConsent(body) : await Qual.signConsent(body, auth.userId))
+    }
+    if (action === "consent_revoke") {
+      const auth = await guard("hos_consents", "update")
+      if (!auth.ok) return auth.response
+      await Qual.revokeConsent(id, String(body.reason || ""))
+      return ok({ ok: true })
+    }
+    if (action === "special_prices") {
+      const auth = await guard("hos_settings", "update")
+      if (!auth.ok) return auth.response
+      return ok(await saveSpecialPrices(body.owner_kind as PriceOwnerKind, Number(body.owner_id) || 0, body.kind as PriceItemKind, body.rows, auth.userId))
     }
     if (action === "lookup") {
       const auth = await guard("hos_settings", "update")
@@ -250,7 +387,7 @@ export async function POST(request: NextRequest) {
       return ok({ id: await addVisitService(visitId, Number(body.service_id) || 0, Number(body.quantity) || 1, body.note || null, auth.userId) })
     }
     if (action === "checkout" || action === "invoice_cancel") {
-      const auth = action === "checkout" ? await authorizeAnyTransaction(request, ["hos_billing", "hos_registration", "hos_inpatient"], "create") : await guard("hos_billing", "delete")
+      const auth = action === "checkout" ? await authorizeAnyTransaction(request, ["hos_billing", "hos_registration", "hos_inpatient", "hos_admissions_office"], "create") : await guard("hos_billing", "delete")
       if (!auth.ok) return auth.response
       if (action === "checkout") return ok(await checkout(request, visitId, body, auth.userId))
       await cancelInvoice(request, id, auth.userId)
@@ -273,8 +410,7 @@ export async function POST(request: NextRequest) {
     if (action === "vitals") {
       const auth = await authorizeAnyTransaction(request, ["hos_nursing", "hos_clinical"], "create")
       if (!auth.ok) return auth.response
-      await addVitals(visitId, body, auth.userId)
-      return ok({ ok: true })
+      return ok({ ok: true, ...(await addVitals(visitId, body, auth.userId)) })
     }
     if (action === "ack" || action === "nurse_note") {
       const auth = await guard("hos_nursing", "create")
@@ -294,11 +430,23 @@ export async function POST(request: NextRequest) {
       if (!auth.ok) return auth.response
       return ok(await saveRadiologyReport(id, body, auth.userId))
     }
-    if (["admit", "bed_transfer", "discharge", "admission_cancel", "bed_status"].includes(action)) {
+    if (action === "admit" || action === "admission_update") {
+      const auth = await authorizeAnyTransaction(request, ["hos_inpatient", "hos_admissions_office"], action === "admit" ? "create" : "update")
+      if (!auth.ok) return auth.response
+      // صلاحية «مكتب الدخول — تعديل»: إعادة إدخال مريض منوَّم وتعديل تاريخ الدخول
+      const officeUpdate = (await authorizeTransaction(request, "hos_admissions_office", "update")).ok
+      if (action === "admit") return ok(await admitPatient(body, auth.userId, auth.branchId || null, officeUpdate))
+      return ok(await updateAdmission(id, body, auth.userId, officeUpdate))
+    }
+    if (action === "forced_exit") {
+      const auth = await guard("hos_admissions_office", "delete")
+      if (!auth.ok) return auth.response
+      return ok(await forcedExit(id, body, auth.userId))
+    }
+    if (["bed_transfer", "discharge", "admission_cancel", "bed_status"].includes(action)) {
       const act: TransactionAction = action === "admit" ? "create" : action === "admission_cancel" ? "delete" : "update"
       const auth = await guard("hos_inpatient", act)
       if (!auth.ok) return auth.response
-      if (action === "admit") return ok(await admitPatient(body, auth.userId, auth.branchId || null))
       if (action === "bed_transfer") return ok(await transferBed(id, body, auth.userId))
       if (action === "discharge") return ok(await dischargePatient(id, body, auth.userId))
       if (action === "admission_cancel") return ok(await cancelAdmission(id, String(body.reason || "")))
