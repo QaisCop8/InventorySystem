@@ -78,7 +78,7 @@ import {
   PanelRightOpen,
   PanelTop,
   PanelRight,
-  LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Check, Container, Medal, Hammer, Route, Smartphone, Gift, UsersRound, BedDouble, Pill, Siren, CalendarClock, Baby, Waves, Accessibility, ListOrdered, ShieldCheck, ShieldAlert, FileHeart, SmilePlus, Cable, ShieldPlus } from "lucide-react"
+  LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Check, Container, Medal, Hammer, Route, Smartphone, Gift, UsersRound, BedDouble, Pill, Siren, CalendarClock, Baby, Waves, Accessibility, ListOrdered, ShieldCheck, ShieldAlert, FileHeart, SmilePlus, Cable, ShieldPlus, Building2, GraduationCap, Tags, BedSingle, Award, HelpCircle } from "lucide-react"
 import { useMenuTheme, isDarkColor } from "@/contexts/menu-theme-context"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { useSavingLock } from "@/lib/saving-lock"
@@ -327,7 +327,34 @@ export const menuItems: MenuItem[] = [
       { title: tr("الأسعار الخاصة (التأمين والأطباء)"), section: "hos-prices", icon: BadgePercent },
       { title: tr("ربط الأجهزة (المختبر والأشعة)"), section: "hos-devices", icon: Cable },
       { title: tr("سلامة الأدوية (التداخلات والحساسية)"), section: "hos-drug-safety", icon: ShieldPlus },
-      { title: tr("إعدادات وتعريفات المستشفى"), section: "hos-settings", icon: Settings },
+      {
+        title: tr("ملفات المستشفى"),
+        section: "hos-definitions",
+        icon: FolderOpen,
+        submenu: [
+          { title: tr("الأطباء"), section: "hos-def-doctor", icon: Stethoscope },
+          { title: tr("الأقسام"), section: "hos-def-department", icon: Building2 },
+          { title: tr("التخصصات"), section: "hos-def-specialty", icon: GraduationCap },
+          { title: tr("مجموعات الخدمات"), section: "hos-def-service-category", icon: Layers },
+          { title: tr("الخدمات"), section: "hos-def-service", icon: Tags },
+          { title: tr("فحوص المختبر"), section: "hos-def-lab-test", icon: FlaskConical },
+          { title: tr("صور الأشعة"), section: "hos-def-radiology-exam", icon: ScanLine },
+          { title: tr("شركات التأمين"), section: "hos-def-insurer", icon: Shield },
+          { title: tr("التشخيصات"), section: "hos-def-diagnosis", icon: FileText },
+          { title: tr("الأجنحة"), section: "hos-def-ward", icon: BedDouble },
+          { title: tr("الأسرّة"), section: "hos-def-bed", icon: BedSingle },
+          { title: tr("درجات الغرف"), section: "hos-def-room-class", icon: Award },
+          { title: tr("تصنيفات الإدخال"), section: "hos-def-admission-category", icon: ListChecks },
+          { title: tr("غرف العمليات"), section: "hos-def-or-room", icon: Scissors },
+          { title: tr("مكوّنات الدم"), section: "hos-def-blood-component", icon: Droplets },
+          { title: tr("أجهزة الغسيل"), section: "hos-def-dialysis-station", icon: Waves },
+          { title: tr("أطقم التعقيم"), section: "hos-def-cssd-set", icon: ShieldCheck },
+          { title: tr("أدراج المشرحة"), section: "hos-def-mortuary-drawer", icon: Archive },
+          { title: tr("أسئلة الاستبيان"), section: "hos-def-survey-question", icon: HelpCircle },
+          { title: tr("نماذج الموافقة"), section: "hos-def-consent-template", icon: FileSignature },
+        ],
+      },
+      { title: tr("إعدادات المستشفى (الربط مع نون)"), section: "hos-settings", icon: Settings },
     ],
   },
   {

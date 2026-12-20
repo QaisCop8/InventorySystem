@@ -19,3 +19,7 @@ Quality indicators and safety reports (edit = quality officer: sees and manages 
 Informed consents (edit = withdraw a consent)
 Admissions office (add = admit, edit = readmit an inpatient and change the admission date, delete = forced exit)
 No available beds — define wards and beds in the settings
+Hospital files
+Hospital settings (link with Noon)
+Hospital settings
+Link with Noon accounts and items, billing, pharmacy, appointments and outpatient registration

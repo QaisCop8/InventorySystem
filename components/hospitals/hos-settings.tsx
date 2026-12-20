@@ -25,10 +25,10 @@ const DEPARTMENT_KINDS = [
   { id: "ward", name: "قسم إيواء" }, { id: "pharmacy", name: "صيدلية" }, { id: "other", name: "أخرى" },
 ]
 
-export default function HosSettings() {
+export default function HosSettings({ only }: { only?: Tab } = {}) {
   const { setup, setupError, reloadSetup } = useHosSetup()
   const [options, setOptions] = useState<Options>({ books: [], branches: [], warehouses: [], products: [], users: [] })
-  const [tab, setTab] = useState<Tab>("general")
+  const [tab, setTab] = useState<Tab>(only ?? "general")
   const [form, setForm] = useState<Row>({})
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -37,6 +37,7 @@ export default function HosSettings() {
   const [confirm, setConfirm] = useState<null | "delete" | "unsaved">(null)
   const pendingRef = useRef<(() => void) | null>(null)
 
+  useEffect(() => { if (only && only !== "general") select(only, null) }, [only]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { hosGet<Options>("view=settings-options").then(setOptions).catch((cause) => setError(errorText(cause, tr("تعذر تحميل القوائم")))) }, [])
   useEffect(() => { if (tab === "general" && !dirty) setForm({ ...setup.settings }) }, [setup.settings]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -295,9 +296,10 @@ export default function HosSettings() {
 
   return (
     <div dir={appDir()} className="space-y-4 p-3 md:p-5">
-      <VoucherListHero title={tr("إعدادات وتعريفات المستشفى")} icon={Hospital} category={tr("المستشفيات")}
-        subtitle={tr("الربط مع حسابات نون وأصنافها، الأطباء والأقسام، الخدمات والفحوص وصور الأشعة، شركات التأمين والتشخيصات")} />
-      <HosTabs value={tab} onChange={(key) => guarded(() => select(key, null))} tabs={tabs} />
+      <VoucherListHero title={only === "general" ? tr("إعدادات المستشفى") : only ? `${tabs.find((t) => t.key === only)?.label ?? ""}` : tr("إعدادات وتعريفات المستشفى")} icon={Hospital}
+        category={only && only !== "general" ? tr("ملفات المستشفى") : tr("المستشفيات")}
+        subtitle={only === "general" ? tr("الربط مع حسابات نون وأصنافها، الفوترة والصيدلية والمواعيد والتسجيل الخارجي") : only ? "" : tr("الربط مع حسابات نون وأصنافها، الأطباء والأقسام، الخدمات والفحوص وصور الأشعة، شركات التأمين والتشخيصات")} />
+      {!only && <HosTabs value={tab} onChange={(key) => guarded(() => select(key, null))} tabs={tabs} />}
       <FormErrorMessages error={error || setupError} />
       <Notice text={!error ? notice : ""} />
       {editor}
@@ -321,3 +323,8 @@ export default function HosSettings() {
     </div>
   )
 }
+
+/** صفحات منفصلة لكل تعريف (قائمة «ملفات المستشفى») + صفحة الإعدادات العامة — نفس المحرر بلا شريط التبويبات */
+export const HOS_DEFINITION_PAGES: Record<Tab, () => JSX.Element> = Object.fromEntries(
+  (["general", "doctor", "department", "specialty", "service_category", "service", "lab_test", "radiology_exam", "insurer", "diagnosis", "ward", "bed", "room_class", "admission_category", "or_room", "blood_component", "dialysis_station", "cssd_set", "mortuary_drawer", "survey_question", "consent_template"] as Tab[]).map((kind) => [kind, () => <HosSettings only={kind} />]),
+) as Record<Tab, () => JSX.Element>
