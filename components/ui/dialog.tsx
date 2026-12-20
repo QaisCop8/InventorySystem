@@ -86,12 +86,14 @@ const classMaxWidth = (className: unknown) => {
 interface DialogContentProps extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
   hideCloseButton?: boolean
   inline?: boolean
+  /** داخل تبويب مساحة العمل: الخلفية تمنع العمل على الصفحة الأم حتى تُغلق النافذة (القائمة والتبويبات الأخرى تبقى متاحة) */
+  blockParent?: boolean
 }
 
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   DialogContentProps
->(({ className, children, hideCloseButton, inline, style, ...props }, ref) => {
+>(({ className, children, hideCloseButton, inline, blockParent, style, ...props }, ref) => {
   const { confined, container } = useWorkspaceDialog()
   const preventOutsideClose = React.useContext(PreventDialogOutsideCloseContext)
   const isLargeTransactionDialog = typeof className === "string" && /(?:sales-delivery|sales-order|stock-voucher|voucher)-form/.test(className)
@@ -122,7 +124,7 @@ const DialogContent = React.forwardRef<
     )
   }
   return <DialogPortal>
-    <DialogOverlay />
+    <DialogOverlay className={blockParent ? "!pointer-events-auto bg-slate-900/25" : undefined} />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
