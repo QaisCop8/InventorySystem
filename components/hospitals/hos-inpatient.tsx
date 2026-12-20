@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { ArrowLeftRight, BedDouble, Ban, ClipboardList, LogOut, Pill, Plus, Printer, RefreshCw, Search, Sparkles, Wallet, Wrench } from "lucide-react"
@@ -75,7 +76,7 @@ function ActionDialog({ kind, admission, board, onClose, onDone }: { kind: "tran
               </select>
             </Field>
             <Field label={tr("ملخص الخروج")} required>
-              <textarea className={`${INPUT_CLASS} h-40 py-1`} value={form.discharge_summary} onChange={(e) => setForm({ ...form, discharge_summary: e.target.value })}
+              <textarea className={cn(INPUT_CLASS, `h-40 py-1`)} value={form.discharge_summary} onChange={(e) => setForm({ ...form, discharge_summary: e.target.value })}
                 placeholder={tr("التشخيص النهائي، العلاج خلال الإقامة، الحالة عند الخروج، الأدوية والتعليمات والمراجعة")} />
             </Field>
           </div>
@@ -267,16 +268,16 @@ export function HosInpatient() {
         </div>
         <span className="grow" />
         {view === "board" && (
-          <select className={`${SELECT_CLASS} w-44`} value={wardFilter} onChange={(e) => setWardFilter(e.target.value)}>
+          <select className={cn(SELECT_CLASS, `w-44`)} value={wardFilter} onChange={(e) => setWardFilter(e.target.value)}>
             <option value="">{tr("كل الأجنحة")}</option>{(board?.wards || []).map((w: Row) => <option key={w.id} value={w.id}>{w.name}</option>)}
           </select>
         )}
         {view === "list" && (
           <>
-            <select className={`${SELECT_CLASS} w-36`} value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })}>
+            <select className={cn(SELECT_CLASS, `w-36`)} value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })}>
               <option value="">{tr("الكل")}</option>{Object.entries(ADMISSION_STATUS).map(([key, label]) => <option key={key} value={key}>{tr(label)}</option>)}
             </select>
-            <input className={`${INPUT_CLASS} w-56`} value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} placeholder={tr("بحث")} />
+            <input className={cn(INPUT_CLASS, `w-56`)} value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} placeholder={tr("بحث")} />
           </>
         )}
         <Button variant="outline" size="icon" title={tr("تحديث")} data-report-apply onClick={refresh}><RefreshCw className="h-4 w-4" /></Button>

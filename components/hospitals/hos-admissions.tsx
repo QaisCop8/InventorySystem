@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useState } from "react"
 import { BedDouble, ClipboardList, FileText, LogOut, Pencil, Plus, RefreshCw, Search, Wallet } from "lucide-react"
@@ -120,7 +121,7 @@ export function AdmissionDialog({ open, admissionId, bedId, onClose, onDone }: {
           {(form.source_kind === "private_doctor" || form.source_kind === "outside_hospital") && (
             <Field label={form.source_kind === "private_doctor" ? tr("اسم الطبيب المحوِّل") : tr("اسم المستشفى المحوِّل")} required><input className={INPUT_CLASS} value={form.referrer_name} onChange={(e) => set({ referrer_name: e.target.value })} /></Field>
           )}
-          <Field label={tr("سبب الإدخال")} wide required><textarea className={`${INPUT_CLASS} h-16 py-1`} value={form.reason} onChange={(e) => set({ reason: e.target.value })} /></Field>
+          <Field label={tr("سبب الإدخال")} wide required><textarea className={cn(INPUT_CLASS, `h-16 py-1`)} value={form.reason} onChange={(e) => set({ reason: e.target.value })} /></Field>
           <Field label={tr("التشخيص المبدئي")} wide required={form.with_deal}><input className={INPUT_CLASS} value={form.admit_diagnosis} onChange={(e) => set({ admit_diagnosis: e.target.value })} /></Field>
           <Field label={tr("درجة الغرفة المستحقة")}>
             <select className={SELECT_CLASS} value={form.room_class_id} onChange={(e) => set({ room_class_id: e.target.value })}>
@@ -266,15 +267,15 @@ export function HosAdmissionsOffice() {
       {tab === "list" && <>
         <div className="flex flex-wrap items-end gap-2 rounded-xl border bg-white p-2 dark:bg-slate-950">
           <Field label={tr("الحالة")}>
-            <select className={`${SELECT_CLASS} w-40`} value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })}>
+            <select className={cn(SELECT_CLASS, `w-40`)} value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })}>
               <option value="admitted">{tr("في المستشفى")}</option><option value="discharged">{tr("خرجوا")}</option><option value="cancelled">{tr("ملغاة")}</option><option value="all">{tr("الكل")}</option>
             </select>
           </Field>
           {filters.status !== "admitted" && <>
-            <Field label={tr("من")}><input className={`${INPUT_CLASS} w-36`} type="date" dir="ltr" value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} /></Field>
-            <Field label={tr("إلى")}><input className={`${INPUT_CLASS} w-36`} type="date" dir="ltr" value={filters.to} onChange={(e) => setFilters({ ...filters, to: e.target.value })} /></Field>
+            <Field label={tr("من")}><input className={cn(INPUT_CLASS, `w-36`)} type="date" dir="ltr" value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} /></Field>
+            <Field label={tr("إلى")}><input className={cn(INPUT_CLASS, `w-36`)} type="date" dir="ltr" value={filters.to} onChange={(e) => setFilters({ ...filters, to: e.target.value })} /></Field>
           </>}
-          <Field label={tr("بحث")}><input className={`${INPUT_CLASS} w-56`} placeholder={tr("الاسم، الملف، رقم الإدخال")} value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} /></Field>
+          <Field label={tr("بحث")}><input className={cn(INPUT_CLASS, `w-56`)} placeholder={tr("الاسم، الملف، رقم الإدخال")} value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} /></Field>
           <Button variant="outline" onClick={() => void load()}><Search className="h-4 w-4" /></Button>
           <span className="grow" />
           <Button variant="outline" disabled={!selected} onClick={() => selected && setEditing({ id: Number(selected.id) })}><Pencil className="me-1.5 h-4 w-4" />{tr("بيانات الإدخال")}</Button>

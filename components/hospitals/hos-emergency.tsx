@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { Activity, AlertTriangle, BedDouble, CheckCircle2, ClipboardPlus, Play, RefreshCw, Siren, Stethoscope, Wallet } from "lucide-react"
@@ -239,7 +240,7 @@ export function HosEmergency() {
               </div>
               {!closed && (
                 <div className="flex flex-wrap items-center gap-1">
-                  <select className={`${SELECT_CLASS} w-40`} value={r.doctor_id || ""} onChange={(e) => void act({ action: "er_doctor", visit_id: r.visit_id, doctor_id: e.target.value || null }, tr("تم تعيين الطبيب"))}>
+                  <select className={cn(SELECT_CLASS, `w-40`)} value={r.doctor_id || ""} onChange={(e) => void act({ action: "er_doctor", visit_id: r.visit_id, doctor_id: e.target.value || null }, tr("تم تعيين الطبيب"))}>
                     <option value="">{tr("بلا طبيب")}</option>{setup.doctors.filter((d) => d.is_active).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                   </select>
                   {r.status === "waiting" && <Button size="sm" className="bg-sky-600 hover:bg-sky-700" onClick={() => void act({ action: "visit_status", visit_id: r.visit_id, status: "in_progress" }, tr("بدأت المعاينة"))}><Play className="me-1 h-4 w-4" />{tr("بدء المعاينة")}</Button>}

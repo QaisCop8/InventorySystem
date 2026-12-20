@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useState } from "react"
 import { AlertTriangle, CalendarCheck2, CheckCircle2, ListOrdered, Pencil, Phone, Plus, RefreshCw, Trash2 } from "lucide-react"
@@ -137,16 +138,16 @@ export function HosWaitingList() {
       <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-white p-2 dark:bg-slate-950">
         <ListOrdered className="h-5 w-5 text-teal-600" /><b>{tr("قوائم الانتظار")}</b>
         {breaches > 0 && <span className="flex items-center gap-1 rounded-full bg-rose-600 px-2.5 py-0.5 text-xs font-bold text-white"><AlertTriangle className="h-3 w-3" />{tr("تجاوز الهدف")}: {breaches}</span>}
-        <select className={`${SELECT_CLASS} w-32`} value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })}>
+        <select className={cn(SELECT_CLASS, `w-32`)} value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })}>
           <option value="open">{tr("المفتوحة")}</option><option value="">{tr("الكل")}</option>{Object.entries(STATUS).map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}
         </select>
-        <select className={`${SELECT_CLASS} w-28`} value={filters.kind} onChange={(e) => setFilters({ ...filters, kind: e.target.value })}>
+        <select className={cn(SELECT_CLASS, `w-28`)} value={filters.kind} onChange={(e) => setFilters({ ...filters, kind: e.target.value })}>
           <option value="">{tr("كل الأنواع")}</option>{Object.entries(KIND).map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}
         </select>
-        <select className={`${SELECT_CLASS} w-36`} value={filters.specialty_id} onChange={(e) => setFilters({ ...filters, specialty_id: e.target.value })}>
+        <select className={cn(SELECT_CLASS, `w-36`)} value={filters.specialty_id} onChange={(e) => setFilters({ ...filters, specialty_id: e.target.value })}>
           <option value="">{tr("كل التخصصات")}</option>{setup.specialties.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
-        <input className={`${INPUT_CLASS} w-48`} value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} placeholder={tr("بحث")} />
+        <input className={cn(INPUT_CLASS, `w-48`)} value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} placeholder={tr("بحث")} />
         <span className="grow" />
         <Button variant="outline" size="icon" title={tr("تحديث")} data-report-apply onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>
         <Button className="bg-teal-600 hover:bg-teal-700" onClick={() => setEditing({})}><Plus className="me-1.5 h-4 w-4" />{tr("إدراج مريض")}</Button>

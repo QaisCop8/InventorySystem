@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useState } from "react"
 import { Barcode, Cable, CheckCircle2, ExternalLink, FlaskConical, Printer, RefreshCw, Save, ScanLine, TestTube } from "lucide-react"
@@ -19,9 +20,9 @@ function Shell({ title, icon, status, setStatus, statuses, date, setDate, onRefr
     <div dir={appDir()} className="flex h-full min-h-[calc(100dvh-5rem)] flex-col gap-2 p-2 md:p-3">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-white p-2 dark:bg-slate-950">
         {icon}<b>{title}</b><span className="grow" />
-        <select className={`${SELECT_CLASS} w-40`} value={status} onChange={(e) => setStatus(e.target.value)}>
+        <select className={cn(SELECT_CLASS, `w-40`)} value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">{tr("قيد العمل")}</option>{Object.entries(statuses).map(([k, v]) => <option key={k} value={k}>{tr(v)}</option>)}</select>
-        <input type="date" className={`${INPUT_CLASS} w-40`} value={date} onChange={(e) => setDate(e.target.value)} title={tr("تاريخ الطلب (فارغ = الكل)")} />
+        <input type="date" className={cn(INPUT_CLASS, `w-40`)} value={date} onChange={(e) => setDate(e.target.value)} title={tr("تاريخ الطلب (فارغ = الكل)")} />
         <Button variant="outline" size="icon" title={tr("تحديث")} onClick={onRefresh}><RefreshCw className="h-4 w-4" /></Button>
       </div>
       <FormErrorMessages error={error} />
@@ -158,8 +159,8 @@ export function HosRadiology() {
           </div>}
           {sel.clinical_info && <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-sm text-amber-800"><b>{tr("معلومات سريرية")}:</b> {sel.clinical_info}</p>}
           {notice && <p className="rounded-lg bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-700">{notice}</p>}
-          <Field label={tr("الوصف (Findings)")}><textarea rows={8} className={`${INPUT_CLASS} h-auto py-1.5`} disabled={sel.status === "cancelled"} value={report.findings} onChange={(e) => setReport({ ...report, findings: e.target.value })} /></Field>
-          <Field label={tr("الخلاصة (Impression)")}><textarea rows={3} className={`${INPUT_CLASS} h-auto py-1.5`} disabled={sel.status === "cancelled"} value={report.impression} onChange={(e) => setReport({ ...report, impression: e.target.value })} /></Field>
+          <Field label={tr("الوصف (Findings)")}><textarea rows={8} className={cn(INPUT_CLASS, `h-auto py-1.5`)} disabled={sel.status === "cancelled"} value={report.findings} onChange={(e) => setReport({ ...report, findings: e.target.value })} /></Field>
+          <Field label={tr("الخلاصة (Impression)")}><textarea rows={3} className={cn(INPUT_CLASS, `h-auto py-1.5`)} disabled={sel.status === "cancelled"} value={report.impression} onChange={(e) => setReport({ ...report, impression: e.target.value })} /></Field>
           {sel.status !== "cancelled" && <div className="flex justify-end gap-2">
             <Button variant="outline" disabled={busy} onClick={() => void save(false)}><Save className="me-1.5 h-4 w-4" />{tr("حفظ مسودة")}</Button>
             <Button className="bg-teal-600 hover:bg-teal-700" disabled={busy} onClick={() => void save(true)}><CheckCircle2 className="me-1.5 h-4 w-4" />{tr("اعتماد التقرير")}</Button>

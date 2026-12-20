@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useState } from "react"
 import { CheckCircle2, Plus, RefreshCw, Save, ShieldAlert } from "lucide-react"
@@ -198,17 +199,17 @@ export function HosIncidents() {
       <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-white p-2 dark:bg-slate-950">
         <ShieldAlert className="h-5 w-5 text-rose-600" /><b>{tr("بلاغات السلامة والشكاوى")}</b>
         {!data.manager && <span className="text-xs text-slate-500">({tr("بلاغاتك وما كُلّفت بالتحقيق فيه")})</span>}
-        <select className={`${SELECT_CLASS} w-32`} value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })}>
+        <select className={cn(SELECT_CLASS, `w-32`)} value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })}>
           <option value="">{tr("المفتوحة")}</option><option value="all">{tr("الكل")}</option>{Object.entries(STATUS).map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}
         </select>
-        <select className={`${SELECT_CLASS} w-28`} value={filters.kind} onChange={(e) => setFilters({ ...filters, kind: e.target.value })}>
+        <select className={cn(SELECT_CLASS, `w-28`)} value={filters.kind} onChange={(e) => setFilters({ ...filters, kind: e.target.value })}>
           <option value="">{tr("كل الأنواع")}</option>{Object.entries(INCIDENT_KIND).map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}
         </select>
-        <select className={`${SELECT_CLASS} w-32`} value={filters.category} onChange={(e) => setFilters({ ...filters, category: e.target.value })}>
+        <select className={cn(SELECT_CLASS, `w-32`)} value={filters.category} onChange={(e) => setFilters({ ...filters, category: e.target.value })}>
           <option value="">{tr("كل التصنيفات")}</option>{Object.entries(CATEGORY).map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}
         </select>
-        <input type="date" dir="ltr" title={tr("من تاريخ")} className={`${INPUT_CLASS} w-36`} value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} />
-        <input type="date" dir="ltr" title={tr("إلى تاريخ")} className={`${INPUT_CLASS} w-36`} value={filters.to} onChange={(e) => setFilters({ ...filters, to: e.target.value })} />
+        <input type="date" dir="ltr" title={tr("من تاريخ")} className={cn(INPUT_CLASS, `w-36`)} value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} />
+        <input type="date" dir="ltr" title={tr("إلى تاريخ")} className={cn(INPUT_CLASS, `w-36`)} value={filters.to} onChange={(e) => setFilters({ ...filters, to: e.target.value })} />
         <span className="grow" />
         <Button variant="outline" size="icon" title={tr("تحديث")} data-report-apply onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>
         <Button className="bg-rose-600 hover:bg-rose-700" onClick={() => setReporting(true)}><Plus className="me-1.5 h-4 w-4" />{tr("بلاغ جديد")}</Button>

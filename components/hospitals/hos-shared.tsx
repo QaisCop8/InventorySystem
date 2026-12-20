@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
@@ -115,7 +116,7 @@ export function Field({ label, children, wide, required }: { label: string; chil
 
 /** جدول بسيط قابل للتحديد (للقوائم الصغيرة داخل الشاشات) */
 export function MiniTable<T extends Row>({ rows, columns, selectedKey, rowKey, onSelect, onOpen, empty, rowClass, maxHeight }: {
-  rows: T[]; columns: { label: string; render: (row: T) => ReactNode; className?: string; footer?: ReactNode }[]
+  rows: T[]; columns: { label: string; header?: ReactNode; render: (row: T) => ReactNode; className?: string; footer?: ReactNode }[]
   rowKey: (row: T) => string | number; selectedKey?: string | number | null; onSelect?: (row: T) => void; onOpen?: (row: T) => void
   empty?: string; rowClass?: (row: T) => string; maxHeight?: number | string
 }) {
@@ -124,7 +125,7 @@ export function MiniTable<T extends Row>({ rows, columns, selectedKey, rowKey, o
     <div className="min-h-0 overflow-auto rounded-xl border bg-white dark:bg-slate-950" style={{ maxHeight }}>
       <table className="w-full border-collapse text-sm">
         <thead className="sticky top-0 z-[1] bg-slate-50 dark:bg-slate-900">
-          <tr>{columns.map((column, index) => <th key={index} className={`border-b px-2.5 py-2 text-start text-xs font-bold text-slate-600 dark:text-slate-300 ${column.className || ""}`}>{column.label}</th>)}</tr>
+          <tr>{columns.map((column, index) => <th key={index} className={`border-b px-2.5 py-2 text-start text-xs font-bold text-slate-600 dark:text-slate-300 ${column.className || ""}`}>{column.header ?? column.label}</th>)}</tr>
         </thead>
         <tbody>
           {!rows.length && <tr><td colSpan={columns.length} className="px-3 py-6 text-center text-sm text-slate-400">{empty || tr("لا توجد بيانات")}</td></tr>}
@@ -187,7 +188,7 @@ export function PatientPicker({ value, onChange }: { value: Row | null; onChange
   return (
     <div className="relative">
       <Search className="pointer-events-none absolute start-2 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-      <input className={`${INPUT_CLASS} ps-8`} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr("اسم المريض أو رقم الملف أو الهوية")} autoFocus />
+      <input className={cn(INPUT_CLASS, `ps-8`)} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr("اسم المريض أو رقم الملف أو الهوية")} autoFocus />
       {hits.length > 0 && (
         <div className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-md border bg-white shadow-lg dark:bg-slate-950">
           {hits.map((p) => (
@@ -222,7 +223,7 @@ export function ReasonDialog({ open, title, label, multiline, initial, confirmLa
         {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{error}</p>}
         <Field label={label} required>
           {multiline
-            ? <textarea className={`${INPUT_CLASS} h-48 py-1.5`} value={value} onChange={(e) => setValue(e.target.value)} autoFocus />
+            ? <textarea className={cn(INPUT_CLASS, `h-48 py-1.5`)} value={value} onChange={(e) => setValue(e.target.value)} autoFocus />
             : <input className={INPUT_CLASS} value={value} onChange={(e) => setValue(e.target.value)} autoFocus onKeyDown={(e) => { if (e.key === "Enter") void submit() }} />}
         </Field>
         <div className="flex justify-end gap-2">

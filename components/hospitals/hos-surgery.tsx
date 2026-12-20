@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useState } from "react"
 import { Ban, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, FileText, LayoutGrid, Pencil, Play, Plus, Printer, RefreshCw, Scissors } from "lucide-react"
@@ -174,14 +175,14 @@ export function HosSurgery() {
         {view === "board" ? (
           <div className="flex items-center gap-1">
             <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => setDate(shiftDay(date, -1))}><ChevronRight className="h-4 w-4" /></Button>
-            <input type="date" dir="ltr" className={`${INPUT_CLASS} w-40`} value={date} onChange={(e) => setDate(e.target.value || todayIso())} />
+            <input type="date" dir="ltr" className={cn(INPUT_CLASS, `w-40`)} value={date} onChange={(e) => setDate(e.target.value || todayIso())} />
             <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => setDate(shiftDay(date, 1))}><ChevronLeft className="h-4 w-4" /></Button>
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-1">
-            <input type="date" dir="ltr" className={`${INPUT_CLASS} w-36`} value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} />
-            <input type="date" dir="ltr" className={`${INPUT_CLASS} w-36`} value={filters.to} onChange={(e) => setFilters({ ...filters, to: e.target.value })} />
-            <select className={`${SELECT_CLASS} w-32`} value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })}>
+            <input type="date" dir="ltr" className={cn(INPUT_CLASS, `w-36`)} value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} />
+            <input type="date" dir="ltr" className={cn(INPUT_CLASS, `w-36`)} value={filters.to} onChange={(e) => setFilters({ ...filters, to: e.target.value })} />
+            <select className={cn(SELECT_CLASS, `w-32`)} value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })}>
               <option value="">{tr("كل الحالات")}</option>{Object.entries(SURGERY_STATUS).map(([key, label]) => <option key={key} value={key}>{tr(label)}</option>)}
             </select>
           </div>

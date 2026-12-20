@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useState } from "react"
 import { Accessibility, CheckCircle2, Plus, RefreshCw, UserX } from "lucide-react"
@@ -46,7 +47,7 @@ function CreateDialog({ open, onClose, onDone }: { open: boolean; onClose: () =>
             </select>
           </Field>
           <Field label={tr("التشخيص")} wide><input className={INPUT_CLASS} value={form.diagnosis || ""} onChange={(e) => setForm({ ...form, diagnosis: e.target.value })} /></Field>
-          <Field label={tr("أهداف الخطة")} wide required><textarea className={`${INPUT_CLASS} h-20 py-1`} value={form.goals || ""} onChange={(e) => setForm({ ...form, goals: e.target.value })} /></Field>
+          <Field label={tr("أهداف الخطة")} wide required><textarea className={cn(INPUT_CLASS, `h-20 py-1`)} value={form.goals || ""} onChange={(e) => setForm({ ...form, goals: e.target.value })} /></Field>
           <Field label={tr("عدد الجلسات")} required><input type="number" dir="ltr" min={1} className={INPUT_CLASS} value={form.planned_sessions ?? ""} onChange={(e) => setForm({ ...form, planned_sessions: e.target.value })} /></Field>
           <Field label={tr("خدمة الجلسة")}>
             <select className={SELECT_CLASS} value={form.service_id || ""} onChange={(e) => pickService(e.target.value)}>
@@ -166,10 +167,10 @@ export function HosRehab() {
     <div dir={appDir()} className="flex h-full min-h-[calc(100dvh-5rem)] flex-col gap-2 p-2 md:p-3">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-white p-2 dark:bg-slate-950">
         <Accessibility className="h-5 w-5 text-violet-600" /><b>{tr("التأهيل والعلاج الطبيعي")}</b>
-        <select className={`${SELECT_CLASS} w-32`} value={status} onChange={(e) => setStatus(e.target.value)}>
+        <select className={cn(SELECT_CLASS, `w-32`)} value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">{tr("الكل")}</option>{Object.entries(PLAN_STATUS).map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}
         </select>
-        <input className={`${INPUT_CLASS} w-52`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("بحث بالاسم أو الملف أو رقم الخطة")} />
+        <input className={cn(INPUT_CLASS, `w-52`)} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("بحث بالاسم أو الملف أو رقم الخطة")} />
         <span className="grow" />
         <Button variant="outline" size="icon" title={tr("تحديث")} data-report-apply onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>
         <Button className="bg-violet-600 hover:bg-violet-700" onClick={() => setCreating(true)}><Plus className="me-1.5 h-4 w-4" />{tr("خطة تأهيل")}</Button>

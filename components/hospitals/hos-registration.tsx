@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import {
@@ -203,7 +204,7 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, onClose, o
           {notice && <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-sm font-semibold text-amber-800">{notice}</p>}
           <section className="space-y-2 rounded-xl border bg-white p-3 dark:bg-slate-950">
             <div className="flex items-center gap-2"><span className={label}>{tr("رقم التسجيل")}</span>
-              <input className={`${INPUT_CLASS} w-36 text-center font-mono font-bold`} dir="ltr" value={findNo} placeholder={f.id ? "" : tr("تلقائي")}
+              <input className={cn(INPUT_CLASS, `w-36 text-center font-mono font-bold`)} dir="ltr" value={findNo} placeholder={f.id ? "" : tr("تلقائي")}
                 onChange={(e) => setFindNo(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void find() } }} />
               <Button size="icon" variant="outline" className="h-9 w-9" title={tr("استعلام برقم التسجيل")} onClick={() => void find()}><Search className="h-4 w-4" /></Button>
             </div>
@@ -540,7 +541,7 @@ export default function HosRegistration() {
           </Box>
           <div className="flex items-center gap-2 rounded-xl border bg-white p-2 dark:bg-slate-950">
             <span className="text-xs font-bold">{tr("الكمية")}</span>
-            <input className={`${INPUT_CLASS} w-20`} type="number" dir="ltr" min={1} value={qty} onChange={(e) => setQty(e.target.value)} />
+            <input className={cn(INPUT_CLASS, `w-20`)} type="number" dir="ltr" min={1} value={qty} onChange={(e) => setQty(e.target.value)} />
             <Button className="grow bg-teal-600 hover:bg-teal-700" onClick={() => void addService()}><PlusCircle className="me-1.5 h-4 w-4" />{tr("إضافة")}</Button>
           </div>
           <Box title={tr("سجل اليوم")} icon={<ListChecks className="h-4 w-4" />}>

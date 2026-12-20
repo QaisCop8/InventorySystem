@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useEffect, useMemo, useState } from "react"
 import { AlertTriangle, CheckCircle2, FlaskConical, Loader2, PackageSearch, Pill, Plus, Save, ScanLine, ShieldPlus, Stethoscope, Trash2, X } from "lucide-react"
@@ -85,7 +86,7 @@ export function VisitChart({ visitId, mode, onChanged }: { visitId: number; mode
   const lastVitals = data.vitals[0]
 
   const area = (key: string, label: string, rows = 3) => (
-    <Field label={tr(label)} wide><textarea rows={rows} disabled={!doctor} className={`${INPUT_CLASS} h-auto py-1.5`} value={notes[key] ?? ""} onChange={(e) => setNotes({ ...notes, [key]: e.target.value })} /></Field>
+    <Field label={tr(label)} wide><textarea rows={rows} disabled={!doctor} className={cn(INPUT_CLASS, `h-auto py-1.5`)} value={notes[key] ?? ""} onChange={(e) => setNotes({ ...notes, [key]: e.target.value })} /></Field>
   )
   const pickList = (items: Row[], picked: number[], setPicked: (v: number[]) => void) => (
     <div className="grid max-h-60 grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-1 overflow-y-auto rounded-lg border p-2">
@@ -182,7 +183,7 @@ export function VisitChart({ visitId, mode, onChanged }: { visitId: number; mode
               columns={[
                 { label: tr("رئيسي"), render: (r) => <input type="radio" disabled={!doctor} checked={Boolean(r.is_primary)} onChange={() => setDx(dx.map((x) => ({ ...x, is_primary: x.diagnosis_id === r.diagnosis_id })))} /> },
                 { label: tr("الرمز"), render: (r) => r.code }, { label: tr("التشخيص"), className: "w-full whitespace-normal", render: (r) => r.name },
-                { label: tr("ملاحظة"), render: (r) => <input className={`${INPUT_CLASS} h-8 w-48`} disabled={!doctor} value={r.note} onChange={(e) => setDx(dx.map((x) => (x.diagnosis_id === r.diagnosis_id ? { ...x, note: e.target.value } : x)))} /> },
+                { label: tr("ملاحظة"), render: (r) => <input className={cn(INPUT_CLASS, `h-8 w-48`)} disabled={!doctor} value={r.note} onChange={(e) => setDx(dx.map((x) => (x.diagnosis_id === r.diagnosis_id ? { ...x, note: e.target.value } : x)))} /> },
                 ...(doctor ? [{ label: "", render: (r: Row) => <button type="button" className="text-rose-600" onClick={() => setDx(dx.filter((x) => x.diagnosis_id !== r.diagnosis_id))}><X className="h-4 w-4" /></button> }] : []),
               ]} />
           </div>
@@ -193,7 +194,7 @@ export function VisitChart({ visitId, mode, onChanged }: { visitId: number; mode
             {doctor && visit.status !== "cancelled" && <div className="grid gap-2 rounded-lg bg-slate-50 p-3 dark:bg-slate-900">
               <div className="flex flex-wrap items-end gap-2">
                 <div className="min-w-[220px] flex-1"><Field label={tab === "lab" ? tr("بحث في الفحوص") : tr("بحث في صور الأشعة")}><input className={INPUT_CLASS} value={qOrder} onChange={(e) => setQOrder(e.target.value)} /></Field></div>
-                <Field label={tr("الأولوية")}><select className={`${SELECT_CLASS} w-36`} value={priority} onChange={(e) => setPriority(e.target.value)}>{Object.entries(PRIORITY).map(([k, v]) => <option key={k} value={k}>{tr(v)}</option>)}</select></Field>
+                <Field label={tr("الأولوية")}><select className={cn(SELECT_CLASS, `w-36`)} value={priority} onChange={(e) => setPriority(e.target.value)}>{Object.entries(PRIORITY).map(([k, v]) => <option key={k} value={k}>{tr(v)}</option>)}</select></Field>
               </div>
               {tab === "lab" ? pickList(labTests, labPick, setLabPick) : pickList(radExams, radPick, setRadPick)}
               {tab === "radiology" && <Field label={tr("معلومات سريرية لأخصائي الأشعة")}><input className={INPUT_CLASS} value={clinical} onChange={(e) => setClinical(e.target.value)} /></Field>}
@@ -271,7 +272,7 @@ export function VisitChart({ visitId, mode, onChanged }: { visitId: number; mode
           <div className="grid gap-3">
             {doctor && visit.status !== "cancelled" && <div className="flex flex-wrap items-end gap-2">
               <div className="min-w-[260px] flex-1"><Field label={tr("الخدمة")}><SearchableSelect value={svcPick} options={setup.services.filter((s) => s.is_active).map((s) => ({ id: String(s.id), name: `${s.name} — ${money(s.price)}` }))} optionLabel="name" optionValue="id" onChange={(v) => setSvcPick(String(v || ""))} /></Field></div>
-              <Field label={tr("الكمية")}><input className={`${INPUT_CLASS} w-24`} type="number" dir="ltr" value={svcQty} onChange={(e) => setSvcQty(e.target.value)} /></Field>
+              <Field label={tr("الكمية")}><input className={cn(INPUT_CLASS, `w-24`)} type="number" dir="ltr" value={svcQty} onChange={(e) => setSvcQty(e.target.value)} /></Field>
               <Button className="bg-teal-600 hover:bg-teal-700" disabled={busy || !svcPick} onClick={() => void run(() => hosPost({ action: "clinical_service", visit_id: visitId, service_id: svcPick, quantity: Number(svcQty) || 1 }), tr("تمت إضافة الخدمة"), () => { setSvcPick(""); setSvcQty("1") })}><Plus className="me-1.5 h-4 w-4" />{tr("إضافة")}</Button>
             </div>}
             <MiniTable rows={data.services} rowKey={(r) => r.id} empty={tr("لا خدمات")}
@@ -284,7 +285,7 @@ export function VisitChart({ visitId, mode, onChanged }: { visitId: number; mode
         {tab === "nursing" && (
           <div className="grid gap-3">
             {mode === "nurse" && visit.status !== "cancelled" && <div className="flex flex-wrap items-end gap-2">
-              <div className="min-w-[260px] flex-1"><Field label={tr("ملاحظة تمريضية")}><textarea rows={2} className={`${INPUT_CLASS} h-auto py-1.5`} value={nurseNote} onChange={(e) => setNurseNote(e.target.value)} /></Field></div>
+              <div className="min-w-[260px] flex-1"><Field label={tr("ملاحظة تمريضية")}><textarea rows={2} className={cn(INPUT_CLASS, `h-auto py-1.5`)} value={nurseNote} onChange={(e) => setNurseNote(e.target.value)} /></Field></div>
               <Button className="bg-teal-600 hover:bg-teal-700" disabled={busy || !nurseNote.trim()} onClick={() => void run(() => hosPost({ action: "nurse_note", visit_id: visitId, note: nurseNote }), tr("تم حفظ الملاحظة"), () => setNurseNote(""))}><Save className="me-1.5 h-4 w-4" />{tr("حفظ")}</Button>
             </div>}
             {data.nurse_notes.map((n: Row) => <div key={n.id} className="rounded-lg border p-2 text-sm"><div className="text-xs text-slate-500">{fmtDateTime(n.created_at)} · {n.user_name}</div><p className="whitespace-pre-wrap">{n.note}</p></div>)}

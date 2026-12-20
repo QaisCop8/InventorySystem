@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { BadgePercent, Eraser, Percent, RefreshCw, Save } from "lucide-react"
@@ -108,9 +109,11 @@ export function HosPrices() {
     return (
       <input type="number" min={0} step="0.01" dir="ltr" placeholder={placeholder} value={value(r)[key]}
         onChange={(e) => setValue(r, { [key]: e.target.value })}
-        className={`${INPUT_CLASS} h-8 w-28 text-end ${changed ? "border-amber-400 bg-amber-50 dark:bg-amber-950/40" : ""}`} />
+        className={cn(INPUT_CLASS, `h-8 w-28 text-end ${changed ? "border-amber-400 bg-amber-50 dark:bg-amber-950/40" : ""}`)} />
     )
   }
+
+  const head = (a: string, b: string) => <span className="block leading-tight">{tr(a)}<span className="block text-[11px] font-semibold text-slate-400">{tr(b)}</span></span>
 
   return (
     <div dir={appDir()} className="flex h-full min-h-[calc(100dvh-5rem)] flex-col gap-2 p-2 md:p-3">
@@ -118,7 +121,7 @@ export function HosPrices() {
         <BadgePercent className="h-5 w-5 text-teal-600" /><b>{tr("الأسعار الخاصة")}</b>
         <HosTabs value={ownerKind} onChange={(k) => guarded(() => { setOwnerKind(k); setOwnerId("") })}
           tabs={[{ key: "insurer", label: tr("شركات التأمين") }, { key: "doctor", label: tr("الأطباء") }]} />
-        <select className={`${SELECT_CLASS} w-56`} value={ownerId} onChange={(e) => { const v = e.target.value; guarded(() => setOwnerId(v)) }}>
+        <select className={cn(SELECT_CLASS, `w-56`)} value={ownerId} onChange={(e) => { const v = e.target.value; guarded(() => setOwnerId(v)) }}>
           <option value="">{ownerKind === "insurer" ? tr("اختر شركة التأمين") : tr("اختر الطبيب")}</option>
           {owners.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
         </select>
@@ -137,22 +140,22 @@ export function HosPrices() {
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-white p-2 text-sm dark:bg-slate-950">
-            <input className={`${INPUT_CLASS} w-56`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("بحث")} />
+            <input className={cn(INPUT_CLASS, `w-56`)} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("بحث")} />
             <label className="flex items-center gap-1.5"><input type="checkbox" checked={onlySpecial} onChange={(e) => setOnlySpecial(e.target.checked)} />{tr("ذات السعر الخاص فقط")} ({specialCount})</label>
             <span className="grow" />
             <span className="text-slate-500">{tr("على البنود الظاهرة")}:</span>
-            <input type="number" dir="ltr" step="0.5" className={`${INPUT_CLASS} w-20 text-end`} value={percent} onChange={(e) => setPercent(e.target.value)} title={tr("نسبة من سعر القائمة: موجبة للزيادة، سالبة للخصم")} />
+            <input type="number" dir="ltr" step="0.5" className={cn(INPUT_CLASS, `w-20 text-end`)} value={percent} onChange={(e) => setPercent(e.target.value)} title={tr("نسبة من سعر القائمة: موجبة للزيادة، سالبة للخصم")} />
             <Button size="sm" variant="outline" onClick={applyPercent}><Percent className="me-1 h-4 w-4" />{tr("تطبيق نسبة من سعر القائمة")}</Button>
             <Button size="sm" variant="ghost" className="text-rose-600" onClick={clearVisible}><Eraser className="me-1 h-4 w-4" />{tr("إعادة لسعر القائمة")}</Button>
           </div>
           <MiniTable rows={visible} rowKey={(r) => r.item_id} maxHeight="calc(100dvh - 16rem)" empty={tr("لا بنود")}
             columns={[
-              { label: tr("الرمز"), render: (r) => r.code || "" },
+              { label: tr("الرمز"), className: "w-20", render: (r) => r.code || "" },
               { label: kind === "service" ? tr("الخدمة") : kind === "lab" ? tr("الفحص") : tr("الصورة"), className: "w-full whitespace-normal", render: (r) => <span><b>{r.name}</b> <span className="text-xs text-slate-500">{r.group_name || ""}</span></span> },
-              { label: tr("سعر القائمة — مراجعين"), render: (r) => money(r.list_price) },
-              { label: tr("سعر القائمة — منوَّمين"), render: (r) => money(r.list_inpatient_price) },
-              { label: tr("السعر الخاص — مراجعين"), render: (r) => cell(r, "price", money(r.list_price)) },
-              { label: tr("السعر الخاص — منوَّمين"), render: (r) => cell(r, "inpatient_price", value(r).price ? value(r).price : money(r.list_inpatient_price)) },
+              { label: tr("سعر القائمة — مراجعين"), header: head("سعر القائمة", "مراجعين"), className: "w-28 text-end tabular-nums", render: (r) => money(r.list_price) },
+              { label: tr("سعر القائمة — منوَّمين"), header: head("سعر القائمة", "منوَّمين"), className: "w-28 text-end tabular-nums", render: (r) => money(r.list_inpatient_price) },
+              { label: tr("السعر الخاص — مراجعين"), header: head("السعر الخاص", "مراجعين"), className: "w-32", render: (r) => cell(r, "price", money(r.list_price)) },
+              { label: tr("السعر الخاص — منوَّمين"), header: head("السعر الخاص", "منوَّمين"), className: "w-32", render: (r) => cell(r, "inpatient_price", value(r).price ? value(r).price : money(r.list_inpatient_price)) },
             ]} />
           <p className="text-xs text-slate-500">
             {tr("الفارغ = سعر القائمة. سعر المنوَّمين الخاص الفارغ = السعر الخاص للمراجعين. عند الطلب يُعتمد سعر شركة التأمين أولاً ثم سعر الطبيب ثم سعر القائمة.")}

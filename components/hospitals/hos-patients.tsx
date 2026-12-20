@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useState } from "react"
 import { Loader2, Plus, RefreshCw, Save, Search, UserRound, Wallet } from "lucide-react"
@@ -47,7 +48,7 @@ export function PatientDialog({ open, patientId, onClose, onSaved }: { open: boo
     </Field>
   )
   const area = (key: string, label: string) => (
-    <Field label={tr(label)} wide><textarea rows={2} className={`${INPUT_CLASS} h-auto py-1.5`} value={form[key] ?? ""} onChange={(e) => set({ [key]: e.target.value })} /></Field>
+    <Field label={tr(label)} wide><textarea rows={2} className={cn(INPUT_CLASS, `h-auto py-1.5`)} value={form[key] ?? ""} onChange={(e) => set({ [key]: e.target.value })} /></Field>
   )
   const section = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,170px),1fr))] gap-3 rounded-xl border p-3"
   return (
@@ -114,7 +115,7 @@ export default function HosPatients() {
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[260px] flex-1">
           <Search className="pointer-events-none absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input className={`${INPUT_CLASS} ps-8`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("بحث عن مريض")} />
+          <input className={cn(INPUT_CLASS, `ps-8`)} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("بحث عن مريض")} />
         </div>
         <Button variant="outline" onClick={() => void load(search)} disabled={loading}>{loading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <RefreshCw className="me-2 h-4 w-4" />}{tr("تحديث")}</Button>
         <Button className="bg-teal-600 hover:bg-teal-700" onClick={() => setEdit({ id: null })}><Plus className="me-2 h-4 w-4" />{tr("ملف جديد")}</Button>

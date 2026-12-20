@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useState, type ReactNode } from "react"
 import { Activity, BedDouble, FlaskConical, Gauge, Loader2, ScanLine, Scissors, Search, ShieldAlert, Siren, SmilePlus, Stethoscope } from "lucide-react"
@@ -55,8 +56,8 @@ export function HosQuality() {
     <div dir={appDir()} className="flex h-full min-h-[calc(100dvh-5rem)] flex-col gap-3 p-2 md:p-3">
       <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-white p-2 dark:bg-slate-950">
         <div className="flex items-center gap-2 self-center"><Gauge className="h-5 w-5 text-teal-600" /><b>{tr("مؤشرات الجودة")}</b></div>
-        <label className="grid gap-1 text-xs text-slate-600">{tr("من تاريخ")}<input type="date" dir="ltr" className={`${INPUT_CLASS} w-36`} value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} /></label>
-        <label className="grid gap-1 text-xs text-slate-600">{tr("إلى تاريخ")}<input type="date" dir="ltr" className={`${INPUT_CLASS} w-36`} value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} /></label>
+        <label className="grid gap-1 text-xs text-slate-600">{tr("من تاريخ")}<input type="date" dir="ltr" className={cn(INPUT_CLASS, `w-36`)} value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} /></label>
+        <label className="grid gap-1 text-xs text-slate-600">{tr("إلى تاريخ")}<input type="date" dir="ltr" className={cn(INPUT_CLASS, `w-36`)} value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} /></label>
         <Button data-report-apply onClick={() => void load()} disabled={loading} className="bg-teal-600 hover:bg-teal-700">
           {loading ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : <Search className="me-1.5 h-4 w-4" />}{tr("عرض التقرير")}
         </Button>

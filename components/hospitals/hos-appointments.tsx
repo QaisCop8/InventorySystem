@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { Ban, CalendarClock, ChevronLeft, ChevronRight, LogIn, Pencil, Plus, RefreshCw, UserX } from "lucide-react"
@@ -131,17 +132,17 @@ export function HosAppointments() {
         <CalendarClock className="h-5 w-5 text-teal-600" /><b>{tr("مواعيد العيادات")}</b>
         <div className="ms-2 flex items-center gap-1">
           <Button variant="outline" size="icon" className="h-9 w-9" title={tr("اليوم السابق")} onClick={() => setDate(shiftDay(date, -1))}><ChevronRight className="h-4 w-4 rtl:rotate-0 ltr:rotate-180" /></Button>
-          <input type="date" dir="ltr" className={`${INPUT_CLASS} w-40`} value={date} onChange={(e) => setDate(e.target.value || todayIso())} />
+          <input type="date" dir="ltr" className={cn(INPUT_CLASS, `w-40`)} value={date} onChange={(e) => setDate(e.target.value || todayIso())} />
           <Button variant="outline" size="icon" className="h-9 w-9" title={tr("اليوم التالي")} onClick={() => setDate(shiftDay(date, 1))}><ChevronLeft className="h-4 w-4 rtl:rotate-0 ltr:rotate-180" /></Button>
           {!isToday && <Button variant="ghost" size="sm" onClick={() => setDate(todayIso())}>{tr("اليوم")}</Button>}
         </div>
-        <select className={`${SELECT_CLASS} w-48`} value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>
+        <select className={cn(SELECT_CLASS, `w-48`)} value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>
           <option value="">{tr("كل الأطباء")}</option>{setup.doctors.filter((d) => d.is_active).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select>
-        <select className={`${SELECT_CLASS} w-32`} value={status} onChange={(e) => setStatus(e.target.value)}>
+        <select className={cn(SELECT_CLASS, `w-32`)} value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">{tr("كل الحالات")}</option>{Object.entries(APPT_STATUS).map(([key, label]) => <option key={key} value={key}>{tr(label)}</option>)}
         </select>
-        <input className={`${INPUT_CLASS} w-48`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("بحث بالاسم أو الملف أو الهاتف")} />
+        <input className={cn(INPUT_CLASS, `w-48`)} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("بحث بالاسم أو الملف أو الهاتف")} />
         <span className="grow" />
         <Button variant="outline" size="icon" title={tr("تحديث")} data-report-apply onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>
         <Button className="bg-teal-600 hover:bg-teal-700" onClick={() => setBook({ initial: null })}><Plus className="me-1.5 h-4 w-4" />{tr("حجز موعد")}</Button>

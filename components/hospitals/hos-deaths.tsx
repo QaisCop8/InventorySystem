@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useState } from "react"
 import { Archive, BadgeCheck, FileHeart, Plus, Printer, RefreshCw, Save } from "lucide-react"
@@ -158,7 +159,7 @@ function DeathView({ id, drawers, onClose, onChanged }: { id: number; drawers: R
                   </div>
                 ) : (
                   <div className="flex flex-wrap items-end gap-2">
-                    <Field label={tr("الدرج")}><select className={`${SELECT_CLASS} w-40`} value={drawerId} onChange={(e) => setDrawerId(e.target.value)}><option value="" />{freeDrawers.map((dr) => <option key={dr.id} value={dr.id}>{dr.name}</option>)}</select></Field>
+                    <Field label={tr("الدرج")}><select className={cn(SELECT_CLASS, `w-40`)} value={drawerId} onChange={(e) => setDrawerId(e.target.value)}><option value="" />{freeDrawers.map((dr) => <option key={dr.id} value={dr.id}>{dr.name}</option>)}</select></Field>
                     <Button size="sm" variant="outline" onClick={() => void run({ action: "mortuary_receive", id, drawer_id: drawerId }, tr("استُلم الجثمان في المشرحة"))}>{tr("استلام في المشرحة")}</Button>
                     {!freeDrawers.length && <span className="text-xs text-rose-600">{tr("لا أدراج شاغرة")}</span>}
                   </div>
@@ -195,8 +196,8 @@ export function HosDeaths() {
         <FileHeart className="h-5 w-5 text-slate-700" /><b>{tr("الوفيات والمشرحة")}</b>
         <HosTabs value={tab} onChange={setTab} tabs={[{ key: "deaths", label: tr("سجل الوفيات"), count: rows.length }, { key: "mortuary", label: tr("أدراج المشرحة"), count: drawers.filter((d) => d.record_id).length }]} />
         {tab === "deaths" && <>
-          <select className={`${SELECT_CLASS} w-28`} value={status} onChange={(e) => setStatus(e.target.value)}><option value="">{tr("الكل")}</option>{Object.entries(STATUS).map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}</select>
-          <input className={`${INPUT_CLASS} w-48`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("بحث")} />
+          <select className={cn(SELECT_CLASS, `w-28`)} value={status} onChange={(e) => setStatus(e.target.value)}><option value="">{tr("الكل")}</option>{Object.entries(STATUS).map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}</select>
+          <input className={cn(INPUT_CLASS, `w-48`)} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("بحث")} />
         </>}
         <span className="grow" />
         <Button variant="outline" size="icon" title={tr("تحديث")} data-report-apply onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>

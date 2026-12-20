@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useState } from "react"
 import { Cable, Copy, KeyRound, ListChecks, Pencil, Plus, RefreshCw, Save } from "lucide-react"
@@ -83,7 +84,7 @@ function CodesDialog({ device, onClose }: { device: Row | null; onClose: () => v
           columns={[
             { label: tr("رمز النظام"), render: (r) => r.code || "" },
             { label: tr("الفحص"), className: "w-full", render: (r) => r.name },
-            { label: tr("رمز الجهاز"), render: (r) => <input dir="ltr" className={`${INPUT_CLASS} h-8 w-32`} value={r.device_code || ""} placeholder={r.code || ""}
+            { label: tr("رمز الجهاز"), render: (r) => <input dir="ltr" className={cn(INPUT_CLASS, `h-8 w-32`)} value={r.device_code || ""} placeholder={r.code || ""}
               onChange={(e) => setRows(rows.map((x) => (x.test_id === r.test_id ? { ...x, device_code: e.target.value } : x)))} /> },
           ]} />
         <div className="flex justify-end gap-2"><Button variant="outline" onClick={onClose}>{tr("إغلاق")}</Button><Button className="bg-teal-600 hover:bg-teal-700" onClick={() => void save()}><Save className="me-1 h-4 w-4" />{tr("حفظ")}</Button></div>
@@ -142,10 +143,10 @@ export function HosDevices() {
         <Cable className="h-5 w-5 text-teal-600" /><b>{tr("ربط الأجهزة")}</b>
         <HosTabs value={tab} onChange={setTab} tabs={[{ key: "devices", label: tr("الأجهزة"), count: devices.length }, { key: "messages", label: tr("سجل الرسائل") }, { key: "guide", label: tr("دليل الربط") }]} />
         {tab === "messages" && <>
-          <select className={`${SELECT_CLASS} w-44`} value={msgFilter.device} onChange={(e) => setMsgFilter({ ...msgFilter, device: e.target.value })}>
+          <select className={cn(SELECT_CLASS, `w-44`)} value={msgFilter.device} onChange={(e) => setMsgFilter({ ...msgFilter, device: e.target.value })}>
             <option value="">{tr("كل الأجهزة")}</option>{devices.map((d) => <option key={d.id} value={d.id}>{d.code} — {d.name}</option>)}
           </select>
-          <select className={`${SELECT_CLASS} w-28`} value={msgFilter.status} onChange={(e) => setMsgFilter({ ...msgFilter, status: e.target.value })}>
+          <select className={cn(SELECT_CLASS, `w-28`)} value={msgFilter.status} onChange={(e) => setMsgFilter({ ...msgFilter, status: e.target.value })}>
             <option value="">{tr("الكل")}</option>{Object.entries(MSG_STATUS).map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}
           </select>
         </>}
@@ -199,7 +200,7 @@ export function HosDevices() {
           <DialogContent className={HOS_SMALL_DIALOG_CLASS} dir={appDir()} onInteractOutside={(e) => e.preventDefault()}>
             <DialogTitle className="flex items-center gap-2 font-bold"><KeyRound className="h-5 w-5 text-amber-600" />{tr("مفتاح الجهاز")} — {shownKey.device.name}</DialogTitle>
             <p className="text-sm text-amber-800">{tr("انسخ المفتاح الآن وضعه في إعدادات الجسر — لن يظهر مرة أخرى.")}</p>
-            <div className="flex gap-2"><input readOnly dir="ltr" className={`${INPUT_CLASS} font-mono text-xs`} value={shownKey.key} onFocus={(e) => e.target.select()} />
+            <div className="flex gap-2"><input readOnly dir="ltr" className={cn(INPUT_CLASS, `font-mono text-xs`)} value={shownKey.key} onFocus={(e) => e.target.select()} />
               <Button variant="outline" onClick={() => { void navigator.clipboard?.writeText(shownKey.key); setNotice(tr("نُسخ المفتاح")) }}><Copy className="h-4 w-4" /></Button></div>
             <div className="flex justify-end"><Button onClick={() => setShownKey(null)}>{tr("تم")}</Button></div>
           </DialogContent>

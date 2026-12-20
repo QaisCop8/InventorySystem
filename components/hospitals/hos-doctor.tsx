@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useState } from "react"
 import { CalendarDays, RefreshCw, Stethoscope } from "lucide-react"
@@ -32,9 +33,9 @@ export default function HosDoctor() {
     <div dir={appDir()} className="flex h-full min-h-[calc(100dvh-5rem)] flex-col gap-2 p-2 md:p-3">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-white p-2 dark:bg-slate-950">
         <Stethoscope className="h-5 w-5 text-teal-600" /><b>{mine ? `${tr("صفحة الطبيب")} — ${mine.name}` : tr("صفحة الطبيب")}</b><span className="grow" />
-        {!mine && <select className={`${SELECT_CLASS} w-52`} value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>
+        {!mine && <select className={cn(SELECT_CLASS, `w-52`)} value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>
           <option value="">{tr("كل الأطباء")}</option>{setup.doctors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>}
-        <select className={`${SELECT_CLASS} w-36`} value={status} onChange={(e) => setStatus(e.target.value)}>
+        <select className={cn(SELECT_CLASS, `w-36`)} value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">{tr("كل الحالات")}</option>{Object.entries(VISIT_STATUS).filter(([k]) => k !== "cancelled").map(([k, v]) => <option key={k} value={k}>{tr(v)}</option>)}</select>
         <span className="flex items-center gap-1 rounded-md border px-2"><CalendarDays className="h-4 w-4 text-slate-500" /><input type="date" className="h-9 bg-transparent text-sm outline-none" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></span>
         <Button variant="outline" size="icon" title={tr("تحديث")} onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>

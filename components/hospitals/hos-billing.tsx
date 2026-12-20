@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useState } from "react"
 import { Receipt, RefreshCw } from "lucide-react"
@@ -41,9 +42,9 @@ export default function HosBilling() {
       <VoucherListHero title={tr("فواتير ومقبوضات المستشفى")} icon={Receipt} category={tr("المستشفيات")} subtitle={tr("فاتورة المستشفى تُرحَّل كفاتورة مبيعات لحصة المريض وأخرى لحصة التأمين، والقبض سند قبض")} />
       <HosTabs value={tab} onChange={setTab} tabs={[{ key: "invoices", label: tr("الفواتير") }, { key: "payments", label: tr("المقبوضات") }]} />
       <div className="flex flex-wrap items-end gap-2">
-        <label className="grid gap-1 text-xs font-bold">{tr("من")}<input type="date" className={`${INPUT_CLASS} w-40`} value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-        <label className="grid gap-1 text-xs font-bold">{tr("إلى")}<input type="date" className={`${INPUT_CLASS} w-40`} value={to} onChange={(e) => setTo(e.target.value)} /></label>
-        {tab === "invoices" && <label className="grid gap-1 text-xs font-bold">{tr("الحالة")}<select className={`${SELECT_CLASS} w-36`} value={status} onChange={(e) => setStatus(e.target.value)}>
+        <label className="grid gap-1 text-xs font-bold">{tr("من")}<input type="date" className={cn(INPUT_CLASS, `w-40`)} value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+        <label className="grid gap-1 text-xs font-bold">{tr("إلى")}<input type="date" className={cn(INPUT_CLASS, `w-40`)} value={to} onChange={(e) => setTo(e.target.value)} /></label>
+        {tab === "invoices" && <label className="grid gap-1 text-xs font-bold">{tr("الحالة")}<select className={cn(SELECT_CLASS, `w-36`)} value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">{tr("الكل")}</option><option value="posted">{tr("مرحّلة")}</option><option value="cancelled">{tr("ملغاة")}</option></select></label>}
         <Button variant="outline" data-report-apply onClick={() => void load()}><RefreshCw className="me-1.5 h-4 w-4" />{tr("عرض")}</Button>
       </div>

@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useState } from "react"
 import { CalendarDays, PackagePlus, Pill, RefreshCw, Undo2 } from "lucide-react"
@@ -131,8 +132,8 @@ export function HosPharmacy() {
                 { label: tr("الدواء"), className: "w-full whitespace-normal", render: (line) => <span><b>{line.name}</b> <span className="text-xs text-slate-500">{line.prescribed}</span></span> },
                 { label: tr("المتبقي"), render: (line) => (line.remaining == null ? "" : line.remaining) },
                 { label: tr("صنف المخزون"), render: (line) => <Button size="sm" variant={line.product_id ? "ghost" : "outline"} className={line.product_id ? "text-teal-700" : "text-rose-600"} onClick={() => setPicker(line.key)}>{line.product_id ? "✓" : tr("اختيار")}</Button> },
-                { label: tr("الكمية"), render: (line) => <input className={`${INPUT_CLASS} w-20`} type="number" dir="ltr" value={line.quantity} onChange={(e) => setLines(lines.map((x) => (x.key === line.key ? { ...x, quantity: e.target.value } : x)))} /> },
-                { label: tr("السعر"), render: (line) => <input className={`${INPUT_CLASS} w-24`} type="number" dir="ltr" value={line.unit_price} onChange={(e) => setLines(lines.map((x) => (x.key === line.key ? { ...x, unit_price: e.target.value } : x)))} /> },
+                { label: tr("الكمية"), render: (line) => <input className={cn(INPUT_CLASS, `w-20`)} type="number" dir="ltr" value={line.quantity} onChange={(e) => setLines(lines.map((x) => (x.key === line.key ? { ...x, quantity: e.target.value } : x)))} /> },
+                { label: tr("السعر"), render: (line) => <input className={cn(INPUT_CLASS, `w-24`)} type="number" dir="ltr" value={line.unit_price} onChange={(e) => setLines(lines.map((x) => (x.key === line.key ? { ...x, unit_price: e.target.value } : x)))} /> },
                 { label: tr("المجموع"), render: (line) => money((Number(line.quantity) || 0) * (Number(line.unit_price) || 0)), footer: <b>{money(total)}</b> },
               ]} />
             <div className="flex justify-end"><Button className="min-w-40 bg-teal-600 hover:bg-teal-700" disabled={busy} onClick={() => void dispense()}><Pill className="me-1.5 h-4 w-4" />{tr("صرف")}</Button></div>

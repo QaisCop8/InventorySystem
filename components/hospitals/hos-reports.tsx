@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useState } from "react"
 import { BarChart3, Loader2, Search } from "lucide-react"
@@ -54,10 +55,10 @@ export function HosReports() {
       <div className="report-filters flex flex-wrap items-end gap-3 rounded-xl border bg-white p-2 dark:bg-slate-950">
         <div className="flex items-center gap-2 self-center"><BarChart3 className="h-5 w-5 text-teal-600" /><b>{tr("تقارير المستشفى")}</b></div>
         <label className="grid gap-1 text-xs text-slate-600">{tr("التقرير")}
-          <select className={`${SELECT_CLASS} w-60`} value={report} onChange={(e) => setReport(e.target.value)}>{REPORTS.map((r) => <option key={r.key} value={r.key}>{tr(r.label)}</option>)}</select>
+          <select className={cn(SELECT_CLASS, `w-60`)} value={report} onChange={(e) => setReport(e.target.value)}>{REPORTS.map((r) => <option key={r.key} value={r.key}>{tr(r.label)}</option>)}</select>
         </label>
-        <label className="grid gap-1 text-xs text-slate-600">{tr("من تاريخ")}<input type="date" dir="ltr" className={`${INPUT_CLASS} w-36`} value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} /></label>
-        <label className="grid gap-1 text-xs text-slate-600">{tr("إلى تاريخ")}<input type="date" dir="ltr" className={`${INPUT_CLASS} w-36`} value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} /></label>
+        <label className="grid gap-1 text-xs text-slate-600">{tr("من تاريخ")}<input type="date" dir="ltr" className={cn(INPUT_CLASS, `w-36`)} value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} /></label>
+        <label className="grid gap-1 text-xs text-slate-600">{tr("إلى تاريخ")}<input type="date" dir="ltr" className={cn(INPUT_CLASS, `w-36`)} value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} /></label>
         <Button data-report-apply onClick={() => void run()} disabled={loading} className="bg-teal-600 hover:bg-teal-700">
           {loading ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : <Search className="me-1.5 h-4 w-4" />}{tr("عرض التقرير")}
         </Button>

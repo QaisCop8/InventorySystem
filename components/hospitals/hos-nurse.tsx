@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useState } from "react"
 import { CalendarDays, CheckCheck, HeartPulse, RefreshCw } from "lucide-react"
@@ -58,7 +59,7 @@ export default function HosNurse() {
       <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-white p-2 dark:bg-slate-950">
         <HeartPulse className="h-5 w-5 text-teal-600" /><b>{tr("محطة التمريض")}</b>
         <span className="text-xs text-slate-500">{tr("{0} مريض — {1} طلب لم يُطّلع عليه", String(rows.length), String(rows.reduce((s, r) => s + Number(r.pending), 0)))}</span><span className="grow" />
-        <select className={`${SELECT_CLASS} w-48`} value={department} onChange={(e) => setDepartment(e.target.value)}><option value="">{tr("كل الأقسام")}</option>{setup.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
+        <select className={cn(SELECT_CLASS, `w-48`)} value={department} onChange={(e) => setDepartment(e.target.value)}><option value="">{tr("كل الأقسام")}</option>{setup.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
         <span className="flex items-center gap-1 rounded-md border px-2"><CalendarDays className="h-4 w-4 text-slate-500" /><input type="date" className="h-9 bg-transparent text-sm outline-none" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></span>
         <Button variant="outline" size="icon" title={tr("تحديث")} onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>
       </div>

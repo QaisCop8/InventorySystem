@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useState } from "react"
 import { Ban, CheckCircle2, Droplets, HeartHandshake, PackagePlus, Plus, RefreshCw, Send, Trash2, UserPlus, XCircle } from "lucide-react"
@@ -248,11 +249,11 @@ export function HosBloodBank() {
         <Droplets className="h-5 w-5 text-rose-600" /><b>{tr("بنك الدم")}</b>
         <HosTabs value={tab} onChange={setTab} tabs={[{ key: "board", label: tr("المخزون والطلبات") }, { key: "units", label: tr("الوحدات") }, { key: "donors", label: tr("المتبرعون") }]} />
         {tab === "units" && (
-          <select className={`${SELECT_CLASS} w-32`} value={unitStatus} onChange={(e) => setUnitStatus(e.target.value)}>
+          <select className={cn(SELECT_CLASS, `w-32`)} value={unitStatus} onChange={(e) => setUnitStatus(e.target.value)}>
             <option value="">{tr("كل الحالات")}</option>{Object.entries(UNIT_STATUS).map(([key, label]) => <option key={key} value={key}>{tr(label)}</option>)}
           </select>
         )}
-        {tab !== "board" && <input className={`${INPUT_CLASS} w-48`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("بحث")} />}
+        {tab !== "board" && <input className={cn(INPUT_CLASS, `w-48`)} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("بحث")} />}
         <span className="grow" />
         <Button variant="outline" size="icon" title={tr("تحديث")} data-report-apply onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>
         {tab === "board" && <Button className="bg-rose-600 hover:bg-rose-700" onClick={() => setRequestOpen(true)}><Plus className="me-1.5 h-4 w-4" />{tr("طلب دم")}</Button>}

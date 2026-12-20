@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useState } from "react"
 import { Activity, AlertTriangle, Bell, Check, Pencil, Plus, RefreshCw, Search, ShieldPlus, Trash2 } from "lucide-react"
@@ -61,7 +62,7 @@ export function RxAlertsDialog({ alerts, onCancel, onConfirm }: { alerts: Row[] 
         <DialogTitle className="flex items-center gap-2 font-bold"><AlertTriangle className={`h-5 w-5 ${blocking ? "text-rose-600" : "text-amber-600"}`} />{tr("تنبيهات سلامة الوصفة")}</DialogTitle>
         <RxAlertList alerts={alerts} />
         <FormErrorMessages error={error} />
-        {blocking && <Field label={tr("سبب التجاوز (يُحفظ مع الوصفة)")} required><textarea rows={2} className={`${INPUT_CLASS} h-auto py-1.5`} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>}
+        {blocking && <Field label={tr("سبب التجاوز (يُحفظ مع الوصفة)")} required><textarea rows={2} className={cn(INPUT_CLASS, `h-auto py-1.5`)} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>}
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onCancel}>{tr("رجوع لتعديل الوصفة")}</Button>
           <Button className={blocking ? "bg-rose-600 hover:bg-rose-700" : "bg-teal-600 hover:bg-teal-700"} onClick={() => {
@@ -155,8 +156,8 @@ export function HosDrugSafety() {
         <HosTabs value={tab} onChange={(k) => { setTab(k); setFilter("") }} tabs={[{ key: "drugs", label: tr("الأسماء العلمية") }, { key: "interactions", label: tr("التداخلات الدوائية"), count: data.interactions.length }, { key: "classes", label: tr("فئات الحساسية"), count: data.classes.length }]} />
         <span className="grow" />
         {tab === "drugs"
-          ? <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); void load(search) }}><input className={`${INPUT_CLASS} w-56`} placeholder={tr("بحث في الأصناف...")} value={search} onChange={(e) => setSearch(e.target.value)} /><Button type="submit" variant="outline" size="icon" data-report-apply><Search className="h-4 w-4" /></Button></form>
-          : <input className={`${INPUT_CLASS} w-56`} placeholder={tr("بحث...")} value={filter} onChange={(e) => setFilter(e.target.value)} />}
+          ? <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); void load(search) }}><input className={cn(INPUT_CLASS, `w-56`)} placeholder={tr("بحث في الأصناف...")} value={search} onChange={(e) => setSearch(e.target.value)} /><Button type="submit" variant="outline" size="icon" data-report-apply><Search className="h-4 w-4" /></Button></form>
+          : <input className={cn(INPUT_CLASS, `w-56`)} placeholder={tr("بحث...")} value={filter} onChange={(e) => setFilter(e.target.value)} />}
         {tab === "interactions" && <Button className="bg-teal-600 hover:bg-teal-700" onClick={() => setEditing({ severity: "major", is_active: true })}><Plus className="me-1.5 h-4 w-4" />{tr("تداخل جديد")}</Button>}
       </div>
       <FormErrorMessages error={error} /><Notice text={notice} />
@@ -166,7 +167,7 @@ export function HosDrugSafety() {
           columns={[
             { label: tr("الرمز"), render: (d) => d.product_code || "" },
             { label: tr("الصنف"), className: "w-full", render: (d) => <span>{d.product_name} <span className="text-xs text-slate-500" dir="ltr">{d.product_name_en || ""}</span></span> },
-            { label: tr("الاسم العلمي"), render: (d) => <input dir="ltr" className={`${INPUT_CLASS} h-8 w-48`} value={generics[d.id] ?? ""} onChange={(e) => setGenerics({ ...generics, [d.id]: e.target.value })} /> },
+            { label: tr("الاسم العلمي"), render: (d) => <input dir="ltr" className={cn(INPUT_CLASS, `h-8 w-48`)} value={generics[d.id] ?? ""} onChange={(e) => setGenerics({ ...generics, [d.id]: e.target.value })} /> },
             { label: "", render: (d) => (generics[d.id] ?? "") !== (d.generic_name || "")
               ? <Button size="sm" className="h-7 bg-teal-600 px-2 hover:bg-teal-700" onClick={() => void act({ action: "drug_generic", id: d.id, generic_name: generics[d.id] }, tr("حُفظ الاسم العلمي"))}><Check className="h-3.5 w-3.5" /></Button> : null },
           ]} />
@@ -185,8 +186,8 @@ export function HosDrugSafety() {
       )}
       {tab === "classes" && <>
         <div className="flex flex-wrap items-end gap-2 rounded-xl border bg-white p-2 dark:bg-slate-950">
-          <Field label={tr("الفئة (كما تُسجل حساسية المريض)")}><input dir="ltr" className={`${INPUT_CLASS} w-48`} value={classForm.allergen || ""} onChange={(e) => setClassForm({ ...classForm, allergen: e.target.value })} /></Field>
-          <Field label={tr("المادة المشمولة (جزء من الاسم العلمي)")}><input dir="ltr" className={`${INPUT_CLASS} w-48`} value={classForm.ingredient || ""} onChange={(e) => setClassForm({ ...classForm, ingredient: e.target.value })} /></Field>
+          <Field label={tr("الفئة (كما تُسجل حساسية المريض)")}><input dir="ltr" className={cn(INPUT_CLASS, `w-48`)} value={classForm.allergen || ""} onChange={(e) => setClassForm({ ...classForm, allergen: e.target.value })} /></Field>
+          <Field label={tr("المادة المشمولة (جزء من الاسم العلمي)")}><input dir="ltr" className={cn(INPUT_CLASS, `w-48`)} value={classForm.ingredient || ""} onChange={(e) => setClassForm({ ...classForm, ingredient: e.target.value })} /></Field>
           <Button className="bg-teal-600 hover:bg-teal-700" onClick={() => void act({ action: "allergy_class", ...classForm }, tr("أُضيفت"), () => setClassForm({ allergen: classForm.allergen }))}><Plus className="me-1.5 h-4 w-4" />{tr("إضافة")}</Button>
         </div>
         <MiniTable rows={classes} rowKey={(r) => r.id} maxHeight="calc(100dvh - 16rem)" empty={tr("لا فئات")}

@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useState } from "react"
 import { Baby, Ban, Plus, RefreshCw, Stethoscope, Trash2 } from "lucide-react"
@@ -226,10 +227,10 @@ export function HosMaternity() {
       <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-white p-2 dark:bg-slate-950">
         <Baby className="h-5 w-5 text-pink-600" /><b>{tr("الأمومة والولادة")}</b>
         {due > 0 && <span className="rounded-full bg-pink-100 px-2.5 py-0.5 text-xs font-bold text-pink-700">{tr("موعد ولادة خلال أسبوعين")}: {due}</span>}
-        <select className={`${SELECT_CLASS} w-32`} value={status} onChange={(e) => setStatus(e.target.value)}>
+        <select className={cn(SELECT_CLASS, `w-32`)} value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">{tr("الكل")}</option>{Object.entries(PREG_STATUS).map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}
         </select>
-        <input className={`${INPUT_CLASS} w-52`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("بحث بالاسم أو الملف أو الهاتف")} />
+        <input className={cn(INPUT_CLASS, `w-52`)} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("بحث بالاسم أو الملف أو الهاتف")} />
         <span className="grow" />
         <Button variant="outline" size="icon" title={tr("تحديث")} data-report-apply onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>
         <Button className="bg-pink-600 hover:bg-pink-700" onClick={() => setCreating({})}><Plus className="me-1.5 h-4 w-4" />{tr("ملف حمل")}</Button>

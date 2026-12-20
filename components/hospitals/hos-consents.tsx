@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Eraser, Eye, FileSignature, Plus, Printer, RefreshCw } from "lucide-react"
@@ -159,8 +160,8 @@ export function HosConsents() {
       <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-white p-2 dark:bg-slate-950">
         <FileSignature className="h-5 w-5 text-teal-600" /><b>{tr("الموافقات المستنيرة")}</b>
         <div className="w-72"><PatientPicker value={patient} onChange={setPatient} /></div>
-        <input type="date" dir="ltr" title={tr("من تاريخ")} className={`${INPUT_CLASS} w-36`} value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} />
-        <input type="date" dir="ltr" title={tr("إلى تاريخ")} className={`${INPUT_CLASS} w-36`} value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} />
+        <input type="date" dir="ltr" title={tr("من تاريخ")} className={cn(INPUT_CLASS, `w-36`)} value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} />
+        <input type="date" dir="ltr" title={tr("إلى تاريخ")} className={cn(INPUT_CLASS, `w-36`)} value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} />
         <span className="grow" />
         <Button variant="outline" size="icon" title={tr("تحديث")} data-report-apply onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>
         <Button className="bg-teal-600 hover:bg-teal-700" onClick={() => setSigning(true)}><Plus className="me-1.5 h-4 w-4" />{tr("موافقة جديدة")}</Button>

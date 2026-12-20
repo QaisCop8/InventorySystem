@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useState } from "react"
 import { Copy, MessageCircle, MessageSquareText, RefreshCw, Send, SmilePlus } from "lucide-react"
@@ -88,8 +89,8 @@ export function HosSurveys() {
           </label>
         ) : (
           <>
-            <input type="date" dir="ltr" className={`${INPUT_CLASS} w-36`} value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} />
-            <input type="date" dir="ltr" className={`${INPUT_CLASS} w-36`} value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} />
+            <input type="date" dir="ltr" className={cn(INPUT_CLASS, `w-36`)} value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} />
+            <input type="date" dir="ltr" className={cn(INPUT_CLASS, `w-36`)} value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} />
           </>
         )}
         <span className="grow" />
@@ -182,7 +183,7 @@ export function HosSurveys() {
                     <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => copy(l.url)}><Copy className="h-3 w-3" /></Button>
                     {l.phone && <a href={waLink(l.phone, message(l))} target="_blank" rel="noreferrer" className="inline-flex h-7 items-center rounded-md border px-2 text-xs text-emerald-700"><MessageCircle className="h-3 w-3" /></a>}
                   </div>
-                  <input readOnly dir="ltr" className={`${INPUT_CLASS} mt-1 text-xs`} value={l.url} onFocus={(e) => e.target.select()} />
+                  <input readOnly dir="ltr" className={cn(INPUT_CLASS, `mt-1 text-xs`)} value={l.url} onFocus={(e) => e.target.select()} />
                 </div>
               ))}
             </div>
