@@ -1,0 +1,198 @@
+Consent not found or withdrawn
+Visit not found
+Allergy: the patient is allergic to «{0}»{1} — {2}
+An allergy in the patient file («{0}») may relate to {1}
+{0} interaction: {1} + {2} — {3}{4}
+Therapeutic duplication: {0} with {1} in active prescription {2}
+Therapeutic duplication within the same prescription: {0}
+Enter the allergen
+Enter the class and the substance
+The substance needs at least 3 characters (partial match)
+Enter both substances
+The two substances are identical
+Select the severity
+Enter the effect
+This interaction is already recorded
+Enter the action taken (doctor informed, reading repeated...)
+This reading does not need an alert acknowledgement
+The alert was already acknowledged
+The item is invoiced — cancel the invoice first
+Select the doctor
+Set the appointment date
+Set the appointment time
+Appointment length must be between 5 and 240 minutes
+Appointments cannot be booked on a past day
+Doctor not found or inactive
+Patient not found or inactive
+The patient is deceased — no appointment can be booked
+The time conflicts with appointment {0} at {1}
+The patient has another appointment with the same doctor on this day
+Appointment not found
+Only a booked appointment can be edited
+The patient arrived and a registration was opened — cancel it from the registration desk
+Enter the reason for cancelling the appointment
+No-show cannot be recorded before the appointment day
+Book a new appointment instead of restoring a cancelled one
+The appointment is not booked
+Check-in is on the appointment day
+The patient is registered with the doctor today (registration {0})
+Enter the chief complaint
+Triage level must be between 1 and 5
+Suggested level is {0} — enter the reason for choosing a less urgent level
+The patient has an open emergency visit ({0})
+Enter the reason for re-triage
+No triage for this visit
+Emergency visit not found
+The visit is closed
+Operation not found
+Enter the operation name
+Select the operating room
+Select the surgeon
+Set the operation date
+Set the operation start time
+Operation length must be between 10 and 1440 minutes
+Operations cannot be scheduled on a past day
+The assistant is the same as the surgeon
+Fee must not be negative
+Operation service not found or inactive
+Operating room not found or inactive
+The room is booked for operation {0} at {1}
+The surgeon has operation {0} at {1}
+Only a scheduled operation can be edited
+The operation's patient cannot be changed — cancel it and schedule another
+Only a scheduled operation can be started
+The room is occupied by operation {0}
+Start the operation first
+Enter the operation report
+Operation — {0}
+A finished or cancelled operation cannot be cancelled
+Only a finished operation's report can be edited
+Select the sterilization method
+Select the sets
+Set the chemical indicator result
+Set not found or inactive
+Set {0} is sterilized by another method
+Set {0} does not need sterilization
+Cycle not found
+The cycle already failed on the chemical indicator
+The biological indicator result was already recorded
+Select the operation or the department
+Set not found or inactive
+The set is on hold after a failed biological indicator — re-sterilize it
+The set is not sterile or its sterility has expired
+Operation not found or finished
+The set is not issued
+Death record not found
+Set the time of death
+Time of death is in the future
+Select the certifying doctor
+This patient's death is already recorded
+Patient death
+The death certificate is approved — it cannot be edited
+The certificate is already approved
+Enter the immediate cause of death (a) before approval
+Only the certifying doctor can approve the certificate
+Select the drawer
+The drawer is occupied
+The body is already in the mortuary
+The body has already been released
+Enter the recipient's ID number
+Approve the death certificate before release
+Forensic case — enter the release permit number
+Enter the required procedure
+Only an open entry can be edited
+The patient is deceased
+Listing date is after today
+Entry not found
+Set the call outcome
+The entry is closed
+Set the scheduled date
+The scheduled date is before today
+Enter the reason for removing from the list
+Select the visits
+Thank you — you have already answered this survey
+The survey link has expired
+Invalid answer
+Answer at least one question
+Enter what was done in the follow-up
+No pending follow-up for this survey
+The patient is deceased — no registration or admission can be opened
+A patient cannot be registered without a mobile or phone number — open the patient file and fill in the number
+Phone number «{0}» is invalid — digits only
+Mobile number «{0}» is invalid — it must be 10 digits starting with 0
+Phone number «{0}» is invalid — at least 7 digits
+The service is invoiced — cancel the invoice first
+The visit is finished — it cannot be cancelled
+The registration has an invoice — cancel the invoice first
+The doctor ordered tests or medicines on this registration — it cannot be cancelled
+The patient has a chart entry (diagnosis, vital signs or notes) — the registration cannot be cancelled
+Enter the registration number
+No registration with this number
+Select the responsible doctor
+The patient cannot be referred to the responsible doctor himself
+Insurance company not found or inactive
+This is an inpatient registration
+The patient of a saved registration cannot be changed — cancel it and register again
+The doctor cannot be changed after the examination started
+The doctor cannot be changed after invoicing — cancel the invoice first
+The patient is registered with this doctor today as number {0}
+The visit is cancelled
+{0} is outside the reasonable range ({1} - {2})
+Enter at least one reading
+Duplicate diagnosis
+Only one primary diagnosis
+Select at least one test
+Test not found or inactive
+Select at least one radiology exam
+Radiology exam not found or inactive
+The lab has started the order — it cannot be cancelled
+The order is invoiced — cancel the invoice first
+Radiology has started the order — it cannot be cancelled
+Prescription not found
+The prescription is dispensed or cancelled
+Add at least one medicine
+Quantity of {0} must be greater than zero
+Duration of {0} must be between 1 and 365 days
+Safety alerts block saving ({0}) — enter the override reason: {1}
+No orders to view
+The order does not exist or its sample was withdrawn
+The order is cancelled
+Enter the impression before approving the report
+Appointment hours must end after they start
+Set the tax account or make the tax rate zero
+Select the ward
+Enter the {0} code
+Enter the {0} name
+A bed occupied by a patient cannot be deactivated
+Amounts and percentages must not be negative
+Class level: 1, 2, 3 or icu
+Daily rate cannot be negative
+Device code: Latin letters and digits only
+Device code is in use
+This user is linked to doctor {0}
+Enter the component shelf life in days
+Enter how many days the set stays sterile
+The question has answers — its type cannot change (deactivate it and add a new question)
+{0} is used in transactions — deactivate it instead of deleting
+Item «{0}» is not a service item — choose a service-type item
+Enter the first name
+Enter the family name
+The ID number is registered to patient {0} (file {1})
+Set the «parent account for patient accounts» in the hospital settings
+Set the «patients receivable account» in the hospital settings
+Prices must not be negative
+Enter the outpatient price before the inpatient price
+Could not load the admission
+Admission details
+Admit patient
+Patient
+Allergy
+Attending doctor
+Bed
+Admission date and time (admissions office permission)
+Admission source
+Referring doctor's name
+Referring hospital's name
+Admission reason
+Initial diagnosis
+Entitled room class

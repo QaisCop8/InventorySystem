@@ -65,7 +65,7 @@ export default function HosNurse() {
       </div>
       <FormErrorMessages error={error} />
       <div className="grid min-h-0 flex-1 gap-2 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <aside className="flex min-h-[300px] flex-col overflow-hidden rounded-xl border bg-white dark:bg-slate-950">
+        <aside className="flex min-h-[260px] flex-col overflow-hidden rounded-xl border max-lg:max-h-[45vh] bg-white dark:bg-slate-950">
           <div className="border-b p-2"><input className="h-8 w-full rounded-lg border px-2 text-sm" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("بحث")} /></div>
           <div className="min-h-0 flex-1 overflow-y-auto p-1">
             {!list.length && <p className="p-4 text-center text-sm text-slate-400">{tr("لا مرضى")}</p>}

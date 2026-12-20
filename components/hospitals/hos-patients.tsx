@@ -113,7 +113,7 @@ export default function HosPatients() {
     <div dir={appDir()} className="space-y-4 p-3 md:p-5">
       <VoucherListHero title={tr("ملفات المرضى")} icon={UserRound} category={tr("المستشفيات")} subtitle={tr("البحث برقم الملف أو الاسم أو الهاتف أو رقم الهوية")} />
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[260px] flex-1">
+        <div className="relative min-w-[min(260px,100%)] flex-1">
           <Search className="pointer-events-none absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input className={cn(INPUT_CLASS, `ps-8`)} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("بحث عن مريض")} />
         </div>

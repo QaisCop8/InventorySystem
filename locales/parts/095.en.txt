@@ -1,0 +1,200 @@
+Admission under an agreement (needs a diagnosis)
+Companion
+With a companion
+Companion name
+Companion ID
+Relationship
+Insurance and coverage
+Insurance company
+As in the patient file
+No insurance — cash
+Special coverage % (empty = company rate)
+Coverage / approval code
+Coverage type
+Insurance covers the bed up to the rate of the entitled class above; the difference is on the patient.
+The patient pays the difference above the ceiling
+Readmission reason (the patient is currently admitted)
+Last edit
+The patient was discharged
+Could not discharge
+Admission no.
+No companion
+Ward / bed
+Doctor
+Edited by
+Forced exit
+Readmission
+Admissions office
+Leaving patients awaiting checkout
+Admissions log
+No leaving patients with amounts due
+Discharge type
+Ward
+Unbilled
+Due
+Unfinished tests
+In hospital
+Discharged
+Name, file, admission no.
+No admissions
+Click a row to select it, double-click to open the admission details.
+Admission details saved
+Patient admitted
+Exit reason
+Checkout done
+Appointment updated
+Appointment booked
+Could not book the appointment
+Edit appointment
+Book appointment
+Duration (minutes)
+Default
+Available times
+No available times within clinic hours on this day
+Visit reason
+Save appointment
+Could not load appointments
+Clinic appointments
+Previous day
+Next day
+All doctors
+Search by name, file or phone
+No appointments on this day
+Registration
+Queue
+Check-in recorded
+Arrived
+No-show
+No-show recorded
+Cancel appointment
+Cancel an appointment
+Appointment cancelled
+The invoice and its linked sales invoices were cancelled
+Hospital invoices and receipts
+Hospitals
+A hospital invoice is posted as a sales invoice for the patient share and another for the insurance share; the payment is a receipt voucher
+Hospital invoices
+Insurance share
+Patient share
+Patient invoice
+Insurance invoice
+Double-click a posted invoice to cancel it
+Hospital receipts
+Double-click a voucher to reprint it. Cancel a receipt voucher from the receipt vouchers screen.
+Cancel hospital invoice {0} and its linked sales invoices? The items become unbilled again.
+Blood request recorded
+Blood request
+Number of units
+Urgent
+Emergency
+Request reason
+Blood is billed on the patient's current admission or open registration
+The request is fully issued
+Could not issue
+Issue blood
+Blood group
+Not recorded
+The patient's blood group is not recorded — emergency issue with a universal donor unit only
+The patient's blood group is not in the file — record it before issuing
+No available units of this component
+Compatibility
+Compatible
+Incompatible
+Universal donor
+Emergency issue
+Donor saved
+Edit donor
+New donor
+Deferred until
+Donation recorded — units in quarantine
+Could not record the donation
+Record donation
+Separated components
+Volume (ml)
+Record the donation
+Incoming unit added
+Unit received from another blood bank
+Collection date
+Could not load the blood bank
+Blood bank
+Stock and requests
+Donors
+Incoming unit
+Available units expiring within 3 days
+Open blood requests
+No open requests
+Since
+No units
+Donor
+Collection
+The unit passed screening and is now available
+Passed
+Failed
+Donations
+Last donation
+Donate
+Cancel blood request
+Request cancelled
+Failed screening result
+Discard unit
+Screening result
+Discard reason
+Discard the unit
+Unit discarded
+Consent
+Withdrawn
+Signer
+Witness
+Recorded by
+Could not display
+Consent saved
+New informed consent
+Procedure/operation
+Show the text to the patient
+Signer name
+Signer capacity
+Signer signature
+Witness name
+Witness signature
+This template does not need a witness
+The consent text is saved as signed and does not change if the template is edited later. It is linked automatically to the patient's current admission if admitted.
+Save the signed consent
+Could not print
+Informed consents
+New consent
+No consents
+Withdraw consent
+Withdrawal reason
+Consent withdrawn
+Cycle passed
+The sets are sterile
+Cycle failed
+The sets still need sterilization
+Sterilization cycle
+Chemical indicator
+Sets
+No sets need sterilization by this method
+Record the cycle
+Set issued
+Issue set
+Sterile until
+Cycle
+Today's operation
+Or department
+On hold
+Set
+Central sterilization (CSSD)
+Cycles
+No sets — define them in the hospital settings and definitions
+Set
+Issued to
+Set returned
+No cycles
+Chemical
+Biological
+Biological indicator passed
+Biological indicator failed
+Recall list
+Sets from this cycle that were issued — the patients and operations they were used for
+No set from this cycle was issued
+14-day total

@@ -35,7 +35,7 @@ function Item({ on, onClick, onDoubleClick, title, children }: { on?: boolean; o
 function Tile({ icon, label, onClick, tone }: { icon: ReactNode; label: string; onClick: () => void; tone?: "primary" | "danger" }) {
   return (
     <button type="button" onClick={onClick}
-      className={`flex min-w-[84px] flex-col items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap ${tone === "primary" ? "bg-teal-500 text-white hover:bg-teal-600" : tone === "danger" ? "text-slate-200 hover:bg-rose-500/25 hover:text-rose-200" : "text-slate-200 hover:bg-white/10 hover:text-white"}`}>
+      className={`flex min-w-[84px] max-sm:min-w-0 max-sm:flex-1 max-sm:basis-[30%] flex-col items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap ${tone === "primary" ? "bg-teal-500 text-white hover:bg-teal-600" : tone === "danger" ? "text-slate-200 hover:bg-rose-500/25 hover:text-rose-200" : "text-slate-200 hover:bg-white/10 hover:text-white"}`}>
       {icon}<span>{label}</span>
     </button>
   )
@@ -184,7 +184,7 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, onClose, o
   const clearPatient = () => { set({ patient: null }); setMrnInput(""); setTodayRegs([]); setHistory({ visits: [], lines: [] }); focusPatient() }
   const company = setup.insurers.find((c) => String(c.id) === f.insurer_id)
   const doctors = setup.doctors.filter((d) => d.is_active || String(d.id) === f.doctor_id || String(d.id) === f.referred_to_doctor_id)
-  const label = "w-28 shrink-0 text-xs font-bold text-slate-600 dark:text-slate-300"
+  const label = "w-28 shrink-0 max-sm:w-full text-xs font-bold text-slate-600 dark:text-slate-300"
   const ro = "flex h-9 min-w-0 items-center truncate rounded-md border border-dashed bg-slate-50 px-2.5 text-sm dark:bg-slate-900"
 
   return (
@@ -206,13 +206,13 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, onClose, o
           <FormErrorMessages error={error} />
           {notice && <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-sm font-semibold text-amber-800">{notice}</p>}
           <section className="space-y-2 rounded-xl border bg-white p-3 dark:bg-slate-950">
-            <div className="flex items-center gap-2"><span className={label}>{tr("رقم التسجيل")}</span>
-              <input className={cn(INPUT_CLASS, `w-36 text-center font-mono font-bold`)} dir="ltr" value={findNo} placeholder={f.id ? "" : tr("تلقائي")}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap"><span className={label}>{tr("رقم التسجيل")}</span>
+              <input className={cn(INPUT_CLASS, `w-36 min-w-0 flex-1 text-center font-mono font-bold sm:flex-none`)} dir="ltr" value={findNo} placeholder={f.id ? "" : tr("تلقائي")}
                 onChange={(e) => setFindNo(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void find() } }} />
               <Button size="icon" variant="outline" className="h-9 w-9" title={tr("استعلام برقم التسجيل")} onClick={() => void find()}><Search className="h-4 w-4" /></Button>
             </div>
-            <div className="flex items-center gap-2"><span className={label}>{tr("المريض")}</span>
-              <input className={cn(INPUT_CLASS, "w-28 text-center font-mono font-bold")} dir="ltr" disabled={Boolean(f.id)} value={mrnInput} placeholder={tr("رقم الملف")}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap"><span className={label}>{tr("المريض")}</span>
+              <input className={cn(INPUT_CLASS, "w-24 text-center font-mono font-bold sm:w-28")} dir="ltr" disabled={Boolean(f.id)} value={mrnInput} placeholder={tr("رقم الملف")}
                 title={tr("اكتب رقم الملف واضغط Enter")} onChange={(e) => setMrnInput(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); void findByMrn() } }} />
               {p ? (
@@ -240,14 +240,14 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, onClose, o
                 {todayRegs.map((t) => <button key={t.id} type="button" className="font-bold underline" onClick={() => guard(() => void openVisit(t.id))}>{t.doctor_name} ({t.visit_no})</button>)}
               </div>
             )}
-            <div className="flex items-center gap-2"><span className={label}>{tr("الطبيب المسؤول")}</span>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap"><span className={label}>{tr("الطبيب المسؤول")}</span>
               <DoctorCombo doctors={doctors} value={f.doctor_id} onChange={(id) => set({ doctor_id: id })} />
             </div>
           </section>
           <div className="grid gap-2.5 md:grid-cols-2">
-            <fieldset className="space-y-2 rounded-xl border bg-white p-3 dark:bg-slate-950">
+            <fieldset className="min-w-0 space-y-2 rounded-xl border bg-white p-3 dark:bg-slate-950">
               <legend className="rounded-full border border-teal-100 bg-teal-50 px-3 text-xs font-bold text-teal-800">{tr("التأمين")}</legend>
-              <div className="flex items-center gap-2"><span className={label}>{tr("شركة التأمين")}</span>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap"><span className={label}>{tr("شركة التأمين")}</span>
                 <select className={SELECT_CLASS} value={f.insurer_id} onChange={(e) => set({ insurer_id: e.target.value, ...(e.target.value ? {} : { insurance_card_no: "", insurance_receipt_no: "" }) })}>
                   <option value="">{tr("بدون تأمين — نقدي")}</option>{setup.insurers.filter((c) => c.is_active || String(c.id) === f.insurer_id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
@@ -259,19 +259,19 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, onClose, o
               {company && <p className="text-xs font-semibold text-teal-700">{tr("تغطية الشركة {0}% — تُطبَّق على فواتير هذا التسجيل", String(Number(p && String(p.patient_insurer_id) === f.insurer_id && p.coverage_percent != null ? p.coverage_percent : company.default_coverage)))}</p>}
             </fieldset>
             <section className="space-y-2 rounded-xl border bg-white p-3 dark:bg-slate-950">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
                 <label className={`${label} flex items-center gap-1.5`}><input type="checkbox" className="h-4 w-4 accent-teal-600" checked={f.transfer} onChange={(e) => set({ transfer: e.target.checked, ...(e.target.checked ? {} : { referred_to_doctor_id: "" }) })} />{tr("يحوّل إلى")}</label>
                 <DoctorCombo doctors={doctors.filter((d) => String(d.id) !== f.doctor_id)} disabled={!f.transfer} value={f.referred_to_doctor_id}
                   onChange={(id) => set({ referred_to_doctor_id: id })} placeholder={tr("الطبيب المحوَّل إليه")} />
               </div>
-              <div className="flex items-center gap-2"><span className={label}>{tr("حساب المريض")}</span>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap"><span className={label}>{tr("حساب المريض")}</span>
                 <span className={`${ro} w-24 justify-center font-mono font-bold`} dir="ltr">{account?.code ?? ""}</span><span className={`${ro} flex-1`}>{account?.name ?? tr("لم يُحدَّد في الإعدادات")}</span>
               </div>
             </section>
           </div>
-          <fieldset className="space-y-2 rounded-xl border bg-white p-3 dark:bg-slate-950">
+          <fieldset className="min-w-0 space-y-2 rounded-xl border bg-white p-3 dark:bg-slate-950">
             <legend className="rounded-full border border-teal-100 bg-teal-50 px-3 text-xs font-bold text-teal-800">{tr("الزيارات السابقة")}</legend>
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-slate-500">{p ? tr("{0} زيارة", String(history.visits.length)) : tr("اختر المريض لعرض زياراته")}</span>
               <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" className="accent-teal-600" disabled={!f.doctor_id} checked={onlyDoctor} onChange={(e) => setOnlyDoctor(e.target.checked)} />{tr("عند الطبيب المختار فقط")}</label>
               <Button size="sm" variant="outline" onClick={() => setAllServices(!allServices)}><ListChecks className="me-1.5 h-4 w-4" />{allServices ? tr("عرض حسب الزيارة") : tr("عرض كافة الخدمات")}</Button>
@@ -352,7 +352,7 @@ export function CheckoutDialog({ open, patient, visits, onClose, onDone }: { ope
   }
   return (
     <Dialog open={open} onOpenChange={(value) => { if (!value) onClose() }}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-xl overflow-y-auto rounded-2xl" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+      <DialogContent className="max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-xl overflow-y-auto rounded-2xl" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
         <DialogTitle className="flex items-center gap-2 font-bold"><Wallet className="h-5 w-5 text-teal-600" />{tr("القبض")} — {patient?.full_name}</DialogTitle>
         <FormErrorMessages error={error} />
         <div className="grid gap-3">
@@ -517,7 +517,7 @@ export default function HosRegistration() {
       {label}{count != null && <span className="ms-1 tabular-nums opacity-70">{count}</span>}
     </button>
   )
-  const panel = "flex min-h-[420px] min-w-0 flex-col overflow-hidden rounded-xl border bg-white shadow-sm lg:min-h-0 dark:bg-slate-950"
+  const panel = "flex h-[45vh] min-h-[260px] min-w-0 flex-col lg:h-auto overflow-hidden rounded-xl border bg-white shadow-sm lg:min-h-0 dark:bg-slate-950"
   const searchBox = (value: string, onChange: (v: string) => void, placeholder: string) => (
     <div className="relative border-b p-2">
       <Search className="pointer-events-none absolute start-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -532,7 +532,7 @@ export default function HosRegistration() {
         <Tile icon={<IdCard className="h-5 w-5" />} label={tr("تسجيل مريض جديد")} onClick={() => openReg(null, true)} />
         <Tile icon={<PlusCircle className="h-5 w-5" />} label={tr("إضافة خدمة")} onClick={() => void addService()} />
         <Tile icon={<MinusCircle className="h-5 w-5" />} label={tr("إلغاء بند")} onClick={cancelLine} tone="danger" />
-        <span className="mx-1 w-px bg-white/15" />
+        <span className="mx-1 w-px bg-white/15 max-sm:hidden" />
         <Tile icon={<Wallet className="h-5 w-5" />} label={tr("القبض")} tone="primary" onClick={() => { if (!patientId) { setError(tr("اختر المريض")); return } if (needToday()) setDialog("pay") }} />
         <Tile icon={<ClipboardList className="h-5 w-5" />} label={tr("كشف المقبوضات")} onClick={() => setDialog("receipts")} />
         <Tile icon={<Printer className="h-5 w-5" />} label={tr("طباعة")} onClick={() => window.print()} />
@@ -580,9 +580,9 @@ export default function HosRegistration() {
         </section>
 
         {/* المريض المختار */}
-        <section className="flex min-h-[420px] min-w-0 flex-col gap-2 lg:min-h-0">
+        <section className="flex min-w-0 flex-col gap-2 lg:min-h-0">
           {!patient ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-white text-slate-500 dark:bg-slate-950">
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-white p-6 text-center text-slate-500 dark:bg-slate-950">
               <IdCard className="h-10 w-10 text-teal-500" /><b>{tr("اختر مريضاً من القائمة أو ابحث في كل الملفات")}</b><span className="text-sm">{tr("ثم اختر الطبيب والخدمة وأضفها")}</span>
             </div>
           ) : <>
@@ -612,7 +612,7 @@ export default function HosRegistration() {
                 ))}
               </div>
             </div>
-            <div className="flex min-h-0 flex-1 flex-col">
+            <div className="flex max-h-[60vh] min-h-0 flex-1 flex-col lg:max-h-none">
               <MiniTable rows={pd.lines} rowKey={(l) => `${l.kind}-${l.line_id}`} selectedKey={line ? `${line.kind}-${line.line_id}` : null} onSelect={setLine} maxHeight="100%"
                 empty={pd.visits.length ? tr("لا بنود") : tr("لا تسجيلات للمريض في هذا اليوم — اختر الطبيب ثم «تسجيل عند الطبيب» أو أضف خدمة")}
                 rowClass={(l) => (l.billed ? "text-slate-500" : "")}

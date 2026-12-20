@@ -1,0 +1,200 @@
+Finish the visit
+Chronic diseases
+Manage allergies
+Notes saved
+Consciousness (AVPU)
+On oxygen
+Vital signs recorded
+No readings
+Add diagnosis
+Diagnosis saved
+Save diagnosis
+No diagnosis
+Primary
+Search tests
+Search radiology exams
+Clinical information for the radiologist
+Order sent to the lab
+Order sent to radiology
+Seen by nursing
+Cancel the lab order?
+Flag
+Cancel the radiology order?
+Choose from items
+Frequency
+Duration (days)
+Instructions
+Another medicine
+Save prescription
+Prescription
+Cancel the prescription?
+Prescription cancelled
+Safety alerts
+Override reason
+Choose the medicine
+Delete the service?
+Nursing note
+Note saved
+Entry updated
+Patient added to the waiting list
+Edit waiting entry
+Add to waiting list
+Required procedure
+Listing date
+Changing the priority recalculates the target date from the listing date
+Waiting since
+Method
+In person
+Record a call
+Schedule on
+Schedule
+Procedure done
+No calls recorded
+Waiting lists
+Past target
+All specialties
+Add patient
+Waiting
+Median
+Over
+No patients on the waiting list
+Listed
+Wait
+Call and schedule
+Remove from list
+Remove from the waiting list
+Removed from the list
+Emergency department
+Private doctor
+Outside hospital
+Delivery room
+Percentage on all items
+By entitled room class
+Daily ceiling per class
+Amount ceiling per admission
+Father
+Mother
+Husband
+Wife
+Son
+Daughter
+Brother
+Sister
+Relative
+Friend
+Admitted
+Discharged
+Readmission reason
+Daily ceiling — first class
+Daily ceiling — second class
+Daily ceiling — third class
+Daily ceiling — ICU
+Coverage amount ceiling
+Unfinished
+Patient statement
+In quarantine
+Available
+Discarded
+Partially issued
+The patient
+A parent
+Spouse
+Son/daughter
+Brother/sister
+Legal guardian
+Signed
+Needs sterilization
+Sterile
+Issued
+Steam
+Ethylene oxide
+Plasma
+Awaiting result
+Inpatient ward
+Intensive care
+Dead on arrival
+Natural
+Accident
+Suicide
+Homicide
+Under investigation
+Undetermined
+(a) Immediate cause
+(b) Due to
+(c) Due to
+(d) Underlying cause
+Lab (analyzer)
+Radiology
+Processed
+Partial
+Dry weight (kg)
+Session length (minutes)
+Dialyzer
+Blood flow (ml/min)
+Dialysate flow (ml/min)
+Weight before (kg)
+Systolic pressure
+Diastolic pressure
+Weight after (kg)
+Fluid removed (L)
+Resuscitation
+Emergent
+Less urgent
+Non-urgent
+Walk-in
+Ambulance
+Police
+None (examination only)
+One resource (lab, radiology or simple procedure)
+Two or more resources
+Temperature
+Pulse
+Respiration
+Oxygen %
+Pain 0–10
+Near miss
+Complaint
+Compliment
+Medication
+Fall
+Infection
+Medical procedure
+Devices and equipment
+Behaviour and communication
+Documentation
+Billing
+Reported
+Corrective actions
+No harm
+Minor harm
+Moderate harm
+Major harm
+Catastrophic
+Rare
+Unlikely
+Possible
+Likely
+Almost certain
+Open reports
+Occupied
+Cleaning
+Discharged home
+Transferred to another hospital
+Discharged against advice
+Death
+Given
+Postponed
+Refused by the patient
+Pregnant
+Delivered
+Assisted (vacuum/forceps)
+Caesarean
+Cephalic
+Breech
+Transverse
+Gravida (G)
+Previous births (P)
+Abortions (A)
+Fundal height (cm)
+Apgar 1
+Apgar 5

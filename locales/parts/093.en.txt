@@ -1,0 +1,200 @@
+Device key is missing or invalid
+Invalid survey link
+Patient not found
+Unknown definition type
+{0}, please rate your visit: {1}
+Registration not found
+Billing item not found — check the hospital settings
+Could not generate a sales invoice number — check the invoice book in the hospital settings
+Registration is cancelled
+Discount must not be negative
+Enter the discount reason
+Discount percentage must be between 0 and 100
+Discount exceeds the value of unbilled items
+The discount applies when issuing a new invoice — there are no unbilled items
+Amount must not be negative
+Nothing to invoice or collect on this registration
+Set {0} in the hospital settings
+Set the account of insurance company «{0}» in the hospital definitions
+Set the branch in the hospital settings
+Billing item
+Invoice is cancelled
+{0} must be between {1} and {2}
+The registration does not belong to this patient
+The patient has no open registration or admission — register first (clinic, emergency or inpatient)
+Enter the donor name
+Set the donor's blood group
+Donor age must be between 17 and 65
+Select the donor
+Select at least one component
+Donor not found or inactive
+Donor is deferred until {0}
+Less than 56 days since the last donation
+Blood component not found or inactive
+Enter the unit number
+Select the component
+Set the unit blood group
+Set the unit expiry date
+The unit has expired
+Unit number already registered
+Enter the failed screening result (discard reason)
+The unit is not in quarantine
+Enter the discard reason
+An issued or discarded unit cannot be discarded
+Select the patient
+Enter the reason for the blood request
+Enter the cancellation reason
+Units were issued on this request — it cannot be cancelled
+The request is not open
+The request is closed
+The requested quantity has been issued
+The unit is not available
+The unit's component differs from the request
+The patient's blood group is not in the file — record it or issue as emergency without crossmatch
+Issuing without crossmatch is for emergency requests only
+Emergency issue without crossmatch is allowed only with a universal donor unit (O negative, or AB plasma)
+Unit {0}{1} is not compatible with the patient's blood group {2}{3}
+Select the patient
+Set the last menstrual period date
+The last menstrual period is after today
+Previous births and abortions must be fewer than the number of pregnancies (current pregnancy included)
+Enter the risk factors for a high-risk pregnancy
+Patient not found or inactive
+A pregnancy file is for female patients only
+Last period is more than 300 days ago — check the date
+Only an active pregnancy file can be edited
+The patient has an active pregnancy file
+Pregnancy file not found
+Pregnancy file is closed
+Visit date is after today
+Visit date is before the last menstrual period
+Enter a reading or a note
+Set the delivery method
+Invalid delivery time
+Delivery time is in the future
+Enter the newborn details
+Set the sex of newborn {0}
+Enter the reason for closing the pregnancy file
+The pregnancy file is not active
+Enter the dry weight (10–250 kg)
+Select the dialysis days
+Dialysis machine not found or inactive
+Hepatitis B patients use Hepatitis B machines only
+This machine is reserved for Hepatitis B patients
+The patient has an active dialysis plan — edit it
+Sessions are not generated for past days
+Enter the pre-dialysis weight
+Enter the pre-dialysis blood pressure
+Only a scheduled session can be started
+A session starts on its own day
+Enter the post-dialysis weight
+Enter the post-dialysis blood pressure
+Enter the fluid removed (0–10 L)
+Start the session first
+Invalid status
+Enter the reason for cancelling the session
+Absence is recorded for a scheduled session whose day has come
+Only a scheduled session can be cancelled
+Enter the plan goals
+Set the number of sessions
+Price must not be negative
+Service not found or inactive
+Rehabilitation plan not found
+Session date is after today
+Enter the pain score before the session
+The plan is closed
+All plan sessions are done — close it or create a new plan
+Rehab session {0}/{1} — {2}
+Set the plan outcome
+Enter the reason for cancelling the plan
+The plan has attended sessions — close it with an outcome instead of cancelling
+The plan is not active
+Duplicate device code: {0}
+Test code mapping is for lab devices only
+Incorrect device key
+The device is inactive
+This key belongs to a radiology device
+This key belongs to a lab device
+Sample barcode is missing
+No open order for this barcode
+Viewer link must start with http
+Invalid Study Instance UID
+Unknown order number: {0}
+Enter the referring doctor's name
+Enter the referring hospital's name
+Enter the companion's name
+Room class not found
+Admission category not found
+An admission under an agreement needs a diagnosis
+Coverage percentage must be between 0 and 100
+Ceilings cannot be negative
+Coverage by class needs the entitled room class
+Enter a daily ceiling for at least one class
+Enter the coverage amount ceiling
+Invalid bed status
+The bed is occupied by a patient — transfer or discharge the patient first
+Bed not found or inactive
+The bed is occupied (admission {0})
+The bed is under maintenance
+Select the attending doctor
+Select the bed
+Enter the admission reason
+A card number needs an insurance company
+The patient is currently admitted (admission {0})
+The patient is currently admitted (admission {0}) — enter a readmission reason to continue
+The clinic registration does not belong to this patient
+Admission not found
+The patient has been discharged
+Admission is cancelled
+Select the new bed
+The patient is already on this bed
+Select the discharge type
+Enter the discharge summary
+The admission has an invoice — cancel the invoice first
+Medicines were dispensed for this admission — return them from the pharmacy first
+The admission has transactions (orders, services or medicines) — cancel them first or discharge the patient
+An invoice was issued on the admission — cancel it before changing the insurance company
+Invalid admission date
+Changing the admission date needs the «Admissions office — edit» permission
+Admission date is in the future
+Admission date is after the end of the first bed stay
+The first bed stay is invoiced — cancel the invoice before changing the admission date
+Enter the forced exit reason
+The patient has {0} unfinished tests — confirm the exit to continue
+Select the dose status
+Enter the reason the dose was not given
+The patient is not admitted
+The medicine is not from this admission's prescriptions
+Select the registration or admission
+Enter the quantity of at least one item
+The patient was discharged — no dispensing on a closed admission
+Select the medicine from stock items
+«{0}» is a service item — dispensing is for stock items only
+The prescription line does not belong to this registration
+Dispense not found
+The medicine is invoiced — cancel the invoice before returning
+Return quantity must be between 0 and {0}
+The period cannot exceed two years
+{0} from 1 to 5
+Select the report type
+Describe what happened
+The description is too short
+Invalid event time
+Event time is in the future
+You are not allowed to view this report
+The report is closed — reopen it (under investigation) first
+Invalid classification
+Enter the root cause before closing an incident of moderate severity or higher
+There are open corrective actions
+Enter the corrective action
+The report is closed
+Action not found or already done
+Enter the note
+Consent template not found or inactive
+Enter the procedure/operation the consent is for
+Select the consent template
+Enter the signer's name
+The patient's/signer's signature is required
+This template needs the witness name and signature
+Consent not found
+Enter the reason for withdrawing consent

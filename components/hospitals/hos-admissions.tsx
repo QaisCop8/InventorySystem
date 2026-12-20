@@ -136,7 +136,7 @@ export function AdmissionDialog({ open, admissionId, bedId, onClose, onDone }: {
           <label className="flex items-center gap-2 self-end text-sm font-semibold"><input type="checkbox" className="accent-teal-600" checked={form.with_deal} onChange={(e) => set({ with_deal: e.target.checked })} />{tr("إدخال باتفاقية (يحتاج التشخيص)")}</label>
         </div>
 
-        <fieldset className="grid gap-3 rounded-xl border p-3 sm:grid-cols-4">
+        <fieldset className="min-w-0 grid gap-3 rounded-xl border p-3 sm:grid-cols-4">
           <legend className={legend}>{tr("المرافق")}</legend>
           <label className="flex items-center gap-2 self-end text-sm font-semibold"><input type="checkbox" className="accent-teal-600" checked={form.has_companion} onChange={(e) => set({ has_companion: e.target.checked })} />{tr("مع مرافق")}</label>
           {form.has_companion && <>
@@ -147,7 +147,7 @@ export function AdmissionDialog({ open, admissionId, bedId, onClose, onDone }: {
           </>}
         </fieldset>
 
-        <fieldset className="grid gap-3 rounded-xl border p-3 sm:grid-cols-4">
+        <fieldset className="min-w-0 grid gap-3 rounded-xl border p-3 sm:grid-cols-4">
           <legend className={legend}>{tr("التأمين والتغطية")}</legend>
           <Field label={tr("شركة التأمين")}>
             <select className={SELECT_CLASS} value={form.insurer} onChange={(e) => set({ insurer: e.target.value })}>

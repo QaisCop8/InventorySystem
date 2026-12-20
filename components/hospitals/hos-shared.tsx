@@ -17,9 +17,9 @@ export type HosSetup = {
 }
 const EMPTY_SETUP: HosSetup = { departments: [], specialties: [], doctors: [], service_categories: [], services: [], lab_tests: [], radiology_exams: [], insurers: [], diagnoses: [], settings: {} }
 
-export const HOS_DIALOG_CLASS = "flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-7xl flex-col gap-0 overflow-hidden rounded-2xl p-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
-export const HOS_MID_DIALOG_CLASS = "flex max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-4xl flex-col gap-0 overflow-hidden rounded-2xl p-0"
-export const HOS_SMALL_DIALOG_CLASS = "max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto rounded-2xl"
+export const HOS_DIALOG_CLASS = "flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-7xl flex-col gap-0 overflow-hidden rounded-2xl p-0 max-sm:h-[calc(100%-1rem)] max-sm:max-h-[calc(100%-1rem)] max-sm:w-[calc(100%-1rem)] max-sm:rounded-xl"
+export const HOS_MID_DIALOG_CLASS = "flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-4xl flex-col gap-0 overflow-hidden rounded-2xl p-0"
+export const HOS_SMALL_DIALOG_CLASS = "max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto rounded-2xl"
 export const SELECT_CLASS = "h-9 w-full min-w-0 rounded-md border bg-white px-2 text-sm dark:bg-slate-950"
 export const INPUT_CLASS = "h-9 w-full min-w-0 rounded-md border bg-white px-2 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100 dark:bg-slate-950"
 

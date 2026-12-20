@@ -110,7 +110,7 @@ export function HosDashboard() {
               {(data.wards as Row[]).map((w) => {
                 const pct = w.beds ? Math.round((w.occupied / w.beds) * 100) : 0
                 return (
-                  <div key={w.id} className="grid grid-cols-[8rem_1fr_auto] items-center gap-2 text-sm" title={`${w.occupied} / ${w.beds}`}>
+                  <div key={w.id} className="grid grid-cols-[minmax(0,8rem)_1fr_auto] items-center gap-2 text-sm" title={`${w.occupied} / ${w.beds}`}>
                     <span className="truncate">{w.name}</span>
                     <div className="h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                       <div className="h-full rounded-full" style={{ width: `${pct}%`, background: SERIES }} />

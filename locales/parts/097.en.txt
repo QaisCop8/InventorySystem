@@ -1,0 +1,200 @@
+Phone
+Anonymous report (my name is not saved — and I will not be able to follow up the report)
+Submit report
+Anonymous reporter
+Immediate action
+Complainant
+Likelihood
+Investigator
+Root cause (required to close an incident of severity 3 or higher)
+Report saved
+Corrective actions
+Action completed
+Complete
+New action
+Action added
+Notes and follow-up
+No notes
+Note added
+Safety reports and complaints
+Your reports and those you are assigned to investigate
+Risk matrix — open incidents
+Overdue actions
+90 days
+Top classifications (incidents and near misses, 90 days)
+No reports
+Risk
+Open actions
+Transfer the patient to another bed
+Discharge the patient
+Cancel the admission
+New bed
+No change
+Discharge summary
+Final diagnosis, treatment during the stay, condition at discharge, medicines, instructions and follow-up
+Discharge date
+Medicines
+Admission file
+Companion
+Medical chart
+Medication administration (MAR)
+Dispensed medicines
+Bed moves
+No medicines prescribed — add them from the prescriptions tab in the medical chart
+Medicine
+Doses given
+Last dose
+Record a dose
+Dose
+Dose history
+No doses recorded
+Nurse
+Nothing has been dispensed from the pharmacy
+Invoiced
+Pharmacist
+Currently
+Nights
+Daily rate
+Patient discharged — issue the invoice and collect the amount due
+Patient transferred
+Admission cancelled
+Could not load the beds
+Could not load the admissions
+Inpatients and beds
+{0} beds — {1} occupied — {2} available
+Bed board
+All wards
+No wards or beds — define them in the hospital settings and definitions
+Maintenance
+Admission
+Order date (empty = all)
+No orders
+Select an order from the list
+Lab result
+Lab report
+Normal range
+Sample label
+Laboratory
+Sample collected
+Collect sample
+Sample label
+Normal
+Abnormal
+The result came from the device — review it, then save
+Results saved
+Save results
+Report approved
+Draft saved
+Radiology report
+Radiology report
+Impression
+Radiology
+Images ready on PACS
+Open images
+Clinical information
+Findings
+Impression
+Save draft
+Approve report
+Pregnancy file updated
+Pregnancy file opened
+Edit pregnancy file
+New pregnancy file
+Patient
+First day of the last period
+Expected delivery date
+Following doctor
+Risk
+Risk factors
+Newborn files
+Pregnancy file
+years
+High-risk pregnancy
+Last period
+Expected date
+Gestational age
+Close the file
+Antenatal visits
+Delivery
+Presentation
+Urine protein
+Visit recorded
+No visits
+BP
+Fundal height
+Fetal heart
+Protein
+Delivery time
+Bleeding
+ml
+Complications
+Alive
+Stillbirth
+Weight (g)
+Apgar 1/5
+Newborn file
+Bleeding (ml)
+Newborns
+Another newborn (twin)
+Delivery recorded
+Record the delivery
+A patient file is opened for each live newborn named «Baby boy/Baby girl» with the mother's family and insurance — edit the name later from patient files
+The file is closed
+Close the pregnancy file
+Maternity
+Due within two weeks
+Pregnancy file
+Last visit
+Doctor's orders
+Mark all as seen
+Nursing
+Nursing station
+{0} patients — {1} orders not yet seen
+Could not save the file
+Patient file {0}
+New patient file
+Blood group
+No insurance
+Active file
+Create a dedicated receivable account for the patient
+Patient account
+Patient files
+Search by file number, name, phone or ID number
+Find a patient
+New file
+Patient name
+Could not load prescriptions
+No prescription
+Select the stock item for medicine «{0}»
+Dispensed — billed to the patient account
+Returned
+Could not return
+Hospital pharmacy
+{0} prescriptions
+Not dispensed only
+No prescriptions
+Clinic
+Select a prescription from the list
+Dispense an item without a prescription
+Stock item
+Dispensed for this registration
+Nothing dispensed yet
+Returned
+Select a stock item
+Enter a valid percentage (positive to increase, negative to discount)
+Select the insurance company
+No changes to save
+Prices saved
+Reset to list price
+Special prices
+Insurance companies
+Doctors
+Lab tests
+Radiology exams
+Select the insurance company to set its contract prices
+Select the doctor to set his special prices
+Special price only
+On the visible items
+Percentage of the list price: positive to increase, negative to discount
+Apply a percentage of the list price
+Reset to list price

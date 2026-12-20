@@ -1,0 +1,200 @@
+No sessions yet
+Attendance
+Rehabilitation and physiotherapy
+Search by name, file or plan number
+Rehabilitation plan
+Last 90 days
+Absence rate
+Average pain reduction
+Goals achieved
+Plan no.
+Triage level
+Hospital reports
+No data in this period
+Prescription safety alerts
+Override reason (saved with the prescription)
+Back to edit the prescription
+Enter the override reason (at least 5 characters)
+Override and save
+Save despite the alert
+Patient allergies
+Substance
+Reaction
+Drug allergies are checked on every prescription; a class (penicillin, nsaid, sulfa...) covers all its derivatives.
+No allergies recorded
+Recorded
+Delete allergy
+Drug safety
+Generic names
+Drug interactions
+Allergy classes
+Search items...
+New interaction
+The English generic name (amoxicillin, ibuprofen...) is matched against allergy classes and interactions. Items used in prescriptions or with a generic name are shown here — search to add others.
+No items — search for the item
+Generic name
+Generic name saved
+No interactions
+Substance A
+Substance B
+Effect
+Class (as the patient allergy is recorded)
+Included substance (part of the generic name)
+Added
+No classes
+Edit interaction
+Recommendation
+«Major» and «contraindicated» block saving the prescription unless an override reason is given.
+Interaction saved
+Delete the line?
+Deleted
+Early warning (NEWS2)
+Show acknowledged
+Latest reading per patient in the last 24 hours with non-low risk. 0-4 low · single parameter = 3 · 5-6 medium · 7+ high. Refreshes every minute.
+No alerts — all latest readings are low risk
+Acknowledge alert
+Action taken
+Alert acknowledged
+General services item in the settings
+Billing in Noon
+Patient accounts
+Patients receivable account (the patient share is billed to it)
+Parent account for dedicated patient accounts
+For a patient with a dedicated account («Create a patient account» in the file) — otherwise the share is billed to the patients receivable account
+Billing items (service items — they carry the revenue account)
+Pharmacy
+Dispensed medicines are billed with their items and leave the warehouse above through the sales invoice
+Clinic hours start
+Clinic hours end
+Hospital name (on consents and certificates)
+Satisfaction survey link validity (days)
+Outpatient registration
+Queue numbering
+Queue per doctor
+Queue per clinic (department)
+One queue for the day
+No queue
+The queue starts after the number of today's booked appointments
+No registration for a patient without a valid phone/mobile number
+Appointment length (minutes)
+Specialty
+Consultation fee
+Outpatient price
+Inpatient price
+Sample
+Coverage %
+Beds
+Room
+Special rate
+Operating room
+Validity (days)
+Question
+Answers
+ICU
+Daily rate
+Witness
+Hepatitis B
+Link with Noon
+Specialties
+Service groups
+Diagnoses
+Wards
+Room classes
+Admission categories
+Operating rooms
+Blood components
+Dialysis machines
+Sterilization sets
+Survey questions
+Consent templates
+Hospital settings and definitions
+Link with Noon accounts and items, doctors and departments, services, tests and radiology exams, insurance companies and diagnoses
+A doctor linked to a user sees only their own patients in the «Doctor's page». The consultation fee is added automatically on registration, and a follow-up within the follow-up period uses the follow-up fee.
+Could not load the hospital data
+Could not save the hospital data
+Could not load the hospital definitions
+Patient name, file number or ID
+This field is required
+Search for a doctor by name or specialty
+Name, file number, phone or ID number
+Searching...
+No matching files
+Sex / age
+Arrows to move, Enter or double-click to choose the file
+Operation updated
+Operation scheduled
+Could not schedule the operation
+Edit operation
+Schedule operation
+Operation service (pricing)
+No service — manual fee
+Operation fee
+Operation name
+Start time
+Surgeon
+Assistant surgeon
+Anesthetist
+Anesthesia type
+No operating rooms — define them in the hospital settings and definitions
+Operation report
+Operation report
+Assistant
+Anesthesia
+Start / end
+Operation description
+Surgeon's signature
+Could not load operations
+Surgical operations
+Rooms board
+No operations
+Day operation
+Operation started
+Finish and report
+Fee
+Finish operation
+Operation report (procedure, findings, complications, instructions)
+Save report
+Operation finished and its fee added to the patient's items
+Operation report saved
+Cancel operation
+Operation cancelled
+Invitation
+Could not create the invitations
+Please rate your visit
+Link copied
+Patient satisfaction surveys
+Send invitations
+Results
+Visits of the last
+Create links
+No finished visits without an invitation in this period
+No phone
+Select those with a phone
+Invitations
+Response rate
+Questions
+No answers
+Average
+Top share
+By department
+Satisfied (4–5)
+Low answers awaiting follow-up
+No pending low answers
+Low answers
+Survey links
+Each link is valid for one answer — save it now, it will not be shown again
+SMS failed
+Follow-up action
+Follow-up recorded
+Prescription saved
+Could not load the visit
+Clinical notes
+Prescriptions
+Nursing notes
+Blood group
+Latest vitals
+Pulse
+Examination started
+Start examination
+Finish the visit?
+Visit finished

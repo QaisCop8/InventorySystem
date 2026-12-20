@@ -1,0 +1,200 @@
+No items
+Exam
+List price — outpatients
+List price — inpatients
+Special price — outpatients
+Special price — inpatients
+Empty = list price. An empty inpatient special price = the outpatient special price. When ordering, the insurance company price applies first, then the doctor price, then the list price.
+min
+Quality indicators
+Hover over an indicator to see its definition
+Inpatient
+Admissions
+Number of admissions in the period
+Discharges
+Number of discharges in the period (basis for rates)
+Average length of stay
+Average (discharge − admission) for those discharged in the period
+Occupied bed days ÷ (active beds × days in period)
+Mortality rate
+Inpatient deaths ÷ discharges
+Readmission within 30 days
+Discharged (excluding deaths) and readmitted within 30 days ÷ discharges
+Discharge against advice
+Discharges against medical advice ÷ discharges
+Deaths
+Number of inpatient deaths
+Active beds
+Number of active beds now
+Outpatient clinics
+Clinic visits not cancelled
+Average wait until doctor
+From registration until the examination starts
+Appointments not cancelled
+No-shows
+Appointments whose patients did not come ÷ appointments
+Cancelled registrations
+Clinic registrations that were cancelled
+Emergency
+All emergency visits
+Arrival to triage
+Average time from registration to triage
+Arrival to doctor
+Average time from registration to the start of examination
+Within triage target
+Seen by a doctor within the target time for their triage level (0/10/30/60/120 minutes)
+Left without being seen
+Visits cancelled before seeing a doctor
+Without triage
+Emergency visits with no recorded triage
+Lab and radiology
+Lab orders
+Lab orders not cancelled
+Turnaround time
+Average time from order to completed results
+Urgent turnaround time
+For urgent and emergency orders
+Urgent within an hour
+Urgent orders completed within an hour ÷ completed
+Radiology orders
+Radiology orders not cancelled
+Radiology report time
+Average time from order to report
+Scheduled
+Operations dated within the period
+Finished operations
+Cancellation rate
+Cancelled ÷ scheduled
+Patient safety
+Incidents
+Incident reports (occurred) in the period
+Incidents per 1000 patient-days
+Incidents × 1000 ÷ inpatient days in the period
+Falls per 1000 patient-days
+Fall incidents × 1000 ÷ inpatient days
+Near misses
+Reports of events that did not reach the patient
+Medication errors
+Incidents and near misses classified as medication
+Patient days
+Total inpatient days within the period
+Patient experience
+Complaints
+Reports of type complaint
+Compliments
+Reports of type compliment
+Survey response rate
+Answers ÷ invitations sent in the period
+Promoters (9–10) − detractors (0–6) as a percentage of respondents
+Open entries past their target date (now)
+12-month trend
+Clinics
+There are unsaved changes. Discard them?
+Could not load the registration
+The patient's insurance has expired — registered as cash; choose the company manually if renewed
+Could not load the patient
+Select the doctor to refer to, or untick «Refer to»
+A new registration is for today's date only
+Registered with the doctor
+Registration saved
+Cancel registration {0} with its unbilled services?
+Cancelled from the registration form
+Registration cancelled
+Registration form
+Cancel registration
+Registration no.
+Look up by registration number
+Type the file number and press Enter
+Change patient
+Search for a patient by name, file number or phone
+Find a patient file
+Registered today with
+Responsible doctor
+Receipt no.
+Company coverage {0}% — applied to this registration's invoices
+Refer to
+Doctor referred to
+Not set in the settings
+Previous visits
+{0} visits
+Select the patient to show their visits
+With the selected doctor only
+Show by visit
+Show all services
+No previous services
+Doctor name
+No previous visits
+Outpatient clinic services
+Consultation only
+Admission date
+You
+Could not load the amount due
+Nothing to invoice or collect
+Could not invoice and collect
+Collect payment
+Previous balance due
+Admission coverage
+Insurance share before discount
+Discount reason
+Cash / bank account
+Amount collected (empty = full amount due)
+On the patient (estimated)
+Invoice, collect and print
+Amount collected
+Double-click a voucher to reprint it
+Could not load the day
+Adding and collecting are for today only — go back to today
+The patient was registered with the doctor and the consultation and service were added
+Service added
+Select an item from the patient table
+The item is invoiced — cancel the invoice from the hospital invoices screen first
+Delete «{0}»?
+Service deleted
+Cancel the patient's registration with {0} and all its unbilled services?
+Cancelled from the registration desk
+Lab and radiology orders are cancelled from the doctor's page
+Register new patient
+Add service
+Cancel item
+Patients
+Today's patients
+All files
+Today's log
+Name, file number, phone or ID
+No transactions on this day
+Type at least two characters to search all files
+No results — try «All files»
+No patients registered on this day
+Select a patient from the list or search all files
+Then choose the doctor and the service and add it
+Edit file
+Register with doctor
+Double-click to open the registration form
+The patient has no registrations on this day — choose the doctor, then «Register with doctor», or add a service
+On the patient
+Double-click to add
+Search for a service by name or code
+No services
+Invoiced and collected
+New rehabilitation plan
+Referring doctor
+Diagnosis
+Plan goals
+Number of sessions
+Session service
+No service
+Session price
+Initial pain 0–10
+Initial function 0–100
+Create the plan
+Rehabilitation plan
+Referrer
+Therapist
+Close the plan
+Session recorded
+Record a session
+Final pain
+Final function
+Closing note
+Plan closed
+Pain

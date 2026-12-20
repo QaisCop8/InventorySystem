@@ -173,7 +173,7 @@ export function VisitChart({ visitId, mode, onChanged }: { visitId: number; mode
         {tab === "diagnoses" && (
           <div className="grid gap-3">
             {doctor && <div className="flex flex-wrap items-end gap-2">
-              <div className="min-w-[280px] flex-1"><Field label={tr("إضافة تشخيص")}>
+              <div className="min-w-[min(280px,100%)] flex-1"><Field label={tr("إضافة تشخيص")}>
                 <SearchableSelect value={dxPick} options={setup.diagnoses.filter((d) => d.is_active).map((d) => ({ id: String(d.id), name: `${d.code ? `${d.code} — ` : ""}${d.name}` }))} optionLabel="name" optionValue="id"
                   onChange={(v) => { setDxPick(""); const d = setup.diagnoses.find((x) => String(x.id) === String(v)); if (d && !dx.some((x) => x.diagnosis_id === d.id)) setDx([...dx, { diagnosis_id: d.id, code: d.code, name: d.name, is_primary: !dx.length, note: "" }]) }} />
               </Field></div>
@@ -193,7 +193,7 @@ export function VisitChart({ visitId, mode, onChanged }: { visitId: number; mode
           <div className="grid gap-3">
             {doctor && visit.status !== "cancelled" && <div className="grid gap-2 rounded-lg bg-slate-50 p-3 dark:bg-slate-900">
               <div className="flex flex-wrap items-end gap-2">
-                <div className="min-w-[220px] flex-1"><Field label={tab === "lab" ? tr("بحث في الفحوص") : tr("بحث في صور الأشعة")}><input className={INPUT_CLASS} value={qOrder} onChange={(e) => setQOrder(e.target.value)} /></Field></div>
+                <div className="min-w-[min(220px,100%)] flex-1"><Field label={tab === "lab" ? tr("بحث في الفحوص") : tr("بحث في صور الأشعة")}><input className={INPUT_CLASS} value={qOrder} onChange={(e) => setQOrder(e.target.value)} /></Field></div>
                 <Field label={tr("الأولوية")}><select className={cn(SELECT_CLASS, `w-36`)} value={priority} onChange={(e) => setPriority(e.target.value)}>{Object.entries(PRIORITY).map(([k, v]) => <option key={k} value={k}>{tr(v)}</option>)}</select></Field>
               </div>
               {tab === "lab" ? pickList(labTests, labPick, setLabPick) : pickList(radExams, radPick, setRadPick)}
@@ -271,7 +271,7 @@ export function VisitChart({ visitId, mode, onChanged }: { visitId: number; mode
         {tab === "services" && (
           <div className="grid gap-3">
             {doctor && visit.status !== "cancelled" && <div className="flex flex-wrap items-end gap-2">
-              <div className="min-w-[260px] flex-1"><Field label={tr("الخدمة")}><SearchableSelect value={svcPick} options={setup.services.filter((s) => s.is_active).map((s) => ({ id: String(s.id), name: `${s.name} — ${money(s.price)}` }))} optionLabel="name" optionValue="id" onChange={(v) => setSvcPick(String(v || ""))} /></Field></div>
+              <div className="min-w-[min(260px,100%)] flex-1"><Field label={tr("الخدمة")}><SearchableSelect value={svcPick} options={setup.services.filter((s) => s.is_active).map((s) => ({ id: String(s.id), name: `${s.name} — ${money(s.price)}` }))} optionLabel="name" optionValue="id" onChange={(v) => setSvcPick(String(v || ""))} /></Field></div>
               <Field label={tr("الكمية")}><input className={cn(INPUT_CLASS, `w-24`)} type="number" dir="ltr" value={svcQty} onChange={(e) => setSvcQty(e.target.value)} /></Field>
               <Button className="bg-teal-600 hover:bg-teal-700" disabled={busy || !svcPick} onClick={() => void run(() => hosPost({ action: "clinical_service", visit_id: visitId, service_id: svcPick, quantity: Number(svcQty) || 1 }), tr("تمت إضافة الخدمة"), () => { setSvcPick(""); setSvcQty("1") })}><Plus className="me-1.5 h-4 w-4" />{tr("إضافة")}</Button>
             </div>}
@@ -285,7 +285,7 @@ export function VisitChart({ visitId, mode, onChanged }: { visitId: number; mode
         {tab === "nursing" && (
           <div className="grid gap-3">
             {mode === "nurse" && visit.status !== "cancelled" && <div className="flex flex-wrap items-end gap-2">
-              <div className="min-w-[260px] flex-1"><Field label={tr("ملاحظة تمريضية")}><textarea rows={2} className={cn(INPUT_CLASS, `h-auto py-1.5`)} value={nurseNote} onChange={(e) => setNurseNote(e.target.value)} /></Field></div>
+              <div className="min-w-[min(260px,100%)] flex-1"><Field label={tr("ملاحظة تمريضية")}><textarea rows={2} className={cn(INPUT_CLASS, `h-auto py-1.5`)} value={nurseNote} onChange={(e) => setNurseNote(e.target.value)} /></Field></div>
               <Button className="bg-teal-600 hover:bg-teal-700" disabled={busy || !nurseNote.trim()} onClick={() => void run(() => hosPost({ action: "nurse_note", visit_id: visitId, note: nurseNote }), tr("تم حفظ الملاحظة"), () => setNurseNote(""))}><Save className="me-1.5 h-4 w-4" />{tr("حفظ")}</Button>
             </div>}
             {data.nurse_notes.map((n: Row) => <div key={n.id} className="rounded-lg border p-2 text-sm"><div className="text-xs text-slate-500">{fmtDateTime(n.created_at)} · {n.user_name}</div><p className="whitespace-pre-wrap">{n.note}</p></div>)}

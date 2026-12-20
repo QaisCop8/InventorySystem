@@ -1,0 +1,200 @@
+Hospital dashboard
+Today's appointments
+Clinic visits
+Emergency visits
+Today's operations
+Today's invoices
+Collected today
+Inpatients
+Bed occupancy
+Vacant
+Pending lab orders
+Pending radiology orders
+Waiting lists past target
+Visits per day (last 14 days)
+Collections per day (last 14 days)
+Ward occupancy
+No wards defined
+Place of death
+Manner of death
+Certifying doctor
+Chain of causes of death
+Interval before death
+Other conditions contributing to death
+Autopsy performed
+Forensic case
+Death certificate
+Draft — not approved
+Deceased
+Age
+Time of death
+Other contributing conditions
+Autopsy
+Forensic
+Approval date
+Signature and stamp
+Death recorded
+The patient was discharged from inpatient care and the bed was released for cleaning
+Record a death
+Recording discharges an admitted patient as «death», cancels pending appointments, registrations, sessions, plans and waiting lists, and no registration or appointment can be opened afterwards
+Record the death
+Death record
+Changes saved
+Death certificate approved
+Certificate
+Mortuary
+Released
+Permit
+In drawer
+ID number
+Release permit number
+Body released
+Release the body
+Drawer
+Body received in the mortuary
+Receive in mortuary
+No vacant drawers
+Deaths and mortuary
+Deaths log
+Mortuary drawers
+Immediate cause
+Drawer
+No drawers — define them in the hospital settings and definitions
+Certificate approved
+Certificate is a draft
+Device saved
+Device added — generate a key for it to connect the bridge
+New device
+Code (Latin)
+Device type (Modality) — matches «Device» in radiology exams
+Bridge connection settings (COM/baud, IP:Port, AE Title)
+Mapping saved
+Test codes on the device
+The code the analyzer sends for each test. Empty = matches the test code in the system.
+No tests
+System code
+Test
+Device code
+The bridge is a small program on a computer next to the device: it reads the device's messages (ASTM/HL7 over serial or TCP, or DICOM), converts them to JSON and sends them here. Every request carries the X-Device-Key header with the device's generated key.
+Lab: sample barcode = lab order number (printed from the lab screen). Results are written to the order and never complete it automatically — the technician reviews and saves. Radiology: order number = Accession Number.
+Analyzer results
+Analyzer sample query (bidirectional)
+Radiology modality worklist
+Imaging finished / viewer link
+Errors: 401 wrong key, 403 inactive device or wrong type, 404 unknown barcode/order number, 409 cancelled or completed order. Every message is saved in the «message log».
+Could not generate the key
+Device integration
+Devices
+Integration guide
+No devices — add the analyzer or radiology device, then generate a key for it
+Connection
+No key
+New key
+Generate key
+Revoke key
+Test codes
+No messages
+Generating a new key stops the current key immediately — it must be updated in the bridge. Continue?
+The bridge will stop connecting for this device until a new key is generated. Continue?
+Key revoked
+Device key
+Copy the key now and put it in the bridge settings — it will not be shown again.
+Key copied
+Plan updated
+Dialysis plan created
+Edit dialysis plan
+New dialysis plan
+Vascular access
+Fistula
+Graft
+Catheter
+Dialysis days
+Preferred machine
+Any available machine
+Session service (billing)
+No billing
+Hepatitis B positive (dedicated machines only)
+Active plan
+Session started
+Session finished
+Start dialysis session
+Finish dialysis session
+Dry weight
+Last post-dialysis weight
+Removal target
+L
+Interdialytic weight gain
+kg — more than 3 kg
+Weight history
+No sessions
+Removed
+No free machine
+Dialysis
+Today's sessions
+Patient plans
+Show inactive
+New sessions for the week
+Generate the week's sessions
+Dialysis plan
+No dialysis machines — define them in the hospital settings and definitions
+Dry
+Target
+Removed
+Gain between sessions
+kg
+Absent
+Absence recorded
+No sessions on this day — use «Generate the week's sessions»
+Last weight
+Access
+Cancel session
+Session cancelled
+Could not load patients
+Doctor's page
+No patients
+Select a patient from the list
+Enter the reason for choosing a less urgent level than suggested
+Emergency patient registered
+Register and triage an emergency patient
+Chief complaint
+Arrival mode
+Emergency doctor
+Danger signs
+Expected resources
+Vital signs
+Suggested level
+Approved level
+Reason for choosing a less urgent level
+Register and triage
+Emergency file
+No doctor
+Billing and payment
+Could not load the emergency board
+Emergency and triage
+Being seen
+Critical (1–2)
+Past target
+Show today's finished
+Emergency patient
+No patients in the emergency department now
+Admitted
+Arrived
+Seen by doctor
+Doctor assigned
+Examination started
+Start examination
+Re-triage
+Emergency visit closed
+Save triage
+Triage level updated
+Report recorded
+New report
+Reporting is for improving safety, not for blame — you can report without giving your name.
+Report type
+Severity
+Likelihood of recurrence
+Event time (empty = now)
+Patient (if any)
+What happened?
+Immediate action taken
+Complainant name

@@ -1,0 +1,20 @@
+Definitely
+Unlikely
+Registration and reception
+Special prices (insurance and doctors)
+Device integration (lab and radiology)
+Drug safety (interactions and allergies)
+Hospitals (patient files, registration and reception, doctor's page, nursing, lab and radiology, inpatients and beds, pharmacy, billing and payment, appointments, emergency, operations, blood bank, maternity, dialysis, rehabilitation, waiting lists, sterilization, deaths, satisfaction surveys, dashboard and reports, quality indicators, safety reports, informed consents, lab and radiology device integration, drug safety, early warning, admissions office)
+Registration and reception (registering with the doctor and services)
+Hospital billing and payment (add = invoice and receipt, delete = cancel the invoice)
+Doctor's page (notes, diagnosis, lab and radiology orders, prescriptions)
+Nursing station (viewing orders, notes, vital signs)
+Laboratory (sample collection and result entry)
+Radiology (reports)
+Inpatients (admission, beds and discharge)
+Hospital pharmacy (dispensing medicines)
+Deaths and mortuary (delete = approve any death certificate)
+Hospital dashboard and reports
+Quality indicators and safety reports (edit = quality officer: sees and manages all reports)
+Informed consents (edit = withdraw a consent)
+Admissions office (add = admit, edit = readmit an inpatient and change the admission date, delete = forced exit)

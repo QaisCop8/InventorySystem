@@ -1,0 +1,76 @@
+Hospital
+Patient signature
+The visit does not belong to this patient
+The admission does not belong to this patient
+The operation does not belong to this patient
+Reading not found
+Cardiac/respiratory arrest
+Airway obstruction
+Unconscious
+Shock / severe hypotension
+Severe shortness of breath
+Possible cardiac chest pain
+Stroke symptoms
+New confusion/lethargy
+Severe pain (7–10)
+Active bleeding
+Poisoning / overdose
+Pregnancy with bleeding or pain
+Risk of self-harm
+Cause pending documentation
+Oxygen
+Service group
+Radiology exam
+Room class
+Admission category
+Blood component
+Instrument set
+Mortuary drawer
+Survey question
+Dialysis machine
+Consent template
+Increased bleeding risk
+Avoid the combination or monitor INR and bleeding signs
+Increased risk of GI bleeding
+Use paracetamol instead
+Raised INR
+Monitor INR during treatment
+Markedly raised INR
+Reduce the warfarin dose and monitor INR
+Monitor INR
+Risk of rhabdomyolysis
+Stop the statin during the antibiotic or use azithromycin
+Raised statin level and risk of myopathy
+Reduce the dose or pause temporarily
+Severe hypotension
+Do not combine
+Hyperkalaemia
+Monitor potassium and kidney function
+Monitor potassium
+Avoid potassium supplements
+Reduced clopidogrel effect
+Use pantoprazole
+Theophylline toxicity
+Monitor the level or switch the antibiotic
+Serotonin syndrome and seizure risk
+Avoid or monitor closely
+Bone marrow suppression
+Avoid the combination
+Digoxin toxicity
+Reduce the digoxin dose by 50%
+Reduced cardioprotective effect of aspirin and more bleeding
+Give aspirin two hours before ibuprofen
+Lactic acidosis with contrast
+Stop metformin for 48 hours after contrast
+Precipitates in the lungs and kidneys (especially infants)
+Do not give through the same IV line
+Raised simvastatin level
+Do not exceed 20 mg simvastatin
+Consent to general treatment
+I, the undersigned {patient} (file {mrn}), consent to receive the necessary tests and treatments at {hospital} under the supervision of Dr. {doctor}.\nI confirm that the nature of the treatment, its benefits, possible risks and available alternatives were explained to me, and I had the opportunity to ask questions.\nI know I have the right to withdraw this consent at any time.
+Consent to surgery and anesthesia
+Consent to transfusion of blood and blood products
+I consent to the transfusion of blood or blood products to patient {patient} (file {mrn}) at the discretion of Dr. {doctor}.\nThe benefits of transfusion, its rare risks (allergic reactions, fever and infection) and possible alternatives were explained to me.
+Discharge at the patient's own responsibility (refusal of treatment)
+I, {patient} (file {mrn}), refuse: {procedure}\nand leave the hospital at my own responsibility despite the advice of Dr. {doctor}.\nI confirm that the risks of my decision, including deterioration or death, were explained to me, and I release the hospital and the medical team from responsibility.
+Date of birth is after today

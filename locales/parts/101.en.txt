@@ -1,0 +1,200 @@
+Lab
+First name
+Father's name
+Grandfather's name
+Family name
+Card / policy no.
+Coverage % (empty = company rate)
+Insurance expiry
+Allergies
+Chronic diseases
+Emergency contact
+Emergency phone
+List price
+Outpatients
+Inpatients
+Appointments
+Consultation
+By room class
+Daily ceiling by class
+Amount ceiling
+Physiotherapy
+Occupational therapy
+Speech therapy
+Goals achieved
+Partially achieved
+Not achieved
+Pain before
+Pain after
+Function 0–100
+Cash
+Revenue by service type
+Item count
+Amount before invoice discount
+Daily revenue
+Patients' share
+Revenue by department
+Doctors' activity
+New consultation
+Emergency
+Admissions
+Operations
+Revenue of their visits (before discount)
+Inpatient movement by ward
+Against advice
+Average stay (days)
+Receipts by user
+Insurance claims
+Company share
+Average coverage %
+Average turnaround (minutes)
+With report
+Average report time (minutes)
+Medicine consumption
+Top diagnoses
+Cases
+Primary diagnosis
+Emergency by triage level
+Average wait (minutes)
+Level changed
+Admitted
+Major
+Interaction
+Duplication
+Severe
+Mild
+Drug
+Food
+High risk
+Medium risk
+Red score
+Immediate emergency assessment by the doctor / rapid response team, and continuous monitoring
+Inform the doctor immediately for urgent assessment, and monitor at least hourly
+Urgent doctor review (single parameter = 3), and hourly monitoring
+Monitor every 4-6 hours
+Clinics
+Inpatient ward
+Pharmacy
+Consultation fee
+Follow-up fee
+Follow-up period (days)
+Practice license no.
+Login user (doctor's page)
+Inpatient price (empty = same price)
+Billing item (optional)
+Test name
+Sample type
+Upper limit
+Exam name
+Modality (X-Ray, CT, MRI, US)
+Default coverage %
+Company account (the insurance share is billed to it)
+Code (ICD-10)
+Class name
+Level (for the daily coverage ceiling)
+First class
+Second class
+Third class
+Intensive care
+Class daily rate («by class» coverage)
+Ward name
+Room class
+Bed daily rate
+Bed code
+Special daily rate (empty = ward rate)
+Operating room name
+Component name
+Compatibility rule
+Red cells / whole blood
+Platelets
+Shelf life (days)
+Set code
+Set name
+Sterilization method
+Steam (autoclave)
+Stays sterile (days)
+Owning department
+Drawer name/number
+Question text
+Rating 1–5
+Likelihood to recommend 0–10
+Free text
+Consent text — variables: {patient} {mrn} {procedure} {doctor} {date} {hospital}
+Needs a witness
+Reserved for Hepatitis B patients
+Sales invoice book
+Consultations item
+Services item
+Lab item
+Radiology item
+Bed charge item (inpatient)
+Medicine price category
+With the doctor
+Result ready
+Report pending
+Report ready
+Immediate emergency
+General anesthesia
+Spinal anesthesia
+Epidural
+Regional anesthesia
+Local anesthesia
+Sedation
+Urgent
+Emergency
+Could not load the survey
+Could not save the answers
+Thank you!
+We received your answers — your opinion helps us improve our services
+The link has expired
+Thank you for your interest — you can contact us directly
+Submit rating
+Inpatient
+Dialysis
+Oral
+Intravenous
+Intramuscular
+Subcutaneous
+Topical
+Inhalation
+Rectal
+Drops
+Temperature °C
+Weight kg
+Height cm
+Glucose
+Pain 0-10
+History
+Physical examination
+Treatment plan
+Alert (A)
+New confusion (C)
+Responds to voice (V)
+Responds to pain (P)
+Unresponsive (U)
+Removed
+Urgent (14 days)
+Soon (42 days)
+Routine (180 days)
+Contacted
+No answer
+Declined/postponed
+Wrong number
+Could not save the sales invoice
+Bed charge item
+Could not create the receipt voucher
+Could not cancel the sales invoice
+Gravida
+Number of births
+Number of abortions
+Fundal height
+Newborn weight (g)
+Apgar at 1 minute
+Apgar at 5 minutes
+Baby girl
+Baby boy
+Blood flow
+Dialysate flow
+Dialysis session
+Function score
+Report not found
