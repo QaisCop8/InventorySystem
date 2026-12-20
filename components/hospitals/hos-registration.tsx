@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import {
   Building2, CalendarDays, ChevronLeft, ChevronRight, ClipboardList, IdCard, Info, ListChecks, Loader2, MinusCircle, Pencil, PlusCircle, Printer, Search, Tags,
   Users, Wallet, X,
@@ -67,6 +67,8 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, onClose, o
   const [patientQuery, setPatientQuery] = useState("")
   const [patientHits, setPatientHits] = useState<Row[]>([])
   const [mrnInput, setMrnInput] = useState("")
+  const patientInputRef = useRef<HTMLInputElement>(null)
+  const focusPatient = () => setTimeout(() => patientInputRef.current?.focus(), 60)
   const [searchOpen, setSearchOpen] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
@@ -111,8 +113,9 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, onClose, o
   }
   const startNew = (pid?: number | null, did?: number | null) => {
     const x = { ...blankForm(), doctor_id: did ? String(did) : "" }
-    show(x); setTodayRegs([]); setHistory({ visits: [], lines: [] }); setError(""); setNotice("")
+    show(x); setTodayRegs([]); setHistory({ visits: [], lines: [] }); setError(""); setNotice(""); setPatientQuery("")
     if (pid) void pickPatient(pid, x, true)
+    else focusPatient()
   }
   useEffect(() => {
     if (!open) return
@@ -178,7 +181,7 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, onClose, o
       else setSearchOpen(value)
     } catch (cause) { setError(errorText(cause, tr("تعذر البحث"))) }
   }
-  const clearPatient = () => { set({ patient: null }); setMrnInput(""); setTodayRegs([]); setHistory({ visits: [], lines: [] }) }
+  const clearPatient = () => { set({ patient: null }); setMrnInput(""); setTodayRegs([]); setHistory({ visits: [], lines: [] }); focusPatient() }
   const company = setup.insurers.find((c) => String(c.id) === f.insurer_id)
   const doctors = setup.doctors.filter((d) => d.is_active || String(d.id) === f.doctor_id || String(d.id) === f.referred_to_doctor_id)
   const label = "w-28 shrink-0 text-xs font-bold text-slate-600 dark:text-slate-300"
@@ -186,7 +189,8 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, onClose, o
 
   return (
     <Dialog open={open} onOpenChange={(value) => { if (!value) guard(onClose) }}>
-      <DialogContent className={HOS_MID_DIALOG_CLASS} dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+      <DialogContent blockParent className={cn(HOS_MID_DIALOG_CLASS, "w-[min(1180px,calc(100%-1.5rem))] max-w-none")} dir={appDir()} onInteractOutside={(event) => event.preventDefault()}
+        onOpenAutoFocus={(event) => { event.preventDefault(); if (!visitId) focusPatient() }}>
         <div className="flex items-center gap-2 border-b bg-slate-50 px-4 py-2.5 dark:bg-slate-900">
           <IdCard className="h-5 w-5 text-teal-600" /><DialogTitle className="text-base font-bold">{tr("نموذج التسجيل")}</DialogTitle>
           {f.id ? <Badge value={f.status || ""} labels={VISIT_STATUS} /> : <Badge value={tr("جديد")} tone="bg-slate-100 text-slate-600" />}
@@ -217,7 +221,7 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, onClose, o
                 </span>
               ) : (
                 <div className="relative flex-1">
-                  <input className={INPUT_CLASS} value={patientQuery} onChange={(e) => setPatientQuery(e.target.value)} placeholder={tr("ابحث عن مريض بالاسم أو رقم الملف أو الهاتف")} autoFocus />
+                  <input ref={patientInputRef} className={INPUT_CLASS} value={patientQuery} onChange={(e) => setPatientQuery(e.target.value)} placeholder={tr("ابحث عن مريض بالاسم أو رقم الملف أو الهاتف")} autoFocus />
                   {patientHits.length > 0 && (
                     <div className="absolute inset-x-0 top-10 z-20 max-h-64 overflow-y-auto rounded-lg border bg-white shadow-lg dark:bg-slate-950">
                       {patientHits.map((hit) => (
@@ -504,7 +508,8 @@ export default function HosRegistration() {
       } })
     } else setError(tr("طلبات المختبر والأشعة تُلغى من صفحة الطبيب"))
   }
-  const openReg = (id: number | null) => { if (!id && !needToday()) return; setRegId(id); setDialog("reg") }
+  const [regFresh, setRegFresh] = useState(false)
+  const openReg = (id: number | null, fresh = false) => { if (!id && !needToday()) return; setRegId(id); setRegFresh(fresh); setDialog("reg") }
 
   const tabBtn = (key: typeof ptab, label: string, count?: number) => (
     <button key={key} type="button" onClick={() => { setPtab(key); setQ({ ...q, pat: "" }) }}
@@ -524,7 +529,7 @@ export default function HosRegistration() {
   return (
     <div dir={appDir()} className="flex h-full min-h-[calc(100dvh-5rem)] flex-col gap-2 p-2 md:p-3">
       <div className="flex flex-wrap items-stretch gap-1 rounded-xl bg-slate-800 p-1.5 shadow">
-        <Tile icon={<IdCard className="h-5 w-5" />} label={tr("تسجيل عند الطبيب")} onClick={() => openReg(null)} />
+        <Tile icon={<IdCard className="h-5 w-5" />} label={tr("تسجيل مريض جديد")} onClick={() => openReg(null, true)} />
         <Tile icon={<PlusCircle className="h-5 w-5" />} label={tr("إضافة خدمة")} onClick={() => void addService()} />
         <Tile icon={<MinusCircle className="h-5 w-5" />} label={tr("إلغاء بند")} onClick={cancelLine} tone="danger" />
         <span className="mx-1 w-px bg-white/15" />
@@ -657,7 +662,7 @@ export default function HosRegistration() {
 
       <PatientDialog open={dialog === "edit"} patientId={patientId} onClose={() => setDialog(null)}
         onSaved={(id) => { setDialog(null); setPatientId(id); refresh() }} />
-      <RegistrationForm open={dialog === "reg"} visitId={regId} patientId={patientId} doctorId={doctor} date={date} onClose={() => setDialog(null)}
+      <RegistrationForm open={dialog === "reg"} visitId={regId} patientId={regFresh ? null : patientId} doctorId={regFresh ? null : doctor} date={date} onClose={() => setDialog(null)}
         onSaved={(vid, pid) => { setRegId(vid); setPatientId(pid); refresh() }} />
       <CheckoutDialog open={dialog === "pay"} patient={patient} visits={visitsForPay} onClose={() => setDialog(null)}
         onDone={(paymentId) => { setDialog(null); ok(tr("تمت الفوترة والقبض")); refresh(); if (paymentId) void printHospitalReceipt(paymentId) }} />
