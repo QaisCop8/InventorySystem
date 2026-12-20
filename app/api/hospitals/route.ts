@@ -3,7 +3,7 @@ import { moduleDeniedResponse } from "@/lib/company-modules"
 import { authorizeAnyTransaction, authorizeTransaction } from "@/lib/transaction-permissions"
 import type { TransactionAction, TransactionFamily } from "@/lib/transaction-permission-definitions"
 import {
-  createPatientAccount, deleteLookup, doctorForUser, settingsOptions, HospitalError, listPatients, loadPatient, loadSetup, LOOKUP_KINDS, saveHospitalSettings, saveLookup, savePatient, saveSpecialPrices, specialPriceList, type PriceItemKind, type PriceOwnerKind,
+  createPatientAccount, deleteLookup, doctorForUser, nurseForUser, settingsOptions, HospitalError, listPatients, loadPatient, loadSetup, LOOKUP_KINDS, saveHospitalSettings, saveLookup, savePatient, saveSpecialPrices, specialPriceList, type PriceItemKind, type PriceOwnerKind,
 } from "@/lib/hospitals"
 import {
   ackOrders, addNurseNote, addRegistrationLine, addVisitService, addVitals, cancelOrder, cancelRegistration, collectLabOrder, doctorQueue, findRegistration, labWorklist,
@@ -89,7 +89,7 @@ export async function GET(request: NextRequest) {
     if (view === "me") {
       const auth = await any(["hos_clinical", "hos_nursing", "hos_registration"])
       if (!auth.ok) return auth.response
-      return ok({ doctor: await doctorForUser(auth.userId) })
+      return ok({ doctor: await doctorForUser(auth.userId), nurse: await nurseForUser(auth.userId) })
     }
     if (view === "patients" || view === "patient") {
       const auth = await any(["hos_patients", "hos_registration", "hos_clinical"])

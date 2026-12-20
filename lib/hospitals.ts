@@ -522,6 +522,14 @@ export async function ensureHospitalTables() {
     // إعادة الإدخال (الشامل ReAdmit): إدخال ثانٍ قائم مسموح فقط بسبب مكتوب — الفهرس يمنع إدخالين «عاديين» معاً
     await sql`DROP INDEX IF EXISTS hos_admissions_patient_busy`
     await sql`CREATE UNIQUE INDEX IF NOT EXISTS hos_admissions_patient_busy2 ON hos_admissions (patient_id) WHERE status = 'admitted' AND readmit_reason IS NULL`
+    // ملف الممرضين: مثل الأطباء — مستخدم الدخول يربط الممرض بمحطة التمريض (قسمه الافتراضي)
+    await sql`
+      CREATE TABLE IF NOT EXISTS hos_nurses (
+        id SERIAL PRIMARY KEY, code VARCHAR(20), name VARCHAR(150) NOT NULL, department_id INTEGER REFERENCES hos_departments(id),
+        ward_id INTEGER REFERENCES hos_wards(id), phone VARCHAR(30), license_no VARCHAR(50), qualification VARCHAR(100),
+        user_id TEXT, is_active BOOLEAN NOT NULL DEFAULT true
+      )`
+    await sql`CREATE UNIQUE INDEX IF NOT EXISTS hos_nurses_user_uq ON hos_nurses (user_id) WHERE user_id IS NOT NULL`
     // استلام الإنذار: من رأى القراءة الخطرة وماذا فعل
     await sql`
       CREATE TABLE IF NOT EXISTS hos_ews_acks (
@@ -699,6 +707,11 @@ const LOOKUPS: Record<string, { table: string; fields: Record<string, FieldType>
     fields: { code: "text", name: "text", specialty_id: "id", department_id: "id", phone: "text", license_no: "text", consultation_fee: "num", followup_fee: "num", followup_days: "num", user_id: "user", is_active: "bool" },
     required: ["name"],
   },
+  nurse: {
+    table: "hos_nurses", label: "الممرض",
+    fields: { code: "text", name: "text", department_id: "id", ward_id: "id", phone: "text", license_no: "text", qualification: "text", user_id: "user", is_active: "bool" },
+    required: ["name"],
+  },
   service_category: { table: "hos_service_categories", label: "مجموعة الخدمات", fields: { name: "text", is_active: "bool" }, required: ["name"] },
   service: { table: "hos_services", label: "الخدمة", fields: { code: "text", name: "text", category_id: "id", price: "num", inpatient_price: "num", product_id: "id", is_active: "bool" }, required: ["name"] },
   lab_test: {
@@ -778,7 +791,7 @@ const CONSENT_SEED: [string, string, string, boolean][] = [
 
 export async function loadSetup() {
   await ensureHospitalTables()
-  const [departments, specialties, doctors, service_categories, services, lab_tests, radiology_exams, insurers, diagnoses, settings, wards, beds, or_rooms, blood_components, dialysis_stations, cssd_sets, mortuary_drawers, survey_questions, consent_templates, devices, room_classes, admission_categories] = await Promise.all([
+  const [departments, specialties, doctors, service_categories, services, lab_tests, radiology_exams, insurers, diagnoses, settings, wards, beds, or_rooms, blood_components, dialysis_stations, cssd_sets, mortuary_drawers, survey_questions, consent_templates, devices, room_classes, admission_categories, nurses] = await Promise.all([
     sql`SELECT * FROM hos_departments ORDER BY id`,
     sql`SELECT * FROM hos_specialties ORDER BY name`,
     sql`SELECT d.*, s.name AS specialty_name, dp.name AS department_name, u.full_name AS user_name
@@ -805,8 +818,10 @@ export async function loadSetup() {
     sql`SELECT id, code, name, kind, protocol, connection, modality, department_id, is_active, last_seen_at, key_created_at, api_key_hash IS NOT NULL AS has_key FROM hos_devices ORDER BY code`,
     sql`SELECT * FROM hos_room_classes ORDER BY level, name`,
     sql`SELECT * FROM hos_admission_categories ORDER BY name`,
+    sql`SELECT n.*, dp.name AS department_name, w.name AS ward_name, u.full_name AS user_name FROM hos_nurses n LEFT JOIN hos_departments dp ON dp.id = n.department_id
+        LEFT JOIN hos_wards w ON w.id = n.ward_id LEFT JOIN user_settings u ON u.user_id::text = n.user_id ORDER BY n.name`,
   ])
-  return { departments, specialties, doctors, service_categories, services, lab_tests, radiology_exams, insurers, diagnoses, settings, wards, beds, or_rooms, blood_components, dialysis_stations, cssd_sets, mortuary_drawers, survey_questions, consent_templates, devices, room_classes, admission_categories }
+  return { departments, specialties, doctors, service_categories, services, lab_tests, radiology_exams, insurers, diagnoses, settings, wards, beds, or_rooms, blood_components, dialysis_stations, cssd_sets, mortuary_drawers, survey_questions, consent_templates, devices, room_classes, admission_categories, nurses }
 }
 
 /** قوائم نون لشاشة الإعدادات: الدفاتر، الفروع، المستودعات، أصناف الخدمات، المستخدمون (لربط الأطباء) */
@@ -866,6 +881,10 @@ export async function saveLookup(kind: string, input: any) {
   if (kind === "doctor" && values.user_id) {
     const [taken] = (await sql`SELECT name FROM hos_doctors WHERE user_id = ${values.user_id as string} AND id <> ${id || 0}`) as any[]
     if (taken) throw new HospitalError(`هذا المستخدم مرتبط بالطبيب ${taken.name}`)
+  }
+  if (kind === "nurse" && values.user_id) {
+    const [taken] = (await sql`SELECT name FROM hos_nurses WHERE user_id = ${values.user_id as string} AND id <> ${id || 0}`) as any[]
+    if (taken) throw new HospitalError(`هذا المستخدم مرتبط بالممرض ${taken.name}`)
   }
   if ((kind === "service" || kind === "blood_component") && values.product_id) await assertServiceProduct(Number(values.product_id))
   if (kind === "blood_component") {
@@ -1025,6 +1044,13 @@ export async function patientBillingAccount(patientId: number) {
   const settings = await getHospitalSettings()
   if (!settings.patient_account_id) throw new HospitalError("حدد «حساب ذمم المرضى» في إعدادات المستشفى")
   return settings.patient_account_id
+}
+
+/** الممرض المرتبط بالمستخدم الحالي (محطة التمريض: قسمه الافتراضي) */
+export async function nurseForUser(userId: string) {
+  await ensureHospitalTables()
+  const [row] = (await sql`SELECT id, name, department_id, ward_id FROM hos_nurses WHERE user_id = ${userId} AND is_active`) as any[]
+  return row ? { id: Number(row.id), name: String(row.name), department_id: row.department_id ? Number(row.department_id) : null, ward_id: row.ward_id ? Number(row.ward_id) : null } : null
 }
 
 /** الطبيب المرتبط بالمستخدم الحالي (صفحة الطبيب) */

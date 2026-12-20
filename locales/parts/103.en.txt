@@ -23,3 +23,8 @@ Hospital files
 Hospital settings (link with Noon)
 Hospital settings
 Link with Noon accounts and items, billing, pharmacy, appointments and outpatient registration
+Nurses
+Nurse name
+Qualification
+Login user (nursing station)
+This user is linked to nurse {0}

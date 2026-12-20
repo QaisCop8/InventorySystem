@@ -333,6 +333,7 @@ export const menuItems: MenuItem[] = [
         icon: FolderOpen,
         submenu: [
           { title: tr("الأطباء"), section: "hos-def-doctor", icon: Stethoscope },
+          { title: tr("الممرضون"), section: "hos-def-nurse", icon: HeartPulse },
           { title: tr("الأقسام"), section: "hos-def-department", icon: Building2 },
           { title: tr("التخصصات"), section: "hos-def-specialty", icon: GraduationCap },
           { title: tr("مجموعات الخدمات"), section: "hos-def-service-category", icon: Layers },

@@ -636,6 +636,7 @@ export const TRANSACTION_SECTIONS: Record<string, TransactionFamily> = {
   "mun-prepaid": "mun_prepaid",
   "hos-settings": "hos_settings",
   "hos-def-doctor": "hos_settings",
+  "hos-def-nurse": "hos_settings",
   "hos-def-department": "hos_settings",
   "hos-def-specialty": "hos_settings",
   "hos-def-service-category": "hos_settings",

@@ -399,6 +399,7 @@ const componentMap: Record<string, React.ComponentType<any>> = {
   "mun-settings": lazyNamed(() => import("@/components/municipalities/mun-settings"), "default"),
   "hos-settings": dynamic(() => import("@/components/hospitals/hos-settings").then((m) => m.HOS_DEFINITION_PAGES.general), { ssr: false }),
   "hos-def-doctor": dynamic(() => import("@/components/hospitals/hos-settings").then((m) => m.HOS_DEFINITION_PAGES.doctor), { ssr: false }),
+  "hos-def-nurse": dynamic(() => import("@/components/hospitals/hos-settings").then((m) => m.HOS_DEFINITION_PAGES.nurse), { ssr: false }),
   "hos-def-department": dynamic(() => import("@/components/hospitals/hos-settings").then((m) => m.HOS_DEFINITION_PAGES.department), { ssr: false }),
   "hos-def-specialty": dynamic(() => import("@/components/hospitals/hos-settings").then((m) => m.HOS_DEFINITION_PAGES.specialty), { ssr: false }),
   "hos-def-service-category": dynamic(() => import("@/components/hospitals/hos-settings").then((m) => m.HOS_DEFINITION_PAGES.service_category), { ssr: false }),

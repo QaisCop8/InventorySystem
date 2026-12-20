@@ -48,6 +48,8 @@ export default function HosNurse() {
   const [selected, setSelected] = useState<number | null>(null)
   const [search, setSearch] = useState("")
   const [error, setError] = useState("")
+  const [me, setMe] = useState<Row | null>(null)
+  useEffect(() => { hosGet<{ nurse: Row | null }>("view=me").then((r) => { setMe(r.nurse); if (r.nurse?.department_id) setDepartment(String(r.nurse.department_id)) }).catch(() => setMe(null)) }, [])
   const load = useCallback(async () => {
     try { setRows((await hosGet<{ rows: Row[] }>(`view=nurse-station&date=${date}&department_id=${department}`)).rows); setError("") }
     catch (cause) { setError(errorText(cause, tr("تعذر تحميل المرضى"))) }
@@ -57,7 +59,7 @@ export default function HosNurse() {
   return (
     <div dir={appDir()} className="flex h-full min-h-[calc(100dvh-5rem)] flex-col gap-2 p-2 md:p-3">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-white p-2 dark:bg-slate-950">
-        <HeartPulse className="h-5 w-5 text-teal-600" /><b>{tr("محطة التمريض")}</b>
+        <HeartPulse className="h-5 w-5 text-teal-600" /><b>{tr("محطة التمريض")}</b>{me && <span className="rounded-full bg-teal-50 px-2 py-0.5 text-xs font-semibold text-teal-800 dark:bg-teal-950 dark:text-teal-200">{tr("الممرض")}: {me.name}</span>}
         <span className="text-xs text-slate-500">{tr("{0} مريض — {1} طلب لم يُطّلع عليه", String(rows.length), String(rows.reduce((s, r) => s + Number(r.pending), 0)))}</span><span className="grow" />
         <select className={cn(SELECT_CLASS, `w-48`)} value={department} onChange={(e) => setDepartment(e.target.value)}><option value="">{tr("كل الأقسام")}</option>{setup.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
         <span className="flex items-center gap-1 rounded-md border px-2"><CalendarDays className="h-4 w-4 text-slate-500" /><input type="date" className="h-9 bg-transparent text-sm outline-none" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></span>

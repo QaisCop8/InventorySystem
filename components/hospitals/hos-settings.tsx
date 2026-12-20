@@ -15,7 +15,7 @@ import { errorText, Field, hosDelete, hosGet, hosPost, HosTabs, INPUT_CLASS, Not
 
 // إعدادات وتعريفات المستشفى: الربط مع نون (الحسابات، أصناف الفوترة، دفتر الفواتير، الفرع والمستودع) + الأقسام والتخصصات والأطباء
 // والخدمات والفحوص وصور الأشعة وشركات التأمين والتشخيصات.
-type Kind = "department" | "specialty" | "doctor" | "service_category" | "service" | "lab_test" | "radiology_exam" | "insurer" | "diagnosis" | "ward" | "bed" | "or_room" | "blood_component" | "dialysis_station" | "cssd_set" | "mortuary_drawer" | "survey_question" | "consent_template" | "room_class" | "admission_category"
+type Kind = "department" | "specialty" | "doctor" | "nurse" | "service_category" | "service" | "lab_test" | "radiology_exam" | "insurer" | "diagnosis" | "ward" | "bed" | "or_room" | "blood_component" | "dialysis_station" | "cssd_set" | "mortuary_drawer" | "survey_question" | "consent_template" | "room_class" | "admission_category"
 type Tab = "general" | Kind
 type FieldDef = { key: string; label: string; type: "text" | "longtext" | "num" | "bool" | "select" | "account" | "product" | "user"; options?: () => Row[]; required?: boolean; wide?: boolean }
 type Options = { books: Row[]; branches: Row[]; warehouses: Row[]; products: Row[]; users: Row[]; price_categories?: Row[] }
@@ -51,6 +51,12 @@ export default function HosSettings({ only }: { only?: Tab } = {}) {
       { key: "consultation_fee", label: "أجرة الكشفية", type: "num" }, { key: "followup_fee", label: "أجرة المراجعة", type: "num" },
       { key: "followup_days", label: "مدة المراجعة (يوم)", type: "num" }, { key: "phone", label: "الهاتف", type: "text" }, { key: "license_no", label: "رقم مزاولة المهنة", type: "text" },
       { key: "user_id", label: "مستخدم الدخول (صفحة الطبيب)", type: "user" }, { key: "is_active", label: "فعّال", type: "bool" },
+    ],
+    nurse: [
+      { key: "code", label: "الرمز", type: "text" }, { key: "name", label: "اسم الممرض", type: "text", required: true },
+      { key: "department_id", label: "القسم", type: "select", options: () => setup.departments }, { key: "ward_id", label: "الجناح", type: "select", options: () => setup.wards || [] },
+      { key: "qualification", label: "المؤهل", type: "text" }, { key: "phone", label: "الهاتف", type: "text" }, { key: "license_no", label: "رقم مزاولة المهنة", type: "text" },
+      { key: "user_id", label: "مستخدم الدخول (محطة التمريض)", type: "user" }, { key: "is_active", label: "فعّال", type: "bool" },
     ],
     service_category: [{ key: "name", label: "اسم المجموعة", type: "text", required: true }, { key: "is_active", label: "فعّالة", type: "bool" }],
     service: [
@@ -101,7 +107,7 @@ export default function HosSettings({ only }: { only?: Tab } = {}) {
     dialysis_station: [{ key: "name", label: "اسم الجهاز", type: "text", required: true }, { key: "hbv_only", label: "مخصص لمرضى التهاب الكبد ب", type: "bool" }, { key: "is_active", label: "فعّال", type: "bool" }],
   }
   const ROWS: Record<Kind, Row[]> = {
-    department: setup.departments, specialty: setup.specialties, doctor: setup.doctors, service_category: setup.service_categories, service: setup.services,
+    department: setup.departments, specialty: setup.specialties, doctor: setup.doctors, nurse: setup.nurses || [], service_category: setup.service_categories, service: setup.services,
     lab_test: setup.lab_tests, radiology_exam: setup.radiology_exams, insurer: setup.insurers, diagnosis: setup.diagnoses,
     ward: setup.wards || [], bed: setup.beds || [], or_room: setup.or_rooms || [], blood_component: setup.blood_components || [], dialysis_station: setup.dialysis_stations || [],
     cssd_set: setup.cssd_sets || [], mortuary_drawer: setup.mortuary_drawers || [], survey_question: setup.survey_questions || [], consent_template: setup.consent_templates || [],
@@ -238,6 +244,9 @@ export default function HosSettings({ only }: { only?: Tab } = {}) {
   const columns: Record<Kind, any[]> = {
     department: [{ key: "code", label: tr("الرمز"), width: 90 }, { key: "name", label: tr("القسم"), width: "*" }, { key: "kind", label: tr("النوع"), width: 120, value: (r: Row) => tr(DEPARTMENT_KINDS.find((k) => k.id === r.kind)?.name || r.kind) }, { key: "is_active", label: tr("فعّال"), width: 70, value: (r: Row) => yes(r.is_active) }],
     specialty: [{ key: "name", label: tr("التخصص"), width: "*" }, { key: "is_active", label: tr("فعّال"), width: 70, value: (r: Row) => yes(r.is_active) }],
+    nurse: [{ key: "code", label: tr("الرمز"), width: 80 }, { key: "name", label: tr("الممرض"), width: "*", minWidth: 160 }, { key: "department_name", label: tr("القسم"), width: 130 },
+      { key: "ward_name", label: tr("الجناح"), width: 120 }, { key: "qualification", label: tr("المؤهل"), width: 120 }, { key: "phone", label: tr("الهاتف"), width: 110 },
+      { key: "user_name", label: tr("المستخدم"), width: 140 }, { key: "is_active", label: tr("فعّال"), width: 70, value: (r: Row) => yes(r.is_active) }],
     doctor: [{ key: "code", label: tr("الرمز"), width: 80 }, { key: "name", label: tr("الطبيب"), width: "*", minWidth: 160 }, { key: "specialty_name", label: tr("التخصص"), width: 130 },
       { key: "department_name", label: tr("القسم"), width: 130 }, { key: "consultation_fee", label: tr("الكشفية"), width: 90, type: "number" }, { key: "followup_fee", label: tr("المراجعة"), width: 90, type: "number" },
       { key: "user_name", label: tr("المستخدم"), width: 140 }, { key: "is_active", label: tr("فعّال"), width: 70, value: (r: Row) => yes(r.is_active) }],
@@ -273,6 +282,7 @@ export default function HosSettings({ only }: { only?: Tab } = {}) {
   const tabs: { key: Tab; label: string; count?: number }[] = [
     { key: "general", label: tr("الربط مع نون") },
     { key: "doctor", label: tr("الأطباء"), count: setup.doctors.length },
+    { key: "nurse", label: tr("الممرضون"), count: (setup.nurses || []).length },
     { key: "department", label: tr("الأقسام"), count: setup.departments.length },
     { key: "specialty", label: tr("التخصصات"), count: setup.specialties.length },
     { key: "service_category", label: tr("مجموعات الخدمات"), count: setup.service_categories.length },
@@ -326,5 +336,5 @@ export default function HosSettings({ only }: { only?: Tab } = {}) {
 
 /** صفحات منفصلة لكل تعريف (قائمة «ملفات المستشفى») + صفحة الإعدادات العامة — نفس المحرر بلا شريط التبويبات */
 export const HOS_DEFINITION_PAGES: Record<Tab, () => JSX.Element> = Object.fromEntries(
-  (["general", "doctor", "department", "specialty", "service_category", "service", "lab_test", "radiology_exam", "insurer", "diagnosis", "ward", "bed", "room_class", "admission_category", "or_room", "blood_component", "dialysis_station", "cssd_set", "mortuary_drawer", "survey_question", "consent_template"] as Tab[]).map((kind) => [kind, () => <HosSettings only={kind} />]),
+  (["general", "doctor", "nurse", "department", "specialty", "service_category", "service", "lab_test", "radiology_exam", "insurer", "diagnosis", "ward", "bed", "room_class", "admission_category", "or_room", "blood_component", "dialysis_station", "cssd_set", "mortuary_drawer", "survey_question", "consent_template"] as Tab[]).map((kind) => [kind, () => <HosSettings only={kind} />]),
 ) as Record<Tab, () => JSX.Element>
