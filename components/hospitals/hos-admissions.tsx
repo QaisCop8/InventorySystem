@@ -8,11 +8,12 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
 import FormErrorMessages from "@/components/common/FormErrorMessages"
+import { UniversalToolbar } from "@/components/ui/universal-toolbar"
 import { ReportGrid } from "@/components/reports/report-grid"
 import { sectionHref } from "@/lib/section-url"
 import { CheckoutDialog, printHospitalReceipt } from "@/components/hospitals/hos-registration"
 import {
-  errorText, Field, MiniTable, fmtDateTime, HOS_SMALL_DIALOG_CLASS, HosTabs, hosGet, hosPost, INPUT_CLASS, money, Notice, PatientPicker, ReasonDialog, type Row, SELECT_CLASS, todayIso, shiftDay,
+  errorText, Field, HOS_MID_DIALOG_CLASS, MiniTable, fmtDateTime, HosTabs, hosGet, hosPost, INPUT_CLASS, money, Notice, PatientPicker, ReasonDialog, type Row, SELECT_CLASS, todayIso, shiftDay,
   useHosSetup,
 } from "@/components/hospitals/hos-shared"
 
@@ -45,11 +46,18 @@ export function AdmissionDialog({ open, admissionId, bedId, onClose, onDone }: {
   const [patient, setPatient] = useState<Row | null>(null)
   const [form, setForm] = useState<Row>(blankAdmission())
   const [beds, setBeds] = useState<Row[]>([])
+  const [bedsLoaded, setBedsLoaded] = useState(false)
   const [loaded, setLoaded] = useState<Row | null>(null)
   const [needsReadmit, setNeedsReadmit] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const set = (patch: Row) => setForm((f) => ({ ...f, ...patch }))
+  const startNew = (bed: number | null) => {
+    setError(""); setNeedsReadmit(false); setPatient(null); setLoaded(null); setBedsLoaded(false)
+    setForm({ ...blankAdmission(), bed_id: bed ? String(bed) : "" })
+    hosGet<Row>("view=bed-board").then((board) => setBeds((board.wards || []).flatMap((w: Row) => (w.beds || []).filter((b: Row) => b.status === "available").map((b: Row) => ({ ...b, ward_name: w.name })))))
+      .catch((cause) => { setBeds([]); setError(errorText(cause, tr("تعذر تحميل الأسرّة"))) }).finally(() => setBedsLoaded(true))
+  }
   useEffect(() => {
     if (!open) return
     setError(""); setNeedsReadmit(false); setPatient(null); setLoaded(null)
@@ -67,11 +75,9 @@ export function AdmissionDialog({ open, admissionId, bedId, onClose, onDone }: {
         })
       }).catch((cause) => setError(errorText(cause, tr("تعذر تحميل الإدخال"))))
     } else {
-      setForm({ ...blankAdmission(), bed_id: bedId ? String(bedId) : "" })
-      hosGet<Row>("view=bed-board").then((board) => setBeds((board.wards || []).flatMap((w: Row) => w.beds.filter((b: Row) => b.status === "available").map((b: Row) => ({ ...b, ward_name: w.name })))))
-        .catch(() => setBeds([]))
+      startNew(bedId ?? null)
     }
-  }, [open, admissionId, bedId])
+  }, [open, admissionId, bedId]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!open) return null
   const save = async () => {
     setError("")
@@ -93,9 +99,12 @@ export function AdmissionDialog({ open, admissionId, bedId, onClose, onDone }: {
   const legend = "rounded-full border border-teal-100 bg-teal-50 px-3 text-xs font-bold text-teal-800"
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
-      <DialogContent className={`${HOS_SMALL_DIALOG_CLASS} max-w-4xl`} dir={appDir()} onInteractOutside={(e) => e.preventDefault()}>
-        <DialogTitle className="flex items-center gap-2 font-bold"><BedDouble className="h-5 w-5 text-teal-600" />
+      <DialogContent blockParent className={cn(HOS_MID_DIALOG_CLASS, "w-[min(1180px,calc(100%-1.5rem))] max-w-none")} dir={appDir()} onInteractOutside={(e) => e.preventDefault()}>
+        <DialogTitle className="flex items-center gap-2 border-b bg-slate-50 px-4 py-2.5 font-bold dark:bg-slate-900"><BedDouble className="h-5 w-5 text-teal-600" />
           {admissionId ? `${tr("بيانات الإدخال")} ${loaded?.admission_no || ""} — ${loaded?.patient_name || ""}` : tr("إدخال مريض")}</DialogTitle>
+        <UniversalToolbar isNewRecord={!admissionId} totalRecords={0} onNew={admissionId ? undefined : () => startNew(null)} onSave={() => { if (!busy) void save() }} isSaving={busy} canSave={!busy}
+          labels={{ new: tr("جديد"), save: admissionId ? tr("حفظ") : tr("إدخال"), previous: tr("السابق"), next: tr("التالي"), first: tr("الأول"), last: tr("الأخير"), delete: tr("حذف"), report: tr("استعلام"), exportExcel: tr("تصدير"), print: tr("طباعة"), clone: tr("نسخ") }} />
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
         <FormErrorMessages error={error} />
         <div className="grid gap-3 sm:grid-cols-3">
           {!admissionId && <>
@@ -108,7 +117,7 @@ export function AdmissionDialog({ open, admissionId, bedId, onClose, onDone }: {
             </Field>
             <Field label={tr("السرير")} required>
               <select className={SELECT_CLASS} value={form.bed_id} onChange={(e) => set({ bed_id: e.target.value })}>
-                <option value="" />{beds.map((b: Row) => <option key={b.id} value={b.id}>{b.ward_name} / {b.code}{b.room ? ` (${b.room})` : ""} — {money(b.daily_price)}</option>)}
+                <option value="">{bedsLoaded && !beds.length ? tr("لا أسرّة متاحة — عرّف الأجنحة والأسرّة في الإعدادات") : ""}</option>{beds.map((b: Row) => <option key={b.id} value={b.id}>{b.ward_name} / {b.code}{b.room ? ` (${b.room})` : ""} — {money(b.daily_price)}</option>)}
               </select>
             </Field>
           </>}
@@ -170,9 +179,6 @@ export function AdmissionDialog({ open, admissionId, bedId, onClose, onDone }: {
         </fieldset>
         {needsReadmit && <Field label={tr("سبب إعادة الإدخال (المريض منوَّم حالياً)")} required><input className={INPUT_CLASS} value={form.readmit_reason} onChange={(e) => set({ readmit_reason: e.target.value })} /></Field>}
         {loaded?.update_user_name && <p className="text-xs text-slate-500">{tr("آخر تعديل")}: {loaded.update_user_name} — {fmtDateTime(loaded.updated_at)}</p>}
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose}>{tr("إلغاء")}</Button>
-          <Button className="bg-teal-600 hover:bg-teal-700" disabled={busy} onClick={() => void save()}><BedDouble className="me-1.5 h-4 w-4" />{admissionId ? tr("حفظ") : tr("إدخال")}</Button>
         </div>
       </DialogContent>
     </Dialog>

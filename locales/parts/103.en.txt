@@ -18,3 +18,4 @@ Hospital dashboard and reports
 Quality indicators and safety reports (edit = quality officer: sees and manages all reports)
 Informed consents (edit = withdraw a consent)
 Admissions office (add = admit, edit = readmit an inpatient and change the admission date, delete = forced exit)
+No available beds — define wards and beds in the settings

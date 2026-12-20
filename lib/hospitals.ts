@@ -814,7 +814,8 @@ export async function settingsOptions() {
   await ensureHospitalTables()
   const [books, branches, warehouses, products, users, price_categories] = await Promise.all([
     sql`SELECT id, name FROM voucher_books_tbl ORDER BY name`,
-    sql`SELECT id, branch_name AS name FROM branches WHERE COALESCE(status, 1) <> 3 ORDER BY id`,
+    // فروع الشركة فقط — جدول branches يضم فروع البنوك أيضاً (is_bank_branch / bank_id)
+    sql`SELECT id, branch_name AS name FROM branches WHERE COALESCE(status, 1) <> 3 AND bank_id IS NULL AND NOT COALESCE((to_jsonb(branches)->>'is_bank_branch')::boolean, false) ORDER BY id`,
     sql`SELECT id, warehouse_name AS name FROM warehouses ORDER BY id`,
     sql`SELECT id, product_code AS code, product_code || ' - ' || product_name AS name FROM products
         WHERE COALESCE(type, 1) = 2 AND COALESCE(deleted, false) = false AND COALESCE(status, 1) <> 3 ORDER BY product_name LIMIT 3000`,

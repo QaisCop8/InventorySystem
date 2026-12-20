@@ -3,10 +3,11 @@
 import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Activity, AlertTriangle, BedDouble, CheckCircle2, ClipboardPlus, Play, RefreshCw, Siren, Stethoscope, Wallet } from "lucide-react"
+import { Activity, AlertTriangle, BedDouble, CheckCircle2, Play, RefreshCw, Siren, Stethoscope, Wallet } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import FormErrorMessages from "@/components/common/FormErrorMessages"
+import { UniversalToolbar } from "@/components/ui/universal-toolbar"
 import { VisitChart } from "@/components/hospitals/hos-visit-chart"
 import { CheckoutDialog, printHospitalReceipt } from "@/components/hospitals/hos-registration"
 import {
@@ -52,7 +53,8 @@ function RegisterDialog({ open, dangerSigns, onClose, onDone }: { open: boolean;
   const [esi, setEsi] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
-  useEffect(() => { if (open) { setPatient(null); setForm({ arrival_mode: "walk_in", resources: 1, chief_complaint: "", doctor_id: "", override_reason: "" }); setVitals({}); setSigns([]); setEsi(null); setError("") } }, [open])
+  const reset = () => { setPatient(null); setForm({ arrival_mode: "walk_in", resources: 1, chief_complaint: "", doctor_id: "", override_reason: "" }); setVitals({}); setSigns([]); setEsi(null); setError("") }
+  useEffect(() => { if (open) reset() }, [open])
   const suggested = suggest(signs, dangerSigns, Number(form.resources), vitals)
   const level = esi ?? suggested
   const save = async () => {
@@ -69,8 +71,10 @@ function RegisterDialog({ open, dangerSigns, onClose, onDone }: { open: boolean;
   const toggle = (key: string) => setSigns(signs.includes(key) ? signs.filter((s) => s !== key) : [...signs, key])
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose() }}>
-      <DialogContent className={HOS_MID_DIALOG_CLASS} dir={appDir()} onInteractOutside={(e) => e.preventDefault()}>
-        <DialogTitle className="flex items-center gap-2 border-b px-4 py-3 font-bold"><Siren className="h-5 w-5 text-rose-600" />{tr("تسجيل وفرز مريض طوارئ")}</DialogTitle>
+      <DialogContent blockParent className={cn(HOS_MID_DIALOG_CLASS, "w-[min(1180px,calc(100%-1.5rem))] max-w-none")} dir={appDir()} onInteractOutside={(e) => e.preventDefault()}>
+        <DialogTitle className="flex items-center gap-2 border-b bg-slate-50 px-4 py-2.5 font-bold dark:bg-slate-900"><Siren className="h-5 w-5 text-rose-600" />{tr("تسجيل وفرز مريض طوارئ")}</DialogTitle>
+        <UniversalToolbar isNewRecord totalRecords={0} onNew={reset} onSave={() => { if (!busy) void save() }} isSaving={busy} canSave={!busy}
+          labels={{ new: tr("جديد"), save: tr("تسجيل وفرز"), previous: tr("السابق"), next: tr("التالي"), first: tr("الأول"), last: tr("الأخير"), delete: tr("حذف"), report: tr("استعلام"), exportExcel: tr("تصدير"), print: tr("طباعة"), clone: tr("نسخ") }} />
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
           <FormErrorMessages error={error} />
           <div className="grid gap-3 sm:grid-cols-2">
@@ -125,10 +129,6 @@ function RegisterDialog({ open, dangerSigns, onClose, onDone }: { open: boolean;
               </Field></div>
             )}
           </div>
-        </div>
-        <div className="flex justify-end gap-2 border-t px-4 py-3">
-          <Button variant="outline" onClick={onClose}>{tr("إلغاء")}</Button>
-          <Button className="bg-rose-600 hover:bg-rose-700" onClick={() => { if (!busy) void save() }}><ClipboardPlus className="me-1.5 h-4 w-4" />{tr("تسجيل وفرز")}</Button>
         </div>
       </DialogContent>
     </Dialog>
