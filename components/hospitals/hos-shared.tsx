@@ -234,3 +234,94 @@ export function ReasonDialog({ open, title, label, multiline, initial, confirmLa
     </Dialog>
   )
 }
+
+/** قائمة أطباء قابلة للبحث (الاسم، التخصص، الرمز) — أسهم + Enter للاختيار، Esc للإغلاق */
+export function DoctorCombo({ doctors, value, onChange, placeholder, disabled, className }: {
+  doctors: Row[]; value: string; onChange: (id: string) => void; placeholder?: string; disabled?: boolean; className?: string
+}) {
+  const [query, setQuery] = useState("")
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(0)
+  const selected = doctors.find((d) => String(d.id) === String(value))
+  const hits = doctors.filter((d) => matches(`${d.name} ${d.specialty_name ?? ""} ${d.code ?? ""}`, query)).slice(0, 60)
+  const pick = (d: Row | null) => { onChange(d ? String(d.id) : ""); setQuery(""); setOpen(false) }
+  return (
+    <div className={cn("relative min-w-0 flex-1", className)}>
+      <Search className="pointer-events-none absolute start-2 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      <input className={cn(INPUT_CLASS, "ps-8 pe-7", selected && !open ? "font-semibold" : "")} disabled={disabled}
+        value={open ? query : selected ? `${selected.name}${selected.specialty_name ? ` — ${selected.specialty_name}` : ""}` : ""}
+        placeholder={placeholder || tr("ابحث عن طبيب بالاسم أو التخصص")}
+        onFocus={(e) => { setOpen(true); setActive(0); setQuery(""); e.currentTarget.select() }}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onChange={(e) => { setQuery(e.target.value); setActive(0); setOpen(true) }}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown") { e.preventDefault(); setActive((i) => Math.min(hits.length - 1, i + 1)) }
+          else if (e.key === "ArrowUp") { e.preventDefault(); setActive((i) => Math.max(0, i - 1)) }
+          else if (e.key === "Enter" && open && hits[active]) { e.preventDefault(); e.stopPropagation(); pick(hits[active]) }
+          else if (e.key === "Escape" && open) { e.stopPropagation(); setOpen(false) }
+        }} />
+      {selected && !disabled && <button type="button" tabIndex={-1} className="absolute end-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-rose-600" title={tr("مسح")} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(null)}>×</button>}
+      {open && !disabled && (
+        <div className="absolute inset-x-0 top-10 z-30 max-h-72 overflow-y-auto rounded-lg border bg-white py-1 shadow-xl dark:bg-slate-950">
+          {!hits.length && <p className="px-3 py-2 text-xs text-slate-400">{tr("لا نتائج")}</p>}
+          {hits.map((d, i) => (
+            <button key={d.id} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(d)} onMouseEnter={() => setActive(i)}
+              className={`flex w-full items-center gap-2 px-3 py-1.5 text-start text-sm ${i === active ? "bg-teal-50 dark:bg-teal-950" : ""} ${String(d.id) === String(value) ? "font-bold text-teal-700" : ""}`}>
+              <span className="grow truncate">{d.name}<span className="ms-2 text-xs font-normal text-slate-500">{d.specialty_name || ""}</span></span>
+              {d.consultation_fee != null && <span className="text-xs tabular-nums text-slate-500">{money(d.consultation_fee)}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** نافذة البحث عن ملف مريض: الاسم، رقم الملف، الهاتف، الهوية — أسهم + Enter أو نقرتان للاختيار */
+export function PatientSearchDialog({ open, initial, onClose, onPick }: { open: boolean; initial?: string; onClose: () => void; onPick: (patient: Row) => void }) {
+  const [query, setQuery] = useState("")
+  const [rows, setRows] = useState<Row[]>([])
+  const [active, setActive] = useState(0)
+  const [loading, setLoading] = useState(false)
+  useEffect(() => { if (open) { setQuery(initial || ""); setActive(0) } }, [open, initial])
+  useEffect(() => {
+    if (!open) return
+    setLoading(true)
+    const timer = setTimeout(() => {
+      hosGet<{ rows: Row[] }>(`view=patients&limit=60&search=${encodeURIComponent(query.trim())}`).then((r) => { setRows(r.rows); setActive(0) }).catch(() => setRows([])).finally(() => setLoading(false))
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [open, query])
+  if (!open) return null
+  const choose = (p: Row | undefined) => { if (p) onPick(p) }
+  return (
+    <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
+      <DialogContent className={HOS_MID_DIALOG_CLASS} dir={appDir()}>
+        <div className="flex items-center gap-2 border-b bg-slate-50 px-4 py-2.5 dark:bg-slate-900">
+          <Search className="h-5 w-5 text-teal-600" /><DialogTitle className="text-base font-bold">{tr("البحث عن ملف مريض")}</DialogTitle>
+        </div>
+        <div className="space-y-2 p-3">
+          <input className={INPUT_CLASS} autoFocus value={query} placeholder={tr("الاسم، رقم الملف، الهاتف أو رقم الهوية")}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown") { e.preventDefault(); setActive((i) => Math.min(rows.length - 1, i + 1)) }
+              else if (e.key === "ArrowUp") { e.preventDefault(); setActive((i) => Math.max(0, i - 1)) }
+              else if (e.key === "Enter") { e.preventDefault(); choose(rows[active]) }
+            }} />
+          <MiniTable rows={rows} rowKey={(r) => r.id} selectedKey={rows[active]?.id} onSelect={(r) => setActive(rows.indexOf(r))} onOpen={choose} maxHeight="min(60dvh, 460px)"
+            empty={loading ? tr("جارٍ البحث...") : tr("لا ملفات مطابقة")} rowClass={(r) => (r.is_active === false ? "text-slate-400" : "")}
+            columns={[
+              { label: tr("رقم الملف"), className: "font-mono", render: (r) => r.mrn },
+              { label: tr("اسم المريض"), className: "w-full", render: (r) => <b className="font-semibold">{r.full_name}</b> },
+              { label: tr("الجنس / العمر"), render: (r) => `${genderName(r.gender)} ${r.age ?? ""}` },
+              { label: tr("الهاتف"), render: (r) => <bdi dir="ltr">{r.phone || ""}</bdi> },
+              { label: tr("الهوية"), render: (r) => <bdi dir="ltr">{r.national_id || ""}</bdi> },
+              { label: tr("التأمين"), render: (r) => r.insurer_name || "" },
+              { label: tr("آخر زيارة"), render: (r) => (r.last_visit ? fmtDate(r.last_visit) : "") },
+            ]} />
+          <p className="text-xs text-slate-500">{tr("الأسهم للتنقل، Enter أو نقرتان لاختيار الملف")}</p>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}

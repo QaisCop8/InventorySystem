@@ -5,7 +5,7 @@ import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import {
   Building2, CalendarDays, ChevronLeft, ChevronRight, ClipboardList, IdCard, Info, ListChecks, Loader2, MinusCircle, Pencil, PlusCircle, Printer, Search, Tags,
-  UserPlus, Users, Wallet, X,
+  Users, Wallet, X,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
@@ -16,7 +16,7 @@ import AutoCompleteAccount from "@/components/customer/auto-complete-account"
 import { ReportGrid } from "@/components/reports/report-grid"
 import { PatientDialog } from "@/components/hospitals/hos-patients"
 import {
-  Badge, errorText, esc, Field, fmtDate, fmtDateTime, fmtTime, genderName, HOS_MID_DIALOG_CLASS, hosGet, hosPost, hosDelete, INPUT_CLASS, matches, MiniTable, money,
+  Badge, DoctorCombo, errorText, esc, Field, PatientSearchDialog, fmtDate, fmtDateTime, fmtTime, genderName, HOS_MID_DIALOG_CLASS, hosGet, hosPost, hosDelete, INPUT_CLASS, matches, MiniTable, money,
   printHtml, type Row, SELECT_CLASS, shiftDay, todayIso, useHosSetup, VISIT_STATUS,
 } from "@/components/hospitals/hos-shared"
 
@@ -24,22 +24,6 @@ import {
 // الأقسام والخدمات وسجل اليوم | مرضى اليوم والأطباء | بنود المريض المختار. نموذج التسجيل والقبض وكشف المقبوضات في نوافذ.
 const KIND_TAG: Record<string, string> = { consultation: "كشفية", service: "خدمة", lab: "مختبر", radiology: "أشعة" }
 
-function Box({ title, icon, search, onSearch, extra, children }: { title: string; icon: ReactNode; search?: string; onSearch?: (v: string) => void; extra?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="flex min-h-[140px] flex-1 flex-col overflow-hidden rounded-xl border bg-white shadow-sm dark:bg-slate-950">
-      <div className="flex items-center gap-2 border-b bg-slate-50 px-3 py-2 text-[13px] font-bold text-slate-700 dark:bg-slate-900 dark:text-slate-200">
-        <span className="text-teal-600">{icon}</span>{title}<span className="grow" />{extra}
-      </div>
-      {onSearch && (
-        <div className="relative border-b p-1.5">
-          <Search className="pointer-events-none absolute start-4 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-          <input className="h-8 w-full rounded-lg border px-2 ps-7 text-[13px] outline-none focus:border-teal-500" value={search} onChange={(e) => onSearch(e.target.value)} placeholder={tr("بحث")} />
-        </div>
-      )}
-      <div className="min-h-0 flex-1 overflow-y-auto p-1">{children}</div>
-    </section>
-  )
-}
 function Item({ on, onClick, onDoubleClick, title, children }: { on?: boolean; onClick?: () => void; onDoubleClick?: () => void; title?: string; children: ReactNode }) {
   return (
     <button type="button" title={title} onClick={onClick} onDoubleClick={onDoubleClick}
@@ -82,6 +66,8 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, onClose, o
   const [findNo, setFindNo] = useState("")
   const [patientQuery, setPatientQuery] = useState("")
   const [patientHits, setPatientHits] = useState<Row[]>([])
+  const [mrnInput, setMrnInput] = useState("")
+  const [searchOpen, setSearchOpen] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
@@ -89,7 +75,7 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, onClose, o
 
   const dirty = open && snap(f) !== orig
   const set = (patch: Partial<RegForm>) => setF((x) => ({ ...x, ...patch }))
-  const show = (x: RegForm) => { setF(x); setOrig(snap(x)); setFindNo(x.visit_no ?? "") }
+  const show = (x: RegForm) => { setF(x); setOrig(snap(x)); setFindNo(x.visit_no ?? ""); setMrnInput(x.patient?.mrn ?? "") }
   const guard = (go: () => void) => (dirty ? setConfirm({ message: tr("توجد تعديلات غير محفوظة. تجاهلها؟"), run: go }) : go())
   const loadList = useCallback(() => hosGet<{ rows: Row[] }>(`view=reg-form-list&date=${date}`).then((r) => setList(r.rows)).catch(() => setList([])), [date])
   const loadHistory = (pid: number | null, exclude: number) => {
@@ -119,7 +105,7 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, onClose, o
       setF(next)
       if (clean) setOrig(snap(next))
       setNotice(p.insurance_expired ? tr("تأمين المريض منتهي الصلاحية — سُجّل نقدياً، اختر الشركة يدوياً إن جدّدها") : "")
-      setPatientQuery(""); setPatientHits([])
+      setPatientQuery(""); setPatientHits([]); setMrnInput(p.mrn ?? "")
       loadHistory(pid, 0)
     } catch (cause) { setError(errorText(cause, tr("تعذر تحميل المريض"))) }
   }
@@ -180,6 +166,19 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, onClose, o
     try { const res = await hosGet<{ id: number }>(`view=reg-find&no=${encodeURIComponent(findNo)}`); guard(() => void openVisit(res.id)) }
     catch (cause) { setError(errorText(cause, tr("لا يوجد تسجيل بهذا الرقم"))) }
   }
+  // رقم الملف + Enter: تطابق تام يختار المريض مباشرة، وإلا تُفتح نافذة البحث بالنص المكتوب
+  const findByMrn = async () => {
+    const value = mrnInput.trim()
+    if (!value) { setSearchOpen(""); return }
+    try {
+      const res = await hosGet<{ rows: Row[] }>(`view=patients&limit=20&search=${encodeURIComponent(value)}`)
+      const exact = res.rows.find((r) => String(r.mrn) === value || String(r.mrn).replace(/^0+/, "") === value.replace(/^0+/, ""))
+      if (exact) void pickPatient(exact.id, f)
+      else if (res.rows.length === 1) void pickPatient(res.rows[0].id, f)
+      else setSearchOpen(value)
+    } catch (cause) { setError(errorText(cause, tr("تعذر البحث"))) }
+  }
+  const clearPatient = () => { set({ patient: null }); setMrnInput(""); setTodayRegs([]); setHistory({ visits: [], lines: [] }) }
   const company = setup.insurers.find((c) => String(c.id) === f.insurer_id)
   const doctors = setup.doctors.filter((d) => d.is_active || String(d.id) === f.doctor_id || String(d.id) === f.referred_to_doctor_id)
   const label = "w-28 shrink-0 text-xs font-bold text-slate-600 dark:text-slate-300"
@@ -209,10 +208,12 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, onClose, o
               <Button size="icon" variant="outline" className="h-9 w-9" title={tr("استعلام برقم التسجيل")} onClick={() => void find()}><Search className="h-4 w-4" /></Button>
             </div>
             <div className="flex items-center gap-2"><span className={label}>{tr("المريض")}</span>
-              <span className={`${ro} w-28 justify-center font-mono font-bold`} dir="ltr">{p?.mrn ?? ""}</span>
+              <input className={cn(INPUT_CLASS, "w-28 text-center font-mono font-bold")} dir="ltr" disabled={Boolean(f.id)} value={mrnInput} placeholder={tr("رقم الملف")}
+                title={tr("اكتب رقم الملف واضغط Enter")} onChange={(e) => setMrnInput(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); void findByMrn() } }} />
               {p ? (
                 <span className={`${ro} flex-1 justify-between border-solid border-teal-200 bg-teal-50 dark:bg-teal-950`}><b>{p.patient_name}</b>
-                  {!f.id && <button type="button" className="rounded p-1 text-slate-400 hover:text-rose-600" title={tr("تغيير المريض")} onClick={() => { set({ patient: null }); setTodayRegs([]); setHistory({ visits: [], lines: [] }) }}><X className="h-4 w-4" /></button>}
+                  {!f.id && <button type="button" className="rounded p-1 text-slate-400 hover:text-rose-600" title={tr("تغيير المريض")} onClick={clearPatient}><X className="h-4 w-4" /></button>}
                 </span>
               ) : (
                 <div className="relative flex-1">
@@ -228,6 +229,7 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, onClose, o
                   )}
                 </div>
               )}
+              <Button size="icon" variant="outline" className="h-9 w-9 shrink-0" disabled={Boolean(f.id)} title={tr("البحث عن ملف مريض")} onClick={() => setSearchOpen(patientQuery)}><Search className="h-4 w-4" /></Button>
             </div>
             {todayRegs.length > 0 && !f.id && (
               <div className="flex flex-wrap items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-1.5 text-xs text-amber-800"><Info className="h-4 w-4" />{tr("مسجّل اليوم عند")}:
@@ -235,9 +237,7 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, onClose, o
               </div>
             )}
             <div className="flex items-center gap-2"><span className={label}>{tr("الطبيب المسؤول")}</span>
-              <select className={SELECT_CLASS} value={f.doctor_id} onChange={(e) => set({ doctor_id: e.target.value })}>
-                <option value="">{tr("اختر الطبيب")}</option>{doctors.map((d) => <option key={d.id} value={d.id}>{d.name}{d.specialty_name ? ` — ${d.specialty_name}` : ""}</option>)}
-              </select>
+              <DoctorCombo doctors={doctors} value={f.doctor_id} onChange={(id) => set({ doctor_id: id })} />
             </div>
           </section>
           <div className="grid gap-2.5 md:grid-cols-2">
@@ -257,9 +257,8 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, onClose, o
             <section className="space-y-2 rounded-xl border bg-white p-3 dark:bg-slate-950">
               <div className="flex items-center gap-2">
                 <label className={`${label} flex items-center gap-1.5`}><input type="checkbox" className="h-4 w-4 accent-teal-600" checked={f.transfer} onChange={(e) => set({ transfer: e.target.checked, ...(e.target.checked ? {} : { referred_to_doctor_id: "" }) })} />{tr("يحوّل إلى")}</label>
-                <select className={SELECT_CLASS} disabled={!f.transfer} value={f.referred_to_doctor_id} onChange={(e) => set({ referred_to_doctor_id: e.target.value })}>
-                  <option value="">{tr("الطبيب المحوَّل إليه")}</option>{doctors.filter((d) => String(d.id) !== f.doctor_id).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                </select>
+                <DoctorCombo doctors={doctors.filter((d) => String(d.id) !== f.doctor_id)} disabled={!f.transfer} value={f.referred_to_doctor_id}
+                  onChange={(id) => set({ referred_to_doctor_id: id })} placeholder={tr("الطبيب المحوَّل إليه")} />
               </div>
               <div className="flex items-center gap-2"><span className={label}>{tr("حساب المريض")}</span>
                 <span className={`${ro} w-24 justify-center font-mono font-bold`} dir="ltr">{account?.code ?? ""}</span><span className={`${ro} flex-1`}>{account?.name ?? tr("لم يُحدَّد في الإعدادات")}</span>
@@ -291,6 +290,8 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, onClose, o
           <span><span className="text-xs text-slate-400">{tr("الجنس")} </span><b>{p ? genderName(p.gender) : "—"}</b></span>
           <span className="grow" /><span><span className="text-xs text-slate-400">{tr("المستخدم")} </span><b>{f.user_name ?? tr("أنت")}</b></span>
         </div>
+        <PatientSearchDialog open={searchOpen !== null} initial={searchOpen ?? ""} onClose={() => setSearchOpen(null)}
+          onPick={(hit) => { setSearchOpen(null); void pickPatient(hit.id, f) }} />
         <ConfirmDialogYesNo useAppDialog visible={Boolean(confirm)} message={confirm?.message || ""}
           onConfirm={() => { const run = confirm?.run; setConfirm(null); run?.() }} onCancel={() => setConfirm(null)} onDismiss={() => setConfirm(null)} />
       </DialogContent>
@@ -441,11 +442,11 @@ export default function HosRegistration() {
   const [svc, setSvc] = useState<number | null>(null)
   const [qty, setQty] = useState("1")
   const [line, setLine] = useState<Row | null>(null)
-  const [q, setQ] = useState({ cat: "", svc: "", pat: "", doc: "" })
-  const [allServices, setAllServices] = useState(false)
-  const [searchAll, setSearchAll] = useState(false)
+  const [q, setQ] = useState({ svc: "", pat: "" })
+  const [ptab, setPtab] = useState<"today" | "all" | "log">("today")
+  const searchAll = ptab === "all"
   const [found, setFound] = useState<Row[]>([])
-  const [dialog, setDialog] = useState<null | "new" | "edit" | "reg" | "pay" | "receipts">(null)
+  const [dialog, setDialog] = useState<null | "edit" | "reg" | "pay" | "receipts">(null)
   const [regId, setRegId] = useState<number | null>(null)
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
@@ -467,10 +468,11 @@ export default function HosRegistration() {
   const refresh = () => { void loadDay(); loadPatient() }
   const ok = (text: string) => { setNotice(text); setError(""); setTimeout(() => setNotice(""), 3500) }
 
-  const cats = setup.service_categories.filter((c) => c.is_active && matches(c.name, q.cat))
-  const services = useMemo(() => setup.services.filter((s) => s.is_active && (allServices || q.svc.trim() || !cat || Number(s.category_id) === cat) && matches(`${s.name} ${s.code ?? ""}`, q.svc)), [setup.services, allServices, cat, q.svc])
+  const cats = setup.service_categories.filter((c) => c.is_active)
+  const services = useMemo(() => setup.services.filter((s) => s.is_active && (q.svc.trim() || !cat || Number(s.category_id) === cat) && matches(`${s.name} ${s.code ?? ""}`, q.svc)), [setup.services, cat, q.svc])
   const patients = searchAll ? found : day.patients.filter((p) => matches(`${p.full_name} ${p.mrn} ${p.phone ?? ""}`, q.pat))
-  const doctors = setup.doctors.filter((d) => d.is_active && matches(`${d.name} ${d.specialty_name ?? ""}`, q.doc))
+  const doctors = setup.doctors.filter((d) => d.is_active || d.id === doctor)
+  const logLines = day.lines.filter((l) => matches(`${l.patient_name} ${l.service}`, q.pat)).slice(0, 300)
   const patient = pd.patient
   const visitCov = (visitId: number) => Number(pd.visits.find((v) => v.id === visitId)?.coverage ?? patient?.coverage ?? 0)
   const anyCov = pd.visits.some((v) => Number(v.coverage) > 0)
@@ -504,10 +506,24 @@ export default function HosRegistration() {
   }
   const openReg = (id: number | null) => { if (!id && !needToday()) return; setRegId(id); setDialog("reg") }
 
+  const tabBtn = (key: typeof ptab, label: string, count?: number) => (
+    <button key={key} type="button" onClick={() => { setPtab(key); setQ({ ...q, pat: "" }) }}
+      className={`flex-1 rounded-md px-2 py-1 text-xs font-bold ${ptab === key ? "bg-white text-teal-700 shadow-sm dark:bg-slate-800" : "text-slate-500 hover:text-slate-800"}`}>
+      {label}{count != null && <span className="ms-1 tabular-nums opacity-70">{count}</span>}
+    </button>
+  )
+  const panel = "flex min-h-[420px] min-w-0 flex-col overflow-hidden rounded-xl border bg-white shadow-sm lg:min-h-0 dark:bg-slate-950"
+  const searchBox = (value: string, onChange: (v: string) => void, placeholder: string) => (
+    <div className="relative border-b p-2">
+      <Search className="pointer-events-none absolute start-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      <input className="h-9 w-full rounded-lg border bg-slate-50 px-2 ps-8 text-sm outline-none focus:border-teal-500 focus:bg-white dark:bg-slate-900" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
+    </div>
+  )
+  const unbilled = pd.lines.filter((l) => !l.billed)
+
   return (
     <div dir={appDir()} className="flex h-full min-h-[calc(100dvh-5rem)] flex-col gap-2 p-2 md:p-3">
       <div className="flex flex-wrap items-stretch gap-1 rounded-xl bg-slate-800 p-1.5 shadow">
-        <Tile icon={<UserPlus className="h-5 w-5" />} label={tr("ملف جديد")} onClick={() => setDialog("new")} />
         <Tile icon={<IdCard className="h-5 w-5" />} label={tr("تسجيل عند الطبيب")} onClick={() => openReg(null)} />
         <Tile icon={<PlusCircle className="h-5 w-5" />} label={tr("إضافة خدمة")} onClick={() => void addService()} />
         <Tile icon={<MinusCircle className="h-5 w-5" />} label={tr("إلغاء بند")} onClick={cancelLine} tone="danger" />
@@ -527,99 +543,119 @@ export default function HosRegistration() {
       <FormErrorMessages error={error} />
       {notice && <p className="rounded-lg bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-700">{notice}</p>}
 
-      <div className="grid min-h-0 flex-1 gap-2 lg:grid-cols-[250px_270px_minmax(0,1fr)]">
-        <div className="flex min-h-[520px] flex-col gap-2">
-          <Box title={tr("الأقسام الرئيسية")} icon={<Building2 className="h-4 w-4" />} search={q.cat} onSearch={(v) => setQ({ ...q, cat: v })}>
-            <Item on={!cat} onClick={() => setCat(null)}><b>{tr("كل الأقسام")}</b></Item>
-            {cats.map((c) => <Item key={c.id} on={cat === c.id} onClick={() => { setCat(c.id); setSvc(null) }}><b>{c.name}</b></Item>)}
-          </Box>
-          <Box title={tr("الخدمات")} icon={<Tags className="h-4 w-4" />} search={q.svc} onSearch={(v) => setQ({ ...q, svc: v })}
-            extra={<label className="flex items-center gap-1 text-[11px] font-semibold"><input type="checkbox" className="accent-teal-600" checked={allServices} onChange={(e) => setAllServices(e.target.checked)} />{tr("كافة الخدمات")}</label>}>
-            {!services.length && <p className="p-3 text-center text-xs text-slate-400">{tr("لا خدمات")}</p>}
-            {services.map((s) => <Item key={s.id} on={svc === s.id} title={tr("نقرتان للإضافة")} onClick={() => setSvc(s.id)} onDoubleClick={() => { setSvc(s.id); void addService(s.id) }}>
-              <b className="grow font-semibold">{s.name}</b><span className="text-xs opacity-80">{money(s.price)}</span></Item>)}
-          </Box>
-          <div className="flex items-center gap-2 rounded-xl border bg-white p-2 dark:bg-slate-950">
-            <span className="text-xs font-bold">{tr("الكمية")}</span>
-            <input className={cn(INPUT_CLASS, `w-20`)} type="number" dir="ltr" min={1} value={qty} onChange={(e) => setQty(e.target.value)} />
-            <Button className="grow bg-teal-600 hover:bg-teal-700" onClick={() => void addService()}><PlusCircle className="me-1.5 h-4 w-4" />{tr("إضافة")}</Button>
+      <div className="grid min-h-0 flex-1 gap-2 lg:h-[calc(100dvh-11rem)] lg:grid-cols-[290px_minmax(0,1fr)_300px]">
+        {/* المرضى: مرضى اليوم / كل الملفات / سجل اليوم */}
+        <section className={panel}>
+          <div className="flex items-center gap-2 border-b px-3 py-2 text-[13px] font-bold"><Users className="h-4 w-4 text-teal-600" />{tr("المرضى")}</div>
+          <div className="flex gap-1 border-b bg-slate-100 p-1 dark:bg-slate-900">
+            {tabBtn("today", tr("مرضى اليوم"), day.patients.length)}{tabBtn("all", tr("كل الملفات"))}{tabBtn("log", tr("سجل اليوم"), day.lines.length)}
           </div>
-          <Box title={tr("سجل اليوم")} icon={<ListChecks className="h-4 w-4" />}>
-            {day.lines.slice(0, 200).map((l, i) => (
-              <Item key={`${l.kind}-${l.line_id}-${i}`} onClick={() => setPatientId(l.patient_id)}>
-                <span className="grow truncate"><b className="font-semibold">{l.patient_name}</b><span className="block truncate text-[11px] text-slate-500">{l.service}</span></span>
-                <span className="text-xs">{money(Number(l.quantity) * Number(l.price))}</span>
-              </Item>
-            ))}
-          </Box>
-        </div>
+          {searchBox(q.pat, (v) => setQ({ ...q, pat: v }), ptab === "all" ? tr("الاسم، رقم الملف، الهاتف أو الهوية") : tr("بحث"))}
+          <div className="min-h-0 flex-1 overflow-y-auto p-1">
+            {ptab === "log" ? (<>
+              {!logLines.length && <p className="p-4 text-center text-xs text-slate-400">{tr("لا حركات في هذا اليوم")}</p>}
+              {logLines.map((l, i) => (
+                <Item key={`${l.kind}-${l.line_id}-${i}`} on={patientId === l.patient_id} onClick={() => { setPatientId(l.patient_id); setDoctor(null) }}>
+                  <span className="min-w-0 grow"><b className="block truncate font-semibold">{l.patient_name}</b><span className="block truncate text-[11px] opacity-75">{l.service}</span></span>
+                  <span className="text-xs tabular-nums">{money(Number(l.quantity) * Number(l.price))}</span>
+                </Item>
+              ))}
+            </>) : (<>
+              {searchAll && q.pat.trim().length < 2 && <p className="p-4 text-center text-xs text-slate-400">{tr("اكتب حرفين على الأقل للبحث في كل الملفات")}</p>}
+              {!searchAll && !patients.length && <p className="p-4 text-center text-xs text-slate-400">{q.pat ? tr("لا نتائج — جرّب «كل الملفات»") : tr("لا مرضى مسجلين في هذا اليوم")}</p>}
+              {patients.map((p) => (
+                <Item key={p.id} on={patientId === p.id} onClick={() => { setPatientId(p.id); setDoctor(null) }}>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-100 text-sm font-bold text-teal-700">{String(p.full_name).slice(0, 1)}</span>
+                  <span className="min-w-0 grow"><b className="block truncate font-semibold">{p.full_name}</b><span className="block truncate text-[11px] opacity-75">{p.mrn}{p.phone ? ` · ${p.phone}` : ""}</span></span>
+                  {Number(p.due) > 0 && <span className="rounded-full bg-rose-100 px-1.5 text-[11px] font-bold text-rose-700">{money(p.due)}</span>}
+                </Item>
+              ))}
+            </>)}
+          </div>
+        </section>
 
-        <div className="flex min-h-[520px] flex-col gap-2">
-          <Box title={searchAll ? tr("كل الملفات") : tr("مرضى اليوم")} icon={<Users className="h-4 w-4" />} search={q.pat} onSearch={(v) => setQ({ ...q, pat: v })}
-            extra={<label className="flex items-center gap-1 text-[11px] font-semibold"><input type="checkbox" className="accent-teal-600" checked={searchAll} onChange={(e) => setSearchAll(e.target.checked)} />{tr("كل الملفات")}</label>}>
-            {searchAll && q.pat.trim().length < 2 && <p className="p-3 text-center text-xs text-slate-400">{tr("اكتب حرفين على الأقل للبحث في كل الملفات")}</p>}
-            {patients.map((p) => (
-              <Item key={p.id} on={patientId === p.id} onClick={() => { setPatientId(p.id); setDoctor(null) }}>
-                <span className="grow truncate"><b className="font-semibold">{p.full_name}</b><span className="block text-[11px] opacity-75">{p.mrn}{p.phone ? ` · ${p.phone}` : ""}</span></span>
-                {Number(p.due) > 0 && <span className="rounded-full bg-rose-100 px-1.5 text-[11px] font-bold text-rose-700">{money(p.due)}</span>}
-              </Item>
-            ))}
-          </Box>
-          <Box title={tr("الأطباء")} icon={<IdCard className="h-4 w-4" />} search={q.doc} onSearch={(v) => setQ({ ...q, doc: v })}>
-            {doctors.map((d) => (
-              <Item key={d.id} on={doctor === d.id} title={tr("نقرتان للتسجيل عند الطبيب")} onClick={() => setDoctor(d.id)} onDoubleClick={() => { setDoctor(d.id); openReg(null) }}>
-                <span className="grow truncate"><b className="font-semibold">{d.name}</b><span className="block text-[11px] opacity-75">{d.specialty_name || ""}</span></span>
-                <span className="text-xs">{money(d.consultation_fee)}</span>
-              </Item>
-            ))}
-          </Box>
-        </div>
-
-        <div className="flex min-h-[520px] min-w-0 flex-col gap-2">
+        {/* المريض المختار */}
+        <section className="flex min-h-[420px] min-w-0 flex-col gap-2 lg:min-h-0">
           {!patient ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-white text-slate-500 dark:bg-slate-950">
               <IdCard className="h-10 w-10 text-teal-500" /><b>{tr("اختر مريضاً من القائمة أو ابحث في كل الملفات")}</b><span className="text-sm">{tr("ثم اختر الطبيب والخدمة وأضفها")}</span>
             </div>
           ) : <>
-            <div className="flex items-center gap-3 rounded-xl border bg-white p-3 dark:bg-slate-950">
-              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-teal-100 text-lg font-bold text-teal-700">{String(patient.full_name).slice(0, 1)}</div>
-              <div className="min-w-0 grow">
-                <div className="truncate text-lg font-bold">{patient.full_name}</div>
-                <div className="flex flex-wrap gap-x-4 text-xs text-slate-500"><span>{tr("ملف")} <b>{patient.mrn}</b></span><span>{genderName(patient.gender)} {patient.age ?? ""}</span>
-                  {patient.phone && <bdi dir="ltr">{patient.phone}</bdi>}<span>{patient.insurer_name ? `${patient.insurer_name} · ${Number(patient.coverage)}%` : tr("نقدي")}</span>
-                  {patient.allergies && <span className="font-bold text-rose-600">{tr("حساسية")}: {patient.allergies}</span>}</div>
+            <div className="rounded-xl border bg-white shadow-sm dark:bg-slate-950">
+              <div className="flex items-center gap-3 p-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teal-100 text-lg font-bold text-teal-700">{String(patient.full_name).slice(0, 1)}</div>
+                <div className="min-w-0 grow">
+                  <div className="truncate text-lg font-bold">{patient.full_name}</div>
+                  <div className="flex flex-wrap gap-x-4 text-xs text-slate-500"><span>{tr("ملف")} <b>{patient.mrn}</b></span><span>{genderName(patient.gender)} {patient.age ?? ""}</span>
+                    {patient.phone && <bdi dir="ltr">{patient.phone}</bdi>}<span>{patient.insurer_name ? `${patient.insurer_name} · ${Number(patient.coverage)}%` : tr("نقدي")}</span></div>
+                </div>
+                <Button size="icon" variant="ghost" title={tr("تعديل الملف")} onClick={() => setDialog("edit")}><Pencil className="h-4 w-4" /></Button>
               </div>
-              <Button size="icon" variant="ghost" title={tr("تعديل الملف")} onClick={() => setDialog("edit")}><Pencil className="h-4 w-4" /></Button>
+              {patient.allergies && <div className="border-t bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 dark:bg-rose-950/40">{tr("حساسية")}: {patient.allergies}</div>}
+              <div className="flex flex-wrap items-center gap-2 border-t bg-slate-50/70 px-3 py-2 dark:bg-slate-900/60">
+                <span className="text-xs font-bold text-slate-600">{tr("الطبيب")}</span>
+                <DoctorCombo className="max-w-xs" doctors={doctors} value={doctor ? String(doctor) : ""} onChange={(id) => setDoctor(id ? Number(id) : null)} />
+                <Button size="sm" variant="outline" className="h-9" onClick={() => openReg(null)}><IdCard className="me-1.5 h-4 w-4" />{tr("تسجيل عند الطبيب")}</Button>
+                {pd.visits.map((v) => (
+                  <button key={v.id} type="button" title={tr("نقرتان لفتح نموذج التسجيل")} onClick={() => setDoctor(v.doctor_id)} onDoubleClick={() => openReg(v.id)}
+                    className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${doctor === v.doctor_id ? "border-teal-500 bg-teal-50 text-teal-800 dark:bg-teal-950" : "bg-white dark:bg-slate-950"}`}>
+                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-800 px-1 text-[11px] text-white">{v.queue_no ?? "—"}</span>{v.doctor_name}
+                    {v.is_followup && <Badge value={tr("مراجعة")} tone="bg-violet-100 text-violet-700" />}
+                    {v.insurance_set && <Badge value={v.insurer_name || tr("نقدي")} tone="bg-sky-100 text-sky-800" />}
+                    {Number(v.due) > 0 && <Badge value={money(v.due)} tone="bg-rose-100 text-rose-700" />}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {pd.visits.map((v) => (
-                <button key={v.id} type="button" title={tr("نقرتان لفتح نموذج التسجيل")} onClick={() => setDoctor(v.doctor_id)} onDoubleClick={() => openReg(v.id)}
-                  className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${doctor === v.doctor_id ? "border-teal-500 bg-teal-50 text-teal-800" : "bg-white dark:bg-slate-950"}`}>
-                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-800 px-1 text-[11px] text-white">{v.queue_no ?? "—"}</span>{v.doctor_name}
-                  {v.is_followup && <Badge value={tr("مراجعة")} tone="bg-violet-100 text-violet-700" />}
-                  {v.insurance_set && <Badge value={v.insurer_name || tr("نقدي")} tone="bg-sky-100 text-sky-800" />}
-                  {Number(v.due) > 0 && <Badge value={money(v.due)} tone="bg-rose-100 text-rose-700" />}
-                </button>
-              ))}
-              {!pd.visits.length && <span className="text-xs text-slate-500">{tr("لا تسجيلات للمريض في هذا اليوم — اختر الطبيب واضغط «تسجيل عند الطبيب» أو «إضافة خدمة»")}</span>}
+            <div className="flex min-h-0 flex-1 flex-col">
+              <MiniTable rows={pd.lines} rowKey={(l) => `${l.kind}-${l.line_id}`} selectedKey={line ? `${line.kind}-${line.line_id}` : null} onSelect={setLine} maxHeight="100%"
+                empty={pd.visits.length ? tr("لا بنود") : tr("لا تسجيلات للمريض في هذا اليوم — اختر الطبيب ثم «تسجيل عند الطبيب» أو أضف خدمة")}
+                rowClass={(l) => (l.billed ? "text-slate-500" : "")}
+                columns={[
+                  { label: tr("الخدمة"), className: "w-full", footer: tr("المجموع"), render: (l) => <span className="flex items-center gap-2">
+                    <span className={`rounded px-1.5 text-[11px] font-bold ${l.billed ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>{l.billed ? "✓ " : ""}{tr(KIND_TAG[l.kind])}</span>{l.service}</span> },
+                  { label: tr("الكمية"), className: "text-end tabular-nums", render: (l) => Number(l.quantity) },
+                  { label: tr("السعر"), className: "text-end tabular-nums", render: (l) => money(l.price) },
+                  ...(anyCov || Number(patient.coverage) > 0 ? [{ label: tr("التأمين"), className: "text-end", render: (l: Row) => `${visitCov(l.visit_id)}%` }] : []),
+                  { label: anyCov || Number(patient.coverage) > 0 ? tr("على المريض") : tr("المبلغ"), className: "text-end tabular-nums", render: (l) => <b>{money(share(l))}</b>, footer: <b>{money(anyCov || Number(patient.coverage) > 0 ? totalShare : total)}</b> },
+                  { label: tr("الطبيب"), render: (l) => l.doctor_name },
+                  { label: tr("المستخدم"), render: (l) => l.user_name },
+                ]} />
             </div>
-            <MiniTable rows={pd.lines} rowKey={(l) => `${l.kind}-${l.line_id}`} selectedKey={line ? `${line.kind}-${line.line_id}` : null} onSelect={setLine} empty={tr("لا بنود")}
-              rowClass={(l) => (l.billed ? "text-slate-500" : "")}
-              columns={[
-                { label: tr("الخدمة"), className: "w-full", footer: tr("المجموع"), render: (l) => <span className="flex items-center gap-2">
-                  <span className={`rounded px-1.5 text-[11px] font-bold ${l.billed ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>{l.billed ? "✓ " : ""}{tr(KIND_TAG[l.kind])}</span>{l.service}</span> },
-                { label: tr("الكمية"), render: (l) => Number(l.quantity) },
-                { label: tr("السعر"), render: (l) => money(l.price) },
-                ...(anyCov || Number(patient.coverage) > 0 ? [{ label: tr("التأمين"), render: (l: Row) => `${visitCov(l.visit_id)}%` }] : []),
-                { label: anyCov || Number(patient.coverage) > 0 ? tr("على المريض") : tr("المبلغ"), render: (l) => <b>{money(share(l))}</b>, footer: money(anyCov || Number(patient.coverage) > 0 ? totalShare : total) },
-                { label: tr("الطبيب"), render: (l) => l.doctor_name },
-                { label: tr("المستخدم"), render: (l) => l.user_name },
-              ]} />
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-xl border bg-white px-3 py-2 text-sm dark:bg-slate-950">
+              <span className="text-slate-500">{tr("البنود")} <b className="text-slate-800 dark:text-slate-100">{pd.lines.length}</b></span>
+              <span className="text-slate-500">{tr("غير مفوتر")} <b className="tabular-nums text-slate-800 dark:text-slate-100">{money(unbilled.reduce((sum, l) => sum + share(l), 0))}</b></span>
+              {pd.visits.some((v) => Number(v.due) > 0) && <span className="text-rose-600">{tr("مستحق")} <b className="tabular-nums">{money(pd.visits.reduce((sum, v) => sum + Number(v.due || 0), 0))}</b></span>}
+              <span className="grow" />
+              <Button size="sm" className="bg-teal-600 hover:bg-teal-700" onClick={() => { if (needToday()) setDialog("pay") }}><Wallet className="me-1.5 h-4 w-4" />{tr("القبض")}</Button>
+            </div>
           </>}
-        </div>
+        </section>
+
+        {/* الخدمات */}
+        <section className={panel}>
+          <div className="flex items-center gap-2 border-b px-3 py-2 text-[13px] font-bold"><Tags className="h-4 w-4 text-teal-600" />{tr("الخدمات")}<span className="grow" /><span className="text-[11px] font-normal text-slate-400">{tr("نقرتان للإضافة")}</span></div>
+          <div className="flex max-h-28 flex-wrap gap-1 overflow-y-auto border-b p-2">
+            {[{ id: null as number | null, name: tr("الكل") }, ...cats.map((c) => ({ id: Number(c.id) as number | null, name: c.name }))].map((c) => (
+              <button key={c.id ?? "all"} type="button" onClick={() => { setCat(c.id); setSvc(null) }}
+                className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${cat === c.id ? "border-teal-600 bg-teal-600 text-white" : "bg-white text-slate-600 hover:border-teal-400 dark:bg-slate-900 dark:text-slate-300"}`}>{c.name}</button>
+            ))}
+          </div>
+          {searchBox(q.svc, (v) => setQ({ ...q, svc: v }), tr("ابحث عن خدمة بالاسم أو الرمز"))}
+          <div className="min-h-0 flex-1 overflow-y-auto p-1">
+            {!services.length && <p className="p-4 text-center text-xs text-slate-400">{tr("لا خدمات")}</p>}
+            {services.map((s) => <Item key={s.id} on={svc === s.id} title={tr("نقرتان للإضافة")} onClick={() => setSvc(s.id)} onDoubleClick={() => { setSvc(s.id); void addService(s.id) }}>
+              <b className="min-w-0 grow truncate font-semibold">{s.name}</b><span className="text-xs tabular-nums opacity-80">{money(s.price)}</span></Item>)}
+          </div>
+          <div className="flex items-center gap-2 border-t bg-slate-50 p-2 dark:bg-slate-900">
+            <span className="text-xs font-bold">{tr("الكمية")}</span>
+            <input className={cn(INPUT_CLASS, "w-16 text-center")} type="number" dir="ltr" min={1} value={qty} onChange={(e) => setQty(e.target.value)} />
+            <Button className="grow bg-teal-600 hover:bg-teal-700" onClick={() => void addService()}><PlusCircle className="me-1.5 h-4 w-4" />{tr("إضافة")}</Button>
+          </div>
+        </section>
       </div>
 
-      <PatientDialog open={dialog === "new" || dialog === "edit"} patientId={dialog === "edit" ? patientId : null} onClose={() => setDialog(null)}
+      <PatientDialog open={dialog === "edit"} patientId={patientId} onClose={() => setDialog(null)}
         onSaved={(id) => { setDialog(null); setPatientId(id); refresh() }} />
       <RegistrationForm open={dialog === "reg"} visitId={regId} patientId={patientId} doctorId={doctor} date={date} onClose={() => setDialog(null)}
         onSaved={(vid, pid) => { setRegId(vid); setPatientId(pid); refresh() }} />
