@@ -337,6 +337,33 @@ export async function listPayments(filters: { from?: string | null; to?: string 
   `
 }
 
+/** حساب الصندوق الافتراضي لقبض المستشفى (العملة الأساسية): «حسابات الصندوق للمستخدم» (صف الفرع أولاً ثم صف كل الفروع)،
+ *  وإن لم يُعرَّف فالحساب الافتراضي للنظام بالعملة (virtual_cash_bank_accounts) — نفس ترتيب lib/pos-accounts.ts */
+export async function defaultCashAccount(userId: string, branchId: number | null) {
+  const currencyId = Number(await getBaseCurrencyId()) || 1
+  const hasUserTable = (await sql`SELECT to_regclass('users_currencies_default_account_tbl') IS NOT NULL AS ok`)[0]?.ok
+  const userRows = hasUserTable ? await sql`
+    WITH selected_user AS (
+      SELECT id, user_id FROM user_settings WHERE user_id::text = ${userId} OR id::text = ${userId}
+      ORDER BY CASE WHEN user_id::text = ${userId} THEN 0 ELSE 1 END LIMIT 1
+    )
+    SELECT d.account_id FROM users_currencies_default_account_tbl d
+    JOIN selected_user u ON d.user_id::text = u.id::text OR d.user_id::text = u.user_id::text
+    WHERE d.currency_id = ${currencyId} AND d.account_id IS NOT NULL
+      AND (d.branch_id IS NULL OR d.branch_id = ${branchId}::int)
+    ORDER BY CASE WHEN d.branch_id = ${branchId}::int THEN 0 ELSE 1 END, CASE WHEN d.user_id::text = u.id::text THEN 0 ELSE 1 END, d.id DESC LIMIT 1
+  ` as any[] : []
+  let accountId = Number(userRows[0]?.account_id) || 0
+  let source = accountId ? "user" : ""
+  if (!accountId) {
+    const hasVirtual = (await sql`SELECT to_regclass('virtual_cash_bank_accounts') IS NOT NULL AS ok`)[0]?.ok
+    const [virtual] = hasVirtual ? (await sql`SELECT cash_account_id FROM virtual_cash_bank_accounts WHERE currency_id = ${currencyId} ORDER BY id DESC LIMIT 1`) as any[] : []
+    accountId = Number(virtual?.cash_account_id) || 0
+    if (accountId) source = "settings"
+  }
+  return { account_id: accountId || null, source }
+}
+
 /** بيانات طباعة سند قبض المستشفى */
 export async function paymentPrint(paymentId: number) {
   await ensureHospitalTables()

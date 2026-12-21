@@ -27,7 +27,7 @@ import * as Rep from "@/lib/hospital-reports"
 import * as Sup from "@/lib/hospital-support"
 import * as Ward from "@/lib/hospital-ward-stock"
 import { getSmsSettings, logSms, sendSmsRaw } from "@/lib/sms"
-import { cancelInvoice, checkout, listInvoices, listPayments, paymentPrint, visitBillingState } from "@/lib/hospital-billing"
+import { cancelInvoice, checkout, defaultCashAccount, listInvoices, listPayments, paymentPrint, visitBillingState } from "@/lib/hospital-billing"
 
 export const dynamic = "force-dynamic"
 
@@ -115,10 +115,11 @@ export async function GET(request: NextRequest) {
       if (view === "reg-defaults") return ok(await registrationDefaults(id, date || null))
       return ok(await patientHistory(id, Number(params.get("exclude")) || null))
     }
-    if (["billing-state", "invoices", "payments", "payment-print", "payment-users"].includes(view)) {
-      const auth = view === "billing-state" || view === "payment-print" ? await any(["hos_billing", "hos_registration", "hos_inpatient", "hos_admissions_office"])
+    if (["billing-state", "invoices", "payments", "payment-print", "payment-users", "cash-default"].includes(view)) {
+      const auth = view === "billing-state" || view === "payment-print" || view === "cash-default" ? await any(["hos_billing", "hos_registration", "hos_inpatient", "hos_admissions_office"])
         : view === "payments" || view === "payment-users" ? await any(["hos_billing", "hos_registration"]) : await need("hos_billing")
       if (!auth.ok) return auth.response
+      if (view === "cash-default") return ok(await defaultCashAccount(String(auth.userId), Number(request.headers.get("x-branch-id")) || null))
       if (view === "billing-state") return ok(await visitBillingState(id, params.get("mine") === "1" ? String(auth.userId) : null))
       if (view === "invoices") return ok({ rows: await listInvoices({ from: params.get("from"), to: params.get("to"), status: params.get("status"), patientId: Number(params.get("patient_id")) || null }) })
       if (view === "payments") return ok({ rows: await listPayments({ from: params.get("from"), to: params.get("to") }) })
