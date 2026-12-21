@@ -91,7 +91,9 @@ export async function GET(request: NextRequest) {
     if (view === "me") {
       const auth = await any(["hos_clinical", "hos_nursing", "hos_registration"])
       if (!auth.ok) return auth.response
-      return ok({ user_id: String(auth.userId), doctor: await doctorForUser(auth.userId), nurse: await nurseForUser(auth.userId) })
+      // other_day: صلاحية «التسجيل والإضافة في يوم سابق أو لاحق»
+      const otherDay = (await authorizeTransaction(request, "hos_registration", "post")).ok
+      return ok({ user_id: String(auth.userId), doctor: await doctorForUser(auth.userId), nurse: await nurseForUser(auth.userId), other_day: otherDay })
     }
     if (view === "patients" || view === "patient") {
       const auth = await any(["hos_patients", "hos_registration", "hos_clinical"])
@@ -110,7 +112,7 @@ export async function GET(request: NextRequest) {
       if (view === "reg-form") return ok(await registrationForm(id))
       if (view === "reg-form-list") return ok({ rows: await registrationFormList(date) })
       if (view === "reg-find") return ok(await findRegistration(params.get("no") || ""))
-      if (view === "reg-defaults") return ok(await registrationDefaults(id))
+      if (view === "reg-defaults") return ok(await registrationDefaults(id, date || null))
       return ok(await patientHistory(id, Number(params.get("exclude")) || null))
     }
     if (["billing-state", "invoices", "payments", "payment-print", "payment-users"].includes(view)) {
@@ -425,9 +427,20 @@ export async function POST(request: NextRequest) {
     if (["reg_line", "reg_cancel", "reg_form", "visit_service"].includes(action)) {
       const auth = await guard("hos_registration", action === "reg_cancel" ? "delete" : action === "reg_form" && id ? "update" : "create")
       if (!auth.ok) return auth.response
-      if (action === "reg_line") return ok(await addRegistrationLine(body, auth.userId, auth.branchId || null))
+      // تاريخ غير اليوم (تسجيل/إضافة جديدة) يحتاج صلاحية «التسجيل والإضافة في يوم سابق أو لاحق»
+      let visitDate: string | null = null
+      const wanted = /^\d{4}-\d{2}-\d{2}$/.test(String(body.date || "")) ? String(body.date) : null
+      if (wanted && (action === "reg_line" || (action === "reg_form" && !id))) {
+        const [diff] = (await sql`SELECT ${wanted}::date <> CURRENT_DATE AS other`) as any[]
+        if (diff?.other) {
+          const other = await guard("hos_registration", "post")
+          if (!other.ok) return other.response
+          visitDate = wanted
+        }
+      }
+      if (action === "reg_line") return ok(await addRegistrationLine(body, auth.userId, auth.branchId || null, visitDate))
       if (action === "reg_cancel") { await cancelRegistration(visitId, String(body.reason || "")); return ok({ ok: true }) }
-      if (action === "reg_form") return ok(await saveRegistration(body, auth.userId, auth.branchId || null))
+      if (action === "reg_form") return ok(await saveRegistration(body, auth.userId, auth.branchId || null, visitDate))
       return ok({ id: await addVisitService(visitId, Number(body.service_id) || 0, Number(body.quantity) || 1, body.note || null, auth.userId) })
     }
     if (action === "checkout" || action === "invoice_cancel") {

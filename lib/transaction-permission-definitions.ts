@@ -431,7 +431,7 @@ export const TRANSACTION_FAMILY_ACTIONS: Partial<Record<TransactionFamily, Trans
   mun_prepaid: ["access", "view", "create", "delete", "post"],
   hos_settings: ["access", "update"],
   hos_patients: ["access", "view", "create", "update"],
-  hos_registration: ["access", "view", "create", "update", "delete"],
+  hos_registration: ["access", "view", "create", "update", "delete", "post"],
   hos_billing: ["access", "view", "create", "delete"],
   hos_clinical: ["access", "view", "create", "delete"],
   hos_nursing: ["access", "view", "create", "delete"],
@@ -517,6 +517,8 @@ export const TRANSACTION_PERMISSION_NAME_OVERRIDES: Partial<Record<TransactionFa
   supplier_evaluation: { view: "استعلام تقييم الموردين", create: "إضافة تقييم مورد", delete: "حذف تقييم مورد" },
   import_file: { post: "تغيير حالة ملفات الاستيراد (شحن/وصول/تخليص/إغلاق)" },
   fuel_posting: { post: "ترحيل وإلغاء ترحيل قراءات المحروقات" },
+  // التسجيل عند الطبيب والخدمات والقبض لتاريخ غير اليوم (hos-registration + api/hospitals reg_line/reg_form)
+  hos_registration: { post: "التسجيل والإضافة في يوم سابق أو لاحق - المستشفى" },
   fuel_shift: { create: "فتح شفت محروقات", post: "إغلاق شفت المحروقات وترحيله / إعادة فتحه", delete: "حذف شفت محروقات مفتوح" },
 }
 

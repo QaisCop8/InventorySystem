@@ -57,8 +57,8 @@ type RegForm = {
 const blankForm = (): RegForm => ({ id: 0, patient: null, doctor_id: "", insurer_id: "", insurance_card_no: "", insurance_receipt_no: "", transfer: false, referred_to_doctor_id: "" })
 const snap = (f: RegForm) => JSON.stringify({ ...f, patient: f.patient?.patient_id ?? null })
 
-function RegistrationForm({ open, visitId, patientId, doctorId, date, onClose, onSaved }: {
-  open: boolean; visitId: number | null; patientId: number | null; doctorId: number | null; date: string; onClose: () => void; onSaved: (visitId: number, patientId: number) => void
+function RegistrationForm({ open, visitId, patientId, doctorId, date, otherDay = false, onClose, onSaved }: {
+  open: boolean; visitId: number | null; patientId: number | null; doctorId: number | null; date: string; otherDay?: boolean; onClose: () => void; onSaved: (visitId: number, patientId: number) => void
 }) {
   const { setup } = useHosSetup()
   const [f, setF] = useState<RegForm>(blankForm())
@@ -106,7 +106,7 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, onClose, o
   }
   const pickPatient = async (pid: number, base: RegForm, clean = false) => {
     try {
-      const res = await hosGet<{ patient: Row; today: Row[]; account: Row | null }>(`view=reg-defaults&id=${pid}`)
+      const res = await hosGet<{ patient: Row; today: Row[]; account: Row | null }>(`view=reg-defaults&id=${pid}&date=${date}`)
       const p = res.patient
       setAccount(res.account); setTodayRegs(res.today)
       const next: RegForm = { ...base, patient: p, insurer_id: p.insurance_expired ? "" : String(p.patient_insurer_id ?? ""), insurance_card_no: p.insurance_expired ? "" : (p.patient_card_no ?? ""), insurance_receipt_no: "" }
@@ -145,12 +145,12 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, onClose, o
     if (!p) { setError(tr("اختر المريض")); return }
     if (!f.doctor_id) { setError(tr("اختر الطبيب المسؤول")); return }
     if (f.transfer && !f.referred_to_doctor_id) { setError(tr("اختر الطبيب المحوَّل إليه أو ألغِ «يحوّل إلى»")); return }
-    if (!f.id && date !== todayIso()) { setError(tr("التسجيل الجديد لتاريخ اليوم فقط")); return }
+    if (!f.id && date !== todayIso() && !otherDay) { setError(tr("التسجيل الجديد لتاريخ اليوم فقط")); return }
     if (locked) { setError(tr("التسجيل ملغى")); return }
     setBusy(true)
     try {
       const res = await hosPost<{ id: number; created: boolean }>({
-        action: "reg_form", id: f.id || null, patient_id: p.patient_id, doctor_id: f.doctor_id, insurer_id: f.insurer_id || null,
+        action: "reg_form", id: f.id || null, date, patient_id: p.patient_id, doctor_id: f.doctor_id, insurer_id: f.insurer_id || null,
         insurance_card_no: f.insurance_card_no, insurance_receipt_no: f.insurance_receipt_no, referred_to_doctor_id: f.transfer ? f.referred_to_doctor_id : null,
       })
       await openVisit(res.id); void loadList()
@@ -519,7 +519,9 @@ export default function HosRegistration() {
   const [onlyUnpaid, setOnlyUnpaid] = useState(true)
   const [onlyMine, setOnlyMine] = useState(true)
   const [meId, setMeId] = useState<string | null>(null)
-  useEffect(() => { hosGet<{ user_id: string }>("view=me").then((r) => setMeId(String(r.user_id || ""))).catch(() => setMeId(null)) }, [])
+  // otherDay: صلاحية «التسجيل والإضافة في يوم سابق أو لاحق»
+  const [otherDay, setOtherDay] = useState(false)
+  useEffect(() => { hosGet<{ user_id: string; other_day?: boolean }>("view=me").then((r) => { setMeId(String(r.user_id || "")); setOtherDay(Boolean(r.other_day)) }).catch(() => setMeId(null)) }, [])
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
   const [confirm, setConfirm] = useState<null | { message: string; run: () => void }>(null)
@@ -559,14 +561,14 @@ export default function HosRegistration() {
   const totalShare = lines.reduce((s, l) => s + share(l), 0)
   const visitsForPay = pd.visits.map((v) => ({ ...v, unbilled: mineLines.filter((l) => l.visit_id === v.id && !l.billed).reduce((s, l) => s + Number(l.quantity) * Number(l.price), 0) }))
 
-  const needToday = () => { if (!isToday) { setError(tr("الإضافة والقبض لتاريخ اليوم فقط — عُد إلى اليوم")); return false } return true }
+  const needToday = () => { if (!isToday && !otherDay) { setError(tr("الإضافة والقبض لتاريخ اليوم فقط — عُد إلى اليوم")); return false } return true }
   const addService = async (serviceId: number | null = svc) => {
     if (!patientId) { setError(tr("اختر المريض")); return }
     if (!doctor) { setError(tr("اختر الطبيب")); return }
     if (!serviceId) { setError(tr("اختر الخدمة")); return }
     if (!needToday()) return
     try {
-      const res = await hosPost<Row>({ action: "reg_line", patient_id: patientId, doctor_id: doctor, service_id: serviceId, quantity: Number(qty) || 1 })
+      const res = await hosPost<Row>({ action: "reg_line", date, patient_id: patientId, doctor_id: doctor, service_id: serviceId, quantity: Number(qty) || 1 })
       ok(res.created ? tr("سُجّل المريض عند الطبيب وأُضيفت الكشفية والخدمة") : tr("تمت إضافة الخدمة")); setQty("1"); refresh()
     } catch (cause) { setError(errorText(cause, tr("تعذر الإضافة"))) }
   }
@@ -602,6 +604,17 @@ export default function HosRegistration() {
       <input className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 ps-8 text-sm outline-none transition focus:border-teal-500 focus:bg-white focus:ring-2 focus:ring-teal-500/15 dark:border-slate-800 dark:bg-slate-900" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
     </div>
   )
+  // طباعة كشف اليوم في نافذة مستقلة (window.print للشاشة كلها يطبع صفحة فارغة)
+  const printDay = () => {
+    const pRows = day.patients.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.full_name)}</td><td>${esc(p.mrn)}</td><td>${esc(p.phone || "")}</td><td>${Number(p.visits) || 0}</td><td>${money(p.due)}</td></tr>`).join("")
+    const lRows = day.lines.map((l) => `<tr><td>${esc(fmtDateTime(l.created_at))}</td><td>${esc(l.patient_name)}</td><td>${esc(l.doctor_name || "")}</td><td>${esc(l.service)}</td><td>${Number(l.quantity)}</td><td>${money(l.price)}</td><td>${money(Number(l.quantity) * Number(l.price))}</td><td>${l.billed ? esc(tr("مفوتر")) : ""}</td></tr>`).join("")
+    printHtml(tr("التسجيل والاستقبال"), `
+      <h1>${esc(tr("التسجيل والاستقبال"))} — ${esc(fmtDate(date))}</h1>
+      <div class="meta"><span>${esc(tr("مرضى اليوم"))}: <b>${day.patients.length}</b></span><span>${esc(tr("حركات اليوم"))}: <b>${day.lines.length}</b></span>
+        <span>${esc(tr("المقبوض"))}: <b>${money(dayCash)}</b></span><span>${esc(tr("مستحق"))}: <b>${money(dueTotal)}</b></span></div>
+      ${pRows ? `<table><thead><tr><th>#</th><th>${esc(tr("المريض"))}</th><th>${esc(tr("رقم الملف"))}</th><th>${esc(tr("الهاتف"))}</th><th>${esc(tr("التسجيلات"))}</th><th>${esc(tr("مستحق"))}</th></tr></thead><tbody>${pRows}</tbody></table>` : `<p class="muted">${esc(tr("لا مرضى مسجلين في هذا اليوم"))}</p>`}
+      ${lRows ? `<table><thead><tr><th>${esc(tr("الوقت"))}</th><th>${esc(tr("المريض"))}</th><th>${esc(tr("الطبيب"))}</th><th>${esc(tr("البند"))}</th><th>${esc(tr("الكمية"))}</th><th>${esc(tr("السعر"))}</th><th>${esc(tr("المبلغ"))}</th><th></th></tr></thead><tbody>${lRows}</tbody></table>` : ""}`)
+  }
   const unbilled = mineLines.filter((l) => !l.billed)
   const insured = anyCov || Number(patient?.coverage) > 0
   const dueTotal = day.patients.reduce((s, p) => s + Number(p.due || 0), 0)
@@ -616,7 +629,7 @@ export default function HosRegistration() {
         <div className="pointer-events-none absolute -top-16 end-10 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
         <div className="relative flex flex-wrap items-center gap-3">
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25"><IdCard className="h-6 w-6" /></span>
-          <div><h1 className="text-lg font-bold leading-tight">{tr("التسجيل والاستقبال")}</h1><p className="text-xs text-teal-50/80">{fmtDate(date)}{!isToday && <span className="ms-2 rounded-full bg-amber-400/90 px-2 text-[11px] font-bold text-amber-950">{tr("يوم سابق")}</span>}</p></div>
+          <div><h1 className="text-lg font-bold leading-tight">{tr("التسجيل والاستقبال")}</h1><p className="text-xs text-teal-50/80">{fmtDate(date)}{!isToday && <span className="ms-2 rounded-full bg-amber-400/90 px-2 text-[11px] font-bold text-amber-950">{date < todayIso() ? tr("يوم سابق") : tr("يوم لاحق")}</span>}</p></div>
           <span className="grow" />
           <div className="flex items-center gap-1 rounded-xl bg-white/12 p-1 ring-1 ring-white/20">
             <button type="button" className="rounded-lg p-1.5 hover:bg-white/15" title={tr("اليوم السابق")} onClick={() => setDate(shiftDay(date, -1))}><ChevronRight className="h-4 w-4 ltr:rotate-180" /></button>
@@ -636,7 +649,7 @@ export default function HosRegistration() {
             <button type="button" onClick={() => openReg(null, true)} className="flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-bold text-teal-800 shadow-sm transition hover:bg-teal-50"><UserPlus className="h-4 w-4" />{tr("تسجيل مريض جديد")}</button>
             <button type="button" onClick={() => { if (!patientId) { setError(tr("اختر المريض")); return } if (needToday()) setDialog("pay") }} className="flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-amber-950 shadow-sm transition hover:bg-amber-300"><Wallet className="h-4 w-4" />{tr("القبض")}</button>
             <button type="button" onClick={() => setDialog("receipts")} className="flex items-center gap-2 rounded-xl bg-white/12 px-3 py-2 text-sm font-semibold ring-1 ring-white/25 transition hover:bg-white/20"><ClipboardList className="h-4 w-4" />{tr("كشف المقبوضات")}</button>
-            <button type="button" onClick={() => window.print()} title={tr("طباعة")} className="flex items-center rounded-xl bg-white/12 px-3 py-2 ring-1 ring-white/25 transition hover:bg-white/20"><Printer className="h-4 w-4" /></button>
+            <button type="button" onClick={printDay} title={tr("طباعة")} className="flex items-center rounded-xl bg-white/12 px-3 py-2 ring-1 ring-white/25 transition hover:bg-white/20"><Printer className="h-4 w-4" /></button>
           </div>
         </div>
       </div>
@@ -780,7 +793,7 @@ export default function HosRegistration() {
 
       <PatientDialog open={dialog === "edit"} patientId={patientId} onClose={() => setDialog(null)}
         onSaved={(id) => { setDialog(null); setPatientId(id); refresh() }} />
-      <RegistrationForm open={dialog === "reg"} visitId={regId} patientId={regFresh ? null : patientId} doctorId={regFresh ? null : doctor} date={date} onClose={() => setDialog(null)}
+      <RegistrationForm open={dialog === "reg"} visitId={regId} patientId={regFresh ? null : patientId} doctorId={regFresh ? null : doctor} date={date} otherDay={otherDay} onClose={() => setDialog(null)}
         onSaved={(vid, pid) => { setRegId(vid); setPatientId(pid); refresh() }} />
       <CheckoutDialog open={dialog === "pay"} patient={patient} visits={visitsForPay} onlyMine={onlyMine && !!meId} onClose={() => setDialog(null)}
         onDone={(paymentId) => { setDialog(null); ok(tr("تمت الفوترة والقبض")); refresh(); if (paymentId) void printHospitalReceipt(paymentId) }} />

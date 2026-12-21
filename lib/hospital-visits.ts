@@ -72,7 +72,7 @@ export function linesSql(where: string) {
 // ------------------------------------------------------------------
 // إنشاء تسجيل
 // ------------------------------------------------------------------
-export async function createVisitInTx(patientId: number, doctorId: number | null, kind: string, chiefComplaint: string | null, userId: string, branchId: number | null) {
+export async function createVisitInTx(patientId: number, doctorId: number | null, kind: string, chiefComplaint: string | null, userId: string, branchId: number | null, visitDate: string | null = null) {
   const [patient] = (await sql`SELECT is_active, deceased_at FROM hos_patients WHERE id = ${patientId}`) as any[]
   if (!patient || !patient.is_active) throw new HospitalError("المريض غير موجود أو موقوف")
   if (patient.deceased_at) throw new HospitalError("المريض متوفى — لا يُفتح له تسجيل أو إدخال")
@@ -85,21 +85,21 @@ export async function createVisitInTx(patientId: number, doctorId: number | null
     const [dep] = (await sql`SELECT id FROM hos_departments WHERE kind = 'emergency' AND is_active ORDER BY id LIMIT 1`) as any[]
     departmentId = dep ? Number(dep.id) : null
   }
-  const queueNo = await nextQueueNo(kind, doctorId, departmentId)
+  const queueNo = await nextQueueNo(kind, doctorId, departmentId, visitDate)
   // مراجعة: زيارة سابقة غير مراجعة عند نفس الطبيب خلال مدة المراجعة
   let isFollowup = false
   if (doctorId && kind === "outpatient") {
     const [follow] = (await sql`
       SELECT EXISTS (SELECT 1 FROM hos_visits v JOIN hos_doctors d ON d.id = v.doctor_id
         WHERE v.patient_id = ${patientId} AND v.doctor_id = ${doctorId} AND v.status <> 'cancelled' AND NOT v.is_followup
-          AND v.visit_date >= CURRENT_DATE - d.followup_days) AS yes
+          AND v.visit_date >= COALESCE(${visitDate}::date, CURRENT_DATE) - d.followup_days) AS yes
     `) as any[]
     isFollowup = Boolean(follow?.yes)
   }
   const visitNo = await nextNo("visit", "V")
   const [row] = (await sql`
-    INSERT INTO hos_visits (visit_no, patient_id, doctor_id, department_id, kind, queue_no, is_followup, chief_complaint, insert_user, branch_id)
-    VALUES (${visitNo}, ${patientId}, ${doctorId}, ${departmentId}, ${kind}, ${queueNo}, ${isFollowup}, ${chiefComplaint}, ${userId}, ${branchId})
+    INSERT INTO hos_visits (visit_no, patient_id, doctor_id, department_id, kind, queue_no, is_followup, chief_complaint, insert_user, branch_id, visit_date)
+    VALUES (${visitNo}, ${patientId}, ${doctorId}, ${departmentId}, ${kind}, ${queueNo}, ${isFollowup}, ${chiefComplaint}, ${userId}, ${branchId}, COALESCE(${visitDate}::date, CURRENT_DATE))
     RETURNING id
   `) as any[]
   return Number(row.id)
@@ -107,7 +107,7 @@ export async function createVisitInTx(patientId: number, doctorId: number | null
 
 /** رقم الدور اليومي (الشامل: Orders 0/1/2/3). الخارجي يتبع إعداد queue_mode؛ غيره دور لكل طبيب. قفل لكل نطاق حتى لا يتكرر الرقم.
  *  queue_with_appointments: الدور يبدأ بعد عدد المواعيد المحجوزة لليوم في النطاق نفسه (أرقامها محجوزة لأصحاب المواعيد). */
-export async function nextQueueNo(kind: string, doctorId: number | null, departmentId: number | null): Promise<number | null> {
+export async function nextQueueNo(kind: string, doctorId: number | null, departmentId: number | null, visitDate: string | null = null): Promise<number | null> {
   const settings = kind === "outpatient" ? await getHospitalSettings() : null
   const mode = settings?.queue_mode || "doctor"
   if (mode === "none") return null
@@ -116,7 +116,7 @@ export async function nextQueueNo(kind: string, doctorId: number | null, departm
   else await sql`SELECT pg_advisory_xact_lock(827100, ${doctorId ?? -(departmentId ?? 0)})`
   const [queue] = (await sql`
     SELECT COALESCE(MAX(queue_no), 0) AS n FROM hos_visits
-    WHERE visit_date = CURRENT_DATE AND kind = ${kind} AND (
+    WHERE visit_date = COALESCE(${visitDate}::date, CURRENT_DATE) AND kind = ${kind} AND (
       ${mode} = 'day'
       OR (${mode} = 'department' AND department_id IS NOT DISTINCT FROM ${departmentId}::int)
       OR (${mode} = 'doctor' AND (doctor_id = ${doctorId} OR (${doctorId}::int IS NULL AND doctor_id IS NULL AND department_id IS NOT DISTINCT FROM ${departmentId}::int))))
@@ -125,7 +125,7 @@ export async function nextQueueNo(kind: string, doctorId: number | null, departm
   if (settings?.queue_with_appointments) {
     const [appts] = (await sql`
       SELECT COUNT(*)::int AS n FROM hos_appointments a JOIN hos_doctors d ON d.id = a.doctor_id
-      WHERE a.appt_date = CURRENT_DATE AND a.status <> 'cancelled' AND (
+      WHERE a.appt_date = COALESCE(${visitDate}::date, CURRENT_DATE) AND a.status <> 'cancelled' AND (
         ${mode} = 'day' OR (${mode} = 'department' AND d.department_id IS NOT DISTINCT FROM ${departmentId}::int) OR (${mode} = 'doctor' AND a.doctor_id = ${doctorId}))
     `) as any[]
     base = Math.max(base, Number(appts.n))
@@ -230,7 +230,7 @@ export async function patientDay(patientId: number, date: string) {
 }
 
 /** إضافة بند من المكتب: يُسجَّل المريض عند الطبيب اليوم إن لم يكن مسجلاً (الكشفية تلقائياً)، ثم تُضاف الخدمة */
-export async function addRegistrationLine(input: any, userId: string, branchId: number | null) {
+export async function addRegistrationLine(input: any, userId: string, branchId: number | null, visitDate: string | null = null) {
   await ensureHospitalTables()
   const patientId = idOrNull(input.patient_id)
   const doctorId = idOrNull(input.doctor_id)
@@ -239,12 +239,12 @@ export async function addRegistrationLine(input: any, userId: string, branchId: 
   if (!doctorId) throw new HospitalError("اختر الطبيب")
   return withTenantTransaction(async () => {
     const [open] = (await sql`
-      SELECT id FROM hos_visits WHERE patient_id = ${patientId} AND doctor_id = ${doctorId} AND visit_date = CURRENT_DATE
+      SELECT id FROM hos_visits WHERE patient_id = ${patientId} AND doctor_id = ${doctorId} AND visit_date = COALESCE(${visitDate}::date, CURRENT_DATE)
         AND kind <> 'inpatient' AND status IN ('waiting', 'in_progress') ORDER BY id DESC LIMIT 1
     `) as any[]
     let visitId = open ? Number(open.id) : 0
     const created = !visitId
-    if (!visitId) { await assertPatientPhone(patientId); visitId = await createVisitInTx(patientId, doctorId, "outpatient", text(input.chief_complaint, 1000) || null, userId, branchId) }
+    if (!visitId) { await assertPatientPhone(patientId); visitId = await createVisitInTx(patientId, doctorId, "outpatient", text(input.chief_complaint, 1000) || null, userId, branchId, visitDate) }
     const lineId = serviceId ? await addServiceInTx(visitId, serviceId, num(input.quantity) || 1, null, userId) : null
     return { visit_id: visitId, created, line_id: lineId }
   })
@@ -321,13 +321,13 @@ export async function findRegistration(no: string) {
   return { id: Number(row.id) }
 }
 
-export async function registrationDefaults(patientId: number) {
+export async function registrationDefaults(patientId: number, date: string | null = null) {
   await ensureHospitalTables()
   const [patient] = (await sql.unsafe(`SELECT ${FORM_PATIENT_COLS} FROM hos_patients p WHERE p.id = $1 AND p.is_active`, [patientId] as any[])) as any[]
   if (!patient) throw new HospitalError("المريض غير موجود أو موقوف")
   const todayRegs = await sql`
     SELECT v.id, v.visit_no, v.doctor_id, d.name AS doctor_name FROM hos_visits v LEFT JOIN hos_doctors d ON d.id = v.doctor_id
-    WHERE v.patient_id = ${patientId} AND v.visit_date = CURRENT_DATE AND v.kind <> 'inpatient' AND v.status <> 'cancelled' ORDER BY v.id
+    WHERE v.patient_id = ${patientId} AND v.visit_date = ${dayOf(date)}::date AND v.kind <> 'inpatient' AND v.status <> 'cancelled' ORDER BY v.id
   `
   return { patient, today: todayRegs, account: await accountFor(patient.patient_account_id) }
 }
@@ -367,7 +367,7 @@ export async function patientHistory(patientId: number, excludeVisitId: number |
   return { visits, lines }
 }
 
-export async function saveRegistration(input: any, userId: string, branchId: number | null) {
+export async function saveRegistration(input: any, userId: string, branchId: number | null, visitDate: string | null = null) {
   await ensureHospitalTables()
   const id = idOrNull(input.id)
   const patientId = idOrNull(input.patient_id)
@@ -385,7 +385,7 @@ export async function saveRegistration(input: any, userId: string, branchId: num
   }
   return withTenantTransaction(async () => {
     if (id) {
-      const [visit] = (await sql`SELECT patient_id, doctor_id, status, kind FROM hos_visits WHERE id = ${id} FOR UPDATE`) as any[]
+      const [visit] = (await sql`SELECT patient_id, doctor_id, status, kind, visit_date::text AS visit_date FROM hos_visits WHERE id = ${id} FOR UPDATE`) as any[]
       if (!visit) throw new HospitalError("التسجيل غير موجود")
       if (visit.kind === "inpatient") throw new HospitalError("هذا تسجيل مريض داخلي")
       if (visit.status === "cancelled") throw new HospitalError("التسجيل ملغى")
@@ -396,7 +396,7 @@ export async function saveRegistration(input: any, userId: string, branchId: num
         if (invoiced) throw new HospitalError("لا يُغيَّر الطبيب بعد الفوترة — ألغِ الفاتورة أولاً")
         const [doctor] = (await sql`SELECT department_id, is_active FROM hos_doctors WHERE id = ${doctorId}`) as any[]
         if (!doctor || !doctor.is_active) throw new HospitalError("الطبيب غير موجود أو موقوف")
-        const queueNo = await nextQueueNo("outpatient", doctorId, doctor.department_id ? Number(doctor.department_id) : null)
+        const queueNo = await nextQueueNo("outpatient", doctorId, doctor.department_id ? Number(doctor.department_id) : null, visit.visit_date)
         await sql`UPDATE hos_visits SET doctor_id = ${doctorId}, department_id = ${doctor.department_id}, queue_no = ${queueNo} WHERE id = ${id}`
       }
       await sql`UPDATE hos_visits SET insurance_set = true, insurer_id = ${insurer}, insurance_card_no = ${card}, insurance_receipt_no = ${receipt},
@@ -404,12 +404,12 @@ export async function saveRegistration(input: any, userId: string, branchId: num
       return { id, created: false }
     }
     const [dup] = (await sql`
-      SELECT visit_no FROM hos_visits WHERE patient_id = ${patientId} AND doctor_id = ${doctorId} AND visit_date = CURRENT_DATE
+      SELECT visit_no FROM hos_visits WHERE patient_id = ${patientId} AND doctor_id = ${doctorId} AND visit_date = COALESCE(${visitDate}::date, CURRENT_DATE)
         AND kind <> 'inpatient' AND status IN ('waiting', 'in_progress') LIMIT 1
     `) as any[]
-    if (dup) throw new HospitalError(`المريض مسجّل اليوم عند هذا الطبيب برقم ${dup.visit_no}`)
+    if (dup) throw new HospitalError(`المريض مسجّل ${visitDate ? "في هذا اليوم" : "اليوم"} عند هذا الطبيب برقم ${dup.visit_no}`)
     await assertPatientPhone(patientId)
-    const visitId = await createVisitInTx(patientId, doctorId, "outpatient", text(input.chief_complaint, 1000) || null, userId, branchId)
+    const visitId = await createVisitInTx(patientId, doctorId, "outpatient", text(input.chief_complaint, 1000) || null, userId, branchId, visitDate)
     await sql`UPDATE hos_visits SET insurance_set = true, insurer_id = ${insurer}, insurance_card_no = ${card}, insurance_receipt_no = ${receipt},
       referred_to_doctor_id = ${referred} WHERE id = ${visitId}`
     return { id: visitId, created: true }
