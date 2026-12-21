@@ -39,12 +39,24 @@ export function PatientDialog({ open, patientId, ids = [], onClose, onSaved }: {
   useEffect(() => { if (open) load(patientId) }, [open, patientId, load])
   const set = (patch: Row) => setForm((current) => ({ ...current, ...patch }))
   const save = async () => {
+    if (!String(form.national_id || "").trim() && setup.settings?.require_national_id) { setError(tr("رقم الهوية اجباري في ملف المريض")); return }
     setSaving(true); setError(""); setNotice("")
     try {
       const body = await hosPost<{ id: number }>({ action: "patient", ...form, id: form.id || null })
       load(body.id); setNotice(tr("تم حفظ الملف"))
       onSaved(body.id)
     } catch (cause) { setError(errorText(cause, tr("تعذر حفظ الملف"))) } finally { setSaving(false) }
+  }
+  // رقم الهوية مكرر: تنبيه فوري عند مغادرة الحقل (الحفظ يرفضه في الخادم أيضاً)
+  const checkNationalId = async () => {
+    const nid = String(form.national_id || "").trim()
+    if (!nid) return
+    try {
+      const res = await hosGet<{ rows: Row[] }>(`view=patients&limit=20&search=${encodeURIComponent(nid)}`)
+      const dup = res.rows.find((r) => String(r.national_id || "").trim() === nid && Number(r.id) !== Number(form.id || 0))
+      if (dup) setError(tr("رقم الهوية مكرر مع ملف آخر - رقم الملف {0} ({1})", String(dup.mrn), String(dup.full_name)))
+      else setError((current) => (current.startsWith(tr("رقم الهوية مكرر مع ملف آخر").slice(0, 10)) ? "" : current))
+    } catch { /* الحفظ يتحقق */ }
   }
   const pos = form.id ? ids.indexOf(Number(form.id)) + 1 : 0
   const goTo = (i: number) => { const id = ids[i]; if (id) load(id) }
@@ -108,7 +120,9 @@ export function PatientDialog({ open, patientId, ids = [], onClose, onSaved }: {
           {notice && <p className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"><CheckCircle2 className="h-4 w-4" />{notice}</p>}
           {card(<IdCard className="h-4 w-4" />, "البيانات الشخصية", <>
             {text("first_name", "الاسم الأول", { required: true })}{text("father_name", "اسم الأب")}{text("grandfather_name", "اسم الجد")}{text("family_name", "اسم العائلة", { required: true })}
-            {text("national_id", "رقم الهوية", { ltr: true })}
+            <Field label={tr("رقم الهوية")} required={Boolean(setup.settings?.require_national_id)}>
+              <input className={INPUT_CLASS} dir="ltr" value={form.national_id ?? ""} onChange={(e) => set({ national_id: e.target.value })} onBlur={() => void checkNationalId()} />
+            </Field>
             <Field label={tr("الجنس")}><select className={SELECT_CLASS} value={form.gender} onChange={(e) => set({ gender: e.target.value })}><option value="M">{tr("ذكر")}</option><option value="F">{tr("أنثى")}</option></select></Field>
             {text("birth_date", "تاريخ الميلاد", { type: "date" })}
             <Field label={tr("فصيلة الدم")}><select className={SELECT_CLASS} value={form.blood_type} onChange={(e) => set({ blood_type: e.target.value })}>{BLOOD.map((b) => <option key={b} value={b}>{b || "—"}</option>)}</select></Field>

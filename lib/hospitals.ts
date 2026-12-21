@@ -676,12 +676,14 @@ export type HospitalSettings = {
   queue_mode: "none" | "day" | "doctor" | "department"; queue_with_appointments: boolean
   /** لا تسجيل خارجي لمريض بلا هاتف صالح (الجوال 10 أرقام يبدأ بـ 0، الهاتف 7 أرقام على الأقل) */
   require_phone: boolean
+  /** رقم الهوية اجباري في ملف المريض */
+  require_national_id: boolean
 }
 const SETTINGS_DEFAULT: HospitalSettings = {
   branch_id: null, warehouse_id: null, book_id: null, patient_account_id: null, patient_parent_account_id: null,
   consultation_product_id: null, service_product_id: null, lab_product_id: null, radiology_product_id: null, vat_percent: 0, tax_account_id: null,
   bed_product_id: null, price_category_id: null, appt_start: "08:00", appt_end: "16:00", appt_slot: 15, survey_expiry_days: 14, hospital_name: "",
-  queue_mode: "doctor", queue_with_appointments: false, require_phone: false,
+  queue_mode: "doctor", queue_with_appointments: false, require_phone: false, require_national_id: false,
 }
 
 export async function getHospitalSettings(): Promise<HospitalSettings> {
@@ -706,6 +708,7 @@ export async function saveHospitalSettings(input: any) {
     queue_mode: ["none", "day", "doctor", "department"].includes(input.queue_mode) ? input.queue_mode : "doctor",
     queue_with_appointments: input.queue_with_appointments === true || input.queue_with_appointments === "true",
     require_phone: input.require_phone === true || input.require_phone === "true",
+    require_national_id: input.require_national_id === true || input.require_national_id === "true",
   }
   if (value.appt_end <= value.appt_start) throw new HospitalError("نهاية دوام المواعيد يجب أن تكون بعد بدايته")
   if (value.bed_product_id) await assertServiceProduct(value.bed_product_id)
@@ -1015,12 +1018,13 @@ export async function savePatient(input: any, userId: string) {
   }
   if (!v.first_name) throw new HospitalError("أدخل الاسم الأول")
   if (!v.family_name) throw new HospitalError("أدخل اسم العائلة")
+  if (!v.national_id && (await getHospitalSettings()).require_national_id) throw new HospitalError("رقم الهوية اجباري في ملف المريض")
   if (v.birth_date && String(v.birth_date) > today()) throw new HospitalError("تاريخ الميلاد بعد اليوم")
   if (v.coverage_percent != null && (Number(v.coverage_percent) < 0 || Number(v.coverage_percent) > 100)) throw new HospitalError("نسبة التغطية بين 0 و 100")
   if (!v.insurer_id) { v.policy_no = null; v.coverage_percent = null; v.insurance_expiry = null }
   if (v.national_id) {
     const [dup] = (await sql`SELECT mrn, full_name FROM hos_patients WHERE national_id = ${v.national_id as string} AND id <> ${id || 0} LIMIT 1`) as any[]
-    if (dup) throw new HospitalError(`رقم الهوية مسجل للمريض ${dup.full_name} (ملف ${dup.mrn})`)
+    if (dup) throw new HospitalError(`رقم الهوية مكرر مع ملف آخر - رقم الملف ${dup.mrn} (${dup.full_name})`)
   }
   return withTenantTransaction(async () => {
     const keys = Object.keys(v)

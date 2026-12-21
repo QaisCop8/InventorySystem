@@ -234,6 +234,7 @@ export default function HosSettings({ only }: { only?: Tab } = {}) {
       </Field>
       <label className="flex items-center gap-2 self-end text-sm font-semibold"><input type="checkbox" checked={!!form.queue_with_appointments} onChange={(e) => patch({ queue_with_appointments: e.target.checked })} />{tr("الدور يبدأ بعد عدد المواعيد المحجوزة لليوم")}</label>
       <label className="flex items-center gap-2 self-end text-sm font-semibold"><input type="checkbox" checked={!!form.require_phone} onChange={(e) => patch({ require_phone: e.target.checked })} />{tr("لا تسجيل لمريض بلا رقم هاتف/جوال صالح")}</label>
+      <label className="flex items-center gap-2 self-end text-sm font-semibold"><input type="checkbox" checked={!!form.require_national_id} onChange={(e) => patch({ require_national_id: e.target.checked })} />{tr("رقم الهوية اجباري في ملف المريض")}</label>
       <Field label={tr("مدة الموعد (دقيقة)")}><input className={INPUT_CLASS} type="number" dir="ltr" min={5} max={120} value={form.appt_slot ?? 15} onChange={(e) => patch({ appt_slot: e.target.value })} /></Field>
     </section>
   )
