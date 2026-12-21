@@ -76,6 +76,7 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, otherDay =
   const patientInputRef = useRef<HTMLInputElement>(null)
   const focusPatient = () => setTimeout(() => patientInputRef.current?.focus(), 60)
   const [searchOpen, setSearchOpen] = useState<string | null>(null)
+  const [newPatient, setNewPatient] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
@@ -197,18 +198,18 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, otherDay =
     <Dialog open={open} onOpenChange={(value) => { if (!value) guard(onClose) }}>
       <DialogContent blockParent className={cn(HOS_MID_DIALOG_CLASS, "w-[min(1180px,calc(100%-1.5rem))] max-w-none")} dir={appDir()} onInteractOutside={(event) => event.preventDefault()}
         onOpenAutoFocus={(event) => { event.preventDefault(); if (!visitId) focusPatient() }}>
-        <div className="flex items-center gap-2 border-b bg-slate-50 px-4 py-2.5 dark:bg-slate-900">
-          <IdCard className="h-5 w-5 text-teal-600" /><DialogTitle className="text-base font-bold">{tr("نموذج التسجيل")}</DialogTitle>
-          {f.id ? <Badge value={f.status || ""} labels={VISIT_STATUS} /> : <Badge value={tr("جديد")} tone="bg-slate-100 text-slate-600" />}
-          {f.id > 0 && f.invoiced && <Badge value={tr("مفوتر")} tone="bg-emerald-100 text-emerald-800" />}
-        </div>
         <UniversalToolbar currentRecord={pos || list.length + 1} totalRecords={list.length} isNewRecord={!f.id}
           onFirst={() => goTo(0)} onPrevious={() => goTo(pos > 1 ? pos - 2 : list.length - 1)} onNext={() => goTo(pos > 0 && pos < list.length ? pos : 0)} onLast={() => goTo(list.length - 1)}
           isFirstRecord={pos === 1} isLastRecord={pos === 0 || pos === list.length}
           onNew={() => guard(() => startNew(null, f.doctor_id ? Number(f.doctor_id) : null))} onSave={() => void save()} onDelete={cancelReg} onReport={() => void find()}
           isSaving={busy} canSave={!busy} canDelete={Boolean(f.id) && !locked}
           labels={{ new: tr("جديد"), save: tr("حفظ"), previous: tr("السابق"), next: tr("التالي"), first: tr("الأول"), last: tr("الأخير"), delete: tr("إلغاء التسجيل"), report: tr("استعلام"), exportExcel: tr("تصدير"), print: tr("طباعة"), clone: tr("نسخ") }} />
-        <div className="flex-1 space-y-2.5 overflow-y-auto bg-slate-50/60 p-3 dark:bg-slate-950" data-enter-tab-root="true">
+        <div className="flex items-center gap-2 border-b bg-slate-50 px-4 py-2.5 dark:bg-slate-900">
+          <IdCard className="h-5 w-5 text-teal-600" /><DialogTitle className="text-base font-bold">{tr("نموذج التسجيل")}</DialogTitle>
+          {f.id ? <Badge value={f.status || ""} labels={VISIT_STATUS} /> : <Badge value={tr("جديد")} tone="bg-slate-100 text-slate-600" />}
+          {f.id > 0 && f.invoiced && <Badge value={tr("مفوتر")} tone="bg-emerald-100 text-emerald-800" />}
+        </div>
+       <div className="flex-1 space-y-2.5 overflow-y-auto bg-slate-50/60 p-3 dark:bg-slate-950" data-enter-tab-root="true">
           <FormErrorMessages error={error} />
           {notice && <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-sm font-semibold text-amber-800">{notice}</p>}
           <section className="space-y-2 rounded-xl border bg-white p-3 dark:bg-slate-950">
@@ -303,7 +304,10 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, otherDay =
           <span className="grow" /><span><span className="text-xs text-slate-400">{tr("المستخدم")} </span><b>{f.user_name ?? tr("أنت")}</b></span>
         </div>
         <PatientSearchDialog open={searchOpen !== null} initial={searchOpen ?? ""} onClose={() => setSearchOpen(null)}
-          onPick={(hit) => { setSearchOpen(null); void pickPatient(hit.id, f) }} />
+          onPick={(hit) => { setSearchOpen(null); void pickPatient(hit.id, f) }} onNew={() => setNewPatient(true)} />
+        {/* إضافة ملف جديد من نافذة البحث: بعد الحفظ يُختار المريض الجديد في النموذج */}
+        <PatientDialog open={newPatient} patientId={null} onClose={() => setNewPatient(false)}
+          onSaved={(id) => { setNewPatient(false); setSearchOpen(null); void pickPatient(id, f) }} />
         <ConfirmDialogYesNo useAppDialog visible={Boolean(confirm)} message={confirm?.message || ""}
           onConfirm={() => { const run = confirm?.run; setConfirm(null); run?.() }} onCancel={() => setConfirm(null)} onDismiss={() => setConfirm(null)} />
       </DialogContent>

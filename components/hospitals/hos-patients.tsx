@@ -96,7 +96,13 @@ export function PatientDialog({ open, patientId, ids = [], onClose, onSaved }: {
   return (
     <Dialog open={open} onOpenChange={(value) => { if (!value) onClose() }}>
       <DialogContent className={cn(HOS_MID_DIALOG_CLASS, "w-[min(1080px,calc(100%-1.5rem))] max-w-none")} dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
-        <div className="flex items-center gap-3 border-b bg-gradient-to-l from-teal-50 to-white px-4 py-2.5 dark:from-teal-950/40 dark:to-slate-950">
+        <UniversalToolbar currentRecord={pos || ids.length + 1} totalRecords={ids.length} isNewRecord={!form.id}
+          onFirst={() => goTo(0)} onPrevious={() => goTo(pos > 1 ? pos - 2 : ids.length - 1)} onNext={() => goTo(pos > 0 && pos < ids.length ? pos : 0)} onLast={() => goTo(ids.length - 1)}
+          isFirstRecord={pos <= 1} isLastRecord={pos === 0 || pos === ids.length}
+          onNew={() => load(null)} onSave={() => void save()} onPrint={print}
+          isSaving={saving} canSave={!saving}
+          labels={{ new: tr("جديد"), save: tr("حفظ"), previous: tr("السابق"), next: tr("التالي"), first: tr("الأول"), last: tr("الأخير"), delete: tr("حذف"), report: tr("استعلام"), exportExcel: tr("تصدير"), print: tr("طباعة"), clone: tr("نسخ") }} />
+         <div className="flex items-center gap-3 border-b bg-gradient-to-l from-teal-50 to-white px-4 py-2.5 dark:from-teal-950/40 dark:to-slate-950">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm"><UserRound className="h-5 w-5" /></span>
           <div className="min-w-0">
             <DialogTitle className="truncate text-base font-bold">{form.id ? (fullName || tr("ملف المريض")) : tr("ملف مريض جديد")}</DialogTitle>
@@ -109,13 +115,7 @@ export function PatientDialog({ open, patientId, ids = [], onClose, onSaved }: {
             </div>
           </div>
         </div>
-        <UniversalToolbar currentRecord={pos || ids.length + 1} totalRecords={ids.length} isNewRecord={!form.id}
-          onFirst={() => goTo(0)} onPrevious={() => goTo(pos > 1 ? pos - 2 : ids.length - 1)} onNext={() => goTo(pos > 0 && pos < ids.length ? pos : 0)} onLast={() => goTo(ids.length - 1)}
-          isFirstRecord={pos <= 1} isLastRecord={pos === 0 || pos === ids.length}
-          onNew={() => load(null)} onSave={() => void save()} onPrint={print}
-          isSaving={saving} canSave={!saving}
-          labels={{ new: tr("جديد"), save: tr("حفظ"), previous: tr("السابق"), next: tr("التالي"), first: tr("الأول"), last: tr("الأخير"), delete: tr("حذف"), report: tr("استعلام"), exportExcel: tr("تصدير"), print: tr("طباعة"), clone: tr("نسخ") }} />
-        <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50/60 p-3 dark:bg-slate-950" data-enter-tab-root="true">
+       <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50/60 p-3 dark:bg-slate-950" data-enter-tab-root="true">
           <FormErrorMessages error={error} />
           {notice && <p className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"><CheckCircle2 className="h-4 w-4" />{notice}</p>}
           {card(<IdCard className="h-4 w-4" />, "البيانات الشخصية", <>

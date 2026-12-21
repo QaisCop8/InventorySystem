@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { useCallback, useEffect, useState, type ReactNode } from "react"
 import { normalizeArabicSearch } from "@/lib/arabic-search"
-import { Search } from "lucide-react"
+import { Loader2, Search, UserPlus } from "lucide-react"
 
 // مشترك بين شاشات المستشفيات (lib/hospitals.ts): نداء الـ API، التهيئة، التسميات والشارات.
 export type Row = Record<string, any>
@@ -278,7 +278,7 @@ export function DoctorCombo({ doctors, value, onChange, placeholder, disabled, c
 }
 
 /** نافذة البحث عن ملف مريض: الاسم، رقم الملف، الهاتف، الهوية — أسهم + Enter أو نقرتان للاختيار */
-export function PatientSearchDialog({ open, initial, onClose, onPick }: { open: boolean; initial?: string; onClose: () => void; onPick: (patient: Row) => void }) {
+export function PatientSearchDialog({ open, initial, onClose, onPick, onNew }: { open: boolean; initial?: string; onClose: () => void; onPick: (patient: Row) => void; onNew?: () => void }) {
   const [query, setQuery] = useState("")
   const [rows, setRows] = useState<Row[]>([])
   const [active, setActive] = useState(0)
@@ -296,30 +296,45 @@ export function PatientSearchDialog({ open, initial, onClose, onPick }: { open: 
   const choose = (p: Row | undefined) => { if (p) onPick(p) }
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
-      <DialogContent className={HOS_MID_DIALOG_CLASS} dir={appDir()}>
-        <div className="flex items-center gap-2 border-b bg-slate-50 px-4 py-2.5 dark:bg-slate-900">
-          <Search className="h-5 w-5 text-teal-600" /><DialogTitle className="text-base font-bold">{tr("البحث عن ملف مريض")}</DialogTitle>
+      <DialogContent blockParent className={cn(HOS_MID_DIALOG_CLASS, "w-[min(980px,calc(100%-1.5rem))] max-w-none")} dir={appDir()}>
+        <div className="flex items-center gap-3 border-b bg-gradient-to-l from-teal-50 to-white px-4 py-2.5 dark:from-teal-950/40 dark:to-slate-950">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm"><Search className="h-5 w-5" /></span>
+          <div className="min-w-0">
+            <DialogTitle className="text-base font-bold">{tr("البحث عن ملف مريض")}</DialogTitle>
+            <p className="text-[11px] text-slate-500">{loading ? tr("جارٍ البحث...") : tr("{0} ملف", String(rows.length))}</p>
+          </div>
+          <span className="grow" />
+          {onNew && <Button size="sm" className="me-8 h-9 rounded-xl bg-teal-600 px-3 hover:bg-teal-700" onClick={onNew}><UserPlus className="me-1.5 h-4 w-4" />{tr("إضافة ملف جديد")}</Button>}
         </div>
-        <div className="space-y-2 p-3">
-          <input className={INPUT_CLASS} autoFocus value={query} placeholder={tr("الاسم، رقم الملف، الهاتف أو رقم الهوية")}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowDown") { e.preventDefault(); setActive((i) => Math.min(rows.length - 1, i + 1)) }
-              else if (e.key === "ArrowUp") { e.preventDefault(); setActive((i) => Math.max(0, i - 1)) }
-              else if (e.key === "Enter") { e.preventDefault(); choose(rows[active]) }
-            }} />
-          <MiniTable rows={rows} rowKey={(r) => r.id} selectedKey={rows[active]?.id} onSelect={(r) => setActive(rows.indexOf(r))} onOpen={choose} maxHeight="min(60dvh, 460px)"
-            empty={loading ? tr("جارٍ البحث...") : tr("لا ملفات مطابقة")} rowClass={(r) => (r.is_active === false ? "text-slate-400" : "")}
-            columns={[
-              { label: tr("رقم الملف"), className: "font-mono", render: (r) => r.mrn },
-              { label: tr("اسم المريض"), className: "w-full", render: (r) => <b className="font-semibold">{r.full_name}</b> },
-              { label: tr("الجنس / العمر"), render: (r) => `${genderName(r.gender)} ${r.age ?? ""}` },
-              { label: tr("الهاتف"), render: (r) => <bdi dir="ltr">{r.phone || ""}</bdi> },
-              { label: tr("الهوية"), render: (r) => <bdi dir="ltr">{r.national_id || ""}</bdi> },
-              { label: tr("التأمين"), render: (r) => r.insurer_name || "" },
-              { label: tr("آخر زيارة"), render: (r) => (r.last_visit ? fmtDate(r.last_visit) : "") },
-            ]} />
-          <p className="text-xs text-slate-500">{tr("الأسهم للتنقل، Enter أو نقرتان لاختيار الملف")}</p>
+        <div className="flex min-h-0 flex-1 flex-col gap-2.5 bg-slate-50/60 p-3 dark:bg-slate-950">
+          <div className="relative">
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input className={cn(INPUT_CLASS, "h-10 rounded-xl bg-white ps-9 pe-9 text-[15px] focus:ring-2 focus:ring-teal-500/15 dark:bg-slate-900")} autoFocus value={query} placeholder={tr("الاسم، رقم الملف، الهاتف أو رقم الهوية")}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowDown") { e.preventDefault(); setActive((i) => Math.min(rows.length - 1, i + 1)) }
+                else if (e.key === "ArrowUp") { e.preventDefault(); setActive((i) => Math.max(0, i - 1)) }
+                else if (e.key === "Enter") { e.preventDefault(); choose(rows[active]) }
+              }} />
+            {loading && <Loader2 className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-teal-600" />}
+          </div>
+          <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-950">
+            <MiniTable rows={rows} rowKey={(r) => r.id} selectedKey={rows[active]?.id} onSelect={(r) => setActive(rows.indexOf(r))} onOpen={choose} maxHeight="min(60dvh, 460px)"
+              empty={loading ? tr("جارٍ البحث...") : tr("لا ملفات مطابقة")} rowClass={(r) => (r.is_active === false ? "text-slate-400" : "")}
+              columns={[
+                { label: tr("رقم الملف"), className: "font-mono", render: (r) => <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">{r.mrn}</span> },
+                { label: tr("اسم المريض"), className: "w-full", render: (r) => <span className="flex items-center gap-2"><b className="font-semibold">{r.full_name}</b>{r.is_active === false && <span className="rounded-full bg-rose-50 px-1.5 text-[10px] font-bold text-rose-600">{tr("موقوف")}</span>}</span> },
+                { label: tr("الجنس / العمر"), render: (r) => `${genderName(r.gender)} ${r.age ?? ""}` },
+                { label: tr("الهاتف"), render: (r) => <bdi dir="ltr">{r.phone || ""}</bdi> },
+                { label: tr("الهوية"), render: (r) => <bdi dir="ltr">{r.national_id || ""}</bdi> },
+                { label: tr("التأمين"), render: (r) => (r.insurer_name ? <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-800">{r.insurer_name}</span> : <span className="text-xs text-slate-400">{tr("نقدي")}</span>) },
+                { label: tr("آخر زيارة"), render: (r) => (r.last_visit ? fmtDate(r.last_visit) : "") },
+              ]} />
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
+            <span><kbd className="rounded border bg-white px-1 font-mono dark:bg-slate-900">↑↓</kbd> {tr("للتنقل")}</span>
+            <span><kbd className="rounded border bg-white px-1 font-mono dark:bg-slate-900">Enter</kbd> {tr("أو نقرتان لاختيار الملف")}</span>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
