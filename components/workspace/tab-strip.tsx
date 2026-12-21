@@ -1,6 +1,7 @@
 "use client"
 
-import { tr, appDir } from "@/lib/i18n"
+import { tr, appDir, isEnglish } from "@/lib/i18n"
+import { SECTION_TITLES } from "@/components/sidebar"
 import { RotateCw, X, XCircle, CopyX } from "lucide-react"
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from "@/components/ui/context-menu"
 import { cn } from "@/lib/utils"
@@ -37,6 +38,15 @@ const TAB_COLORS = [
   { rgb: "249 115 22", text: "#c2410c" },  // برتقالي
   { rgb: "14 165 233", text: "#0369a1" },  // سماوي
 ]
+// عنوان التبويب يُحفظ نصاً عند فتحه (sessionStorage) — بعد تبديل اللغة يبقى بالقديمة؛ إن كان بلغة أخرى نعرض عنوان القائمة الحالي
+const ARABIC = /[\u0600-\u06FF]/
+const displayTitle = (tab: WorkspaceTab) => {
+  const menuTitle = tab.section ? SECTION_TITLES[tab.section] : undefined
+  if (!menuTitle || !tab.title) return tab.title || menuTitle || ""
+  const otherLanguage = isEnglish() ? ARABIC.test(tab.title) : !ARABIC.test(tab.title)
+  return otherLanguage ? menuTitle : tab.title
+}
+
 const tabColor = (key: string) => {
   let hash = 0
   for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) | 0
@@ -59,7 +69,7 @@ export function TabStrip({ tabs, activeTabId, onActivate, onClose, onRefresh, on
           <div
             role="tab"
             aria-selected={active}
-            title={tab.title}
+            title={displayTitle(tab)}
             onClick={() => onActivate(tab.id)}
             onAuxClick={(event) => { if (event.button === 1) { event.preventDefault(); onClose(tab.id) } }}
             className={cn(
@@ -75,7 +85,7 @@ export function TabStrip({ tabs, activeTabId, onActivate, onClose, onRefresh, on
             {/* خط علوي أخضر للتبويب النشط */}
             <span aria-hidden className={cn("absolute inset-x-2 top-0 h-[3px] rounded-b-full transition-opacity", active ? "opacity-100" : "opacity-0")} style={{ backgroundColor: `rgb(${color.rgb})` }} />
             <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", active && "ring-2")} style={{ backgroundColor: `rgb(${color.rgb})`, ["--tw-ring-color" as string]: `rgb(${color.rgb} / .25)` }} />
-            <span className="min-w-0 flex-1 truncate">{tab.title}</span>
+            <span className="min-w-0 flex-1 truncate">{displayTitle(tab)}</span>
             <span className={cn("flex shrink-0 items-center gap-0.5 transition-opacity", active ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100")}>
               {onRefresh && (
                 <button
