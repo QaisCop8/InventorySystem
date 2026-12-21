@@ -24,6 +24,7 @@ import * as Safety from "@/lib/hospital-safety"
 import * as Qual from "@/lib/hospital-quality"
 import * as Rep from "@/lib/hospital-reports"
 import * as Sup from "@/lib/hospital-support"
+import * as Ward from "@/lib/hospital-ward-stock"
 import { getSmsSettings, logSms, sendSmsRaw } from "@/lib/sms"
 import { cancelInvoice, checkout, listInvoices, listPayments, paymentPrint, visitBillingState } from "@/lib/hospital-billing"
 
@@ -150,6 +151,18 @@ export async function GET(request: NextRequest) {
       if (view === "bed-board") return ok(await bedBoard())
       if (view === "admission") return ok(await loadAdmission(id))
       return ok({ rows: await listAdmissions({ status: params.get("status"), search: params.get("search"), from: params.get("from"), to: params.get("to") }) })
+    }
+    if (["ward-shortages", "ward-alerts", "stock-templates", "stock-template", "stock-requests", "stock-request", "department-stock"].includes(view)) {
+      const auth = view === "stock-templates" || view === "stock-template" ? await any(["hos_ward_stock", "hos_settings"])
+        : view === "ward-shortages" || view === "ward-alerts" ? await any(["hos_ward_stock", "hos_pharmacy"]) : await need("hos_ward_stock")
+      if (!auth.ok) return auth.response
+      if (view === "ward-shortages") return ok(await Ward.wardShortages(Number(params.get("department_id")) || null))
+      if (view === "ward-alerts") return ok(await Ward.wardStockAlerts())
+      if (view === "stock-templates") return ok({ rows: await Ward.listStockTemplates() })
+      if (view === "stock-template") return ok(await Ward.loadStockTemplate(id))
+      if (view === "stock-request") return ok(await Ward.loadStockRequest(id))
+      if (view === "department-stock") return ok(await Ward.departmentStock(id))
+      return ok({ rows: await Ward.listStockRequests({ status: params.get("status"), from: params.get("from"), to: params.get("to") }) })
     }
     if (view === "pharmacy-queue" || view === "dispenses" || view === "drug-price") {
       const auth = view === "dispenses" ? await any(["hos_pharmacy", "hos_inpatient", "hos_clinical"]) : await need("hos_pharmacy")
@@ -291,6 +304,24 @@ export async function POST(request: NextRequest) {
     const visitId = Number(body.visit_id) || 0
     const guard = (family: TransactionFamily, act: TransactionAction) => authorizeTransaction(request, family, act)
 
+    if (action === "stock_template_save") {
+      const auth = await guard("hos_settings", "update")
+      if (!auth.ok) return auth.response
+      return ok(await Ward.saveStockTemplate(body, auth.userId))
+    }
+    if (action === "ward_refill") {
+      // صرف النواقص: الصيدلي (صلاحية الصيدلية) أو صاحب صلاحية «مستودعات الأقسام — تعديل»
+      const auth = await authorizeAnyTransaction(request, ["hos_ward_stock", "hos_pharmacy"], "update")
+      if (!auth.ok) return auth.response
+      return ok(await Ward.sendRefill(body, auth.userId))
+    }
+    if (["stock_request", "stock_request_send", "stock_request_reject", "stock_request_cancel"].includes(action)) {
+      const auth = await guard("hos_ward_stock", action === "stock_request" ? "create" : action === "stock_request_send" ? "update" : "delete")
+      if (!auth.ok) return auth.response
+      if (action === "stock_request") return ok(await Ward.createStockRequest(body, auth.userId))
+      if (action === "stock_request_send") return ok(await Ward.sendStockRequest(id, body, auth.userId))
+      return ok(await Ward.closeStockRequest(id, action === "stock_request_reject" ? "rejected" : "cancelled", String(body.reason || ""), auth.userId))
+    }
     if (action === "settings") {
       const auth = await guard("hos_settings", "update")
       if (!auth.ok) return auth.response
@@ -614,6 +645,12 @@ export async function DELETE(request: NextRequest) {
       const auth = await authorizeTransaction(request, "hos_settings", "update")
       if (!auth.ok) return auth.response
       await deleteLookup(String(params.get("type") || ""), id)
+      return ok({ ok: true })
+    }
+    if (kind === "stock_template") {
+      const auth = await authorizeTransaction(request, "hos_settings", "update")
+      if (!auth.ok) return auth.response
+      await Ward.deleteStockTemplate(id)
       return ok({ ok: true })
     }
     if (kind === "visit_service") {

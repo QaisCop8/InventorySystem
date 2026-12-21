@@ -28,6 +28,7 @@ const DEPARTMENT_KINDS = [
 export default function HosSettings({ only }: { only?: Tab } = {}) {
   const { setup, setupError, reloadSetup } = useHosSetup()
   const [options, setOptions] = useState<Options>({ books: [], branches: [], warehouses: [], products: [], users: [] })
+  const [stockTemplates, setStockTemplates] = useState<Row[]>([])
   const [tab, setTab] = useState<Tab>(only ?? "general")
   const [form, setForm] = useState<Row>({})
   const [dirty, setDirty] = useState(false)
@@ -38,12 +39,15 @@ export default function HosSettings({ only }: { only?: Tab } = {}) {
   const pendingRef = useRef<(() => void) | null>(null)
 
   useEffect(() => { if (only && only !== "general") select(only, null) }, [only]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (tab === "department") hosGet<{ rows: Row[] }>("view=stock-templates").then((r) => setStockTemplates(r.rows)).catch(() => setStockTemplates([])) }, [tab])
   useEffect(() => { hosGet<Options>("view=settings-options").then(setOptions).catch((cause) => setError(errorText(cause, tr("تعذر تحميل القوائم")))) }, [])
   useEffect(() => { if (tab === "general" && !dirty) setForm({ ...setup.settings }) }, [setup.settings]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const FIELDS: Record<Kind, FieldDef[]> = {
     department: [{ key: "code", label: "الرمز", type: "text" }, { key: "name", label: "اسم القسم", type: "text", required: true },
-      { key: "kind", label: "النوع", type: "select", options: () => DEPARTMENT_KINDS }, { key: "is_active", label: "فعّال", type: "bool" }],
+      { key: "kind", label: "النوع", type: "select", options: () => DEPARTMENT_KINDS },
+      { key: "warehouse_id", label: "مستودع القسم", type: "select", options: () => options.warehouses },
+      { key: "stock_template_id", label: "قالب الحد الأدنى والأعلى", type: "select", options: () => stockTemplates }, { key: "is_active", label: "فعّال", type: "bool" }],
     specialty: [{ key: "name", label: "التخصص", type: "text", required: true }, { key: "is_active", label: "فعّال", type: "bool" }],
     doctor: [
       { key: "code", label: "الرمز", type: "text" }, { key: "name", label: "اسم الطبيب", type: "text", required: true },
@@ -242,7 +246,8 @@ export default function HosSettings({ only }: { only?: Tab } = {}) {
 
   const yes = (value: unknown) => (value ? tr("نعم") : tr("لا"))
   const columns: Record<Kind, any[]> = {
-    department: [{ key: "code", label: tr("الرمز"), width: 90 }, { key: "name", label: tr("القسم"), width: "*" }, { key: "kind", label: tr("النوع"), width: 120, value: (r: Row) => tr(DEPARTMENT_KINDS.find((k) => k.id === r.kind)?.name || r.kind) }, { key: "is_active", label: tr("فعّال"), width: 70, value: (r: Row) => yes(r.is_active) }],
+    department: [{ key: "code", label: tr("الرمز"), width: 90 }, { key: "name", label: tr("القسم"), width: "*" }, { key: "kind", label: tr("النوع"), width: 120, value: (r: Row) => tr(DEPARTMENT_KINDS.find((k) => k.id === r.kind)?.name || r.kind) },
+      { key: "warehouse_id", label: tr("مستودع القسم"), width: 140, value: (r: Row) => options.warehouses.find((w) => String(w.id) === String(r.warehouse_id))?.name || "" }, { key: "is_active", label: tr("فعّال"), width: 70, value: (r: Row) => yes(r.is_active) }],
     specialty: [{ key: "name", label: tr("التخصص"), width: "*" }, { key: "is_active", label: tr("فعّال"), width: 70, value: (r: Row) => yes(r.is_active) }],
     nurse: [{ key: "code", label: tr("الرمز"), width: 80 }, { key: "name", label: tr("الممرض"), width: "*", minWidth: 160 }, { key: "department_name", label: tr("القسم"), width: 130 },
       { key: "ward_name", label: tr("الجناح"), width: 120 }, { key: "qualification", label: tr("المؤهل"), width: 120 }, { key: "phone", label: tr("الهاتف"), width: 110 },

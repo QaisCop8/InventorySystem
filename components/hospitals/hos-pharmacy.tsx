@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useState } from "react"
-import { CalendarDays, PackagePlus, Pill, RefreshCw, Undo2 } from "lucide-react"
+import { AlertTriangle, CalendarDays, PackagePlus, Pill, RefreshCw, Truck, Undo2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import FormErrorMessages from "@/components/common/FormErrorMessages"
 import ProductSearchPopup from "@/components/products/ProductSearchPopup"
@@ -25,6 +25,9 @@ export function HosPharmacy() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
+  // تنبيه الصباح: نواقص مستودعات الأقسام تحت الحد الأدنى + طلبات الأقسام المعلّقة
+  const [wardAlerts, setWardAlerts] = useState<{ departments: number; items: number; pending: number } | null>(null)
+  useEffect(() => { hosGet<{ departments: number; items: number; pending: number }>("view=ward-alerts").then(setWardAlerts).catch(() => setWardAlerts(null)) }, [])
 
   const load = useCallback(async () => {
     try { setRows((await hosGet<{ rows: Row[] }>(`view=pharmacy-queue&date=${date}&pending=${pending ? 1 : 0}`)).rows); setError("") }
@@ -102,6 +105,15 @@ export function HosPharmacy() {
         <Button variant="outline" size="icon" title={tr("تحديث")} data-report-apply onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>
       </div>
       <FormErrorMessages error={error} />
+      {wardAlerts && (wardAlerts.items > 0 || wardAlerts.pending > 0) && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          {wardAlerts.items > 0 && <span>{tr("{0} صنف تحت الحد الأدنى في {1} قسم", String(wardAlerts.items), String(wardAlerts.departments))}</span>}
+          {wardAlerts.pending > 0 && <span>· {tr("{0} طلب من الأقسام بانتظار الإرسال", String(wardAlerts.pending))}</span>}
+          <span className="grow" />
+          <Button size="sm" className="bg-amber-600 hover:bg-amber-700" onClick={() => window.dispatchEvent(new CustomEvent("OPEN_SECTION", { detail: { section: "hos-ward-stock" } }))}><Truck className="me-1.5 h-4 w-4" />{tr("مستودعات الأقسام")}</Button>
+        </div>
+      )}
       <div className="grid min-h-0 flex-1 gap-2 lg:grid-cols-[320px_minmax(0,1fr)]">
         <aside className="flex min-h-[260px] flex-col overflow-hidden rounded-xl border max-lg:max-h-[45vh] bg-white dark:bg-slate-950">
           <div className="border-b p-2"><input className="h-8 w-full rounded-lg border px-2 text-sm" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("بحث")} /></div>

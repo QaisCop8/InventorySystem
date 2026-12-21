@@ -532,6 +532,32 @@ export async function ensureHospitalTables() {
         user_id TEXT, is_active BOOLEAN NOT NULL DEFAULT true
       )`
     await sql`CREATE UNIQUE INDEX IF NOT EXISTS hos_nurses_user_uq ON hos_nurses (user_id) WHERE user_id IS NOT NULL`
+    // مستودعات الأقسام: مستودع لكل قسم + قالب حد أدنى/أعلى، وطلبات/إرساليات بين الأقسام (lib/hospital-ward-stock.ts)
+    await sql`
+      CREATE TABLE IF NOT EXISTS hos_stock_templates (
+        id SERIAL PRIMARY KEY, name VARCHAR(150) NOT NULL, note VARCHAR(500), is_active BOOLEAN NOT NULL DEFAULT true,
+        insert_user TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`
+    await sql`
+      CREATE TABLE IF NOT EXISTS hos_stock_template_lines (
+        id SERIAL PRIMARY KEY, template_id INTEGER NOT NULL REFERENCES hos_stock_templates(id) ON DELETE CASCADE,
+        product_id INTEGER NOT NULL, min_qty NUMERIC(14,3) NOT NULL DEFAULT 0, max_qty NUMERIC(14,3) NOT NULL DEFAULT 0,
+        UNIQUE (template_id, product_id)
+      )`
+    await sql`ALTER TABLE hos_departments ADD COLUMN IF NOT EXISTS warehouse_id INTEGER`
+    await sql`ALTER TABLE hos_departments ADD COLUMN IF NOT EXISTS stock_template_id INTEGER REFERENCES hos_stock_templates(id)`
+    await sql`
+      CREATE TABLE IF NOT EXISTS hos_stock_requests (
+        id SERIAL PRIMARY KEY, request_no VARCHAR(20) NOT NULL UNIQUE, kind VARCHAR(10) NOT NULL DEFAULT 'request',
+        department_id INTEGER NOT NULL REFERENCES hos_departments(id), supplier_department_id INTEGER REFERENCES hos_departments(id),
+        from_warehouse_id INTEGER, to_warehouse_id INTEGER, status VARCHAR(12) NOT NULL DEFAULT 'requested', note VARCHAR(500), reject_reason VARCHAR(500),
+        voucher_id INTEGER, insert_user TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), sent_user TEXT, sent_at TIMESTAMPTZ
+      )`
+    await sql`
+      CREATE TABLE IF NOT EXISTS hos_stock_request_lines (
+        id SERIAL PRIMARY KEY, request_id INTEGER NOT NULL REFERENCES hos_stock_requests(id) ON DELETE CASCADE,
+        product_id INTEGER NOT NULL, requested_qty NUMERIC(14,3) NOT NULL, sent_qty NUMERIC(14,3)
+      )`
     // استلام الإنذار: من رأى القراءة الخطرة وماذا فعل
     await sql`
       CREATE TABLE IF NOT EXISTS hos_ews_acks (
@@ -702,7 +728,7 @@ export async function nextNo(key: string, prefix: string, width = 7) {
 // ------------------------------------------------------------------
 type FieldType = "text" | "num" | "id" | "bool" | "user"
 const LOOKUPS: Record<string, { table: string; fields: Record<string, FieldType>; required: string[]; label: string }> = {
-  department: { table: "hos_departments", label: "القسم", fields: { code: "text", name: "text", kind: "text", is_active: "bool" }, required: ["name"] },
+  department: { table: "hos_departments", label: "القسم", fields: { code: "text", name: "text", kind: "text", warehouse_id: "id", stock_template_id: "id", is_active: "bool" }, required: ["name"] },
   specialty: { table: "hos_specialties", label: "التخصص", fields: { name: "text", is_active: "bool" }, required: ["name"] },
   doctor: {
     table: "hos_doctors", label: "الطبيب",

@@ -78,7 +78,7 @@ import {
   PanelRightOpen,
   PanelTop,
   PanelRight,
-  LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Check, Container, Medal, Hammer, Route, Smartphone, Gift, UsersRound, BedDouble, Pill, Siren, CalendarClock, Baby, Waves, Accessibility, ListOrdered, ShieldCheck, ShieldAlert, FileHeart, SmilePlus, Cable, ShieldPlus, Building2, GraduationCap, Tags, BedSingle, Award, HelpCircle } from "lucide-react"
+  LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Check, Container, Medal, Hammer, Route, Smartphone, Gift, UsersRound, BedDouble, Pill, Siren, CalendarClock, Baby, Waves, Accessibility, ListOrdered, ShieldCheck, ShieldAlert, FileHeart, SmilePlus, Cable, ShieldPlus, Building2, GraduationCap, Tags, BedSingle, Award, HelpCircle, Boxes } from "lucide-react"
 import { useMenuTheme, isDarkColor } from "@/contexts/menu-theme-context"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { useSavingLock } from "@/lib/saving-lock"
@@ -323,6 +323,7 @@ export const menuItems: MenuItem[] = [
       { title: tr("الوفيات والمشرحة"), section: "hos-deaths", icon: FileHeart },
       { title: tr("استبيانات رضا المرضى"), section: "hos-surveys", icon: SmilePlus },
       { title: tr("صيدلية المستشفى"), section: "hos-pharmacy", icon: Pill },
+      { title: tr("مستودعات الأقسام"), section: "hos-ward-stock", icon: Boxes },
       { title: tr("فواتير ومقبوضات المستشفى"), section: "hos-billing", icon: Receipt },
       { title: tr("الأسعار الخاصة (التأمين والأطباء)"), section: "hos-prices", icon: BadgePercent },
       { title: tr("ربط الأجهزة (المختبر والأشعة)"), section: "hos-devices", icon: Cable },

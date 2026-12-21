@@ -443,6 +443,7 @@ const componentMap: Record<string, React.ComponentType<any>> = {
   "hos-quality": lazyNamed(() => import("@/components/hospitals/hos-quality"), "HosQuality"),
   "hos-incidents": lazyNamed(() => import("@/components/hospitals/hos-incidents"), "HosIncidents"),
   "hos-consents": lazyNamed(() => import("@/components/hospitals/hos-consents"), "HosConsents"),
+  "hos-ward-stock": lazyNamed(() => import("@/components/hospitals/hos-ward-stock"), "HosWardStock"),
   "hos-prices": lazyNamed(() => import("@/components/hospitals/hos-prices"), "HosPrices"),
   "hos-devices": lazyNamed(() => import("@/components/hospitals/hos-devices"), "HosDevices"),
   "hos-drug-safety": lazyNamed(() => import("@/components/hospitals/hos-safety"), "HosDrugSafety"),

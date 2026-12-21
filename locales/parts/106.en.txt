@@ -1,0 +1,66 @@
+Enter the template name
+Item repeated in the template: {0}
+Enter valid minimum and maximum for item {0}
+Maximum is less than minimum for item {0}
+The template is used by section {0} — change it first
+Define a currency before internal deliveries
+Item not found
+Item repeated in the request
+No store set for section {0} — set it in Hospital files ← Departments
+Set the pharmacy warehouse in hospital settings
+The section store is the same as the pharmacy warehouse
+A section cannot request from itself
+The supplying store is the same as the section store
+The request is not awaiting sending
+Invalid sent quantity
+No quantities to send — reject the request instead
+{0} items below minimum in {1} sections
+{0} section requests awaiting sending
+Section stores
+Section store
+Below minimum
+Requests between sections
+Min/max templates
+Min/max template
+Could not load shortages
+Select at least one item with a quantity
+Shortages of {0} sent — delivery {1}
+Each section store's balance against its template — the suggested quantity tops the balance up to the maximum and is sent from the pharmacy warehouse by internal delivery.
+{0} items in {1} sections
+No shortages — all sections are above minimum
+Only sections with a store and an active template (Hospital files ← Departments).
+Sending...
+Send by internal delivery
+Pharmacy balance
+All (last 30 days)
+New drug request
+Requesting section
+Supplier
+Minimum refill
+Delivery
+Requested by
+Request {0} sent
+Choose the requesting section
+No shortages for this section
+No sections have a store — set the section store in Hospital files ← Departments
+Request from
+Fill from section shortages
+No items
+Request sent — delivery {0}
+Internal delivery
+Supplier balance
+Section balance
+Send the quantities and create an internal delivery?
+Request rejected
+Could not load templates
+Could not load the template
+Template saved
+Template deleted
+No templates
+Not linked to a section
+Pick a template or create a new one, then link it to the section in Hospital files ← Departments.
+Quantities are in the item's main unit. An item shows as a shortage when its balance drops below the minimum, and the amount that tops it up to the maximum is suggested.
+No items — add items
+Delete the template?
+Sent
+Section stores (add = request drugs from a section/pharmacy, edit = send shortages and requests by internal delivery, delete = reject/cancel a request). Min/max templates need hospital settings edit
