@@ -51,7 +51,7 @@ function Empty({ icon, text }: { icon: ReactNode; text: string }) {
 // نموذج التسجيل
 // ------------------------------------------------------------------
 type RegForm = {
-  id: number; visit_no?: string; status?: string; invoiced?: boolean; patient: Row | null; doctor_id: string; insurer_id: string; insurance_card_no: string
+  id: number; visit_no?: string; status?: string; invoiced?: boolean; has_services?: boolean; patient: Row | null; doctor_id: string; insurer_id: string; insurance_card_no: string
   insurance_receipt_no: string; transfer: boolean; referred_to_doctor_id: string; created_at?: string; user_name?: string
 }
 const blankForm = (): RegForm => ({ id: 0, patient: null, doctor_id: "", insurer_id: "", insurance_card_no: "", insurance_receipt_no: "", transfer: false, referred_to_doctor_id: "" })
@@ -96,7 +96,7 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, otherDay =
       const { visit: v, account: acc } = await hosGet<{ visit: Row; account: Row | null }>(`view=reg-form&id=${id}`)
       setAccount(acc); setTodayRegs([])
       show({
-        id: v.id, visit_no: v.visit_no, status: v.status, invoiced: v.invoiced, patient: v, doctor_id: String(v.doctor_id ?? ""),
+        id: v.id, visit_no: v.visit_no, status: v.status, invoiced: v.invoiced, has_services: Boolean(v.has_services), patient: v, doctor_id: String(v.doctor_id ?? ""),
         insurer_id: String((v.insurance_set ? v.insurer_id : v.patient_insurer_id) ?? ""), insurance_card_no: (v.insurance_set ? v.insurance_card_no : v.patient_card_no) ?? "",
         insurance_receipt_no: v.insurance_receipt_no ?? "", transfer: Boolean(v.referred_to_doctor_id), referred_to_doctor_id: String(v.referred_to_doctor_id ?? ""),
         created_at: v.created_at, user_name: v.user_name,
@@ -254,7 +254,8 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, otherDay =
             <fieldset className="min-w-0 space-y-2 rounded-xl border bg-white p-3 dark:bg-slate-950">
               <legend className="rounded-full border border-teal-100 bg-teal-50 px-3 text-xs font-bold text-teal-800">{tr("التأمين")}</legend>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap"><span className={label}>{tr("شركة التأمين")}</span>
-                <select className={SELECT_CLASS} value={f.insurer_id} onChange={(e) => set({ insurer_id: e.target.value, ...(e.target.value ? {} : { insurance_card_no: "", insurance_receipt_no: "" }) })}>
+                <select className={SELECT_CLASS} value={f.insurer_id} disabled={f.id > 0 && f.has_services}
+                  title={f.id > 0 && f.has_services ? tr("لا يمكن تغيير شركة التأمين — على التسجيل خدمات") : undefined} onChange={(e) => set({ insurer_id: e.target.value, ...(e.target.value ? {} : { insurance_card_no: "", insurance_receipt_no: "" }) })}>
                   <option value="">{tr("بدون تأمين — نقدي")}</option>{setup.insurers.filter((c) => c.is_active || String(c.id) === f.insurer_id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </div>
@@ -262,6 +263,7 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, otherDay =
                 <Field label={tr("رقم البطاقة")}><input className={INPUT_CLASS} dir="ltr" disabled={!f.insurer_id} value={f.insurance_card_no} onChange={(e) => set({ insurance_card_no: e.target.value })} /></Field>
                 <Field label={tr("رقم الوصل")}><input className={INPUT_CLASS} dir="ltr" disabled={!f.insurer_id} value={f.insurance_receipt_no} onChange={(e) => set({ insurance_receipt_no: e.target.value })} /></Field>
               </div>
+              {f.id > 0 && f.has_services && <p className="text-xs font-semibold text-amber-700">{tr("لا يمكن تغيير شركة التأمين — على التسجيل خدمات")}</p>}
               {company && <p className="text-xs font-semibold text-teal-700">{tr("تغطية الشركة {0}% — تُطبَّق على فواتير هذا التسجيل", String(Number(p && String(p.patient_insurer_id) === f.insurer_id && p.coverage_percent != null ? p.coverage_percent : company.default_coverage)))}</p>}
             </fieldset>
             <section className="space-y-2 rounded-xl border bg-white p-3 dark:bg-slate-950">
@@ -587,6 +589,15 @@ export default function HosRegistration() {
   const [regFresh, setRegFresh] = useState(false)
   const openReg = (id: number | null, fresh = false) => { if (!id && !needToday()) return; setRegId(id); setRegFresh(fresh); setDialog("reg") }
 
+  // نقرتان على مريض: يفتح نموذج تسجيله لهذا اليوم للتعديل (تسجيل الطبيب المختار إن وُجد، وإلا آخر تسجيل)؛ بلا تسجيل ⇐ تسجيل جديد
+  const openPatientReg = async (pid: number) => {
+    setPatientId(pid)
+    try {
+      const res = await hosGet<{ visits: Row[] }>(`view=patient-day&id=${pid}&date=${date}`)
+      const pick = (pid === patientId && doctor ? res.visits.find((v) => v.doctor_id === doctor) : null) ?? res.visits[res.visits.length - 1]
+      if (pick) { setDoctor(pick.doctor_id); openReg(pick.id) } else { setDoctor(null); openReg(null) }
+    } catch (cause) { setError(errorText(cause, tr("تعذر تحميل المريض"))) }
+  }
   const tabBtn = (key: typeof ptab, label: string, count?: number) => (
     <button key={key} type="button" onClick={() => { setPtab(key); setQ({ ...q, pat: "" }) }}
       className={cn("flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-bold transition", ptab === key ? "bg-white text-teal-700 shadow-sm dark:bg-slate-800 dark:text-teal-300" : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200")}>
@@ -677,7 +688,7 @@ export default function HosRegistration() {
               {searchAll && q.pat.trim().length < 2 && <Empty icon={<Search className="h-6 w-6" />} text={tr("اكتب حرفين على الأقل للبحث في كل الملفات")} />}
               {!searchAll && !patients.length && <Empty icon={<Users className="h-6 w-6" />} text={q.pat ? tr("لا نتائج — جرّب «كل الملفات»") : tr("لا مرضى مسجلين في هذا اليوم")} />}
               {patients.map((p) => (
-                <Item key={p.id} on={patientId === p.id} onClick={() => { setPatientId(p.id); setDoctor(null) }}>
+                <Item key={p.id} on={patientId === p.id} onClick={() => { setPatientId(p.id); setDoctor(null) }} onDoubleClick={() => void openPatientReg(p.id)} title={tr("نقرتان لفتح نموذج التسجيل")}>
                   <Avatar name={p.full_name} size="sm" />
                   <span className="min-w-0 grow"><b className="block truncate font-semibold">{p.full_name}</b><span className="block truncate text-[11px] text-slate-500" dir="auto">{p.mrn}{p.phone ? ` · ${p.phone}` : ""}</span></span>
                   {Number(p.due) > 0 && <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-bold tabular-nums text-rose-700 ring-1 ring-rose-200 dark:bg-rose-950/40 dark:ring-rose-900">{money(p.due)}</span>}

@@ -292,12 +292,21 @@ async function accountFor(patientAccountId: number | null) {
   return row || null
 }
 
+/** على التسجيل خدمات (غير الكشفية): خدمة/مختبر/أشعة/دواء/رسوم — تمنع تغيير شركة التأمين. v = hos_visits */
+const VISIT_HAS_SERVICES_SQL = `
+  EXISTS (SELECT 1 FROM hos_visit_services vs WHERE vs.visit_id = v.id)
+  OR EXISTS (SELECT 1 FROM hos_lab_orders o WHERE o.visit_id = v.id AND o.status <> 'cancelled')
+  OR EXISTS (SELECT 1 FROM hos_radiology_orders o WHERE o.visit_id = v.id AND o.status <> 'cancelled')
+  OR EXISTS (SELECT 1 FROM hos_dispenses ds WHERE ds.visit_id = v.id AND ds.quantity > ds.returned_qty)
+  OR EXISTS (SELECT 1 FROM hos_charges c WHERE c.visit_id = v.id AND NOT c.cancelled)`
+
 export async function registrationForm(visitId: number) {
   await ensureHospitalTables()
   const [visit] = (await sql.unsafe(`
     SELECT v.id, v.visit_no, v.queue_no, v.status, v.kind, v.is_followup, v.doctor_id, v.insurance_set, v.insurer_id, v.insurance_card_no,
       v.insurance_receipt_no, v.referred_to_doctor_id, v.chief_complaint, v.created_at, u.full_name AS user_name, ${FORM_PATIENT_COLS},
-      EXISTS (SELECT 1 FROM hos_invoices i WHERE i.visit_id = v.id AND i.status <> 'cancelled') AS invoiced
+      EXISTS (SELECT 1 FROM hos_invoices i WHERE i.visit_id = v.id AND i.status <> 'cancelled') AS invoiced,
+      (${VISIT_HAS_SERVICES_SQL}) AS has_services
     FROM hos_visits v JOIN hos_patients p ON p.id = v.patient_id LEFT JOIN user_settings u ON u.user_id::text = v.insert_user
     WHERE v.id = $1`, [visitId] as any[])) as any[]
   if (!visit) throw new HospitalError("التسجيل غير موجود")
@@ -385,10 +394,16 @@ export async function saveRegistration(input: any, userId: string, branchId: num
   }
   return withTenantTransaction(async () => {
     if (id) {
-      const [visit] = (await sql`SELECT patient_id, doctor_id, status, kind, visit_date::text AS visit_date FROM hos_visits WHERE id = ${id} FOR UPDATE`) as any[]
+      const [visit] = (await sql`SELECT patient_id, doctor_id, status, kind, visit_date::text AS visit_date, insurance_set, insurer_id FROM hos_visits WHERE id = ${id} FOR UPDATE`) as any[]
       if (!visit) throw new HospitalError("التسجيل غير موجود")
       if (visit.kind === "inpatient") throw new HospitalError("هذا تسجيل مريض داخلي")
       if (visit.status === "cancelled") throw new HospitalError("التسجيل ملغى")
+      // شركة التأمين لا تتغير بعد إضافة خدمات للتسجيل (الأسعار والتغطية حُسبت عليها) — نفس القيمة المعروضة في النموذج
+      const [current] = (await sql.unsafe(`SELECT CASE WHEN v.insurance_set THEN v.insurer_id ELSE p.insurer_id END AS insurer_id, (${VISIT_HAS_SERVICES_SQL}) AS has_services
+        FROM hos_visits v JOIN hos_patients p ON p.id = v.patient_id WHERE v.id = $1`, [id] as any[])) as any[]
+      if (current?.has_services && (idOrNull(current.insurer_id) ?? null) !== (insurer ?? null)) {
+        throw new HospitalError("لا يمكن تغيير شركة التأمين — على التسجيل خدمات. احذف الخدمات أولاً")
+      }
       if (Number(visit.patient_id) !== patientId) throw new HospitalError("لا يمكن تغيير مريض تسجيل محفوظ — ألغِ التسجيل وسجّل من جديد")
       if (Number(visit.doctor_id) !== doctorId) {
         if (visit.status !== "waiting") throw new HospitalError("لا يُغيَّر الطبيب بعد أن بدأ الكشف")

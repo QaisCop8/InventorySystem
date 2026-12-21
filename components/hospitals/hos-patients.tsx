@@ -2,14 +2,15 @@
 
 import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
-import { useCallback, useEffect, useState } from "react"
-import { Loader2, Plus, RefreshCw, Save, Search, UserRound, Wallet } from "lucide-react"
+import { useCallback, useEffect, useState, type ReactNode } from "react"
+import { AlertTriangle, CheckCircle2, HeartPulse, IdCard, Loader2, Phone, PhoneCall, Plus, RefreshCw, Search, ShieldCheck, UserRound, Wallet } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import FormErrorMessages from "@/components/common/FormErrorMessages"
+import { UniversalToolbar } from "@/components/ui/universal-toolbar"
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
 import { ReportGrid } from "@/components/reports/report-grid"
-import { errorText, Field, fmtDate, genderName, HOS_MID_DIALOG_CLASS, hosGet, hosPost, INPUT_CLASS, type Row, SELECT_CLASS, useHosSetup } from "@/components/hospitals/hos-shared"
+import { errorText, esc, Field, fmtDate, genderName, HOS_MID_DIALOG_CLASS, hosGet, hosPost, INPUT_CLASS, printHtml, type Row, SELECT_CLASS, useHosSetup } from "@/components/hospitals/hos-shared"
 
 // ملفات المرضى: بحث برقم الملف أو الاسم أو الهاتف أو الهوية، ونموذج الملف (بيانات شخصية، تأمين، تنبيهات طبية).
 const EMPTY: Row = {
@@ -20,28 +21,47 @@ const EMPTY: Row = {
 const BLOOD = ["", "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
 const MARITAL = [{ id: "", name: "—" }, { id: "single", name: "أعزب" }, { id: "married", name: "متزوج" }, { id: "divorced", name: "مطلق" }, { id: "widowed", name: "أرمل" }]
 
-export function PatientDialog({ open, patientId, onClose, onSaved }: { open: boolean; patientId: number | null; onClose: () => void; onSaved: (id: number) => void }) {
+/** ملف المريض: شريط الأدوات الموحد (جديد/حفظ/طباعة + التنقل بين ملفات القائمة إن مُرِّرت ids) وبطاقات مقسّمة */
+export function PatientDialog({ open, patientId, ids = [], onClose, onSaved }: { open: boolean; patientId: number | null; ids?: number[]; onClose: () => void; onSaved: (id: number) => void }) {
   const { setup } = useHosSetup()
   const [form, setForm] = useState<Row>(EMPTY)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
-  useEffect(() => {
-    if (!open) return
-    setError("")
-    if (!patientId) { setForm(EMPTY); return }
-    hosGet<{ patient: Row }>(`view=patient&id=${patientId}`).then(({ patient }) => setForm({
+  const [notice, setNotice] = useState("")
+  const load = useCallback((id: number | null) => {
+    setError(""); setNotice("")
+    if (!id) { setForm(EMPTY); return }
+    hosGet<{ patient: Row }>(`view=patient&id=${id}`).then(({ patient }) => setForm({
       ...EMPTY, ...Object.fromEntries(Object.entries(patient).map(([key, value]) => [key, value == null ? "" : value])),
       birth_date: fmtDate(patient.birth_date), insurance_expiry: fmtDate(patient.insurance_expiry), is_active: patient.is_active !== false,
     })).catch((cause) => setError(errorText(cause, tr("تعذر تحميل الملف"))))
-  }, [open, patientId])
+  }, [])
+  useEffect(() => { if (open) load(patientId) }, [open, patientId, load])
   const set = (patch: Row) => setForm((current) => ({ ...current, ...patch }))
   const save = async () => {
-    setSaving(true); setError("")
+    setSaving(true); setError(""); setNotice("")
     try {
       const body = await hosPost<{ id: number }>({ action: "patient", ...form, id: form.id || null })
+      load(body.id); setNotice(tr("تم حفظ الملف"))
       onSaved(body.id)
     } catch (cause) { setError(errorText(cause, tr("تعذر حفظ الملف"))) } finally { setSaving(false) }
   }
+  const pos = form.id ? ids.indexOf(Number(form.id)) + 1 : 0
+  const goTo = (i: number) => { const id = ids[i]; if (id) load(id) }
+  const fullName = [form.first_name, form.father_name, form.grandfather_name, form.family_name].filter(Boolean).join(" ")
+  const insurer = setup.insurers.find((i) => String(i.id) === String(form.insurer_id))
+  const print = () => {
+    if (!form.id) { setError(tr("احفظ الملف أولاً")); return }
+    const row = (label: string, value: unknown) => (value ? `<span>${esc(tr(label))}: <b>${esc(value)}</b></span>` : "")
+    printHtml(tr("ملف المريض"), `
+      <h1>${esc(tr("ملف المريض"))} ${esc(form.mrn)}</h1>
+      <div class="meta">${row("الاسم", fullName)}${row("رقم الهوية", form.national_id)}${row("الجنس", genderName(form.gender))}${row("تاريخ الميلاد", form.birth_date)}${row("فصيلة الدم", form.blood_type)}</div>
+      <div class="meta">${row("الهاتف", form.phone)}${row("هاتف آخر", form.phone2)}${row("المدينة", form.city)}${row("العنوان", form.address)}</div>
+      <div class="meta">${row("شركة التأمين", insurer?.name || tr("بدون تأمين"))}${row("رقم البطاقة / البوليصة", form.policy_no)}${row("انتهاء التأمين", form.insurance_expiry)}</div>
+      <div class="meta">${row("الحساسية", form.allergies)}${row("الأمراض المزمنة", form.chronic_diseases)}</div>
+      <div class="meta">${row("شخص للطوارئ", form.emergency_contact)}${row("هاتف الطوارئ", form.emergency_phone)}${row("ملاحظات", form.notes)}</div>`)
+  }
+
   const text = (key: string, label: string, props: { required?: boolean; type?: string; ltr?: boolean; wide?: boolean } = {}) => (
     <Field label={tr(label)} required={props.required} wide={props.wide}>
       <input className={INPUT_CLASS} type={props.type || "text"} dir={props.ltr ? "ltr" : undefined} value={form[key] ?? ""} onChange={(e) => set({ [key]: e.target.value })} />
@@ -50,46 +70,72 @@ export function PatientDialog({ open, patientId, onClose, onSaved }: { open: boo
   const area = (key: string, label: string) => (
     <Field label={tr(label)} wide><textarea rows={2} className={cn(INPUT_CLASS, `h-auto py-1.5`)} value={form[key] ?? ""} onChange={(e) => set({ [key]: e.target.value })} /></Field>
   )
-  const section = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,170px),1fr))] gap-3 rounded-xl border p-3"
+  const card = (icon: ReactNode, title: string, body: ReactNode, className = "") => (
+    <section className={cn("min-w-0 rounded-xl border border-slate-200/80 bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-950", className)}>
+      <div className="mb-2.5 flex items-center gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-50 text-teal-600 dark:bg-teal-950 dark:text-teal-300">{icon}</span><b className="text-[13px]">{tr(title)}</b></div>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,160px),1fr))] gap-x-3 gap-y-2.5">{body}</div>
+    </section>
+  )
+  const check = (key: string, label: string) => (
+    <label className="flex h-9 items-center gap-2 text-sm font-semibold"><input type="checkbox" className="h-4 w-4 accent-teal-600" checked={Boolean(form[key])} onChange={(e) => set({ [key]: e.target.checked })} />{tr(label)}</label>
+  )
+  const alert = Boolean(String(form.allergies || "").trim())
+
   return (
     <Dialog open={open} onOpenChange={(value) => { if (!value) onClose() }}>
-      <DialogContent className={HOS_MID_DIALOG_CLASS} dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
-        <div className="flex items-center gap-2 border-b bg-slate-50 px-4 py-3 dark:bg-slate-900">
-          <UserRound className="h-5 w-5 text-teal-600" />
-          <DialogTitle className="text-base font-bold">{form.id ? tr("ملف المريض {0}", form.mrn) : tr("ملف مريض جديد")}</DialogTitle>
+      <DialogContent className={cn(HOS_MID_DIALOG_CLASS, "w-[min(1080px,calc(100%-1.5rem))] max-w-none")} dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+        <div className="flex items-center gap-3 border-b bg-gradient-to-l from-teal-50 to-white px-4 py-2.5 dark:from-teal-950/40 dark:to-slate-950">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm"><UserRound className="h-5 w-5" /></span>
+          <div className="min-w-0">
+            <DialogTitle className="truncate text-base font-bold">{form.id ? (fullName || tr("ملف المريض")) : tr("ملف مريض جديد")}</DialogTitle>
+            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+              {form.id ? <span className="rounded-full bg-slate-100 px-2 py-0.5 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">{tr("ملف")} <bdi dir="ltr">{form.mrn}</bdi></span>
+                : <span className="rounded-full bg-slate-100 px-2 py-0.5 font-bold text-slate-600 dark:bg-slate-800">{tr("جديد")}</span>}
+              {form.id && !form.is_active && <span className="rounded-full bg-rose-100 px-2 py-0.5 font-bold text-rose-700">{tr("موقوف")}</span>}
+              <span className="rounded-full bg-sky-100 px-2 py-0.5 font-bold text-sky-800">{insurer ? insurer.name : tr("نقدي")}</span>
+              {alert && <span className="flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 font-bold text-rose-700 ring-1 ring-rose-200"><AlertTriangle className="h-3 w-3" />{tr("حساسية")}</span>}
+            </div>
+          </div>
         </div>
-        <div className="flex-1 space-y-3 overflow-y-auto p-4" data-enter-tab-root="true">
+        <UniversalToolbar currentRecord={pos || ids.length + 1} totalRecords={ids.length} isNewRecord={!form.id}
+          onFirst={() => goTo(0)} onPrevious={() => goTo(pos > 1 ? pos - 2 : ids.length - 1)} onNext={() => goTo(pos > 0 && pos < ids.length ? pos : 0)} onLast={() => goTo(ids.length - 1)}
+          isFirstRecord={pos <= 1} isLastRecord={pos === 0 || pos === ids.length}
+          onNew={() => load(null)} onSave={() => void save()} onPrint={print}
+          isSaving={saving} canSave={!saving}
+          labels={{ new: tr("جديد"), save: tr("حفظ"), previous: tr("السابق"), next: tr("التالي"), first: tr("الأول"), last: tr("الأخير"), delete: tr("حذف"), report: tr("استعلام"), exportExcel: tr("تصدير"), print: tr("طباعة"), clone: tr("نسخ") }} />
+        <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50/60 p-3 dark:bg-slate-950" data-enter-tab-root="true">
           <FormErrorMessages error={error} />
-          <section className={section}>
+          {notice && <p className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"><CheckCircle2 className="h-4 w-4" />{notice}</p>}
+          {card(<IdCard className="h-4 w-4" />, "البيانات الشخصية", <>
             {text("first_name", "الاسم الأول", { required: true })}{text("father_name", "اسم الأب")}{text("grandfather_name", "اسم الجد")}{text("family_name", "اسم العائلة", { required: true })}
             {text("national_id", "رقم الهوية", { ltr: true })}
             <Field label={tr("الجنس")}><select className={SELECT_CLASS} value={form.gender} onChange={(e) => set({ gender: e.target.value })}><option value="M">{tr("ذكر")}</option><option value="F">{tr("أنثى")}</option></select></Field>
             {text("birth_date", "تاريخ الميلاد", { type: "date" })}
             <Field label={tr("فصيلة الدم")}><select className={SELECT_CLASS} value={form.blood_type} onChange={(e) => set({ blood_type: e.target.value })}>{BLOOD.map((b) => <option key={b} value={b}>{b || "—"}</option>)}</select></Field>
             <Field label={tr("الحالة الاجتماعية")}><select className={SELECT_CLASS} value={form.marital_status} onChange={(e) => set({ marital_status: e.target.value })}>{MARITAL.map((m) => <option key={m.id} value={m.id}>{tr(m.name)}</option>)}</select></Field>
-            {text("phone", "الهاتف", { ltr: true })}{text("phone2", "هاتف آخر", { ltr: true })}{text("city", "المدينة")}{text("address", "العنوان", { wide: true })}
-          </section>
-          <section className={section}>
-            <Field label={tr("شركة التأمين")}>
-              <select className={SELECT_CLASS} value={form.insurer_id ?? ""} onChange={(e) => set({ insurer_id: e.target.value })}>
-                <option value="">{tr("بدون تأمين")}</option>{setup.insurers.filter((i) => i.is_active || String(i.id) === String(form.insurer_id)).map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
-              </select>
-            </Field>
-            {form.insurer_id ? <>{text("policy_no", "رقم البطاقة / البوليصة", { ltr: true })}{text("coverage_percent", "نسبة التغطية % (فارغ = نسبة الشركة)", { type: "number", ltr: true })}{text("insurance_expiry", "انتهاء التأمين", { type: "date" })}</> : null}
-          </section>
-          <section className={section}>
-            {area("allergies", "الحساسية")}{area("chronic_diseases", "الأمراض المزمنة")}
-            {text("emergency_contact", "شخص للطوارئ")}{text("emergency_phone", "هاتف الطوارئ", { ltr: true })}
-            {area("notes", "ملاحظات")}
-            <label className="flex h-9 items-center gap-2 text-sm font-semibold"><input type="checkbox" className="h-4 w-4 accent-teal-600" checked={Boolean(form.is_active)} onChange={(e) => set({ is_active: e.target.checked })} />{tr("ملف فعّال")}</label>
-            {!form.account_id && <label className="flex h-9 items-center gap-2 text-sm font-semibold"><input type="checkbox" className="h-4 w-4 accent-teal-600" checked={Boolean(form.create_account)} onChange={(e) => set({ create_account: e.target.checked })} />{tr("إنشاء حساب ذمم خاص للمريض")}</label>}
-            {form.account_id ? <p className="flex items-center gap-1.5 text-sm text-teal-700"><Wallet className="h-4 w-4" />{tr("حساب المريض")}: {form.account_code} - {form.account_name}</p> : null}
-          </section>
-        </div>
-        <div className="flex justify-end gap-2 border-t bg-slate-50 px-4 py-3 dark:bg-slate-900">
-          <Button variant="outline" onClick={onClose}>{tr("إغلاق")}</Button>
-          <Button className="min-w-28 bg-teal-600 hover:bg-teal-700" disabled={saving} onClick={() => void save()}>
-            {saving ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Save className="me-2 h-4 w-4" />}{tr("حفظ")}</Button>
+          </>)}
+          <div className="grid gap-3 lg:grid-cols-2">
+            {card(<Phone className="h-4 w-4" />, "الاتصال والعنوان", <>
+              {text("phone", "الهاتف", { ltr: true })}{text("phone2", "هاتف آخر", { ltr: true })}{text("city", "المدينة")}{text("address", "العنوان", { wide: true })}
+            </>)}
+            {card(<ShieldCheck className="h-4 w-4" />, "التأمين", <>
+              <Field label={tr("شركة التأمين")} wide>
+                <select className={SELECT_CLASS} value={form.insurer_id ?? ""} onChange={(e) => set({ insurer_id: e.target.value })}>
+                  <option value="">{tr("بدون تأمين")}</option>{setup.insurers.filter((i) => i.is_active || String(i.id) === String(form.insurer_id)).map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+                </select>
+              </Field>
+              {form.insurer_id ? <>{text("policy_no", "رقم البطاقة / البوليصة", { ltr: true })}{text("coverage_percent", "نسبة التغطية % (فارغ = نسبة الشركة)", { type: "number", ltr: true })}{text("insurance_expiry", "انتهاء التأمين", { type: "date" })}</> : null}
+            </>)}
+            {card(<HeartPulse className="h-4 w-4" />, "تنبيهات طبية", <>{area("allergies", "الحساسية")}{area("chronic_diseases", "الأمراض المزمنة")}</>, alert ? "border-rose-200 dark:border-rose-900" : "")}
+            {card(<PhoneCall className="h-4 w-4" />, "الطوارئ والملاحظات", <>
+              {text("emergency_contact", "شخص للطوارئ")}{text("emergency_phone", "هاتف الطوارئ", { ltr: true })}{area("notes", "ملاحظات")}
+            </>)}
+          </div>
+          {card(<Wallet className="h-4 w-4" />, "الحالة والحساب", <>
+            {check("is_active", "ملف فعّال")}
+            {!form.account_id && check("create_account", "إنشاء حساب ذمم خاص للمريض")}
+            {form.account_id ? <p className="col-span-full flex items-center gap-1.5 text-sm text-teal-700"><Wallet className="h-4 w-4" />{tr("حساب المريض")}: <b dir="ltr">{form.account_code}</b> - {form.account_name}</p> : null}
+          </>)}
         </div>
       </DialogContent>
     </Dialog>
@@ -129,7 +175,7 @@ export default function HosPatients() {
           { key: "last_visit", label: tr("آخر زيارة"), width: 110, value: (r) => fmtDate(r.last_visit) },
           { key: "is_active", label: tr("فعّال"), width: 70, value: (r) => (r.is_active ? tr("نعم") : tr("لا")) },
         ]} />
-      <PatientDialog open={Boolean(edit)} patientId={edit?.id ?? null} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); void load(search) }} />
+      <PatientDialog open={Boolean(edit)} patientId={edit?.id ?? null} ids={rows.map((r) => Number(r.id))} onClose={() => setEdit(null)} onSaved={() => void load(search)} />
     </div>
   )
 }
