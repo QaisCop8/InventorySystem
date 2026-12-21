@@ -313,7 +313,7 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, onClose, o
 // القبض
 // ------------------------------------------------------------------
 const CASH_KEY = "hos:cash_account"
-export function CheckoutDialog({ open, patient, visits, onClose, onDone }: { open: boolean; patient: Row | null; visits: Row[]; onClose: () => void; onDone: (paymentId: number | null) => void }) {
+export function CheckoutDialog({ open, patient, visits, onlyMine = false, onClose, onDone }: { open: boolean; patient: Row | null; visits: Row[]; onlyMine?: boolean; onClose: () => void; onDone: (paymentId: number | null) => void }) {
   const [visitId, setVisitId] = useState<number | null>(null)
   const [state, setState] = useState<Row | null>(null)
   const [cashAccount, setCashAccount] = useState("")
@@ -332,8 +332,8 @@ export function CheckoutDialog({ open, patient, visits, onClose, onDone }: { ope
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!open || !visitId) { setState(null); return }
-    hosGet(`view=billing-state&id=${visitId}`).then(setState).catch((cause) => setError(errorText(cause, tr("تعذر تحميل المستحق"))))
-  }, [open, visitId])
+    hosGet(`view=billing-state&id=${visitId}${onlyMine ? "&mine=1" : ""}`).then(setState).catch((cause) => setError(errorText(cause, tr("تعذر تحميل المستحق"))))
+  }, [open, visitId, onlyMine])
   const unbilled = (state?.lines || []).reduce((sum: number, l: Row) => sum + Number(l.quantity) * Number(l.price), 0)
   const dv = Number(discount) || 0
   const dAmount = Math.round((pct ? unbilled * dv / 100 : dv) * 100) / 100
@@ -351,7 +351,7 @@ export function CheckoutDialog({ open, patient, visits, onClose, onDone }: { ope
     setBusy(true)
     try {
       const res = await hosPost<Row>({ action: "checkout", visit_id: visitId, cash_account_id: cashAccount || null, amount: amount.trim() === "" ? null : Number(amount),
-        reference, discount: dv > 0 ? dv : null, discount_percent: pct, discount_reason: reason, method: "cash" })
+        reference, discount: dv > 0 ? dv : null, discount_percent: pct, discount_reason: reason, method: "cash", only_mine: onlyMine })
       if (cashAccount) localStorage.setItem(CASH_KEY, cashAccount)
       onDone(res.payment_id ?? null)
     } catch (cause) { setError(errorText(cause, tr("تعذر الفوترة والقبض"))) } finally { setBusy(false) }
@@ -360,6 +360,7 @@ export function CheckoutDialog({ open, patient, visits, onClose, onDone }: { ope
     <Dialog open={open} onOpenChange={(value) => { if (!value) onClose() }}>
       <DialogContent className="max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-xl overflow-y-auto rounded-2xl" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
         <DialogTitle className="flex items-center gap-2 font-bold"><Wallet className="h-5 w-5 text-teal-600" />{tr("القبض")} — {patient?.full_name}</DialogTitle>
+        {onlyMine && <p className="rounded-lg bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-800 dark:bg-sky-950/40 dark:text-sky-200">{tr("تُفوتر وتُقبض الخدمات التي أدخلتها أنت فقط")}</p>}
         <FormErrorMessages error={error} />
         <div className="grid gap-3">
           <Field label={tr("التسجيل")}>
@@ -427,14 +428,16 @@ function ReceiptsDialog({ open, date, onClose }: { open: boolean; date: string; 
     catch (cause) { setRows([]); setError(errorText(cause, tr("تعذر تحميل المقبوضات"))) } finally { setLoading(false) }
   }, [filters.from, filters.to])
   useEffect(() => { if (open) void load() }, [open, load])
-  const users = useMemo(() => [...new Set(rows.map((r) => String(r.user_name || "")).filter(Boolean))].sort(), [rows])
-  const doctors = useMemo(() => [...new Set(rows.map((r) => String(r.doctor_name || "")).filter(Boolean))].sort(), [rows])
+  const { setup } = useHosSetup()
+  const [users, setUsers] = useState<Row[]>([])
+  useEffect(() => { if (open && !users.length) hosGet<{ rows: Row[] }>("view=payment-users").then((r) => setUsers(r.rows)).catch(() => setUsers([])) }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+  const doctors = setup.doctors
   const shown = rows.filter((r) => {
     const cancelled = Number(r.receipt_status) === 3
     if (filters.status === "active" && cancelled) return false
     if (filters.status === "cancelled" && !cancelled) return false
-    if (filters.user && r.user_name !== filters.user) return false
-    if (filters.doctor && r.doctor_name !== filters.doctor) return false
+    if (filters.user && String(r.insert_user ?? "") !== filters.user) return false
+    if (filters.doctor && String(r.doctor_id ?? "") !== filters.doctor) return false
     return matches(`${r.patient_name} ${r.mrn} ${r.receipt_code} ${r.visit_no ?? ""}`, filters.search)
   })
   const active = shown.filter((r) => Number(r.receipt_status) !== 3)
@@ -455,8 +458,8 @@ function ReceiptsDialog({ open, date, onClose }: { open: boolean; date: string; 
           <div className="grid gap-2 rounded-xl border bg-slate-50/70 p-3 sm:grid-cols-2 lg:grid-cols-6 dark:bg-slate-900/50">
             <Field label={tr("من")}><input className={INPUT_CLASS} type="date" dir="ltr" value={filters.from} onChange={(e) => set({ from: e.target.value })} /></Field>
             <Field label={tr("إلى")}><input className={INPUT_CLASS} type="date" dir="ltr" value={filters.to} onChange={(e) => set({ to: e.target.value })} /></Field>
-            <Field label={tr("المستخدم")}><select className={SELECT_CLASS} value={filters.user} onChange={(e) => set({ user: e.target.value })}><option value="">{tr("الكل")}</option>{users.map((u) => <option key={u} value={u}>{u}</option>)}</select></Field>
-            <Field label={tr("الطبيب")}><select className={SELECT_CLASS} value={filters.doctor} onChange={(e) => set({ doctor: e.target.value })}><option value="">{tr("الكل")}</option>{doctors.map((d) => <option key={d} value={d}>{d}</option>)}</select></Field>
+            <Field label={tr("المستخدم")}><select className={SELECT_CLASS} value={filters.user} onChange={(e) => set({ user: e.target.value })}><option value="">{tr("الكل")}</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></Field>
+            <Field label={tr("الطبيب")}><select className={SELECT_CLASS} value={filters.doctor} onChange={(e) => set({ doctor: e.target.value })}><option value="">{tr("الكل")}</option>{doctors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></Field>
             <Field label={tr("الحالة")}><select className={SELECT_CLASS} value={filters.status} onChange={(e) => set({ status: e.target.value })}>
               <option value="active">{tr("فعّال")}</option><option value="cancelled">{tr("ملغى")}</option><option value="all">{tr("الكل")}</option></select></Field>
             <Field label={tr("بحث")}><div className="relative"><Search className="pointer-events-none absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -512,6 +515,11 @@ export default function HosRegistration() {
   const [found, setFound] = useState<Row[]>([])
   const [dialog, setDialog] = useState<null | "edit" | "reg" | "pay" | "receipts">(null)
   const [regId, setRegId] = useState<number | null>(null)
+  // «إظهار الخدمات غير المقبوضة» و«خدماتي فقط» (الافتراضي مفعّلان) — القبض يتبع «خدماتي فقط»
+  const [onlyUnpaid, setOnlyUnpaid] = useState(true)
+  const [onlyMine, setOnlyMine] = useState(true)
+  const [meId, setMeId] = useState<string | null>(null)
+  useEffect(() => { hosGet<{ user_id: string }>("view=me").then((r) => setMeId(String(r.user_id || ""))).catch(() => setMeId(null)) }, [])
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
   const [confirm, setConfirm] = useState<null | { message: string; run: () => void }>(null)
@@ -545,9 +553,11 @@ export default function HosRegistration() {
   const visitCov = (visitId: number) => Number(pd.visits.find((v) => v.id === visitId)?.coverage ?? patient?.coverage ?? 0)
   const anyCov = pd.visits.some((v) => Number(v.coverage) > 0)
   const share = (l: Row) => Number(l.quantity) * Number(l.price) * (1 - visitCov(l.visit_id) / 100)
-  const total = pd.lines.reduce((s, l) => s + Number(l.quantity) * Number(l.price), 0)
-  const totalShare = pd.lines.reduce((s, l) => s + share(l), 0)
-  const visitsForPay = pd.visits.map((v) => ({ ...v, unbilled: pd.lines.filter((l) => l.visit_id === v.id && !l.billed).reduce((s, l) => s + Number(l.quantity) * Number(l.price), 0) }))
+  const mineLines = pd.lines.filter((l) => !onlyMine || !meId || String(l.insert_user ?? "") === meId)
+  const lines = mineLines.filter((l) => !onlyUnpaid || !l.billed)
+  const total = lines.reduce((s, l) => s + Number(l.quantity) * Number(l.price), 0)
+  const totalShare = lines.reduce((s, l) => s + share(l), 0)
+  const visitsForPay = pd.visits.map((v) => ({ ...v, unbilled: mineLines.filter((l) => l.visit_id === v.id && !l.billed).reduce((s, l) => s + Number(l.quantity) * Number(l.price), 0) }))
 
   const needToday = () => { if (!isToday) { setError(tr("الإضافة والقبض لتاريخ اليوم فقط — عُد إلى اليوم")); return false } return true }
   const addService = async (serviceId: number | null = svc) => {
@@ -592,7 +602,7 @@ export default function HosRegistration() {
       <input className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 ps-8 text-sm outline-none transition focus:border-teal-500 focus:bg-white focus:ring-2 focus:ring-teal-500/15 dark:border-slate-800 dark:bg-slate-900" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
     </div>
   )
-  const unbilled = pd.lines.filter((l) => !l.billed)
+  const unbilled = mineLines.filter((l) => !l.billed)
   const insured = anyCov || Number(patient?.coverage) > 0
   const dueTotal = day.patients.reduce((s, p) => s + Number(p.due || 0), 0)
   const stat = (label: string, value: ReactNode, tone = "") => (
@@ -707,13 +717,17 @@ export default function HosRegistration() {
             <div className="flex max-h-[60vh] min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] lg:max-h-none dark:border-slate-800 dark:bg-slate-950">
               <div className="flex items-center gap-2 border-b px-3.5 py-2">
                 <ListChecks className="h-4 w-4 text-teal-600" /><b className="text-[13px]">{tr("بنود المريض")}</b>
-                <span className="rounded-full bg-slate-100 px-2 text-[11px] font-bold tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">{pd.lines.length}</span>
+                <span className="rounded-full bg-slate-100 px-2 text-[11px] font-bold tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">{lines.length}</span>
                 <span className="grow" />
+                <label className="flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-900">
+                  <input type="checkbox" className="accent-teal-600" checked={onlyUnpaid} onChange={(e) => setOnlyUnpaid(e.target.checked)} />{tr("إظهار الخدمات غير المقبوضة")}</label>
+                <label className="flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-900" title={tr("القبض يشمل الخدمات التي أدخلتها أنت فقط")}>
+                  <input type="checkbox" className="accent-teal-600" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} />{tr("خدماتي فقط")}</label>
                 {line && !line.billed && <Button size="sm" variant="ghost" className="h-8 rounded-lg text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/40" onClick={cancelLine}><MinusCircle className="me-1.5 h-4 w-4" />{tr("إلغاء البند")}</Button>}
               </div>
               <div className="min-h-0 flex-1 p-2">
-                <MiniTable rows={pd.lines} rowKey={(l) => `${l.kind}-${l.line_id}`} selectedKey={line ? `${line.kind}-${line.line_id}` : null} onSelect={setLine} maxHeight="100%"
-                  empty={pd.visits.length ? tr("لا بنود") : tr("لا تسجيلات للمريض في هذا اليوم — اختر الطبيب ثم «تسجيل عند الطبيب» أو أضف خدمة")}
+                <MiniTable rows={lines} rowKey={(l) => `${l.kind}-${l.line_id}`} selectedKey={line ? `${line.kind}-${line.line_id}` : null} onSelect={setLine} maxHeight="100%"
+                  empty={pd.visits.length ? (onlyUnpaid || onlyMine ? tr("لا بنود غير مقبوضة أدخلتها — ألغِ تحديد الخيارات لعرض الكل") : tr("لا بنود")) : tr("لا تسجيلات للمريض في هذا اليوم — اختر الطبيب ثم «تسجيل عند الطبيب» أو أضف خدمة")}
                   rowClass={(l) => (l.billed ? "text-slate-500" : "")}
                   columns={[
                     { label: tr("الخدمة"), className: "w-full", footer: tr("المجموع"), render: (l) => <span className="flex items-center gap-2">
@@ -728,7 +742,7 @@ export default function HosRegistration() {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/80 bg-white p-2 shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-slate-800 dark:bg-slate-950">
-              <div className="rounded-xl bg-slate-50 px-3 py-1.5 dark:bg-slate-900"><div className="text-[11px] text-slate-500">{tr("البنود")}</div><b className="tabular-nums">{pd.lines.length}</b></div>
+              <div className="rounded-xl bg-slate-50 px-3 py-1.5 dark:bg-slate-900"><div className="text-[11px] text-slate-500">{tr("البنود")}</div><b className="tabular-nums">{lines.length}</b></div>
               <div className="rounded-xl bg-slate-50 px-3 py-1.5 dark:bg-slate-900"><div className="text-[11px] text-slate-500">{tr("غير مفوتر")}</div><b className="tabular-nums" dir="ltr">{money(unbilled.reduce((sum, l) => sum + share(l), 0))}</b></div>
               {pd.visits.some((v) => Number(v.due) > 0) && <div className="rounded-xl bg-rose-50 px-3 py-1.5 dark:bg-rose-950/40"><div className="text-[11px] text-rose-600">{tr("مستحق")}</div><b className="tabular-nums text-rose-700" dir="ltr">{money(pd.visits.reduce((sum, v) => sum + Number(v.due || 0), 0))}</b></div>}
               <span className="grow" />
@@ -768,7 +782,7 @@ export default function HosRegistration() {
         onSaved={(id) => { setDialog(null); setPatientId(id); refresh() }} />
       <RegistrationForm open={dialog === "reg"} visitId={regId} patientId={regFresh ? null : patientId} doctorId={regFresh ? null : doctor} date={date} onClose={() => setDialog(null)}
         onSaved={(vid, pid) => { setRegId(vid); setPatientId(pid); refresh() }} />
-      <CheckoutDialog open={dialog === "pay"} patient={patient} visits={visitsForPay} onClose={() => setDialog(null)}
+      <CheckoutDialog open={dialog === "pay"} patient={patient} visits={visitsForPay} onlyMine={onlyMine && !!meId} onClose={() => setDialog(null)}
         onDone={(paymentId) => { setDialog(null); ok(tr("تمت الفوترة والقبض")); refresh(); if (paymentId) void printHospitalReceipt(paymentId) }} />
       <ReceiptsDialog open={dialog === "receipts"} date={date} onClose={() => setDialog(null)} />
       <ConfirmDialogYesNo useAppDialog visible={Boolean(confirm)} message={confirm?.message || ""}

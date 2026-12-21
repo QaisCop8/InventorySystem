@@ -31,38 +31,38 @@ export function linesSql(where: string) {
       SELECT 'consultation'::text AS kind, v.id AS line_id, v.id AS visit_id, v.patient_id,
              CASE WHEN v.is_followup THEN 'مراجعة' ELSE 'كشفية' END || ' — ' || COALESCE(d.name, '') AS service,
              1::numeric AS quantity, COALESCE(CASE WHEN v.is_followup THEN d.followup_fee ELSE d.consultation_fee END, 0) AS price,
-             NULL::int AS product_id, d.name AS doctor_name, u.full_name AS user_name, v.created_at
+             NULL::int AS product_id, d.name AS doctor_name, u.full_name AS user_name, v.created_at, v.insert_user::text AS insert_user
       FROM hos_visits v LEFT JOIN hos_doctors d ON d.id = v.doctor_id LEFT JOIN user_settings u ON u.user_id::text = v.insert_user
       WHERE ${where} AND v.status <> 'cancelled' AND v.doctor_id IS NOT NULL AND v.kind NOT IN ('inpatient', 'surgery')
       UNION ALL
-      SELECT 'service', vs.id, v.id, v.patient_id, s.name, vs.quantity, vs.unit_price, s.product_id, d.name, u.full_name, vs.created_at
+      SELECT 'service', vs.id, v.id, v.patient_id, s.name, vs.quantity, vs.unit_price, s.product_id, d.name, u.full_name, vs.created_at, vs.insert_user::text
       FROM hos_visit_services vs JOIN hos_visits v ON v.id = vs.visit_id JOIN hos_services s ON s.id = vs.service_id
       LEFT JOIN hos_doctors d ON d.id = v.doctor_id LEFT JOIN user_settings u ON u.user_id::text = vs.insert_user
       WHERE ${where} AND v.status <> 'cancelled'
       UNION ALL
-      SELECT 'lab', i.id, v.id, v.patient_id, 'مختبر — ' || t.name, 1, i.price, NULL, d.name, u.full_name, o.ordered_at
+      SELECT 'lab', i.id, v.id, v.patient_id, 'مختبر — ' || t.name, 1, i.price, NULL, d.name, u.full_name, o.ordered_at, o.insert_user::text
       FROM hos_lab_order_items i JOIN hos_lab_orders o ON o.id = i.lab_order_id JOIN hos_visits v ON v.id = o.visit_id JOIN hos_lab_tests t ON t.id = i.test_id
       LEFT JOIN hos_doctors d ON d.id = o.doctor_id LEFT JOIN user_settings u ON u.user_id::text = o.insert_user
       WHERE ${where} AND v.status <> 'cancelled' AND o.status <> 'cancelled'
       UNION ALL
-      SELECT 'radiology', o.id, v.id, v.patient_id, 'أشعة — ' || e.name, 1, o.price, NULL, d.name, u.full_name, o.ordered_at
+      SELECT 'radiology', o.id, v.id, v.patient_id, 'أشعة — ' || e.name, 1, o.price, NULL, d.name, u.full_name, o.ordered_at, o.insert_user::text
       FROM hos_radiology_orders o JOIN hos_visits v ON v.id = o.visit_id JOIN hos_radiology_exams e ON e.id = o.exam_id
       LEFT JOIN hos_doctors d ON d.id = o.doctor_id LEFT JOIN user_settings u ON u.user_id::text = o.insert_user
       WHERE ${where} AND v.status <> 'cancelled' AND o.status <> 'cancelled'
       UNION ALL
-      SELECT 'drug', ds.id, v.id, v.patient_id, ds.item_name, ds.quantity - ds.returned_qty, ds.unit_price, ds.product_id, d.name, u.full_name, ds.created_at
+      SELECT 'drug', ds.id, v.id, v.patient_id, ds.item_name, ds.quantity - ds.returned_qty, ds.unit_price, ds.product_id, d.name, u.full_name, ds.created_at, ds.insert_user::text
       FROM hos_dispenses ds JOIN hos_visits v ON v.id = ds.visit_id
       LEFT JOIN hos_doctors d ON d.id = v.doctor_id LEFT JOIN user_settings u ON u.user_id::text = ds.insert_user
       WHERE ${where} AND v.status <> 'cancelled' AND ds.quantity > ds.returned_qty
       UNION ALL
-      SELECT 'bed', m.id, v.id, v.patient_id, 'إقامة — ' || w.name || ' / ' || b.code, n.nights, m.daily_price, NULL, d.name, u.full_name, m.from_at
+      SELECT 'bed', m.id, v.id, v.patient_id, 'إقامة — ' || w.name || ' / ' || b.code, n.nights, m.daily_price, NULL, d.name, u.full_name, m.from_at, m.insert_user::text
       FROM hos_bed_moves m JOIN hos_admissions a ON a.id = m.admission_id JOIN hos_visits v ON v.id = a.visit_id
       JOIN hos_beds b ON b.id = m.bed_id JOIN hos_wards w ON w.id = b.ward_id
       CROSS JOIN LATERAL (SELECT GREATEST(m.to_at::date - m.from_at::date, CASE WHEN m.is_first AND a.discharged_at IS NOT NULL AND a.discharged_at::date = a.admitted_at::date THEN 1 ELSE 0 END)::numeric AS nights) n
       LEFT JOIN hos_doctors d ON d.id = a.doctor_id LEFT JOIN user_settings u ON u.user_id::text = m.insert_user
       WHERE ${where} AND v.status <> 'cancelled' AND a.status <> 'cancelled' AND m.to_at IS NOT NULL AND n.nights > 0
       UNION ALL
-      SELECT 'charge', c.id, v.id, v.patient_id, c.description, c.quantity, c.unit_price, c.product_id, d.name, u.full_name, c.created_at
+      SELECT 'charge', c.id, v.id, v.patient_id, c.description, c.quantity, c.unit_price, c.product_id, d.name, u.full_name, c.created_at, c.insert_user::text
       FROM hos_charges c JOIN hos_visits v ON v.id = c.visit_id
       LEFT JOIN hos_doctors d ON d.id = v.doctor_id LEFT JOIN user_settings u ON u.user_id::text = c.insert_user
       WHERE ${where} AND v.status <> 'cancelled' AND NOT c.cancelled

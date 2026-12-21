@@ -24,7 +24,8 @@ function forwardRequest(request: NextRequest, path: string, method: string, body
 }
 
 /** ما على التسجيل غير المفوتر + المستحق من فواتيره السابقة */
-export async function visitBillingState(visitId: number) {
+/** onlyUser: «خدماتي فقط» — البنود التي أدخلها المستخدم، والمستحق من فواتيره هو */
+export async function visitBillingState(visitId: number, onlyUser: string | null = null) {
   await ensureHospitalTables()
   const [visit] = (await sql.unsafe(`
     SELECT v.id, v.visit_no, v.patient_id, v.status, p.full_name AS patient_name, p.mrn, ${COVERAGE_SQL} AS coverage, ${COVERAGE_INSURER_SQL} AS insurer_id
@@ -35,8 +36,12 @@ export async function visitBillingState(visitId: number) {
     const [adm] = (await sql`SELECT coverage_percent FROM hos_admissions WHERE visit_id = ${visitId} AND status <> 'cancelled' AND coverage_percent IS NOT NULL`) as any[]
     if (adm) visit.coverage = num(adm.coverage_percent)
   }
-  const lines = (await sql.unsafe(`SELECT * FROM (${linesSql("v.id = $1")}) l WHERE NOT l.billed ORDER BY l.created_at`, [visitId] as any[])) as any[]
-  const [due] = (await sql`
+  const lines = (await sql.unsafe(`SELECT * FROM (${linesSql("v.id = $1")}) l WHERE NOT l.billed AND ($2::text IS NULL OR l.insert_user = $2::text) ORDER BY l.created_at`, [visitId, onlyUser] as any[])) as any[]
+  const [due] = onlyUser ? (await sql`
+    SELECT COALESCE((SELECT SUM(patient_share) FROM hos_invoices WHERE visit_id = ${visitId} AND status = 'posted' AND insert_user = ${onlyUser}), 0)
+         - COALESCE((SELECT SUM(pm.amount) FROM hos_payments pm JOIN hos_invoices i ON i.id = pm.invoice_id LEFT JOIN voucher_header_tbl h ON h.id = pm.receipt_id
+                     WHERE pm.visit_id = ${visitId} AND i.insert_user = ${onlyUser} AND COALESCE(h.status, 2) <> 3), 0) AS due
+  `) as any[] : (await sql`
     SELECT COALESCE((SELECT SUM(patient_share) FROM hos_invoices WHERE visit_id = ${visitId} AND status = 'posted'), 0)
          - COALESCE((SELECT SUM(pm.amount) FROM hos_payments pm LEFT JOIN voucher_header_tbl h ON h.id = pm.receipt_id WHERE pm.visit_id = ${visitId} AND COALESCE(h.status, 2) <> 3), 0) AS due
   `) as any[]
@@ -163,7 +168,7 @@ export async function checkout(request: NextRequest, visitId: number, input: any
   await ensureSalesTables()
   await ensureReceiptTables()
   const settings = await getHospitalSettings()
-  const state = await visitBillingState(visitId)
+  const state = await visitBillingState(visitId, input.only_mine ? String(userId) : null)
   const { visit } = state
   if (visit.status === "cancelled") throw new HospitalError("التسجيل ملغى")
   const gross = round3(state.lines.reduce((sum: number, line: any) => sum + num(line.quantity) * num(line.price), 0))
@@ -325,7 +330,7 @@ export async function listPayments(filters: { from?: string | null; to?: string 
   const from = isoDate(filters.from) || today()
   const to = isoDate(filters.to) || from
   return sql`
-    SELECT pm.*, p.full_name AS patient_name, p.mrn, v.visit_no, v.kind AS visit_kind, d.name AS doctor_name, u.full_name AS user_name, COALESCE(h.status, 2) AS receipt_status
+    SELECT pm.*, p.full_name AS patient_name, p.mrn, v.visit_no, v.kind AS visit_kind, v.doctor_id, d.name AS doctor_name, u.full_name AS user_name, COALESCE(h.status, 2) AS receipt_status
     FROM hos_payments pm JOIN hos_patients p ON p.id = pm.patient_id LEFT JOIN hos_visits v ON v.id = pm.visit_id LEFT JOIN hos_doctors d ON d.id = v.doctor_id
     LEFT JOIN voucher_header_tbl h ON h.id = pm.receipt_id LEFT JOIN user_settings u ON u.user_id::text = pm.insert_user
     WHERE pm.created_at::date BETWEEN ${from}::date AND ${to}::date ORDER BY pm.id DESC LIMIT 2000

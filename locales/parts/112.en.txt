@@ -1,0 +1,5 @@
+Show uncollected services
+My services only
+Collection covers only the services you entered
+Only the services you entered are invoiced and collected
+No uncollected items entered by you — untick the options to see all

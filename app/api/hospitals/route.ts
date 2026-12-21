@@ -91,7 +91,7 @@ export async function GET(request: NextRequest) {
     if (view === "me") {
       const auth = await any(["hos_clinical", "hos_nursing", "hos_registration"])
       if (!auth.ok) return auth.response
-      return ok({ doctor: await doctorForUser(auth.userId), nurse: await nurseForUser(auth.userId) })
+      return ok({ user_id: String(auth.userId), doctor: await doctorForUser(auth.userId), nurse: await nurseForUser(auth.userId) })
     }
     if (view === "patients" || view === "patient") {
       const auth = await any(["hos_patients", "hos_registration", "hos_clinical"])
@@ -113,13 +113,14 @@ export async function GET(request: NextRequest) {
       if (view === "reg-defaults") return ok(await registrationDefaults(id))
       return ok(await patientHistory(id, Number(params.get("exclude")) || null))
     }
-    if (["billing-state", "invoices", "payments", "payment-print"].includes(view)) {
+    if (["billing-state", "invoices", "payments", "payment-print", "payment-users"].includes(view)) {
       const auth = view === "billing-state" || view === "payment-print" ? await any(["hos_billing", "hos_registration", "hos_inpatient", "hos_admissions_office"])
-        : view === "payments" ? await any(["hos_billing", "hos_registration"]) : await need("hos_billing")
+        : view === "payments" || view === "payment-users" ? await any(["hos_billing", "hos_registration"]) : await need("hos_billing")
       if (!auth.ok) return auth.response
-      if (view === "billing-state") return ok(await visitBillingState(id))
+      if (view === "billing-state") return ok(await visitBillingState(id, params.get("mine") === "1" ? String(auth.userId) : null))
       if (view === "invoices") return ok({ rows: await listInvoices({ from: params.get("from"), to: params.get("to"), status: params.get("status"), patientId: Number(params.get("patient_id")) || null }) })
       if (view === "payments") return ok({ rows: await listPayments({ from: params.get("from"), to: params.get("to") }) })
+      if (view === "payment-users") return ok({ rows: await sql`SELECT user_id::text AS id, COALESCE(NULLIF(full_name, ''), username, email) AS name FROM user_settings WHERE is_active ORDER BY 2` })
       return ok(await paymentPrint(id))
     }
     if (view === "doctor-queue" || view === "visit") {
