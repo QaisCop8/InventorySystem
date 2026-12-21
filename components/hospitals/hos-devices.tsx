@@ -27,7 +27,7 @@ function DeviceDialog({ device, onClose, onDone }: { device: Row | null; onClose
   if (!device) return null
   const save = async () => {
     setError("")
-    try { await hosPost({ action: "lookup", kind: "device", ...form }); onDone(device.id ? tr("حُفظ الجهاز") : tr("أُضيف الجهاز — ولّد له مفتاحاً لربط الجسر")) }
+    try { await hosPost({ action: "lookup", ...form, lookup_kind: "device" }); onDone(device.id ? tr("حُفظ الجهاز") : tr("أُضيف الجهاز — ولّد له مفتاحاً لربط الجسر")) }
     catch (cause) { setError(errorText(cause, tr("تعذر الحفظ"))) }
   }
   return (

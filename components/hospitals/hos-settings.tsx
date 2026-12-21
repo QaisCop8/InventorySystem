@@ -132,7 +132,7 @@ export default function HosSettings({ only }: { only?: Tab } = {}) {
     try {
       if (tab === "general") await hosPost({ action: "settings", ...form })
       else {
-        const body = await hosPost<{ id: number }>({ action: "lookup", kind: tab, ...form })
+        const body = await hosPost<{ id: number }>({ action: "lookup", ...form, lookup_kind: tab })
         setForm((current) => ({ ...current, id: body.id }))
       }
       await reloadSetup(); setDirty(false); setNotice(tr("تم الحفظ"))

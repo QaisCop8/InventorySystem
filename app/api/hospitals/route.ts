@@ -400,8 +400,10 @@ export async function POST(request: NextRequest) {
     if (action === "lookup") {
       const auth = await guard("hos_settings", "update")
       if (!auth.ok) return auth.response
-      if (!LOOKUP_KINDS.includes(String(body.kind))) return NextResponse.json({ error: "نوع التعريف غير معروف" }, { status: 400 })
-      return ok(await saveLookup(String(body.kind), body))
+      // lookup_kind = نوع التعريف؛ body.kind يبقى لحقل «النوع» نفسه (الأقسام، مكونات الدم، أسئلة الاستبيان)
+      const lookupKind = String(body.lookup_kind ?? body.kind)
+      if (!LOOKUP_KINDS.includes(lookupKind)) return NextResponse.json({ error: "نوع التعريف غير معروف" }, { status: 400 })
+      return ok(await saveLookup(lookupKind, body))
     }
     if (action === "patient" || action === "patient_account") {
       const auth = await authorizeAnyTransaction(request, ["hos_patients", "hos_registration"], id ? "update" : "create")
