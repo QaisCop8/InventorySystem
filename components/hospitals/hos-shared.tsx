@@ -333,3 +333,6 @@ export const localInputToIso = (value: unknown): string | null => {
   const date = new Date(raw)
   return Number.isNaN(date.getTime()) ? raw : date.toISOString()
 }
+
+/** أنواع الخروج من الإدخال */
+export const DISCHARGE_TYPE: Record<string, string> = { home: "خروج إلى المنزل", transfer: "تحويل إلى مستشفى آخر", against_advice: "خروج على مسؤوليته", death: "وفاة", other: "أخرى", forced: "إخراج إجباري" }

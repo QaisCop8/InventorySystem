@@ -3,16 +3,15 @@
 import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useState } from "react"
-import { BedDouble, ClipboardList, FileText, LogOut, Pencil, Plus, RefreshCw, Search, Wallet } from "lucide-react"
+import { BedDouble, ClipboardList, FileText, LogOut, Pencil, Plus, RefreshCw, Search, Undo2, Wallet } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
 import FormErrorMessages from "@/components/common/FormErrorMessages"
 import { UniversalToolbar } from "@/components/ui/universal-toolbar"
-import { ReportGrid } from "@/components/reports/report-grid"
 import { sectionHref } from "@/lib/section-url"
 import { CheckoutDialog, printHospitalReceipt } from "@/components/hospitals/hos-registration"
-import { localInputToIso, errorText, Field, HOS_MID_DIALOG_CLASS, MiniTable, fmtDateTime, HosTabs, hosGet, hosPost, INPUT_CLASS, money, Notice, PatientPicker, ReasonDialog, type Row, SELECT_CLASS, todayIso, shiftDay,
+import { DISCHARGE_TYPE, matches, localInputToIso, HOS_SMALL_DIALOG_CLASS, errorText, Field, HOS_MID_DIALOG_CLASS, MiniTable, fmtDateTime, HosTabs, hosGet, hosPost, INPUT_CLASS, money, Notice, PatientPicker, ReasonDialog, type Row, SELECT_CLASS, todayIso, shiftDay,
   useHosSetup,
 } from "@/components/hospitals/hos-shared"
 
@@ -38,6 +37,51 @@ const blankAdmission = (): Row => ({
   companion_relation: "", room_class_id: "", category_id: "", with_deal: false, covered_code: "", insurer: "file", insurance_card_no: "", coverage_percent: "",
   coverage_type: "percent", ceiling_1: "", ceiling_2: "", ceiling_3: "", ceiling_icu: "", ceiling_amount: "", patient_pays_excess: true, readmit_reason: "", admitted_at: "",
 })
+
+/** إرجاع مريض من المحاسبة إلى القسم: سبب + نفس السرير (إن كان شاغراً) أو سرير آخر */
+function ReturnToSectionDialog({ row, onClose, onDone }: { row: Row | null; onClose: () => void; onDone: () => void }) {
+  const [reason, setReason] = useState("")
+  const [bedId, setBedId] = useState("")
+  const [wards, setWards] = useState<Row[]>([])
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  useEffect(() => {
+    if (!row) return
+    setReason(""); setBedId(""); setError("")
+    hosGet<Row>("view=bed-board").then((board) => setWards(board.wards || [])).catch(() => setWards([]))
+  }, [row])
+  if (!row) return null
+  const sameBed = wards.flatMap((w: Row) => w.beds || []).find((b: Row) => Number(b.id) === Number(row.bed_id))
+  const sameFree = !!sameBed && !sameBed.admission_id && sameBed.status !== "maintenance"
+  const submit = async () => {
+    setError("")
+    if (reason.trim().length < 3) { setError(tr("اكتب سبب الإرجاع إلى القسم")); return }
+    if (!sameFree && !bedId) { setError(tr("السرير السابق مشغول — اختر سريراً")); return }
+    setBusy(true)
+    try { await hosPost({ action: "return_to_section", id: row.id, reason, bed_id: bedId || null }); onDone() }
+    catch (cause) { setError(errorText(cause, tr("تعذر الإرجاع"))) } finally { setBusy(false) }
+  }
+  return (
+    <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
+      <DialogContent blockParent className={HOS_SMALL_DIALOG_CLASS} dir={appDir()} onInteractOutside={(e) => e.preventDefault()}>
+        <DialogTitle className="font-bold">{tr("إرجاع إلى القسم")} — {row.patient_name} ({row.admission_no})</DialogTitle>
+        <FormErrorMessages error={error} />
+        <p className="text-sm text-slate-600 dark:text-slate-300">{tr("يُلغى الخروج ويعود المريض منوَّماً في القسم، ويظهر في محطة التمريض وشاشة الطبيب. الفواتير الصادرة تبقى كما هي.")}</p>
+        <Field label={tr("السرير")}>
+          <select className={SELECT_CLASS} value={bedId} onChange={(e) => setBedId(e.target.value)}>
+            <option value="">{sameFree ? `${tr("نفس السرير")} — ${row.ward_name || ""} / ${row.bed_code || ""}` : tr("السرير السابق مشغول — اختر سريراً")}</option>
+            {wards.map((w: Row) => { const beds = (w.beds || []).filter((b: Row) => b.status === "available" && Number(b.id) !== Number(row.bed_id)); return beds.length ? <optgroup key={w.id} label={w.name}>{beds.map((b: Row) => <option key={b.id} value={b.id}>{b.code}{b.room ? ` (${b.room})` : ""}</option>)}</optgroup> : null })}
+          </select>
+        </Field>
+        <Field label={tr("سبب الإرجاع")} required><textarea rows={3} className={cn(INPUT_CLASS, "h-auto py-1.5")} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus /></Field>
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose}>{tr("رجوع")}</Button>
+          <Button className="bg-amber-600 hover:bg-amber-700" onClick={() => { if (!busy) void submit() }}><Undo2 className="me-1.5 h-4 w-4" />{tr("إرجاع إلى القسم")}</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
 
 /** نموذج الإدخال: جديد (admissionId = null) أو تعديل البيانات الإدارية لإدخال قائم */
 export function AdmissionDialog({ open, admissionId, bedId, onClose, onDone }: { open: boolean; admissionId: number | null; bedId?: number | null; onClose: () => void; onDone: (admissionId: number) => void }) {
@@ -203,6 +247,8 @@ export function HosAdmissionsOffice() {
   const [selected, setSelected] = useState<Row | null>(null)
   const [checkout, setCheckout] = useState<Row | null>(null)
   const [exiting, setExiting] = useState<Row | null>(null)
+  const [returning, setReturning] = useState<Row | null>(null)
+  const [leavingSearch, setLeavingSearch] = useState("")
   const [confirmExit, setConfirmExit] = useState<{ row: Row; reason: string; message: string } | null>(null)
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
@@ -261,23 +307,50 @@ export function HosAdmissionsOffice() {
         ))}
       </div>
       <FormErrorMessages error={error} /><Notice text={notice} />
-      {tab === "leaving" && (
-        <ReportGrid rows={leaving} height="calc(100dvh - 15rem)" exportFileName="leaving-patients" emptyText={tr("لا مرضى مغادرين عليهم مستحقات")} showSerial
-          onRowDoubleClick={(r: Row) => setCheckout(r)}
-          rowClassName={(r: Row) => (r.unfinished ? "bg-amber-50 dark:bg-amber-950/40" : "")}
-          columns={[
-            { key: "admission_no", label: tr("رقم الإدخال"), width: 100 },
-            { key: "patient_name", label: tr("المريض"), width: "*", minWidth: 170 },
-            { key: "mrn", label: tr("الملف"), width: 90 },
-            { key: "discharged_at", label: tr("الخروج"), width: 140, value: (r: Row) => fmtDateTime(r.discharged_at) },
-            { key: "discharge_type", label: tr("نوع الخروج"), width: 110, value: (r: Row) => (r.discharge_type === "forced" ? tr("إخراج إجباري") : r.discharge_type || "") },
-            { key: "ward_name", label: tr("الجناح"), width: 110 },
-            { key: "unbilled", label: tr("غير مفوتر"), width: 100, type: "number", decimals: 2, total: true },
-            { key: "due", label: tr("مستحق"), width: 100, type: "number", decimals: 2, total: true },
-            { key: "unfinished", label: tr("فحوص غير منجزة"), width: 110, value: (r: Row) => (r.unfinished ? `⚠ ${r.unfinished}` : "") },
-            { key: "_pay", label: "", width: 110, render: (r: Row) => <Button size="sm" className="h-7 bg-teal-600 px-2 text-xs hover:bg-teal-700" onClick={() => setCheckout(r)}><Wallet className="me-1 h-3.5 w-3.5" />{tr("المحاسبة")}</Button> },
-          ]} />
-      )}
+      {tab === "leaving" && (() => {
+        const shown = leaving.filter((r) => matches(`${r.patient_name} ${r.mrn} ${r.admission_no} ${r.ward_name || ""}`, leavingSearch))
+        const sum = (key: string) => shown.reduce((s, r) => s + (Number(r[key]) || 0), 0)
+        return (
+          <div className="flex min-h-0 flex-1 flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2 rounded-xl border bg-white px-3 py-2 dark:bg-slate-950"><span className="text-xs text-slate-500">{tr("المرضى")}</span><b className="text-lg">{shown.length}</b></div>
+              <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-900 dark:bg-amber-950/40"><span className="text-xs text-amber-800 dark:text-amber-200">{tr("غير مفوتر")}</span><b className="font-mono text-lg text-amber-900 dark:text-amber-100" dir="ltr">{money(sum("unbilled"))}</b></div>
+              <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 dark:border-rose-900 dark:bg-rose-950/40"><span className="text-xs text-rose-800 dark:text-rose-200">{tr("مستحق")}</span><b className="font-mono text-lg text-rose-900 dark:text-rose-100" dir="ltr">{money(sum("due"))}</b></div>
+              <span className="grow" />
+              <span className="flex h-9 w-full items-center gap-1.5 rounded-lg border bg-white px-2 sm:w-72 dark:bg-slate-950"><Search className="h-4 w-4 text-slate-400" />
+                <input className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none" value={leavingSearch} onChange={(e) => setLeavingSearch(e.target.value)} placeholder={tr("الاسم، الملف، رقم الإدخال")} /></span>
+            </div>
+            {!shown.length && <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-white p-10 text-slate-500 dark:bg-slate-950"><Wallet className="h-8 w-8 text-slate-300" />{tr("لا مرضى مغادرين عليهم مستحقات")}</div>}
+            <div className="grid content-start gap-2 overflow-y-auto md:grid-cols-2 2xl:grid-cols-3">
+              {shown.map((r) => (
+                <div key={r.id} className={cn("flex flex-col gap-2 rounded-xl border bg-white p-3 shadow-sm dark:bg-slate-950", r.unfinished && "border-amber-300")}>
+                  <div className="flex items-start gap-2">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-50 text-base font-bold text-teal-700 dark:bg-teal-950 dark:text-teal-200">{String(r.patient_name || "?").trim().charAt(0)}</span>
+                    <div className="min-w-0 grow">
+                      <b className="block truncate">{r.patient_name}</b>
+                      <span className="block text-xs text-slate-500"><span dir="ltr">{r.mrn}</span> · {r.admission_no}{r.doctor_name ? ` · ${r.doctor_name}` : ""}</span>
+                    </div>
+                    <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold", r.discharge_type === "forced" ? "bg-rose-100 text-rose-800" : r.discharge_type === "death" ? "bg-slate-200 text-slate-800" : "bg-sky-100 text-sky-800")}>{tr(DISCHARGE_TYPE[r.discharge_type] || r.discharge_type || "")}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
+                    <span><BedDouble className="me-1 inline h-3.5 w-3.5 text-slate-400" />{r.ward_name || "—"}{r.bed_code ? ` / ${r.bed_code}` : ""}</span>
+                    <span><LogOut className="me-1 inline h-3.5 w-3.5 text-slate-400" /><span dir="ltr">{fmtDateTime(r.discharged_at)}</span></span>
+                  </div>
+                  {r.unfinished > 0 && <div className="rounded-lg bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">⚠ {tr("فحوص غير منجزة")}: {r.unfinished}</div>}
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="rounded-lg bg-slate-50 px-2 py-1.5 dark:bg-slate-900"><div className="text-[11px] text-slate-500">{tr("غير مفوتر")}</div><b className="font-mono" dir="ltr">{money(r.unbilled)}</b></div>
+                    <div className="rounded-lg bg-slate-50 px-2 py-1.5 dark:bg-slate-900"><div className="text-[11px] text-slate-500">{tr("مستحق")}</div><b className={cn("font-mono", Number(r.due) > 0 && "text-rose-700")} dir="ltr">{money(r.due)}</b></div>
+                  </div>
+                  <div className="mt-auto flex gap-2">
+                    <Button className="flex-1 bg-teal-600 hover:bg-teal-700" onClick={() => setCheckout(r)}><Wallet className="me-1.5 h-4 w-4" />{tr("المحاسبة")}</Button>
+                    {r.discharge_type !== "death" && <Button variant="outline" className="border-amber-300 text-amber-800 hover:bg-amber-50" onClick={() => setReturning(r)}><Undo2 className="me-1.5 h-4 w-4" />{tr("إرجاع للقسم")}</Button>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )
+      })()}
       {tab === "list" && <>
         <div className="flex flex-wrap items-end gap-2 rounded-xl border bg-white p-2 dark:bg-slate-950">
           <Field label={tr("الحالة")}>
@@ -293,6 +366,7 @@ export function HosAdmissionsOffice() {
           <Button variant="outline" onClick={() => void load()}><Search className="h-4 w-4" /></Button>
           <span className="grow" />
           <Button variant="outline" disabled={!selected} onClick={() => selected && setEditing({ id: Number(selected.id) })}><Pencil className="me-1.5 h-4 w-4" />{tr("بيانات الإدخال")}</Button>
+          <Button variant="outline" className="text-amber-800" disabled={selected?.status !== "discharged" || selected?.discharge_type === "death"} onClick={() => selected && setReturning(selected)}><Undo2 className="me-1.5 h-4 w-4" />{tr("إرجاع للقسم")}</Button>
           <Button variant="outline" className="text-rose-700" disabled={selected?.status !== "admitted"} onClick={() => selected && setExiting(selected)}><LogOut className="me-1.5 h-4 w-4" />{tr("إخراج إجباري")}</Button>
         </div>
         <MiniTable rows={rows} rowKey={(r) => r.id} selectedKey={selected?.id} onSelect={setSelected} onOpen={(r) => { setSelected(r); setEditing({ id: Number(r.id) }) }}
@@ -301,6 +375,7 @@ export function HosAdmissionsOffice() {
       </>}
       <AdmissionDialog open={!!editing} admissionId={editing?.id ?? null} onClose={() => setEditing(null)}
         onDone={() => { setNotice(editing?.id ? tr("حُفظت بيانات الإدخال") : tr("تم إدخال المريض")); setEditing(null); void load() }} />
+      <ReturnToSectionDialog row={returning} onClose={() => setReturning(null)} onDone={() => { setReturning(null); setSelected(null); setNotice(tr("أُرجع المريض إلى القسم")); void load() }} />
       <ReasonDialog open={!!exiting} title={`${tr("إخراج إجباري")} — ${exiting?.patient_name || ""}`} label={tr("سبب الإخراج")} multiline confirmLabel={tr("إخراج")}
         onClose={() => setExiting(null)} onSubmit={(reason: string) => doExit(exiting!, reason, false)} />
       <ConfirmDialogYesNo useAppDialog visible={!!confirmExit} message={`${confirmExit?.message || ""}`} onCancel={() => setConfirmExit(null)} onDismiss={() => setConfirmExit(null)}

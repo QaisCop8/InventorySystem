@@ -11,8 +11,7 @@ import { ReportGrid } from "@/components/reports/report-grid"
 import { VisitChart } from "@/components/hospitals/hos-visit-chart"
 import { CheckoutDialog, printHospitalReceipt } from "@/components/hospitals/hos-registration"
 import { ADMISSION_SOURCE, AdmissionDialog } from "@/components/hospitals/hos-admissions"
-import {
-  Badge, errorText, esc, Field, fmtDate, fmtDateTime, genderName, HOS_DIALOG_CLASS, HOS_SMALL_DIALOG_CLASS, HosTabs, hosGet, hosPost, INPUT_CLASS, matches, MiniTable,
+import { DISCHARGE_TYPE, Badge, errorText, esc, Field, fmtDate, fmtDateTime, genderName, HOS_DIALOG_CLASS, HOS_SMALL_DIALOG_CLASS, HosTabs, hosGet, hosPost, INPUT_CLASS, matches, MiniTable,
   money, Notice, PatientPicker, printHtml, type Row, SELECT_CLASS, useHosSetup,
 } from "@/components/hospitals/hos-shared"
 
@@ -24,7 +23,6 @@ const BED_TONE: Record<string, string> = {
   cleaning: "border-amber-300 bg-amber-50 dark:bg-amber-950/40", maintenance: "border-slate-300 bg-slate-100 dark:bg-slate-800",
 }
 const ADMISSION_STATUS: Record<string, string> = { admitted: "منوَّم", discharged: "خرج", cancelled: "ملغى" }
-const DISCHARGE_TYPE: Record<string, string> = { home: "خروج إلى المنزل", transfer: "تحويل إلى مستشفى آخر", against_advice: "خروج على مسؤوليته", death: "وفاة", other: "أخرى", forced: "إخراج إجباري" }
 const MAR_STATUS: Record<string, string> = { given: "أُعطيت", held: "أُجّلت", refused: "رفض المريض" }
 
 function freeBeds(board: Row | null, exceptId?: number) {
@@ -39,7 +37,7 @@ function ActionDialog({ kind, admission, board, onClose, onDone }: { kind: "tran
   const [error, setError] = useState("")
   useEffect(() => { setForm(kind === "discharge" ? { discharge_type: "home", discharge_summary: "" } : {}); setError("") }, [kind])
   if (!kind) return null
-  const title = kind === "transfer" ? tr("نقل المريض إلى سرير آخر") : kind === "discharge" ? tr("خروج المريض") : tr("إلغاء الإدخال")
+  const title = kind === "transfer" ? tr("نقل المريض إلى قسم أو سرير آخر") : kind === "discharge" ? tr("خروج المريض") : tr("إلغاء الإدخال")
   const save = async () => {
     setError(""); setBusy(true)
     try {
@@ -57,7 +55,7 @@ function ActionDialog({ kind, admission, board, onClose, onDone }: { kind: "tran
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label={tr("السرير الجديد")} required>
               <select className={SELECT_CLASS} value={form.bed_id || ""} onChange={(e) => setForm({ ...form, bed_id: e.target.value })}>
-                <option value="" />{freeBeds(board, admission.bed_id).map((b: Row) => <option key={b.id} value={b.id}>{b.ward_name} / {b.code} — {money(b.daily_price)}</option>)}
+                <option value="" />{(board?.wards || []).map((w: Row) => { const beds = freeBeds(board, admission.bed_id).filter((b: Row) => b.ward_id === w.id || b.ward_name === w.name); return beds.length ? <optgroup key={w.id} label={w.name}>{beds.map((b: Row) => <option key={b.id} value={b.id}>{b.code}{b.room ? ` (${b.room})` : ""} — {money(b.daily_price)}</option>)}</optgroup> : null })}
               </select>
             </Field>
             <Field label={tr("الطبيب المعالج")}>
@@ -156,8 +154,8 @@ function AdmissionView({ admissionId, board, onClose, onChanged }: { admissionId
               <span className="grow" />
               <div className="text-end text-xs"><div className="text-slate-500">{tr("غير مفوتر")}</div><b className="text-base">{money(unbilled)}</b>
                 {Number(due?.due) > 0 && <div className="text-rose-600">{tr("مستحق")} {money(due?.due)}</div>}</div>
-              {active && <Button variant="outline" size="sm" onClick={() => setAction("transfer")}><ArrowLeftRight className="me-1.5 h-4 w-4" />{tr("نقل")}</Button>}
-              {active && <Button size="sm" className="bg-teal-600 hover:bg-teal-700" onClick={() => setAction("discharge")}><LogOut className="me-1.5 h-4 w-4" />{tr("خروج")}</Button>}
+              {active && <Button variant="outline" size="sm" onClick={() => setAction("transfer")}><ArrowLeftRight className="me-1.5 h-4 w-4" />{tr("نقل إلى قسم آخر")}</Button>}
+              {active && <Button size="sm" className="bg-teal-600 hover:bg-teal-700" onClick={() => setAction("discharge")}><LogOut className="me-1.5 h-4 w-4" />{tr("خروج وتحويل للمحاسبة")}</Button>}
               {a.status !== "cancelled" && <Button variant="outline" size="sm" onClick={() => setEditInfo(true)}><ClipboardList className="me-1.5 h-4 w-4" />{tr("بيانات الإدخال")}</Button>}
               <Button variant="outline" size="sm" onClick={() => setCheckout(true)}><Wallet className="me-1.5 h-4 w-4" />{tr("الفوترة والقبض")}</Button>
               {a.status === "discharged" && <Button variant="outline" size="sm" onClick={() => printDischarge(data!)}><Printer className="me-1.5 h-4 w-4" />{tr("ملخص الخروج")}</Button>}

@@ -11,7 +11,7 @@ import {
   registrationFormList, removeVisitService, saveDiagnoses, saveLabResults, savePrescription, saveRadiologyReport, saveRegistration, saveVisitNotes, setVisitStatus,
 } from "@/lib/hospital-visits"
 import {
-  admitPatient, bedBoard, cancelAdmission, dischargePatient, forcedExit, leavingPatients, updateAdmission, dispenseDrugs, drugPrice, listAdmissions, loadAdmission, pharmacyQueue, recordMar, returnDispense,
+  admitPatient, bedBoard, cancelAdmission, returnToSection, dischargePatient, forcedExit, leavingPatients, updateAdmission, dispenseDrugs, drugPrice, listAdmissions, loadAdmission, pharmacyQueue, recordMar, returnDispense,
   setBedStatus, transferBed, visitDispenses,
 } from "@/lib/hospital-inpatient"
 import {
@@ -442,6 +442,11 @@ export async function POST(request: NextRequest) {
       const officeUpdate = (await authorizeTransaction(request, "hos_admissions_office", "update")).ok
       if (action === "admit") return ok(await admitPatient(body, auth.userId, auth.branchId || null, officeUpdate))
       return ok(await updateAdmission(id, body, auth.userId, officeUpdate))
+    }
+    if (action === "return_to_section") {
+      const auth = await authorizeAnyTransaction(request, ["hos_admissions_office", "hos_billing", "hos_inpatient"], "update")
+      if (!auth.ok) return auth.response
+      return ok(await returnToSection(id, body, auth.userId))
     }
     if (action === "forced_exit") {
       const auth = await guard("hos_admissions_office", "delete")

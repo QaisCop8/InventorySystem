@@ -518,6 +518,8 @@ export async function ensureHospitalTables() {
       "coverage_percent NUMERIC(5,2)", "coverage_type VARCHAR(10) NOT NULL DEFAULT 'percent'", "ceiling_1 NUMERIC(14,3)", "ceiling_2 NUMERIC(14,3)",
       "ceiling_3 NUMERIC(14,3)", "ceiling_icu NUMERIC(14,3)", "ceiling_amount NUMERIC(14,3)", "patient_pays_excess BOOLEAN NOT NULL DEFAULT true",
       "readmit_reason VARCHAR(500)", "forced_exit_reason VARCHAR(500)", "update_user TEXT", "updated_at TIMESTAMPTZ",
+      // الإرجاع من المحاسبة إلى القسم (إلغاء الخروج)
+      "return_count INTEGER NOT NULL DEFAULT 0", "last_return_reason VARCHAR(500)", "last_return_at TIMESTAMPTZ", "last_return_user TEXT",
     ]) await sql.unsafe(`ALTER TABLE hos_admissions ADD COLUMN IF NOT EXISTS ${ddl}`)
     // إعادة الإدخال (الشامل ReAdmit): إدخال ثانٍ قائم مسموح فقط بسبب مكتوب — الفهرس يمنع إدخالين «عاديين» معاً
     await sql`DROP INDEX IF EXISTS hos_admissions_patient_busy`

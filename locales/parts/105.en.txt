@@ -1,0 +1,14 @@
+Transfer patient to another section or bed
+Transfer to another section
+Discharge & send to accounting
+Return to section
+Return to section
+Enter the reason for returning to the section
+Previous bed is occupied — choose a bed
+The discharge is undone and the patient is admitted in the section again, showing in the nursing station and doctor screen. Issued invoices stay as they are.
+Same bed
+Reason for return
+Patient returned to the section
+The patient is still in the section
+The patient is deceased — cannot return to the section
+Admissions office (add = admit, edit = readmit and change admission date, delete = forced exit, edit also = return patient from accounting to section)

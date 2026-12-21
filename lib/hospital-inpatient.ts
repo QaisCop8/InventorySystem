@@ -223,7 +223,7 @@ export async function listAdmissions(filters: { status?: string | null; search?:
     SELECT a.id, a.admission_no, a.status, a.admitted_at, a.discharged_at, a.discharge_type, a.visit_id, a.reason,
            a.source_kind, a.referrer_name, a.has_companion, a.companion_name, a.coverage_type, a.readmit_reason, a.forced_exit_reason, rc.name AS room_class_name,
            ins.name AS insurer_name, iu.full_name AS insert_user_name, uu.full_name AS update_user_name,
-           p.id AS patient_id, p.full_name AS patient_name, p.mrn, d.name AS doctor_name, w.name AS ward_name, b.code AS bed_code,
+           p.id AS patient_id, p.full_name AS patient_name, p.mrn, d.name AS doctor_name, w.name AS ward_name, b.code AS bed_code, a.bed_id,
            (COALESCE(a.discharged_at, now())::date - a.admitted_at::date) AS days
     FROM hos_admissions a JOIN hos_patients p ON p.id = a.patient_id JOIN hos_visits v ON v.id = a.visit_id
     LEFT JOIN hos_doctors d ON d.id = a.doctor_id LEFT JOIN hos_wards w ON w.id = a.ward_id LEFT JOIN hos_beds b ON b.id = a.bed_id
@@ -304,11 +304,41 @@ export async function forcedExit(admissionId: number, input: any, userId: string
   })
 }
 
+/** إرجاع مريض من المحاسبة إلى القسم: يلغي الخروج ويعيده منوَّماً — على نفس السرير إن كان شاغراً أو على سرير يُختار.
+ *  آخر حركة سرير غير مفوترة على نفس السرير تُفتح من جديد (تستمر الليالي)، وإلا تبدأ حركة جديدة من الآن. */
+export async function returnToSection(admissionId: number, input: any, userId: string) {
+  await ensureHospitalTables()
+  const reason = text(input.reason, 500)
+  if (reason.length < 3) throw new HospitalError("اكتب سبب الإرجاع إلى القسم")
+  return withTenantTransaction(async () => {
+    const [admission] = (await sql`SELECT * FROM hos_admissions WHERE id = ${admissionId} FOR UPDATE`) as any[]
+    if (!admission) throw new HospitalError("الإدخال غير موجود")
+    if (admission.status !== "discharged") throw new HospitalError(admission.status === "admitted" ? "المريض ما زال في القسم" : "الإدخال ملغى")
+    if (admission.discharge_type === "death") throw new HospitalError("المريض متوفى — لا يمكن إرجاعه إلى القسم")
+    const [other] = (await sql`SELECT admission_no FROM hos_admissions WHERE patient_id = ${admission.patient_id} AND status = 'admitted' AND id <> ${admissionId} LIMIT 1`) as any[]
+    if (other) throw new HospitalError(`المريض منوَّم حالياً بإدخال آخر (${other.admission_no})`)
+    const bedId = idOrNull(input.bed_id) ?? Number(admission.bed_id)
+    const bed = await freeBed(bedId)
+    const [last] = (await sql`SELECT id, bed_id FROM hos_bed_moves WHERE admission_id = ${admissionId} ORDER BY to_at DESC NULLS FIRST, id DESC LIMIT 1`) as any[]
+    const [billed] = last ? (await sql`SELECT 1 FROM hos_invoice_lines il JOIN hos_invoices i ON i.id = il.invoice_id
+      WHERE il.source_type = 'bed' AND il.source_id = ${last.id} AND i.status <> 'cancelled' LIMIT 1`) as any[] : []
+    if (last && !billed && Number(last.bed_id) === bedId) await sql`UPDATE hos_bed_moves SET to_at = NULL WHERE id = ${last.id}`
+    else await sql`INSERT INTO hos_bed_moves (admission_id, bed_id, daily_price, note, insert_user) VALUES (${admissionId}, ${bedId}, ${num(bed.price)}, ${`إرجاع من المحاسبة: ${reason}`}, ${userId})`
+    const [ward] = (await sql`SELECT ward_id FROM hos_beds WHERE id = ${bedId}`) as any[]
+    await sql`UPDATE hos_admissions SET status = 'admitted', bed_id = ${bedId}, ward_id = ${ward.ward_id}, discharged_at = NULL, discharge_type = NULL,
+      discharge_user = NULL, forced_exit_reason = NULL, return_count = return_count + 1, last_return_reason = ${reason}, last_return_at = now(), last_return_user = ${userId}
+      WHERE id = ${admissionId}`
+    await sql`UPDATE hos_beds SET status = 'occupied' WHERE id = ${bedId}`
+    await sql`UPDATE hos_visits SET status = 'in_progress', closed_at = NULL WHERE id = ${admission.visit_id}`
+    return { ok: true }
+  })
+}
+
 /** «المرضى المغادرون» (الشامل: المحوَّلون إلى التسجيل): خرجوا خلال 60 يوماً وعليهم بنود غير مفوترة أو رصيد غير مقبوض */
 export async function leavingPatients() {
   await ensureHospitalTables()
   const rows = (await sql`
-    SELECT a.id, a.admission_no, a.visit_id, a.discharged_at, a.discharge_type, a.forced_exit_reason, p.id AS patient_id, p.full_name AS patient_name, p.mrn,
+    SELECT a.id, a.admission_no, a.visit_id, a.discharged_at, a.discharge_type, a.forced_exit_reason, a.bed_id, (SELECT code FROM hos_beds WHERE id = a.bed_id) AS bed_code, p.id AS patient_id, p.full_name AS patient_name, p.mrn,
            d.name AS doctor_name, w.name AS ward_name,
            COALESCE((SELECT SUM(patient_share) FROM hos_invoices WHERE visit_id = a.visit_id AND status = 'posted'), 0)
          - COALESCE((SELECT SUM(pm.amount) FROM hos_payments pm LEFT JOIN voucher_header_tbl h ON h.id = pm.receipt_id WHERE pm.visit_id = a.visit_id AND COALESCE(h.status, 2) <> 3), 0) AS due,
