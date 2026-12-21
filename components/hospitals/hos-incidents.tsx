@@ -7,8 +7,7 @@ import { CheckCircle2, Plus, RefreshCw, Save, ShieldAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import FormErrorMessages from "@/components/common/FormErrorMessages"
-import {
-  Badge, errorText, Field, fmtDate, fmtDateTime, HOS_MID_DIALOG_CLASS, HOS_SMALL_DIALOG_CLASS, hosGet, hosPost, INPUT_CLASS, MiniTable, Notice, PatientPicker, type Row,
+import { localInputToIso, Badge, errorText, Field, fmtDate, fmtDateTime, HOS_MID_DIALOG_CLASS, HOS_SMALL_DIALOG_CLASS, hosGet, hosPost, INPUT_CLASS, MiniTable, Notice, PatientPicker, type Row,
   SELECT_CLASS, useHosSetup,
 } from "@/components/hospitals/hos-shared"
 
@@ -40,7 +39,7 @@ function ReportDialog({ open, onClose, onDone }: { open: boolean; onClose: () =>
   const save = async () => {
     setError("")
     try {
-      const res = await hosPost<Row>({ action: "incident", ...form, patient_id: patient?.id || null })
+      const res = await hosPost<Row>({ action: "incident", ...form, occurred_at: localInputToIso(form.occurred_at), patient_id: patient?.id || null })
       onDone(`${tr("سُجّل البلاغ")} ${res.inc_no}`)
     } catch (cause) { setError(errorText(cause, tr("تعذر الحفظ"))) }
   }

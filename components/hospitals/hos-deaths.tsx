@@ -8,8 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import FormErrorMessages from "@/components/common/FormErrorMessages"
 import { ReportGrid } from "@/components/reports/report-grid"
-import {
-  Badge, errorText, esc, Field, fmtDate, fmtDateTime, HOS_MID_DIALOG_CLASS, HosTabs, hosGet, hosPost, INPUT_CLASS, Notice, PatientPicker, printHtml, type Row, SELECT_CLASS,
+import { localInputToIso, Badge, errorText, esc, Field, fmtDate, fmtDateTime, HOS_MID_DIALOG_CLASS, HosTabs, hosGet, hosPost, INPUT_CLASS, Notice, PatientPicker, printHtml, type Row, SELECT_CLASS,
   useHosSetup,
 } from "@/components/hospitals/hos-shared"
 
@@ -82,7 +81,7 @@ function RegisterDialog({ open, onClose, onDone }: { open: boolean; onClose: () 
     setError("")
     if (!patient) { setError(tr("اختر المريض")); return }
     try {
-      const res = await hosPost<Row>({ action: "death", ...form, patient_id: patient.id })
+      const res = await hosPost<Row>({ action: "death", ...form, died_at: localInputToIso(form.died_at), patient_id: patient.id })
       onDone(Number(res.id), `${tr("سُجّلت الوفاة")} ${res.death_no}${res.discharged ? ` — ${tr("أُخرج المريض من التنويم وحُرِّر سريره للتنظيف")}` : ""}`)
     } catch (cause) { setError(errorText(cause, tr("تعذر الحفظ"))) }
   }

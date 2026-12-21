@@ -76,7 +76,7 @@ export default function HosNurse() {
                 className={`mb-1 flex w-full items-center gap-2 rounded-lg border px-2 py-2 text-start ${selected === r.id ? "border-teal-500 bg-teal-50 dark:bg-teal-950" : "border-transparent hover:bg-slate-50 dark:hover:bg-slate-900"}`}>
                 <span className="min-w-0 grow"><b className="block truncate text-sm">{r.full_name}</b>
                   <span className="block text-[11px] text-slate-500">{r.mrn} · {genderName(r.gender)} {r.age ?? ""} · {r.doctor_name}</span>
-                  {r.allergies && <span className="block truncate text-[11px] font-bold text-rose-600">{tr("حساسية")}: {r.allergies}</span>}</span>
+                  {r.allergies && <span className="block truncate text-[11px] font-bold text-rose-600">{tr("حساسية")}: {r.allergies}</span>}{r.admission_id && <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-indigo-50 px-1.5 text-[10px] font-bold text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200">{tr("منوَّم")} {r.admission_no}{r.ward_name ? ` · ${r.ward_name}` : ""}{r.bed_code ? ` / ${r.bed_code}` : ""}</span>}</span>
                 <span className="flex flex-col items-end gap-1"><Badge value={r.status} labels={VISIT_STATUS} />
                   {Number(r.pending) > 0 && <span className="rounded-full bg-rose-600 px-1.5 text-[11px] font-bold text-white">{r.pending}</span>}</span>
               </button>

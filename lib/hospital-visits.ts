@@ -418,15 +418,19 @@ export async function saveRegistration(input: any, userId: string, branchId: num
 export async function doctorQueue(doctorId: number | null, date: string, status: string | null) {
   await ensureHospitalTables()
   return sql`
-    SELECT v.id, v.visit_no, v.queue_no, v.status, v.is_followup, v.created_at, v.chief_complaint, v.kind, d.name AS doctor_name,
+    SELECT v.id, v.visit_no, v.queue_no, v.status, v.is_followup, v.created_at, v.chief_complaint, v.kind, COALESCE(ad.name, d.name) AS doctor_name,
       p.id AS patient_id, p.full_name, p.mrn, p.gender, date_part('year', age(p.birth_date))::int AS age, p.allergies,
+      a.id AS admission_id, a.admission_no, w.name AS ward_name, b.code AS bed_code,
       (SELECT COUNT(*)::int FROM hos_lab_orders o WHERE o.visit_id = v.id AND o.status = 'completed') AS lab_ready,
       (SELECT COUNT(*)::int FROM hos_radiology_orders o WHERE o.visit_id = v.id AND o.status = 'reported') AS rad_ready
     FROM hos_visits v JOIN hos_patients p ON p.id = v.patient_id LEFT JOIN hos_doctors d ON d.id = v.doctor_id
-    WHERE v.visit_date = ${dayOf(date)}::date AND v.kind <> 'inpatient' AND v.status <> 'cancelled'
-      AND (${doctorId}::int IS NULL OR v.doctor_id = ${doctorId} OR v.referred_to_doctor_id = ${doctorId})
+    LEFT JOIN hos_admissions a ON a.visit_id = v.id AND a.status = 'admitted'
+    LEFT JOIN hos_doctors ad ON ad.id = a.doctor_id LEFT JOIN hos_wards w ON w.id = a.ward_id LEFT JOIN hos_beds b ON b.id = a.bed_id
+    WHERE v.status <> 'cancelled'
+      AND ((v.kind <> 'inpatient' AND v.visit_date = ${dayOf(date)}::date) OR (v.kind = 'inpatient' AND a.id IS NOT NULL))
+      AND (${doctorId}::int IS NULL OR v.doctor_id = ${doctorId} OR v.referred_to_doctor_id = ${doctorId} OR a.doctor_id = ${doctorId})
       AND (${status}::text IS NULL OR v.status = ${status})
-    ORDER BY CASE v.status WHEN 'in_progress' THEN 0 WHEN 'waiting' THEN 1 ELSE 2 END, v.queue_no NULLS LAST, v.id
+    ORDER BY (a.id IS NOT NULL), CASE v.status WHEN 'in_progress' THEN 0 WHEN 'waiting' THEN 1 ELSE 2 END, v.queue_no NULLS LAST, v.id
   `
 }
 
@@ -690,11 +694,15 @@ export async function nurseStation(date: string, departmentId: number | null) {
          AND NOT EXISTS (SELECT 1 FROM hos_order_acks a WHERE a.kind = 'radiology' AND a.order_id = o.id))
       + (SELECT COUNT(*)::int FROM hos_prescriptions r WHERE r.visit_id = v.id AND r.status <> 'cancelled'
          AND NOT EXISTS (SELECT 1 FROM hos_order_acks a WHERE a.kind = 'prescription' AND a.order_id = r.id)) AS pending,
-      (SELECT MAX(taken_at) FROM hos_vitals x WHERE x.visit_id = v.id) AS last_vitals
-    FROM hos_visits v JOIN hos_patients p ON p.id = v.patient_id LEFT JOIN hos_doctors d ON d.id = v.doctor_id
-    WHERE v.visit_date = ${dayOf(date)}::date AND v.kind <> 'inpatient' AND v.status <> 'cancelled'
-      AND (${departmentId}::int IS NULL OR v.department_id = ${departmentId})
-    ORDER BY pending DESC, v.queue_no NULLS LAST, v.id
+      (SELECT MAX(taken_at) FROM hos_vitals x WHERE x.visit_id = v.id) AS last_vitals,
+      a.id AS admission_id, a.admission_no, w.name AS ward_name, b.code AS bed_code
+    FROM hos_visits v JOIN hos_patients p ON p.id = v.patient_id
+    LEFT JOIN hos_admissions a ON a.visit_id = v.id AND a.status = 'admitted'
+    LEFT JOIN hos_doctors d ON d.id = COALESCE(a.doctor_id, v.doctor_id) LEFT JOIN hos_wards w ON w.id = a.ward_id LEFT JOIN hos_beds b ON b.id = a.bed_id
+    WHERE v.status <> 'cancelled'
+      AND ((v.kind <> 'inpatient' AND v.visit_date = ${dayOf(date)}::date) OR (v.kind = 'inpatient' AND a.id IS NOT NULL))
+      AND (${departmentId}::int IS NULL OR v.department_id = ${departmentId} OR w.department_id = ${departmentId})
+    ORDER BY (a.id IS NOT NULL), pending DESC, v.queue_no NULLS LAST, v.id
   `
 }
 

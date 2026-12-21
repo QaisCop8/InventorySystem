@@ -12,8 +12,7 @@ import { UniversalToolbar } from "@/components/ui/universal-toolbar"
 import { ReportGrid } from "@/components/reports/report-grid"
 import { sectionHref } from "@/lib/section-url"
 import { CheckoutDialog, printHospitalReceipt } from "@/components/hospitals/hos-registration"
-import {
-  errorText, Field, HOS_MID_DIALOG_CLASS, MiniTable, fmtDateTime, HosTabs, hosGet, hosPost, INPUT_CLASS, money, Notice, PatientPicker, ReasonDialog, type Row, SELECT_CLASS, todayIso, shiftDay,
+import { localInputToIso, errorText, Field, HOS_MID_DIALOG_CLASS, MiniTable, fmtDateTime, HosTabs, hosGet, hosPost, INPUT_CLASS, money, Notice, PatientPicker, ReasonDialog, type Row, SELECT_CLASS, todayIso, shiftDay,
   useHosSetup,
 } from "@/components/hospitals/hos-shared"
 
@@ -51,28 +50,35 @@ export function AdmissionDialog({ open, admissionId, bedId, onClose, onDone }: {
   const [needsReadmit, setNeedsReadmit] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  const [orig, setOrig] = useState("")
+  const [confirm, setConfirm] = useState<null | { message: string; run: () => void }>(null)
+  const snapOf = (f: Row, p: Row | null) => JSON.stringify([f, p?.id ?? null])
+  const dirty = open && orig !== "" && snapOf(form, patient) !== orig
+  const guard = (go: () => void) => (dirty ? setConfirm({ message: tr("توجد تعديلات غير محفوظة. تجاهلها؟"), run: go }) : go())
   const set = (patch: Row) => setForm((f) => ({ ...f, ...patch }))
   const startNew = (bed: number | null) => {
     setError(""); setNeedsReadmit(false); setPatient(null); setLoaded(null); setBedsLoaded(false)
-    setForm({ ...blankAdmission(), bed_id: bed ? String(bed) : "" })
+    const next = { ...blankAdmission(), bed_id: bed ? String(bed) : "" }
+    setForm(next); setOrig(snapOf(next, null))
     hosGet<Row>("view=bed-board").then((board) => setBeds((board.wards || []).flatMap((w: Row) => (w.beds || []).filter((b: Row) => b.status === "available").map((b: Row) => ({ ...b, ward_name: w.name })))))
       .catch((cause) => { setBeds([]); setError(errorText(cause, tr("تعذر تحميل الأسرّة"))) }).finally(() => setBedsLoaded(true))
   }
   useEffect(() => {
     if (!open) return
-    setError(""); setNeedsReadmit(false); setPatient(null); setLoaded(null)
+    setError(""); setNeedsReadmit(false); setPatient(null); setLoaded(null); setOrig(""); setConfirm(null)
     if (admissionId) {
       hosGet<Row>(`view=admission&id=${admissionId}`).then(({ admission: a }) => {
         setLoaded(a)
         const str = (v: unknown) => (v == null ? "" : String(v))
-        setForm({
+        const next: Row = {
           ...blankAdmission(), reason: str(a.reason), admit_diagnosis: str(a.admit_diagnosis), source_kind: str(a.source_kind), referrer_name: str(a.referrer_name),
           has_companion: !!a.has_companion, companion_name: str(a.companion_name), companion_id_no: str(a.companion_id_no), companion_relation: str(a.companion_relation),
           room_class_id: str(a.room_class_id), category_id: str(a.category_id), with_deal: !!a.with_deal, covered_code: str(a.covered_code),
           insurer: a.insurance_set ? str(a.insurer_id) : "file", insurance_card_no: str(a.insurance_card_no), coverage_percent: a.coverage_percent == null ? "" : String(Number(a.coverage_percent)),
           coverage_type: a.coverage_type || "percent", ceiling_1: str(a.ceiling_1), ceiling_2: str(a.ceiling_2), ceiling_3: str(a.ceiling_3), ceiling_icu: str(a.ceiling_icu),
           ceiling_amount: str(a.ceiling_amount), patient_pays_excess: a.patient_pays_excess !== false, admitted_at: toLocalInput(a.admitted_at),
-        })
+        }
+        setForm(next); setOrig(snapOf(next, null))
       }).catch((cause) => setError(errorText(cause, tr("تعذر تحميل الإدخال"))))
     } else {
       startNew(bedId ?? null)
@@ -83,7 +89,7 @@ export function AdmissionDialog({ open, admissionId, bedId, onClose, onDone }: {
     setError("")
     if (!admissionId && !patient) { setError(tr("اختر المريض")); return }
     const { insurer, ...rest } = form
-    const body: Row = { ...rest, ...(insurer === "file" ? {} : { insurer_id: insurer || null }) }
+    const body: Row = { ...rest, admitted_at: localInputToIso(rest.admitted_at) ?? "", ...(insurer === "file" ? {} : { insurer_id: insurer || null }) }
     if (insurer === "file") delete body.insurance_card_no
     setBusy(true)
     try {
@@ -98,11 +104,11 @@ export function AdmissionDialog({ open, admissionId, bedId, onClose, onDone }: {
   const money3 = (key: string, label: string) => <Field label={tr(label)}><input className={INPUT_CLASS} type="number" dir="ltr" min={0} value={form[key]} onChange={(e) => set({ [key]: e.target.value })} /></Field>
   const legend = "rounded-full border border-teal-100 bg-teal-50 px-3 text-xs font-bold text-teal-800"
   return (
-    <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
+    <Dialog open onOpenChange={(v) => { if (!v) guard(onClose) }}>
       <DialogContent blockParent className={cn(HOS_MID_DIALOG_CLASS, "w-[min(1180px,calc(100%-1.5rem))] max-w-none")} dir={appDir()} onInteractOutside={(e) => e.preventDefault()}>
         <DialogTitle className="flex items-center gap-2 border-b bg-slate-50 px-4 py-2.5 font-bold dark:bg-slate-900"><BedDouble className="h-5 w-5 text-teal-600" />
           {admissionId ? `${tr("بيانات الإدخال")} ${loaded?.admission_no || ""} — ${loaded?.patient_name || ""}` : tr("إدخال مريض")}</DialogTitle>
-        <UniversalToolbar isNewRecord={!admissionId} totalRecords={0} onNew={admissionId ? undefined : () => startNew(null)} onSave={() => { if (!busy) void save() }} isSaving={busy} canSave={!busy}
+        <UniversalToolbar isNewRecord={!admissionId} totalRecords={0} onNew={admissionId ? undefined : () => guard(() => startNew(null))} onSave={() => { if (!busy) void save() }} isSaving={busy} canSave={!busy}
           labels={{ new: tr("جديد"), save: admissionId ? tr("حفظ") : tr("إدخال"), previous: tr("السابق"), next: tr("التالي"), first: tr("الأول"), last: tr("الأخير"), delete: tr("حذف"), report: tr("استعلام"), exportExcel: tr("تصدير"), print: tr("طباعة"), clone: tr("نسخ") }} />
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
         <FormErrorMessages error={error} />
@@ -180,6 +186,8 @@ export function AdmissionDialog({ open, admissionId, bedId, onClose, onDone }: {
         {needsReadmit && <Field label={tr("سبب إعادة الإدخال (المريض منوَّم حالياً)")} required><input className={INPUT_CLASS} value={form.readmit_reason} onChange={(e) => set({ readmit_reason: e.target.value })} /></Field>}
         {loaded?.update_user_name && <p className="text-xs text-slate-500">{tr("آخر تعديل")}: {loaded.update_user_name} — {fmtDateTime(loaded.updated_at)}</p>}
         </div>
+        <ConfirmDialogYesNo useAppDialog visible={Boolean(confirm)} message={confirm?.message || ""}
+          onConfirm={() => { const run = confirm?.run; setConfirm(null); run?.() }} onCancel={() => setConfirm(null)} onDismiss={() => setConfirm(null)} />
       </DialogContent>
     </Dialog>
   )

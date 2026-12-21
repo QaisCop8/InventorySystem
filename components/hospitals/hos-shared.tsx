@@ -325,3 +325,11 @@ export function PatientSearchDialog({ open, initial, onClose, onPick }: { open: 
     </Dialog>
   )
 }
+
+/** قيمة حقل datetime-local (وقت محلي بلا منطقة) → ISO كامل بالمنطقة، كي لا يقرأها الخادم بتوقيته هو */
+export const localInputToIso = (value: unknown): string | null => {
+  const raw = value == null ? "" : String(value).trim()
+  if (!raw) return null
+  const date = new Date(raw)
+  return Number.isNaN(date.getTime()) ? raw : date.toISOString()
+}

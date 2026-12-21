@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useState } from "react"
-import { CalendarDays, RefreshCw, Stethoscope } from "lucide-react"
+import { BedDouble, CalendarDays, RefreshCw, Stethoscope } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import FormErrorMessages from "@/components/common/FormErrorMessages"
 import { VisitChart } from "@/components/hospitals/hos-visit-chart"
@@ -49,9 +49,9 @@ export default function HosDoctor() {
             {list.map((r) => (
               <button key={r.id} type="button" onClick={() => setSelected(r.id)}
                 className={`mb-1 flex w-full items-center gap-2 rounded-lg border px-2 py-2 text-start ${selected === r.id ? "border-teal-500 bg-teal-50 dark:bg-teal-950" : "border-transparent hover:bg-slate-50 dark:hover:bg-slate-900"}`}>
-                <span className="flex h-8 min-w-8 items-center justify-center rounded-full bg-slate-800 text-sm font-bold text-white">{r.queue_no ?? "—"}</span>
+                <span className="flex h-8 min-w-8 items-center justify-center rounded-full bg-slate-800 text-sm font-bold text-white">{r.admission_id ? <BedDouble className="h-4 w-4" /> : r.queue_no ?? "—"}</span>
                 <span className="min-w-0 grow"><b className="block truncate text-sm">{r.full_name}</b>
-                  <span className="block text-[11px] text-slate-500">{r.mrn} · {genderName(r.gender)} {r.age ?? ""}{!mine && r.doctor_name ? ` · ${r.doctor_name}` : ""}</span></span>
+                  <span className="block text-[11px] text-slate-500">{r.mrn} · {genderName(r.gender)} {r.age ?? ""}{!mine && r.doctor_name ? ` · ${r.doctor_name}` : ""}</span>{r.admission_id && <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-indigo-50 px-1.5 text-[10px] font-bold text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200">{tr("منوَّم")} {r.admission_no}{r.ward_name ? ` · ${r.ward_name}` : ""}{r.bed_code ? ` / ${r.bed_code}` : ""}</span>}</span>
                 <span className="flex flex-col items-end gap-1"><Badge value={r.status} labels={VISIT_STATUS} />
                   {(r.lab_ready > 0 || r.rad_ready > 0) && <span className="rounded-full bg-emerald-100 px-1.5 text-[10px] font-bold text-emerald-800">{tr("نتائج")} {r.lab_ready + r.rad_ready}</span>}</span>
               </button>

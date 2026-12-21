@@ -8,8 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import FormErrorMessages from "@/components/common/FormErrorMessages"
 import { ReportGrid } from "@/components/reports/report-grid"
-import {
-  Badge, errorText, Field, fmtDate, fmtDateTime, HOS_DIALOG_CLASS, HOS_SMALL_DIALOG_CLASS, HosTabs, hosGet, hosPost, INPUT_CLASS, MiniTable, Notice, PatientPicker, ReasonDialog,
+import { localInputToIso, Badge, errorText, Field, fmtDate, fmtDateTime, HOS_DIALOG_CLASS, HOS_SMALL_DIALOG_CLASS, HosTabs, hosGet, hosPost, INPUT_CLASS, MiniTable, Notice, PatientPicker, ReasonDialog,
   type Row, SELECT_CLASS, todayIso, useHosSetup,
 } from "@/components/hospitals/hos-shared"
 
@@ -193,7 +192,7 @@ function PregnancyView({ id, onClose, onChanged }: { id: number; onClose: () => 
                   ))}
                   <div className="flex flex-wrap justify-between gap-2">
                     <Button variant="outline" size="sm" onClick={() => setBabies([...babies, { ...EMPTY_BABY }])}><Plus className="me-1 h-4 w-4" />{tr("مولود آخر (توأم)")}</Button>
-                    <Button className="bg-pink-600 hover:bg-pink-700" onClick={() => void run({ action: "delivery", id, ...delivery, delivered_at: delivery.delivered_at || null, babies }, tr("سُجّلت الولادة"))}><Baby className="me-1.5 h-4 w-4" />{tr("تسجيل الولادة")}</Button>
+                    <Button className="bg-pink-600 hover:bg-pink-700" onClick={() => void run({ action: "delivery", id, ...delivery, delivered_at: localInputToIso(delivery.delivered_at), babies }, tr("سُجّلت الولادة"))}><Baby className="me-1.5 h-4 w-4" />{tr("تسجيل الولادة")}</Button>
                   </div>
                   <p className="text-xs text-slate-500">{tr("يُفتح ملف مريض لكل مولود حي باسم «مولود/مولودة» وعائلة الأم وتأمينها — عدّل الاسم لاحقاً من ملفات المرضى")}</p>
                 </div>
