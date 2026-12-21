@@ -168,8 +168,13 @@ export async function addVisitService(visitId: number, serviceId: number, quanti
   return withTenantTransaction(() => addServiceInTx(visitId, serviceId, quantity, note, userId))
 }
 
-export async function removeVisitService(lineId: number) {
+export async function removeVisitService(lineId: number, onlyUserId: string | null = null) {
   await ensureHospitalTables()
+  if (onlyUserId) {
+    const [line] = (await sql`SELECT insert_user FROM hos_visit_services WHERE id = ${lineId}`) as any[]
+    if (!line) throw new HospitalError("الخدمة غير موجودة")
+    if (String(line.insert_user ?? "") !== onlyUserId) throw new HospitalError("يحذف الممرض الخدمات التي أضافها هو فقط")
+  }
   const [billed] = (await sql`SELECT 1 FROM hos_invoice_lines il JOIN hos_invoices i ON i.id = il.invoice_id
     WHERE il.source_type = 'service' AND il.source_id = ${lineId} AND i.status <> 'cancelled' LIMIT 1`) as any[]
   if (billed) throw new HospitalError("الخدمة مفوترة — ألغِ الفاتورة أولاً")
@@ -449,9 +454,10 @@ export async function loadVisit(visitId: number) {
   const [vitals, diagnoses, services, labOrders, radiology, prescriptions, nurseNotes, history, allergyList] = await Promise.all([
     sql`SELECT v.*, u.full_name AS user_name FROM hos_vitals v LEFT JOIN user_settings u ON u.user_id::text = v.insert_user WHERE v.visit_id = ${visitId} ORDER BY v.taken_at DESC`,
     sql`SELECT vd.*, dg.code, dg.name FROM hos_visit_diagnoses vd JOIN hos_diagnoses dg ON dg.id = vd.diagnosis_id WHERE vd.visit_id = ${visitId} ORDER BY vd.is_primary DESC, vd.id`,
-    sql`SELECT vs.*, s.name AS service_name, EXISTS (SELECT 1 FROM hos_invoice_lines il JOIN hos_invoices i ON i.id = il.invoice_id
+    sql`SELECT vs.*, s.name AS service_name, u.full_name AS user_name, EXISTS (SELECT 1 FROM hos_invoice_lines il JOIN hos_invoices i ON i.id = il.invoice_id
           WHERE il.source_type = 'service' AND il.source_id = vs.id AND i.status <> 'cancelled') AS billed
-        FROM hos_visit_services vs JOIN hos_services s ON s.id = vs.service_id WHERE vs.visit_id = ${visitId} ORDER BY vs.id`,
+        FROM hos_visit_services vs JOIN hos_services s ON s.id = vs.service_id LEFT JOIN user_settings u ON u.user_id::text = vs.insert_user
+        WHERE vs.visit_id = ${visitId} ORDER BY vs.id`,
     labOrderRows("o.visit_id = $1", [visitId]),
     radiologyRows("o.visit_id = $1", [visitId]),
     prescriptionRows(visitId),

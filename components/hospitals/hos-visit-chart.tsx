@@ -134,7 +134,7 @@ export function VisitChart({ visitId, mode, onChanged }: { visitId: number; mode
         <span className="grow" />
         <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setAllergiesOpen(true)}><ShieldPlus className="me-1 h-3.5 w-3.5" />{tr("إدارة الحساسية")}</Button>
       </div>
-      <HosTabs value={tab} onChange={(key) => { setTab(key); setQOrder("") }} tabs={tabs} />
+      <HosTabs value={tab} onChange={(key) => { setTab(key); setQOrder(""); setError(""); setNotice("") }} tabs={tabs} />
       <FormErrorMessages error={error} />
       {notice && <p className="rounded-lg bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-700">{notice}</p>}
 
@@ -270,15 +270,16 @@ export function VisitChart({ visitId, mode, onChanged }: { visitId: number; mode
 
         {tab === "services" && (
           <div className="grid gap-3">
-            {doctor && visit.status !== "cancelled" && <div className="flex flex-wrap items-end gap-2">
+            {visit.status !== "cancelled" && <div className="flex flex-wrap items-end gap-2">
               <div className="min-w-[min(260px,100%)] flex-1"><Field label={tr("الخدمة")}><SearchableSelect value={svcPick} options={setup.services.filter((s) => s.is_active).map((s) => ({ id: String(s.id), name: `${s.name} — ${money(s.price)}` }))} optionLabel="name" optionValue="id" onChange={(v) => setSvcPick(String(v || ""))} /></Field></div>
               <Field label={tr("الكمية")}><input className={cn(INPUT_CLASS, `w-24`)} type="number" dir="ltr" value={svcQty} onChange={(e) => setSvcQty(e.target.value)} /></Field>
               <Button className="bg-teal-600 hover:bg-teal-700" disabled={busy || !svcPick} onClick={() => void run(() => hosPost({ action: "clinical_service", visit_id: visitId, service_id: svcPick, quantity: Number(svcQty) || 1 }), tr("تمت إضافة الخدمة"), () => { setSvcPick(""); setSvcQty("1") })}><Plus className="me-1.5 h-4 w-4" />{tr("إضافة")}</Button>
             </div>}
             <MiniTable rows={data.services} rowKey={(r) => r.id} empty={tr("لا خدمات")}
               columns={[{ label: tr("الخدمة"), className: "w-full", render: (r) => r.service_name }, { label: tr("الكمية"), render: (r) => Number(r.quantity) }, { label: tr("السعر"), render: (r) => money(r.unit_price) },
+                { label: tr("أضافها"), render: (r) => <span className="text-xs text-slate-500">{r.user_name || ""} {fmtDateTime(r.created_at)}</span> },
                 { label: tr("الحالة"), render: (r) => (r.billed ? <Badge value={tr("مفوتر")} tone="bg-emerald-100 text-emerald-800" /> : <Badge value={tr("غير مفوتر")} />) },
-                ...(doctor ? [{ label: "", render: (r: Row) => !r.billed && <button type="button" className="text-rose-600" onClick={() => setConfirm({ message: tr("حذف الخدمة؟"), run: () => void run(() => hosDelete(`kind=visit_service&id=${r.id}`), tr("تم الحذف")) })}><Trash2 className="h-4 w-4" /></button> }] : [])]} />
+                ...(visit.status !== "cancelled" ? [{ label: "", render: (r: Row) => !r.billed && <button type="button" className="text-rose-600" onClick={() => setConfirm({ message: tr("حذف الخدمة؟"), run: () => void run(() => hosDelete(`kind=visit_service&id=${r.id}`), tr("تم الحذف")) })}><Trash2 className="h-4 w-4" /></button> }] : [])]} />
           </div>
         )}
 

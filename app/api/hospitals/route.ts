@@ -393,7 +393,7 @@ export async function POST(request: NextRequest) {
       await cancelInvoice(request, id, auth.userId)
       return ok({ ok: true })
     }
-    if (["visit_notes", "visit_status", "diagnoses", "lab_order", "radiology_order", "order_cancel", "prescription", "clinical_service"].includes(action)) {
+    if (["visit_notes", "visit_status", "diagnoses", "lab_order", "radiology_order", "order_cancel", "prescription"].includes(action)) {
       const auth = await guard("hos_clinical", action === "order_cancel" ? "delete" : "create")
       if (!auth.ok) return auth.response
       const mine = await doctorForUser(auth.userId)
@@ -403,9 +403,14 @@ export async function POST(request: NextRequest) {
       if (action === "lab_order") return ok(await orderLab(visitId, body, auth.userId, mine?.id ?? null))
       if (action === "radiology_order") return ok(await orderRadiology(visitId, body, auth.userId, mine?.id ?? null))
       if (action === "prescription") return ok(await savePrescription(visitId, body, auth.userId, mine?.id ?? null))
-      if (action === "clinical_service") return ok({ id: await addVisitService(visitId, Number(body.service_id) || 0, Number(body.quantity) || 1, body.note || null, auth.userId) })
       await cancelOrder(body.kind, id)
       return ok({ ok: true })
+    }
+    if (action === "clinical_service") {
+      // الطبيب أو الممرض (تغيير جرح، تركيب كانيولا...) من الخدمات المعرّفة
+      const auth = await authorizeAnyTransaction(request, ["hos_clinical", "hos_nursing"], "create")
+      if (!auth.ok) return auth.response
+      return ok({ id: await addVisitService(visitId, Number(body.service_id) || 0, Number(body.quantity) || 1, body.note || null, auth.userId) })
     }
     if (action === "vitals") {
       const auth = await authorizeAnyTransaction(request, ["hos_nursing", "hos_clinical"], "create")
@@ -608,8 +613,11 @@ export async function DELETE(request: NextRequest) {
     }
     if (kind === "visit_service") {
       const auth = await authorizeAnyTransaction(request, ["hos_registration", "hos_clinical"], "delete")
-      if (!auth.ok) return auth.response
-      await removeVisitService(id)
+      if (auth.ok) { await removeVisitService(id); return ok({ ok: true }) }
+      // الممرض: خدماته غير المفوترة فقط
+      const nurse = await authorizeTransaction(request, "hos_nursing", "delete")
+      if (!nurse.ok) return auth.response
+      await removeVisitService(id, String(nurse.userId))
       return ok({ ok: true })
     }
     return NextResponse.json({ error: "طلب غير معروف" }, { status: 400 })

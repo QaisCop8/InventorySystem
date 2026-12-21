@@ -1,0 +1,3 @@
+Added by
+A nurse can delete only the services they added
+Nursing station (orders, notes, vital signs, nursing services)
