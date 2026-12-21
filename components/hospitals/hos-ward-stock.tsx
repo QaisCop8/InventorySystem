@@ -49,20 +49,29 @@ export function HosWardStock() {
 // ------------------------------------------------------------------ النواقص
 function Shortages({ onChanged }: { onChanged: () => void }) {
   const [data, setData] = useState<{ pharmacy_warehouse_id: number | null; departments: Row[] } | null>(null)
+  const { setup } = useHosSetup()
   const [picked, setPicked] = useState<Record<string, { on: boolean; qty: string }>>({})
   const [busy, setBusy] = useState<number | null>(null)
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
+  const [section, setSection] = useState("")
+  // الكمية المقترحة: تكمل الرصيد إلى الحد الأدنى أو إلى الحد الأعلى (يُحفظ اختيار المستخدم)
+  const [mode, setMode] = useState<"min" | "max">(() => (typeof window !== "undefined" && window.localStorage.getItem("hos_refill_mode") === "min" ? "min" : "max"))
+  const suggest = (i: Row, m: "min" | "max") => Math.max(0, (m === "min" ? Number(i.min_qty) : Number(i.max_qty)) - Number(i.balance))
+  const fill = (res: { departments: Row[] }, m: "min" | "max") => {
+    const next: Record<string, { on: boolean; qty: string }> = {}
+    for (const d of res.departments) for (const i of d.items) next[`${d.id}:${i.product_id}`] = { on: true, qty: qty(suggest(i, m)) }
+    setPicked(next)
+  }
   const load = useCallback(async () => {
     try {
       const res = await hosGet<{ pharmacy_warehouse_id: number | null; departments: Row[] }>("view=ward-shortages")
-      setData(res); setError("")
-      const next: Record<string, { on: boolean; qty: string }> = {}
-      for (const d of res.departments) for (const i of d.items) next[`${d.id}:${i.product_id}`] = { on: true, qty: qty(i.suggested) }
-      setPicked(next)
+      setData(res); setError(""); fill(res, mode)
     } catch (cause) { setError(errorText(cause, tr("تعذر تحميل النواقص"))) }
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void load() }, [load])
+  const changeMode = (m: "min" | "max") => { setMode(m); window.localStorage.setItem("hos_refill_mode", m); if (data) fill(data, m) }
+  const shownDepartments = (data?.departments || []).filter((d) => !section || String(d.id) === section)
   const send = async (d: Row) => {
     const lines = d.items.map((i: Row) => ({ product_id: i.product_id, quantity: Number(picked[`${d.id}:${i.product_id}`]?.qty) || 0, on: picked[`${d.id}:${i.product_id}`]?.on }))
       .filter((l: Row) => l.on && l.quantity > 0)
@@ -73,25 +82,33 @@ function Shortages({ onChanged }: { onChanged: () => void }) {
       setNotice(tr("أُرسلت نواقص {0} — الارسالية {1}", d.name, res.voucher_code)); await load(); onChanged()
     } catch (cause) { setError(errorText(cause, tr("تعذر الإرسال"))) } finally { setBusy(null) }
   }
-  const total = data?.departments.reduce((s, d) => s + d.items.length, 0) || 0
+  const total = shownDepartments.reduce((s, d) => s + d.items.length, 0)
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-white px-3 py-2 text-sm dark:bg-slate-950">
-        <span className="text-slate-600 dark:text-slate-300">{tr("رصيد مستودع كل قسم مقابل قالبه — الكمية المقترحة تُكمل الرصيد إلى الحد الأعلى، وتُرسل من مستودع الصيدلية بارسالية داخلية.")}</span>
+        <select className={cn(SELECT_CLASS, "w-52")} value={section} onChange={(e) => setSection(e.target.value)} aria-label={tr("القسم")}>
+          <option value="">{tr("كل الأقسام")}</option>{setup.departments.filter((d: Row) => d.warehouse_id).map((d: Row) => <option key={d.id} value={d.id}>{d.name}</option>)}
+        </select>
+        <div role="radiogroup" className="flex rounded-lg border bg-slate-50 p-0.5 dark:bg-slate-900">
+          {([["min", "صرف الكمية لتصل إلى الحد الأدنى"], ["max", "صرف الكمية لتصل إلى الحد الأعلى"]] as const).map(([key, label]) => (
+            <button key={key} type="button" role="radio" aria-checked={mode === key} onClick={() => changeMode(key)}
+              className={cn("rounded-md px-3 py-1.5 text-xs font-semibold", mode === key ? "bg-teal-600 text-white shadow-sm" : "text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-800")}>{tr(label)}</button>
+          ))}
+        </div>
         <span className="grow" />
-        <b>{tr("{0} صنف في {1} قسم", String(total), String(data?.departments.length || 0))}</b>
+        <b>{tr("{0} صنف في {1} قسم", String(total), String(shownDepartments.length))}</b>
         <Button variant="outline" size="icon" title={tr("تحديث")} data-report-apply onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>
       </div>
       <FormErrorMessages error={error} /><Notice text={notice} />
       {data && !data.pharmacy_warehouse_id && <Notice tone="warn" text={tr("حدّد مستودع الصيدلية في إعدادات المستشفى")} />}
-      {data && !data.departments.length && (
+      {data && !shownDepartments.length && (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-white p-10 text-center text-slate-500 dark:bg-slate-950">
           <Check className="h-8 w-8 text-emerald-500" />{tr("لا نواقص — كل الأقسام فوق الحد الأدنى")}
           <span className="text-xs">{tr("الأقسام التي لها مستودع وقالب فعّال فقط (ملفات المستشفى ← الأقسام).")}</span>
         </div>
       )}
       <div className="grid content-start gap-2 overflow-y-auto">
-        {data?.departments.map((d) => (
+        {shownDepartments.map((d) => (
           <section key={d.id} className="rounded-xl border bg-white dark:bg-slate-950">
             <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
               <AlertTriangle className="h-4 w-4 text-amber-500" /><b>{d.name}</b>
@@ -122,7 +139,6 @@ function Requests({ onChanged }: { onChanged: () => void }) {
   const [status, setStatus] = useState("requested")
   const [rows, setRows] = useState<Row[]>([])
   const [search, setSearch] = useState("")
-  const [creating, setCreating] = useState(false)
   const [openId, setOpenId] = useState<number | null>(null)
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
@@ -144,7 +160,7 @@ function Requests({ onChanged }: { onChanged: () => void }) {
         <Field label={tr("بحث")}><input className={cn(INPUT_CLASS, "w-56")} value={search} onChange={(e) => setSearch(e.target.value)} /></Field>
         <Button variant="outline" size="icon" title={tr("تحديث")} onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>
         <span className="grow" />
-        <Button className="bg-teal-600 hover:bg-teal-700" onClick={() => setCreating(true)}><Plus className="me-1.5 h-4 w-4" />{tr("طلب أدوية جديد")}</Button>
+        <span className="text-xs text-slate-500">{tr("تُنشأ الطلبات من محطة التمريض، وتُجهَّز طلبات الصيدلية من صيدلية المستشفى.")}</span>
       </div>
       <FormErrorMessages error={error} /><Notice text={notice} />
       <MiniTable rows={shown} rowKey={(r) => r.id} onOpen={(r) => setOpenId(Number(r.id))} onSelect={(r) => setOpenId(Number(r.id))} maxHeight="calc(100dvh - 15rem)" empty={tr("لا طلبات")}
@@ -159,7 +175,6 @@ function Requests({ onChanged }: { onChanged: () => void }) {
           { label: tr("الارسالية"), render: (r) => <span dir="ltr">{r.voucher_code || ""}</span> },
           { label: tr("طلبه"), className: "w-full", render: (r) => <span className="text-xs text-slate-500">{r.insert_user_name || ""}{r.sent_user_name ? ` → ${r.sent_user_name}` : ""}</span> },
         ]} />
-      {creating && <NewRequestDialog onClose={() => setCreating(false)} onDone={(no) => { setCreating(false); done(tr("أُرسل الطلب {0}", no)) }} />}
       {openId && <RequestDialog id={openId} onClose={() => setOpenId(null)} onDone={(message) => { setOpenId(null); done(message) }} />}
     </div>
   )
@@ -167,10 +182,11 @@ function Requests({ onChanged }: { onChanged: () => void }) {
 
 type ReqLine = { product_id: number; product_name: string; quantity: string }
 
-function NewRequestDialog({ onClose, onDone }: { onClose: () => void; onDone: (no: string) => void }) {
+/** طلب أدوية من الصيدلية أو من قسم آخر — يُفتح من محطة التمريض */
+export function NewRequestDialog({ defaultDepartment, onClose, onDone }: { defaultDepartment?: string; onClose: () => void; onDone: (no: string) => void }) {
   const { setup } = useHosSetup()
   const stores = setup.departments.filter((d: Row) => d.is_active && d.warehouse_id)
-  const [department, setDepartment] = useState("")
+  const [department, setDepartment] = useState(defaultDepartment || "")
   const [supplier, setSupplier] = useState("pharmacy")
   const [note, setNote] = useState("")
   const [lines, setLines] = useState<ReqLine[]>([])
@@ -238,7 +254,8 @@ function NewRequestDialog({ onClose, onDone }: { onClose: () => void; onDone: (n
   )
 }
 
-function RequestDialog({ id, onClose, onDone }: { id: number; onClose: () => void; onDone: (message: string) => void }) {
+/** عرض طلب وتجهيزه (إرسال/رفض/إلغاء) — من مستودعات الأقسام أو من صيدلية المستشفى */
+export function RequestDialog({ id, onClose, onDone }: { id: number; onClose: () => void; onDone: (message: string) => void }) {
   const [data, setData] = useState<{ request: Row; lines: Row[] } | null>(null)
   const [sent, setSent] = useState<Record<number, string>>({})
   const [busy, setBusy] = useState(false)
@@ -300,6 +317,41 @@ function RequestDialog({ id, onClose, onDone }: { id: number; onClose: () => voi
             await hosPost({ action: closing === "reject" ? "stock_request_reject" : "stock_request_cancel", id, reason })
             setClosing(null); onDone(closing === "reject" ? tr("رُفض الطلب") : tr("أُلغي الطلب"))
           }} />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** الطلبات الموجهة لجهة مورِّدة بانتظار الإرسال: الصيدلية («تجهيز طلبات الأقسام») أو قسم («طلبات الأقسام الأخرى» في محطة التمريض) */
+export function PharmacyRequestsDialog({ supplier = "pharmacy", title, onClose, onChanged }: { supplier?: string; title?: string; onClose: () => void; onChanged: () => void }) {
+  const [rows, setRows] = useState<Row[]>([])
+  const [openId, setOpenId] = useState<number | null>(null)
+  const [error, setError] = useState("")
+  const [notice, setNotice] = useState("")
+  const load = useCallback(async () => {
+    try { setRows((await hosGet<{ rows: Row[] }>(`view=stock-requests&status=requested&supplier=${encodeURIComponent(supplier)}`)).rows); setError("") }
+    catch (cause) { setError(errorText(cause, tr("تعذر تحميل الطلبات"))) }
+  }, [supplier])
+  useEffect(() => { void load() }, [load])
+  return (
+    <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
+      <DialogContent blockParent className={HOS_MID_DIALOG_CLASS} dir={appDir()} onInteractOutside={(e) => e.preventDefault()}>
+        <DialogTitle className="flex items-center gap-2 border-b bg-slate-50 px-4 py-2.5 font-bold dark:bg-slate-900"><Truck className="h-5 w-5 text-teal-600" />{title || tr("تجهيز طلبات الأقسام")}
+          <span className="rounded-full bg-amber-100 px-2 text-xs text-amber-800">{rows.length}</span></DialogTitle>
+        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
+          <FormErrorMessages error={error} /><Notice text={notice} />
+          <MiniTable rows={rows} rowKey={(r) => r.id} onOpen={(r) => setOpenId(Number(r.id))} onSelect={(r) => setOpenId(Number(r.id))} empty={tr("لا طلبات من الأقسام بانتظار التجهيز")}
+            columns={[
+              { label: tr("رقم الطلب"), render: (r) => <b dir="ltr">{r.request_no}</b> },
+              { label: tr("التاريخ"), render: (r) => <span dir="ltr">{fmtDateTime(r.created_at)}</span> },
+              { label: tr("القسم الطالب"), className: "w-full", render: (r) => <span><b>{r.department_name}</b>{r.note ? <span className="text-xs text-slate-500"> — {r.note}</span> : null}</span> },
+              { label: tr("الأصناف"), render: (r) => r.items },
+              { label: tr("طلبه"), render: (r) => <span className="text-xs text-slate-500">{r.insert_user_name || ""}</span> },
+              { label: "", render: (r) => <Button size="sm" className="h-7 bg-teal-600 px-2 text-xs hover:bg-teal-700" onClick={() => setOpenId(Number(r.id))}><Truck className="me-1 h-3.5 w-3.5" />{tr("تجهيز")}</Button> },
+            ]} />
+        </div>
+        <div className="flex justify-end border-t p-3"><Button variant="outline" onClick={onClose}>{tr("رجوع")}</Button></div>
+        {openId && <RequestDialog id={openId} onClose={() => setOpenId(null)} onDone={(message) => { setOpenId(null); setNotice(message); void load(); onChanged() }} />}
       </DialogContent>
     </Dialog>
   )

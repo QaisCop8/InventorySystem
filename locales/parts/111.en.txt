@@ -1,0 +1,10 @@
+Could not load receipts
+Total received
+Cancelled
+No receipts for these filters
+Patient, file, receipt no.
+Past day
+Today’s entries
+Patient items
+Cancel item
+Add service

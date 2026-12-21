@@ -325,8 +325,8 @@ export async function listPayments(filters: { from?: string | null; to?: string 
   const from = isoDate(filters.from) || today()
   const to = isoDate(filters.to) || from
   return sql`
-    SELECT pm.*, p.full_name AS patient_name, p.mrn, v.visit_no, u.full_name AS user_name, COALESCE(h.status, 2) AS receipt_status
-    FROM hos_payments pm JOIN hos_patients p ON p.id = pm.patient_id LEFT JOIN hos_visits v ON v.id = pm.visit_id
+    SELECT pm.*, p.full_name AS patient_name, p.mrn, v.visit_no, v.kind AS visit_kind, d.name AS doctor_name, u.full_name AS user_name, COALESCE(h.status, 2) AS receipt_status
+    FROM hos_payments pm JOIN hos_patients p ON p.id = pm.patient_id LEFT JOIN hos_visits v ON v.id = pm.visit_id LEFT JOIN hos_doctors d ON d.id = v.doctor_id
     LEFT JOIN voucher_header_tbl h ON h.id = pm.receipt_id LEFT JOIN user_settings u ON u.user_id::text = pm.insert_user
     WHERE pm.created_at::date BETWEEN ${from}::date AND ${to}::date ORDER BY pm.id DESC LIMIT 2000
   `

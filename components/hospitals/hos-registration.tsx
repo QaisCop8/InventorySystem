@@ -4,8 +4,8 @@ import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import {
-  Building2, CalendarDays, ChevronLeft, ChevronRight, ClipboardList, IdCard, Info, ListChecks, Loader2, MinusCircle, Pencil, PlusCircle, Printer, Search, Tags,
-  Users, Wallet, X,
+  AlertTriangle, Building2, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, IdCard, Info, ListChecks, Loader2, MinusCircle, Pencil, PlusCircle, Printer, Search, Tags,
+  UserPlus, Users, Wallet, X,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
@@ -24,21 +24,27 @@ import {
 // الأقسام والخدمات وسجل اليوم | مرضى اليوم والأطباء | بنود المريض المختار. نموذج التسجيل والقبض وكشف المقبوضات في نوافذ.
 const KIND_TAG: Record<string, string> = { consultation: "كشفية", service: "خدمة", lab: "مختبر", radiology: "أشعة" }
 
+const KIND_TONE: Record<string, string> = { consultation: "bg-teal-50 text-teal-700 dark:bg-teal-950 dark:text-teal-200", service: "bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-200", lab: "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-200", radiology: "bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-200" }
+
 function Item({ on, onClick, onDoubleClick, title, children }: { on?: boolean; onClick?: () => void; onDoubleClick?: () => void; title?: string; children: ReactNode }) {
   return (
     <button type="button" title={title} onClick={onClick} onDoubleClick={onDoubleClick}
-      className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-[13px] ${on ? "bg-teal-600 text-white" : "hover:bg-slate-100 dark:hover:bg-slate-900"}`}>
+      className={cn("flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-start text-[13px] transition", on ? "bg-teal-50 text-teal-950 ring-1 ring-inset ring-teal-500 dark:bg-teal-950/60 dark:text-teal-50" : "hover:bg-slate-50 dark:hover:bg-slate-900")}>
       {children}
     </button>
   )
 }
-function Tile({ icon, label, onClick, tone }: { icon: ReactNode; label: string; onClick: () => void; tone?: "primary" | "danger" }) {
-  return (
-    <button type="button" onClick={onClick}
-      className={`flex min-w-[84px] max-sm:min-w-0 max-sm:flex-1 max-sm:basis-[30%] flex-col items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap ${tone === "primary" ? "bg-teal-500 text-white hover:bg-teal-600" : tone === "danger" ? "text-slate-200 hover:bg-rose-500/25 hover:text-rose-200" : "text-slate-200 hover:bg-white/10 hover:text-white"}`}>
-      {icon}<span>{label}</span>
-    </button>
-  )
+const AVATAR_TONES = ["from-teal-500 to-emerald-600", "from-sky-500 to-indigo-600", "from-violet-500 to-fuchsia-600", "from-amber-500 to-orange-600", "from-rose-500 to-pink-600"]
+function Avatar({ name, size }: { name: unknown; size: "sm" | "lg" }) {
+  const text = String(name || "?").trim()
+  const tone = AVATAR_TONES[[...text].reduce((s, c) => s + c.charCodeAt(0), 0) % AVATAR_TONES.length]
+  return <span className={cn("flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-bold text-white shadow-sm", tone, size === "lg" ? "h-12 w-12 text-lg" : "h-8 w-8 text-sm")}>{text.charAt(0)}</span>
+}
+function Chip({ children, tone = "slate" }: { children: ReactNode; tone?: "slate" | "sky" }) {
+  return <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5", tone === "sky" ? "bg-sky-50 text-sky-800 ring-1 ring-sky-200 dark:bg-sky-950/40 dark:text-sky-200 dark:ring-sky-900" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300")}>{children}</span>
+}
+function Empty({ icon, text }: { icon: ReactNode; text: string }) {
+  return <div className="flex flex-col items-center gap-2 px-4 py-8 text-center text-xs text-slate-400"><span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-900">{icon}</span>{text}</div>
 }
 
 // ------------------------------------------------------------------
@@ -409,22 +415,76 @@ export async function printHospitalReceipt(paymentId: number) {
 }
 
 function ReceiptsDialog({ open, date, onClose }: { open: boolean; date: string; onClose: () => void }) {
+  const [filters, setFilters] = useState({ from: date, to: date, search: "", user: "", doctor: "", status: "active" })
   const [rows, setRows] = useState<Row[]>([])
-  useEffect(() => { if (open) hosGet<{ rows: Row[] }>(`view=payments&from=${date}&to=${date}`).then((r) => setRows(r.rows)).catch(() => setRows([])) }, [open, date])
-  const active = rows.filter((r) => Number(r.receipt_status) !== 3)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState("")
+  useEffect(() => { if (open) setFilters((f) => ({ ...f, from: date, to: date })) }, [open, date])
+  const load = useCallback(async () => {
+    if (!filters.from || !filters.to) return
+    setLoading(true); setError("")
+    try { setRows((await hosGet<{ rows: Row[] }>(`view=payments&from=${filters.from}&to=${filters.to}`)).rows) }
+    catch (cause) { setRows([]); setError(errorText(cause, tr("تعذر تحميل المقبوضات"))) } finally { setLoading(false) }
+  }, [filters.from, filters.to])
+  useEffect(() => { if (open) void load() }, [open, load])
+  const users = useMemo(() => [...new Set(rows.map((r) => String(r.user_name || "")).filter(Boolean))].sort(), [rows])
+  const doctors = useMemo(() => [...new Set(rows.map((r) => String(r.doctor_name || "")).filter(Boolean))].sort(), [rows])
+  const shown = rows.filter((r) => {
+    const cancelled = Number(r.receipt_status) === 3
+    if (filters.status === "active" && cancelled) return false
+    if (filters.status === "cancelled" && !cancelled) return false
+    if (filters.user && r.user_name !== filters.user) return false
+    if (filters.doctor && r.doctor_name !== filters.doctor) return false
+    return matches(`${r.patient_name} ${r.mrn} ${r.receipt_code} ${r.visit_no ?? ""}`, filters.search)
+  })
+  const active = shown.filter((r) => Number(r.receipt_status) !== 3)
+  const totalActive = active.reduce((s, r) => s + Number(r.amount), 0)
+  const cancelledTotal = shown.filter((r) => Number(r.receipt_status) === 3).reduce((s, r) => s + Number(r.amount), 0)
+  const set = (patch: Partial<typeof filters>) => setFilters((f) => ({ ...f, ...patch }))
+  const preset = (days: number) => set({ from: shiftDay(todayIso(), -days), to: todayIso() })
+  const chip = "rounded-full border px-2.5 py-1 text-xs font-semibold hover:border-teal-400 hover:text-teal-700 dark:hover:text-teal-300"
   return (
     <Dialog open={open} onOpenChange={(value) => { if (!value) onClose() }}>
-      <DialogContent className={HOS_MID_DIALOG_CLASS} dir={appDir()}>
-        <div className="flex items-center gap-2 border-b bg-slate-50 px-4 py-3 dark:bg-slate-900"><ClipboardList className="h-5 w-5 text-teal-600" />
-          <DialogTitle className="font-bold">{tr("كشف المقبوضات")} — {date}</DialogTitle><span className="grow" />
-          <b className="text-teal-700">{tr("المجموع")}: {money(active.reduce((s, r) => s + Number(r.amount), 0))}</b></div>
-        <div className="min-h-0 flex-1 overflow-auto p-3">
-          <ReportGrid rows={rows} exportFileName={tr("كشف المقبوضات")} height={460} onRowDoubleClick={(r) => void printHospitalReceipt(r.id)}
-            columns={[{ key: "receipt_code", label: tr("رقم السند"), width: 120 }, { key: "created_at", label: tr("الوقت"), width: 70, value: (r) => fmtTime(r.created_at) },
-              { key: "patient_name", label: tr("المريض"), width: "*", minWidth: 160 }, { key: "visit_no", label: tr("التسجيل"), width: 100 },
-              { key: "amount", label: tr("المبلغ"), width: 100, type: "number", total: true }, { key: "user_name", label: tr("المستخدم"), width: 130 },
+      <DialogContent blockParent className={cn(HOS_MID_DIALOG_CLASS, "w-[min(1100px,calc(100%-1.5rem))] max-w-none")} dir={appDir()} onInteractOutside={(e) => e.preventDefault()}>
+        <div className="flex items-center gap-3 border-b bg-gradient-to-l from-teal-50 to-white px-4 py-3 dark:from-teal-950/40 dark:to-slate-950">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm"><ClipboardList className="h-5 w-5" /></span>
+          <DialogTitle className="text-base font-bold">{tr("كشف المقبوضات")}</DialogTitle>
+          <span className="grow" />
+        </div>
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+          <div className="grid gap-2 rounded-xl border bg-slate-50/70 p-3 sm:grid-cols-2 lg:grid-cols-6 dark:bg-slate-900/50">
+            <Field label={tr("من")}><input className={INPUT_CLASS} type="date" dir="ltr" value={filters.from} onChange={(e) => set({ from: e.target.value })} /></Field>
+            <Field label={tr("إلى")}><input className={INPUT_CLASS} type="date" dir="ltr" value={filters.to} onChange={(e) => set({ to: e.target.value })} /></Field>
+            <Field label={tr("المستخدم")}><select className={SELECT_CLASS} value={filters.user} onChange={(e) => set({ user: e.target.value })}><option value="">{tr("الكل")}</option>{users.map((u) => <option key={u} value={u}>{u}</option>)}</select></Field>
+            <Field label={tr("الطبيب")}><select className={SELECT_CLASS} value={filters.doctor} onChange={(e) => set({ doctor: e.target.value })}><option value="">{tr("الكل")}</option>{doctors.map((d) => <option key={d} value={d}>{d}</option>)}</select></Field>
+            <Field label={tr("الحالة")}><select className={SELECT_CLASS} value={filters.status} onChange={(e) => set({ status: e.target.value })}>
+              <option value="active">{tr("فعّال")}</option><option value="cancelled">{tr("ملغى")}</option><option value="all">{tr("الكل")}</option></select></Field>
+            <Field label={tr("بحث")}><div className="relative"><Search className="pointer-events-none absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input className={cn(INPUT_CLASS, "ps-8")} value={filters.search} onChange={(e) => set({ search: e.target.value })} placeholder={tr("المريض، الملف، رقم السند")} /></div></Field>
+            <div className="flex flex-wrap items-center gap-1.5 sm:col-span-2 lg:col-span-6">
+              <button type="button" className={chip} onClick={() => preset(0)}>{tr("اليوم")}</button>
+              <button type="button" className={chip} onClick={() => set({ from: shiftDay(todayIso(), -1), to: shiftDay(todayIso(), -1) })}>{tr("أمس")}</button>
+              <button type="button" className={chip} onClick={() => preset(6)}>{tr("آخر 7 أيام")}</button>
+              <button type="button" className={chip} onClick={() => preset(29)}>{tr("آخر 30 يوماً")}</button>
+              <span className="grow" />
+              <Button size="sm" variant="outline" disabled={loading} data-report-apply onClick={() => void load()}>{loading ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : <Search className="me-1.5 h-4 w-4" />}{tr("عرض")}</Button>
+            </div>
+          </div>
+          <FormErrorMessages error={error} />
+          <div className="grid gap-2 sm:grid-cols-3">
+            <div className="rounded-xl border bg-white p-3 dark:bg-slate-950"><div className="text-xs text-slate-500">{tr("عدد السندات")}</div><div className="text-xl font-bold tabular-nums">{shown.length}</div></div>
+            <div className="rounded-xl border border-teal-200 bg-teal-50 p-3 dark:border-teal-900 dark:bg-teal-950/40"><div className="text-xs text-teal-700 dark:text-teal-300">{tr("مجموع المقبوض")}</div><div className="text-xl font-bold tabular-nums text-teal-800 dark:text-teal-200" dir="ltr">{money(totalActive)}</div></div>
+            <div className="rounded-xl border bg-white p-3 dark:bg-slate-950"><div className="text-xs text-slate-500">{tr("الملغى")}</div><div className="text-xl font-bold tabular-nums text-rose-600" dir="ltr">{money(cancelledTotal)}</div></div>
+          </div>
+          <ReportGrid rows={shown} exportFileName={tr("كشف المقبوضات")} height={380} emptyText={tr("لا مقبوضات بهذه الفلاتر")} onRowDoubleClick={(r) => void printHospitalReceipt(r.id)}
+            rowClassName={(r: Row) => (Number(r.receipt_status) === 3 ? "text-slate-400 line-through" : "")}
+            columns={[{ key: "receipt_code", label: tr("رقم السند"), width: 120 },
+              { key: "created_at", label: tr("التاريخ والوقت"), width: 140, value: (r) => fmtDateTime(r.created_at) },
+              { key: "patient_name", label: tr("المريض"), width: "*", minWidth: 160 }, { key: "mrn", label: tr("الملف"), width: 90 },
+              { key: "visit_no", label: tr("التسجيل"), width: 100 }, { key: "doctor_name", label: tr("الطبيب"), width: 130 },
+              { key: "amount", label: tr("المبلغ"), width: 100, type: "number", total: true }, { key: "user_name", label: tr("المستخدم"), width: 120 },
               { key: "receipt_status", label: tr("الحالة"), width: 80, value: (r) => (Number(r.receipt_status) === 3 ? tr("ملغى") : tr("فعّال")) }]} />
-          <p className="mt-2 text-xs text-slate-500">{tr("نقرتان على السند لإعادة طباعته")}</p>
+          <p className="text-xs text-slate-500">{tr("نقرتان على السند لإعادة طباعته")}</p>
         </div>
       </DialogContent>
     </Dialog>
@@ -456,7 +516,11 @@ export default function HosRegistration() {
   const [notice, setNotice] = useState("")
   const [confirm, setConfirm] = useState<null | { message: string; run: () => void }>(null)
 
-  const loadDay = useCallback(() => hosGet<{ patients: Row[]; lines: Row[] }>(`view=reg-day&date=${date}`).then(setDay).catch((cause) => setError(errorText(cause, tr("تعذر تحميل اليوم")))), [date])
+  const [dayCash, setDayCash] = useState(0)
+  const loadDay = useCallback(() => {
+    hosGet<{ rows: Row[] }>(`view=payments&from=${date}&to=${date}`).then((r) => setDayCash(r.rows.filter((x) => Number(x.receipt_status) !== 3).reduce((s, x) => s + Number(x.amount), 0))).catch(() => setDayCash(0))
+    return hosGet<{ patients: Row[]; lines: Row[] }>(`view=reg-day&date=${date}`).then(setDay).catch((cause) => setError(errorText(cause, tr("تعذر تحميل اليوم"))))
+  }, [date])
   const loadPatient = useCallback(() => {
     if (!patientId) { setPd({ patient: null, visits: [], lines: [] }); return }
     hosGet<{ patient: Row; visits: Row[]; lines: Row[] }>(`view=patient-day&id=${patientId}&date=${date}`).then(setPd).catch((cause) => setError(errorText(cause, tr("تعذر تحميل المريض"))))
@@ -513,66 +577,87 @@ export default function HosRegistration() {
 
   const tabBtn = (key: typeof ptab, label: string, count?: number) => (
     <button key={key} type="button" onClick={() => { setPtab(key); setQ({ ...q, pat: "" }) }}
-      className={`flex-1 rounded-md px-2 py-1 text-xs font-bold ${ptab === key ? "bg-white text-teal-700 shadow-sm dark:bg-slate-800" : "text-slate-500 hover:text-slate-800"}`}>
-      {label}{count != null && <span className="ms-1 tabular-nums opacity-70">{count}</span>}
+      className={cn("flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-bold transition", ptab === key ? "bg-white text-teal-700 shadow-sm dark:bg-slate-800 dark:text-teal-300" : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200")}>
+      {label}{count != null && <span className={cn("rounded-full px-1.5 text-[10px] tabular-nums", ptab === key ? "bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-100" : "bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300")}>{count}</span>}
     </button>
   )
-  const panel = "flex h-[45vh] min-h-[260px] min-w-0 flex-col lg:h-auto overflow-hidden rounded-xl border bg-white shadow-sm lg:min-h-0 dark:bg-slate-950"
+  const panel = "flex h-[45vh] min-h-[260px] min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] lg:h-auto lg:min-h-0 dark:border-slate-800 dark:bg-slate-950"
+  const panelHead = (icon: ReactNode, title: string, extra?: ReactNode) => (
+    <div className="flex items-center gap-2 px-3.5 pb-2 pt-3"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-50 text-teal-600 dark:bg-teal-950 dark:text-teal-300">{icon}</span>
+      <b className="text-[13px]">{title}</b><span className="grow" />{extra}</div>
+  )
   const searchBox = (value: string, onChange: (v: string) => void, placeholder: string) => (
-    <div className="relative border-b p-2">
-      <Search className="pointer-events-none absolute start-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-      <input className="h-9 w-full rounded-lg border bg-slate-50 px-2 ps-8 text-sm outline-none focus:border-teal-500 focus:bg-white dark:bg-slate-900" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
+    <div className="relative px-3 pb-2">
+      <Search className="pointer-events-none absolute start-5 top-1/2 h-4 w-4 -translate-y-[60%] text-slate-400" />
+      <input className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 ps-8 text-sm outline-none transition focus:border-teal-500 focus:bg-white focus:ring-2 focus:ring-teal-500/15 dark:border-slate-800 dark:bg-slate-900" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
     </div>
   )
   const unbilled = pd.lines.filter((l) => !l.billed)
+  const insured = anyCov || Number(patient?.coverage) > 0
+  const dueTotal = day.patients.reduce((s, p) => s + Number(p.due || 0), 0)
+  const stat = (label: string, value: ReactNode, tone = "") => (
+    <div className="min-w-[7.5rem] rounded-xl bg-white/12 px-3 py-1.5 ring-1 ring-white/15 backdrop-blur"><div className="text-[11px] text-teal-50/80">{label}</div><div className={cn("text-lg font-bold tabular-nums text-white", tone)} dir="ltr">{value}</div></div>
+  )
 
   return (
-    <div dir={appDir()} className="flex h-full min-h-[calc(100dvh-5rem)] flex-col gap-2 p-2 md:p-3">
-      <div className="flex flex-wrap items-stretch gap-1 rounded-xl bg-slate-800 p-1.5 shadow">
-        <Tile icon={<IdCard className="h-5 w-5" />} label={tr("تسجيل مريض جديد")} onClick={() => openReg(null, true)} />
-        <Tile icon={<PlusCircle className="h-5 w-5" />} label={tr("إضافة خدمة")} onClick={() => void addService()} />
-        <Tile icon={<MinusCircle className="h-5 w-5" />} label={tr("إلغاء بند")} onClick={cancelLine} tone="danger" />
-        <span className="mx-1 w-px bg-white/15 max-sm:hidden" />
-        <Tile icon={<Wallet className="h-5 w-5" />} label={tr("القبض")} tone="primary" onClick={() => { if (!patientId) { setError(tr("اختر المريض")); return } if (needToday()) setDialog("pay") }} />
-        <Tile icon={<ClipboardList className="h-5 w-5" />} label={tr("كشف المقبوضات")} onClick={() => setDialog("receipts")} />
-        <Tile icon={<Printer className="h-5 w-5" />} label={tr("طباعة")} onClick={() => window.print()} />
-        <span className="grow" />
-        <div className="flex items-center gap-1 self-center rounded-lg bg-white/10 p-1">
-          <button type="button" className="rounded-md p-1.5 text-slate-200 hover:bg-white/15" title={tr("اليوم السابق")} onClick={() => setDate(shiftDay(date, -1))}><ChevronRight className="h-4 w-4 ltr:rotate-180" /></button>
-          <span className="flex items-center gap-1 rounded-md bg-white px-2 py-1 text-sm font-bold text-slate-800"><CalendarDays className="h-4 w-4" />
-            <input type="date" className="bg-transparent outline-none" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></span>
-          <button type="button" className="rounded-md p-1.5 text-slate-200 hover:bg-white/15" title={tr("اليوم التالي")} onClick={() => setDate(shiftDay(date, 1))}><ChevronLeft className="h-4 w-4 ltr:rotate-180" /></button>
-          {!isToday && <button type="button" className="rounded-md bg-amber-500 px-3 py-1 text-sm font-bold text-white" onClick={() => setDate(todayIso())}>{tr("اليوم")}</button>}
+    <div dir={appDir()} className="flex h-full min-h-[calc(100dvh-5rem)] flex-col gap-3 bg-slate-50/60 p-2 md:p-3 dark:bg-transparent">
+      {/* الرأس: العنوان والتاريخ والمؤشرات والإجراءات */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-l from-teal-600 via-teal-700 to-emerald-800 p-3 text-white shadow-lg shadow-teal-900/10 md:p-4">
+        <div className="pointer-events-none absolute -top-16 end-10 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
+        <div className="relative flex flex-wrap items-center gap-3">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25"><IdCard className="h-6 w-6" /></span>
+          <div><h1 className="text-lg font-bold leading-tight">{tr("التسجيل والاستقبال")}</h1><p className="text-xs text-teal-50/80">{fmtDate(date)}{!isToday && <span className="ms-2 rounded-full bg-amber-400/90 px-2 text-[11px] font-bold text-amber-950">{tr("يوم سابق")}</span>}</p></div>
+          <span className="grow" />
+          <div className="flex items-center gap-1 rounded-xl bg-white/12 p-1 ring-1 ring-white/20">
+            <button type="button" className="rounded-lg p-1.5 hover:bg-white/15" title={tr("اليوم السابق")} onClick={() => setDate(shiftDay(date, -1))}><ChevronRight className="h-4 w-4 ltr:rotate-180" /></button>
+            <span className="flex items-center gap-1.5 rounded-lg bg-white px-2 py-1 text-sm font-bold text-slate-800"><CalendarDays className="h-4 w-4 text-teal-600" />
+              <input type="date" className="bg-transparent outline-none" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></span>
+            <button type="button" className="rounded-lg p-1.5 hover:bg-white/15" title={tr("اليوم التالي")} onClick={() => setDate(shiftDay(date, 1))}><ChevronLeft className="h-4 w-4 ltr:rotate-180" /></button>
+            {!isToday && <button type="button" className="rounded-lg bg-amber-400 px-3 py-1 text-sm font-bold text-amber-950" onClick={() => setDate(todayIso())}>{tr("اليوم")}</button>}
+          </div>
+        </div>
+        <div className="relative mt-3 flex flex-wrap items-end gap-2">
+          {stat(tr("مرضى اليوم"), day.patients.length)}
+          {stat(tr("حركات اليوم"), day.lines.length)}
+          {stat(tr("المقبوض"), money(dayCash))}
+          {stat(tr("مستحق"), money(dueTotal), dueTotal > 0 ? "text-amber-200" : "")}
+          <span className="grow" />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => openReg(null, true)} className="flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-bold text-teal-800 shadow-sm transition hover:bg-teal-50"><UserPlus className="h-4 w-4" />{tr("تسجيل مريض جديد")}</button>
+            <button type="button" onClick={() => { if (!patientId) { setError(tr("اختر المريض")); return } if (needToday()) setDialog("pay") }} className="flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-amber-950 shadow-sm transition hover:bg-amber-300"><Wallet className="h-4 w-4" />{tr("القبض")}</button>
+            <button type="button" onClick={() => setDialog("receipts")} className="flex items-center gap-2 rounded-xl bg-white/12 px-3 py-2 text-sm font-semibold ring-1 ring-white/25 transition hover:bg-white/20"><ClipboardList className="h-4 w-4" />{tr("كشف المقبوضات")}</button>
+            <button type="button" onClick={() => window.print()} title={tr("طباعة")} className="flex items-center rounded-xl bg-white/12 px-3 py-2 ring-1 ring-white/25 transition hover:bg-white/20"><Printer className="h-4 w-4" /></button>
+          </div>
         </div>
       </div>
       <FormErrorMessages error={error} />
-      {notice && <p className="rounded-lg bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-700">{notice}</p>}
+      {notice && <p className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"><CheckCircle2 className="h-4 w-4" />{notice}</p>}
 
-      <div className="grid min-h-0 flex-1 gap-2 lg:h-[calc(100dvh-11rem)] lg:grid-cols-[290px_minmax(0,1fr)_300px]">
+      <div className="grid min-h-0 flex-1 gap-3 lg:h-[calc(100dvh-15rem)] lg:grid-cols-[300px_minmax(0,1fr)_310px]">
         {/* المرضى: مرضى اليوم / كل الملفات / سجل اليوم */}
         <section className={panel}>
-          <div className="flex items-center gap-2 border-b px-3 py-2 text-[13px] font-bold"><Users className="h-4 w-4 text-teal-600" />{tr("المرضى")}</div>
-          <div className="flex gap-1 border-b bg-slate-100 p-1 dark:bg-slate-900">
+          {panelHead(<Users className="h-4 w-4" />, tr("المرضى"))}
+          <div className="mx-3 mb-2 flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-900">
             {tabBtn("today", tr("مرضى اليوم"), day.patients.length)}{tabBtn("all", tr("كل الملفات"))}{tabBtn("log", tr("سجل اليوم"), day.lines.length)}
           </div>
           {searchBox(q.pat, (v) => setQ({ ...q, pat: v }), ptab === "all" ? tr("الاسم، رقم الملف، الهاتف أو الهوية") : tr("بحث"))}
-          <div className="min-h-0 flex-1 overflow-y-auto p-1">
+          <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 pb-2">
             {ptab === "log" ? (<>
-              {!logLines.length && <p className="p-4 text-center text-xs text-slate-400">{tr("لا حركات في هذا اليوم")}</p>}
+              {!logLines.length && <Empty icon={<ListChecks className="h-6 w-6" />} text={tr("لا حركات في هذا اليوم")} />}
               {logLines.map((l, i) => (
                 <Item key={`${l.kind}-${l.line_id}-${i}`} on={patientId === l.patient_id} onClick={() => { setPatientId(l.patient_id); setDoctor(null) }}>
-                  <span className="min-w-0 grow"><b className="block truncate font-semibold">{l.patient_name}</b><span className="block truncate text-[11px] opacity-75">{l.service}</span></span>
-                  <span className="text-xs tabular-nums">{money(Number(l.quantity) * Number(l.price))}</span>
+                  <span className="min-w-0 grow"><b className="block truncate font-semibold">{l.patient_name}</b><span className="block truncate text-[11px] text-slate-500">{l.service}</span></span>
+                  <span className="text-xs font-semibold tabular-nums">{money(Number(l.quantity) * Number(l.price))}</span>
                 </Item>
               ))}
             </>) : (<>
-              {searchAll && q.pat.trim().length < 2 && <p className="p-4 text-center text-xs text-slate-400">{tr("اكتب حرفين على الأقل للبحث في كل الملفات")}</p>}
-              {!searchAll && !patients.length && <p className="p-4 text-center text-xs text-slate-400">{q.pat ? tr("لا نتائج — جرّب «كل الملفات»") : tr("لا مرضى مسجلين في هذا اليوم")}</p>}
+              {searchAll && q.pat.trim().length < 2 && <Empty icon={<Search className="h-6 w-6" />} text={tr("اكتب حرفين على الأقل للبحث في كل الملفات")} />}
+              {!searchAll && !patients.length && <Empty icon={<Users className="h-6 w-6" />} text={q.pat ? tr("لا نتائج — جرّب «كل الملفات»") : tr("لا مرضى مسجلين في هذا اليوم")} />}
               {patients.map((p) => (
                 <Item key={p.id} on={patientId === p.id} onClick={() => { setPatientId(p.id); setDoctor(null) }}>
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-100 text-sm font-bold text-teal-700">{String(p.full_name).slice(0, 1)}</span>
-                  <span className="min-w-0 grow"><b className="block truncate font-semibold">{p.full_name}</b><span className="block truncate text-[11px] opacity-75">{p.mrn}{p.phone ? ` · ${p.phone}` : ""}</span></span>
-                  {Number(p.due) > 0 && <span className="rounded-full bg-rose-100 px-1.5 text-[11px] font-bold text-rose-700">{money(p.due)}</span>}
+                  <Avatar name={p.full_name} size="sm" />
+                  <span className="min-w-0 grow"><b className="block truncate font-semibold">{p.full_name}</b><span className="block truncate text-[11px] text-slate-500" dir="auto">{p.mrn}{p.phone ? ` · ${p.phone}` : ""}</span></span>
+                  {Number(p.due) > 0 && <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-bold tabular-nums text-rose-700 ring-1 ring-rose-200 dark:bg-rose-950/40 dark:ring-rose-900">{money(p.due)}</span>}
                 </Item>
               ))}
             </>)}
@@ -580,31 +665,38 @@ export default function HosRegistration() {
         </section>
 
         {/* المريض المختار */}
-        <section className="flex min-w-0 flex-col gap-2 lg:min-h-0">
+        <section className="flex min-w-0 flex-col gap-3 lg:min-h-0">
           {!patient ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-white p-6 text-center text-slate-500 dark:bg-slate-950">
-              <IdCard className="h-10 w-10 text-teal-500" /><b>{tr("اختر مريضاً من القائمة أو ابحث في كل الملفات")}</b><span className="text-sm">{tr("ثم اختر الطبيب والخدمة وأضفها")}</span>
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-950">
+              <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-50 to-emerald-100 text-teal-600 dark:from-teal-950 dark:to-emerald-950"><IdCard className="h-8 w-8" /></span>
+              <b className="text-base">{tr("اختر مريضاً من القائمة أو ابحث في كل الملفات")}</b>
+              <span className="text-sm text-slate-500">{tr("ثم اختر الطبيب والخدمة وأضفها")}</span>
+              <Button className="mt-1 bg-teal-600 hover:bg-teal-700" onClick={() => openReg(null, true)}><UserPlus className="me-1.5 h-4 w-4" />{tr("تسجيل مريض جديد")}</Button>
             </div>
           ) : <>
-            <div className="rounded-xl border bg-white shadow-sm dark:bg-slate-950">
-              <div className="flex items-center gap-3 p-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-teal-100 text-lg font-bold text-teal-700">{String(patient.full_name).slice(0, 1)}</div>
+            <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-slate-800 dark:bg-slate-950">
+              <div className="flex items-center gap-3 p-3.5">
+                <Avatar name={patient.full_name} size="lg" />
                 <div className="min-w-0 grow">
                   <div className="truncate text-lg font-bold">{patient.full_name}</div>
-                  <div className="flex flex-wrap gap-x-4 text-xs text-slate-500"><span>{tr("ملف")} <b>{patient.mrn}</b></span><span>{genderName(patient.gender)} {patient.age ?? ""}</span>
-                    {patient.phone && <bdi dir="ltr">{patient.phone}</bdi>}<span>{patient.insurer_name ? `${patient.insurer_name} · ${Number(patient.coverage)}%` : tr("نقدي")}</span></div>
+                  <div className="mt-1 flex flex-wrap gap-1.5 text-xs">
+                    <Chip>{tr("ملف")} <b dir="ltr">{patient.mrn}</b></Chip>
+                    <Chip>{genderName(patient.gender)} {patient.age ?? ""}</Chip>
+                    {patient.phone && <Chip><bdi dir="ltr">{patient.phone}</bdi></Chip>}
+                    <Chip tone={patient.insurer_name ? "sky" : "slate"}>{patient.insurer_name ? `${patient.insurer_name} · ${Number(patient.coverage)}%` : tr("نقدي")}</Chip>
+                  </div>
                 </div>
-                <Button size="icon" variant="ghost" title={tr("تعديل الملف")} onClick={() => setDialog("edit")}><Pencil className="h-4 w-4" /></Button>
+                <Button size="icon" variant="ghost" className="rounded-xl" title={tr("تعديل الملف")} onClick={() => setDialog("edit")}><Pencil className="h-4 w-4" /></Button>
               </div>
-              {patient.allergies && <div className="border-t bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 dark:bg-rose-950/40">{tr("حساسية")}: {patient.allergies}</div>}
-              <div className="flex flex-wrap items-center gap-2 border-t bg-slate-50/70 px-3 py-2 dark:bg-slate-900/60">
-                <span className="text-xs font-bold text-slate-600">{tr("الطبيب")}</span>
+              {patient.allergies && <div className="flex items-center gap-2 border-t border-rose-100 bg-rose-50 px-3.5 py-1.5 text-xs font-bold text-rose-700 dark:border-rose-900 dark:bg-rose-950/40"><AlertTriangle className="h-3.5 w-3.5" />{tr("حساسية")}: {patient.allergies}</div>}
+              <div className="flex flex-wrap items-center gap-2 border-t bg-slate-50/70 px-3.5 py-2.5 dark:bg-slate-900/60">
+                <span className="text-xs font-bold text-slate-500">{tr("الطبيب")}</span>
                 <DoctorCombo className="max-w-xs" doctors={doctors} value={doctor ? String(doctor) : ""} onChange={(id) => setDoctor(id ? Number(id) : null)} />
-                <Button size="sm" variant="outline" className="h-9" onClick={() => openReg(null)}><IdCard className="me-1.5 h-4 w-4" />{tr("تسجيل عند الطبيب")}</Button>
+                <Button size="sm" variant="outline" className="h-9 rounded-xl" onClick={() => openReg(null)}><IdCard className="me-1.5 h-4 w-4" />{tr("تسجيل عند الطبيب")}</Button>
                 {pd.visits.map((v) => (
                   <button key={v.id} type="button" title={tr("نقرتان لفتح نموذج التسجيل")} onClick={() => setDoctor(v.doctor_id)} onDoubleClick={() => openReg(v.id)}
-                    className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${doctor === v.doctor_id ? "border-teal-500 bg-teal-50 text-teal-800 dark:bg-teal-950" : "bg-white dark:bg-slate-950"}`}>
-                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-800 px-1 text-[11px] text-white">{v.queue_no ?? "—"}</span>{v.doctor_name}
+                    className={cn("flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition", doctor === v.doctor_id ? "border-teal-500 bg-teal-50 text-teal-800 ring-2 ring-teal-500/15 dark:bg-teal-950 dark:text-teal-200" : "bg-white hover:border-teal-300 dark:bg-slate-950")}>
+                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-gradient-to-br from-teal-600 to-emerald-700 px-1 text-[11px] text-white">{v.queue_no ?? "—"}</span>{v.doctor_name}
                     {v.is_followup && <Badge value={tr("مراجعة")} tone="bg-violet-100 text-violet-700" />}
                     {v.insurance_set && <Badge value={v.insurer_name || tr("نقدي")} tone="bg-sky-100 text-sky-800" />}
                     {Number(v.due) > 0 && <Badge value={money(v.due)} tone="bg-rose-100 text-rose-700" />}
@@ -612,50 +704,62 @@ export default function HosRegistration() {
                 ))}
               </div>
             </div>
-            <div className="flex max-h-[60vh] min-h-0 flex-1 flex-col lg:max-h-none">
-              <MiniTable rows={pd.lines} rowKey={(l) => `${l.kind}-${l.line_id}`} selectedKey={line ? `${line.kind}-${line.line_id}` : null} onSelect={setLine} maxHeight="100%"
-                empty={pd.visits.length ? tr("لا بنود") : tr("لا تسجيلات للمريض في هذا اليوم — اختر الطبيب ثم «تسجيل عند الطبيب» أو أضف خدمة")}
-                rowClass={(l) => (l.billed ? "text-slate-500" : "")}
-                columns={[
-                  { label: tr("الخدمة"), className: "w-full", footer: tr("المجموع"), render: (l) => <span className="flex items-center gap-2">
-                    <span className={`rounded px-1.5 text-[11px] font-bold ${l.billed ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>{l.billed ? "✓ " : ""}{tr(KIND_TAG[l.kind])}</span>{l.service}</span> },
-                  { label: tr("الكمية"), className: "text-end tabular-nums", render: (l) => Number(l.quantity) },
-                  { label: tr("السعر"), className: "text-end tabular-nums", render: (l) => money(l.price) },
-                  ...(anyCov || Number(patient.coverage) > 0 ? [{ label: tr("التأمين"), className: "text-end", render: (l: Row) => `${visitCov(l.visit_id)}%` }] : []),
-                  { label: anyCov || Number(patient.coverage) > 0 ? tr("على المريض") : tr("المبلغ"), className: "text-end tabular-nums", render: (l) => <b>{money(share(l))}</b>, footer: <b>{money(anyCov || Number(patient.coverage) > 0 ? totalShare : total)}</b> },
-                  { label: tr("الطبيب"), render: (l) => l.doctor_name },
-                  { label: tr("المستخدم"), render: (l) => l.user_name },
-                ]} />
+            <div className="flex max-h-[60vh] min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] lg:max-h-none dark:border-slate-800 dark:bg-slate-950">
+              <div className="flex items-center gap-2 border-b px-3.5 py-2">
+                <ListChecks className="h-4 w-4 text-teal-600" /><b className="text-[13px]">{tr("بنود المريض")}</b>
+                <span className="rounded-full bg-slate-100 px-2 text-[11px] font-bold tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">{pd.lines.length}</span>
+                <span className="grow" />
+                {line && !line.billed && <Button size="sm" variant="ghost" className="h-8 rounded-lg text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/40" onClick={cancelLine}><MinusCircle className="me-1.5 h-4 w-4" />{tr("إلغاء البند")}</Button>}
+              </div>
+              <div className="min-h-0 flex-1 p-2">
+                <MiniTable rows={pd.lines} rowKey={(l) => `${l.kind}-${l.line_id}`} selectedKey={line ? `${line.kind}-${line.line_id}` : null} onSelect={setLine} maxHeight="100%"
+                  empty={pd.visits.length ? tr("لا بنود") : tr("لا تسجيلات للمريض في هذا اليوم — اختر الطبيب ثم «تسجيل عند الطبيب» أو أضف خدمة")}
+                  rowClass={(l) => (l.billed ? "text-slate-500" : "")}
+                  columns={[
+                    { label: tr("الخدمة"), className: "w-full", footer: tr("المجموع"), render: (l) => <span className="flex items-center gap-2">
+                      <span className={cn("rounded-md px-1.5 py-0.5 text-[11px] font-bold", l.billed ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200" : KIND_TONE[l.kind] || "bg-slate-100 text-slate-600")}>{l.billed ? "✓ " : ""}{tr(KIND_TAG[l.kind])}</span>{l.service}</span> },
+                    { label: tr("الكمية"), className: "text-end tabular-nums", render: (l) => Number(l.quantity) },
+                    { label: tr("السعر"), className: "text-end tabular-nums", render: (l) => money(l.price) },
+                    ...(insured ? [{ label: tr("التأمين"), className: "text-end", render: (l: Row) => `${visitCov(l.visit_id)}%` }] : []),
+                    { label: insured ? tr("على المريض") : tr("المبلغ"), className: "text-end tabular-nums", render: (l) => <b>{money(share(l))}</b>, footer: <b>{money(insured ? totalShare : total)}</b> },
+                    { label: tr("الطبيب"), render: (l) => l.doctor_name },
+                    { label: tr("المستخدم"), render: (l) => <span className="text-xs text-slate-500">{l.user_name}</span> },
+                  ]} />
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-xl border bg-white px-3 py-2 text-sm dark:bg-slate-950">
-              <span className="text-slate-500">{tr("البنود")} <b className="text-slate-800 dark:text-slate-100">{pd.lines.length}</b></span>
-              <span className="text-slate-500">{tr("غير مفوتر")} <b className="tabular-nums text-slate-800 dark:text-slate-100">{money(unbilled.reduce((sum, l) => sum + share(l), 0))}</b></span>
-              {pd.visits.some((v) => Number(v.due) > 0) && <span className="text-rose-600">{tr("مستحق")} <b className="tabular-nums">{money(pd.visits.reduce((sum, v) => sum + Number(v.due || 0), 0))}</b></span>}
+            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/80 bg-white p-2 shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-slate-800 dark:bg-slate-950">
+              <div className="rounded-xl bg-slate-50 px-3 py-1.5 dark:bg-slate-900"><div className="text-[11px] text-slate-500">{tr("البنود")}</div><b className="tabular-nums">{pd.lines.length}</b></div>
+              <div className="rounded-xl bg-slate-50 px-3 py-1.5 dark:bg-slate-900"><div className="text-[11px] text-slate-500">{tr("غير مفوتر")}</div><b className="tabular-nums" dir="ltr">{money(unbilled.reduce((sum, l) => sum + share(l), 0))}</b></div>
+              {pd.visits.some((v) => Number(v.due) > 0) && <div className="rounded-xl bg-rose-50 px-3 py-1.5 dark:bg-rose-950/40"><div className="text-[11px] text-rose-600">{tr("مستحق")}</div><b className="tabular-nums text-rose-700" dir="ltr">{money(pd.visits.reduce((sum, v) => sum + Number(v.due || 0), 0))}</b></div>}
               <span className="grow" />
-              <Button size="sm" className="bg-teal-600 hover:bg-teal-700" onClick={() => { if (needToday()) setDialog("pay") }}><Wallet className="me-1.5 h-4 w-4" />{tr("القبض")}</Button>
+              <Button className="h-11 rounded-xl bg-gradient-to-l from-teal-600 to-emerald-700 px-6 text-base shadow-md shadow-teal-900/10 hover:from-teal-700 hover:to-emerald-800" onClick={() => { if (needToday()) setDialog("pay") }}><Wallet className="me-2 h-5 w-5" />{tr("القبض")}</Button>
             </div>
           </>}
         </section>
 
         {/* الخدمات */}
         <section className={panel}>
-          <div className="flex items-center gap-2 border-b px-3 py-2 text-[13px] font-bold"><Tags className="h-4 w-4 text-teal-600" />{tr("الخدمات")}<span className="grow" /><span className="text-[11px] font-normal text-slate-400">{tr("نقرتان للإضافة")}</span></div>
-          <div className="flex max-h-28 flex-wrap gap-1 overflow-y-auto border-b p-2">
+          {panelHead(<Tags className="h-4 w-4" />, tr("الخدمات"), <span className="text-[11px] text-slate-400">{tr("نقرتان للإضافة")}</span>)}
+          <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto px-3 pb-2">
             {[{ id: null as number | null, name: tr("الكل") }, ...cats.map((c) => ({ id: Number(c.id) as number | null, name: c.name }))].map((c) => (
               <button key={c.id ?? "all"} type="button" onClick={() => { setCat(c.id); setSvc(null) }}
-                className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${cat === c.id ? "border-teal-600 bg-teal-600 text-white" : "bg-white text-slate-600 hover:border-teal-400 dark:bg-slate-900 dark:text-slate-300"}`}>{c.name}</button>
+                className={cn("rounded-full border px-3 py-1 text-xs font-semibold transition", cat === c.id ? "border-teal-600 bg-teal-600 text-white shadow-sm" : "border-slate-200 bg-white text-slate-600 hover:border-teal-400 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300")}>{c.name}</button>
             ))}
           </div>
           {searchBox(q.svc, (v) => setQ({ ...q, svc: v }), tr("ابحث عن خدمة بالاسم أو الرمز"))}
-          <div className="min-h-0 flex-1 overflow-y-auto p-1">
-            {!services.length && <p className="p-4 text-center text-xs text-slate-400">{tr("لا خدمات")}</p>}
+          <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 pb-2">
+            {!services.length && <Empty icon={<Tags className="h-6 w-6" />} text={tr("لا خدمات")} />}
             {services.map((s) => <Item key={s.id} on={svc === s.id} title={tr("نقرتان للإضافة")} onClick={() => setSvc(s.id)} onDoubleClick={() => { setSvc(s.id); void addService(s.id) }}>
-              <b className="min-w-0 grow truncate font-semibold">{s.name}</b><span className="text-xs tabular-nums opacity-80">{money(s.price)}</span></Item>)}
+              <b className="min-w-0 grow truncate font-semibold">{s.name}</b>
+              <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-700 dark:bg-slate-800 dark:text-slate-200">{money(s.price)}</span></Item>)}
           </div>
-          <div className="flex items-center gap-2 border-t bg-slate-50 p-2 dark:bg-slate-900">
-            <span className="text-xs font-bold">{tr("الكمية")}</span>
-            <input className={cn(INPUT_CLASS, "w-16 text-center")} type="number" dir="ltr" min={1} value={qty} onChange={(e) => setQty(e.target.value)} />
-            <Button className="grow bg-teal-600 hover:bg-teal-700" onClick={() => void addService()}><PlusCircle className="me-1.5 h-4 w-4" />{tr("إضافة")}</Button>
+          <div className="flex items-center gap-2 border-t bg-slate-50/80 p-2.5 dark:bg-slate-900">
+            <div className="flex items-center rounded-xl border bg-white dark:bg-slate-950">
+              <button type="button" className="px-2.5 py-1.5 text-lg leading-none text-slate-500 hover:text-teal-700" onClick={() => setQty(String(Math.max(1, (Number(qty) || 1) - 1)))} aria-label={tr("إنقاص")}>−</button>
+              <input className="h-8 w-10 bg-transparent text-center text-sm font-bold tabular-nums outline-none" type="number" dir="ltr" min={1} value={qty} onChange={(e) => setQty(e.target.value)} aria-label={tr("الكمية")} />
+              <button type="button" className="px-2.5 py-1.5 text-lg leading-none text-slate-500 hover:text-teal-700" onClick={() => setQty(String((Number(qty) || 0) + 1))} aria-label={tr("زيادة")}>+</button>
+            </div>
+            <Button className="h-10 grow rounded-xl bg-teal-600 hover:bg-teal-700" onClick={() => void addService()}><PlusCircle className="me-1.5 h-4 w-4" />{tr("إضافة الخدمة")}</Button>
           </div>
         </section>
       </div>

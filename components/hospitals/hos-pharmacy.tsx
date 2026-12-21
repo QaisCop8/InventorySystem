@@ -7,6 +7,7 @@ import { AlertTriangle, CalendarDays, PackagePlus, Pill, RefreshCw, Truck, Undo2
 import { Button } from "@/components/ui/button"
 import FormErrorMessages from "@/components/common/FormErrorMessages"
 import ProductSearchPopup from "@/components/products/ProductSearchPopup"
+import { PharmacyRequestsDialog } from "@/components/hospitals/hos-ward-stock"
 import { errorText, fmtDateTime, hosGet, hosPost, INPUT_CLASS, matches, MiniTable, money, Notice, type Row, todayIso } from "@/components/hospitals/hos-shared"
 
 // صيدلية المستشفى: وصفات اليوم (العيادات) وكل المنوَّمين، صرف كامل أو جزئي من أصناف المخزون (السعر من فئة السعر في الإعدادات)،
@@ -26,8 +27,10 @@ export function HosPharmacy() {
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
   // تنبيه الصباح: نواقص مستودعات الأقسام تحت الحد الأدنى + طلبات الأقسام المعلّقة
-  const [wardAlerts, setWardAlerts] = useState<{ departments: number; items: number; pending: number } | null>(null)
-  useEffect(() => { hosGet<{ departments: number; items: number; pending: number }>("view=ward-alerts").then(setWardAlerts).catch(() => setWardAlerts(null)) }, [])
+  const [wardAlerts, setWardAlerts] = useState<{ departments: number; items: number; pending: number; pending_pharmacy: number } | null>(null)
+  const [preparing, setPreparing] = useState(false)
+  const loadWardAlerts = useCallback(() => { hosGet<{ departments: number; items: number; pending: number; pending_pharmacy: number }>("view=ward-alerts").then(setWardAlerts).catch(() => setWardAlerts(null)) }, [])
+  useEffect(() => { loadWardAlerts(); const t = setInterval(loadWardAlerts, 120000); return () => clearInterval(t) }, [loadWardAlerts])
 
   const load = useCallback(async () => {
     try { setRows((await hosGet<{ rows: Row[] }>(`view=pharmacy-queue&date=${date}&pending=${pending ? 1 : 0}`)).rows); setError("") }
@@ -102,15 +105,19 @@ export function HosPharmacy() {
         <span className="text-xs text-slate-500">{tr("{0} وصفة", String(rows.length))}</span><span className="grow" />
         <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={pending} onChange={(e) => setPending(e.target.checked)} />{tr("غير المصروفة فقط")}</label>
         <span className="flex items-center gap-1 rounded-md border px-2"><CalendarDays className="h-4 w-4 text-slate-500" /><input type="date" className="h-9 bg-transparent text-sm outline-none" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></span>
-        <Button variant="outline" size="icon" title={tr("تحديث")} data-report-apply onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>
+        <Button variant="outline" size="icon" title={tr("تحديث")} data-report-apply onClick={() => { void load(); loadWardAlerts() }}><RefreshCw className="h-4 w-4" /></Button>
+        <Button className="relative bg-teal-600 hover:bg-teal-700" onClick={() => setPreparing(true)}><Truck className="me-1.5 h-4 w-4" />{tr("تجهيز طلبات الأقسام")}
+          {!!wardAlerts?.pending_pharmacy && <span className="ms-1.5 rounded-full bg-rose-600 px-1.5 text-[11px] font-bold text-white">{wardAlerts.pending_pharmacy}</span>}</Button>
       </div>
       <FormErrorMessages error={error} />
-      {wardAlerts && (wardAlerts.items > 0 || wardAlerts.pending > 0) && (
+      {preparing && <PharmacyRequestsDialog onClose={() => setPreparing(false)} onChanged={loadWardAlerts} />}
+      {wardAlerts && (wardAlerts.items > 0 || wardAlerts.pending_pharmacy > 0) && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           {wardAlerts.items > 0 && <span>{tr("{0} صنف تحت الحد الأدنى في {1} قسم", String(wardAlerts.items), String(wardAlerts.departments))}</span>}
-          {wardAlerts.pending > 0 && <span>· {tr("{0} طلب من الأقسام بانتظار الإرسال", String(wardAlerts.pending))}</span>}
+          {wardAlerts.pending_pharmacy > 0 && <span>· {tr("{0} طلب من الأقسام بانتظار الإرسال", String(wardAlerts.pending_pharmacy))}</span>}
           <span className="grow" />
+          {wardAlerts.pending_pharmacy > 0 && <Button size="sm" variant="outline" className="border-amber-400 bg-white text-amber-900" onClick={() => setPreparing(true)}>{tr("طلبات الأقسام")}</Button>}
           <Button size="sm" className="bg-amber-600 hover:bg-amber-700" onClick={() => window.dispatchEvent(new CustomEvent("OPEN_SECTION", { detail: { section: "hos-ward-stock" } }))}><Truck className="me-1.5 h-4 w-4" />{tr("مستودعات الأقسام")}</Button>
         </div>
       )}

@@ -3,10 +3,11 @@
 import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useState } from "react"
-import { CalendarDays, CheckCheck, HeartPulse, RefreshCw } from "lucide-react"
+import { CalendarDays, CheckCheck, HeartPulse, Inbox, PackagePlus, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import FormErrorMessages from "@/components/common/FormErrorMessages"
 import { VisitChart } from "@/components/hospitals/hos-visit-chart"
+import { NewRequestDialog, PharmacyRequestsDialog } from "@/components/hospitals/hos-ward-stock"
 import { Badge, errorText, fmtDateTime, fmtTime, genderName, hosGet, hosPost, LAB_STATUS, matches, MiniTable, RAD_STATUS, type Row, SELECT_CLASS, todayIso, useHosSetup, VISIT_STATUS } from "@/components/hospitals/hos-shared"
 
 // محطة التمريض: مرضى اليوم مع عدد الطلبات التي لم يطّلع عليها التمريض، والاطلاع على طلبات الطبيب (مختبر/أشعة/أدوية)،
@@ -49,6 +50,17 @@ export default function HosNurse() {
   const [search, setSearch] = useState("")
   const [error, setError] = useState("")
   const [me, setMe] = useState<Row | null>(null)
+  const [requesting, setRequesting] = useState(false)
+  const [requestNotice, setRequestNotice] = useState("")
+  const [incoming, setIncoming] = useState(false)
+  const [incomingCount, setIncomingCount] = useState(0)
+  // طلبات الأقسام الأخرى الموجهة لقسم الممرض (القسم المختار أو قسم الممرض المرتبط)
+  const supplierDept = department || (me?.department_id ? String(me.department_id) : "")
+  const loadIncoming = useCallback(() => {
+    if (!supplierDept) { setIncomingCount(0); return }
+    hosGet<{ rows: Row[] }>(`view=stock-requests&status=requested&supplier=${supplierDept}`).then((r) => setIncomingCount(r.rows.length)).catch(() => setIncomingCount(0))
+  }, [supplierDept])
+  useEffect(() => { loadIncoming(); const t = setInterval(loadIncoming, 120000); return () => clearInterval(t) }, [loadIncoming])
   useEffect(() => { hosGet<{ nurse: Row | null }>("view=me").then((r) => { setMe(r.nurse); if (r.nurse?.department_id) setDepartment(String(r.nurse.department_id)) }).catch(() => setMe(null)) }, [])
   const load = useCallback(async () => {
     try { setRows((await hosGet<{ rows: Row[] }>(`view=nurse-station&date=${date}&department_id=${department}`)).rows); setError("") }
@@ -64,8 +76,17 @@ export default function HosNurse() {
         <select className={cn(SELECT_CLASS, `w-48`)} value={department} onChange={(e) => setDepartment(e.target.value)}><option value="">{tr("كل الأقسام")}</option>{setup.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
         <span className="flex items-center gap-1 rounded-md border px-2"><CalendarDays className="h-4 w-4 text-slate-500" /><input type="date" className="h-9 bg-transparent text-sm outline-none" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></span>
         <Button variant="outline" size="icon" title={tr("تحديث")} onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>
+        <Button className="bg-teal-600 hover:bg-teal-700" onClick={() => { setRequestNotice(""); setRequesting(true) }}><PackagePlus className="me-1.5 h-4 w-4" />{tr("طلب أدوية")}</Button>
+        <Button variant="outline" title={supplierDept ? "" : tr("اختر القسم أولاً")} onClick={() => { if (!supplierDept) { setRequestNotice(tr("اختر القسم أولاً لعرض الطلبات الموجهة إليه")); return } setIncoming(true) }}>
+          <Inbox className="me-1.5 h-4 w-4" />{tr("طلبات الأقسام الأخرى")}
+          {incomingCount > 0 && <span className="ms-1.5 rounded-full bg-rose-600 px-1.5 text-[11px] font-bold text-white">{incomingCount}</span>}</Button>
       </div>
       <FormErrorMessages error={error} />
+      {requestNotice && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">{requestNotice}</p>}
+      {incoming && supplierDept && <PharmacyRequestsDialog supplier={supplierDept} title={`${tr("طلبات الأقسام الأخرى")} — ${setup.departments.find((d) => String(d.id) === supplierDept)?.name || ""}`}
+        onClose={() => { setIncoming(false); loadIncoming() }} onChanged={loadIncoming} />}
+      {requesting && <NewRequestDialog defaultDepartment={department || (me?.department_id ? String(me.department_id) : "")} onClose={() => setRequesting(false)}
+        onDone={(no) => { setRequesting(false); setRequestNotice(tr("أُرسل الطلب {0}", no)) }} />}
       <div className="grid min-h-0 flex-1 gap-2 lg:grid-cols-[300px_minmax(0,1fr)]">
         <aside className="flex min-h-[260px] flex-col overflow-hidden rounded-xl border max-lg:max-h-[45vh] bg-white dark:bg-slate-950">
           <div className="border-b p-2"><input className="h-8 w-full rounded-lg border px-2 text-sm" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("بحث")} /></div>

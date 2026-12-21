@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server"
+import sql from "@/lib/database"
 import { moduleDeniedResponse } from "@/lib/company-modules"
 import { authorizeAnyTransaction, authorizeTransaction } from "@/lib/transaction-permissions"
 import type { TransactionAction, TransactionFamily } from "@/lib/transaction-permission-definitions"
@@ -113,7 +114,8 @@ export async function GET(request: NextRequest) {
       return ok(await patientHistory(id, Number(params.get("exclude")) || null))
     }
     if (["billing-state", "invoices", "payments", "payment-print"].includes(view)) {
-      const auth = view === "billing-state" || view === "payment-print" ? await any(["hos_billing", "hos_registration", "hos_inpatient", "hos_admissions_office"]) : await need("hos_billing")
+      const auth = view === "billing-state" || view === "payment-print" ? await any(["hos_billing", "hos_registration", "hos_inpatient", "hos_admissions_office"])
+        : view === "payments" ? await any(["hos_billing", "hos_registration"]) : await need("hos_billing")
       if (!auth.ok) return auth.response
       if (view === "billing-state") return ok(await visitBillingState(id))
       if (view === "invoices") return ok({ rows: await listInvoices({ from: params.get("from"), to: params.get("to"), status: params.get("status"), patientId: Number(params.get("patient_id")) || null }) })
@@ -154,7 +156,7 @@ export async function GET(request: NextRequest) {
     }
     if (["ward-shortages", "ward-alerts", "stock-templates", "stock-template", "stock-requests", "stock-request", "department-stock"].includes(view)) {
       const auth = view === "stock-templates" || view === "stock-template" ? await any(["hos_ward_stock", "hos_settings"])
-        : view === "ward-shortages" || view === "ward-alerts" ? await any(["hos_ward_stock", "hos_pharmacy"]) : await need("hos_ward_stock")
+        : view === "department-stock" ? await need("hos_ward_stock") : await any(["hos_ward_stock", "hos_pharmacy", "hos_nursing"])
       if (!auth.ok) return auth.response
       if (view === "ward-shortages") return ok(await Ward.wardShortages(Number(params.get("department_id")) || null))
       if (view === "ward-alerts") return ok(await Ward.wardStockAlerts())
@@ -162,7 +164,7 @@ export async function GET(request: NextRequest) {
       if (view === "stock-template") return ok(await Ward.loadStockTemplate(id))
       if (view === "stock-request") return ok(await Ward.loadStockRequest(id))
       if (view === "department-stock") return ok(await Ward.departmentStock(id))
-      return ok({ rows: await Ward.listStockRequests({ status: params.get("status"), from: params.get("from"), to: params.get("to") }) })
+      return ok({ rows: await Ward.listStockRequests({ status: params.get("status"), from: params.get("from"), to: params.get("to"), supplier: params.get("supplier") }) })
     }
     if (view === "pharmacy-queue" || view === "dispenses" || view === "drug-price") {
       const auth = view === "dispenses" ? await any(["hos_pharmacy", "hos_inpatient", "hos_clinical"]) : await need("hos_pharmacy")
@@ -316,7 +318,15 @@ export async function POST(request: NextRequest) {
       return ok(await Ward.sendRefill(body, auth.userId))
     }
     if (["stock_request", "stock_request_send", "stock_request_reject", "stock_request_cancel"].includes(action)) {
-      const auth = await guard("hos_ward_stock", action === "stock_request" ? "create" : action === "stock_request_send" ? "update" : "delete")
+      // الطلب بصلاحية «مستودعات الأقسام — إضافة» (من محطة التمريض)؛ التجهيز والرفض أيضاً للصيدلي إن كان الطلب موجهاً للصيدلية
+      let auth = await guard("hos_ward_stock", action === "stock_request" ? "create" : action === "stock_request_send" ? "update" : "delete")
+      if (!auth.ok && action !== "stock_request" && action !== "stock_request_cancel") {
+        const [row] = (await sql`SELECT supplier_department_id FROM hos_stock_requests WHERE id = ${id}`) as any[]
+        if (row && row.supplier_department_id == null) {
+          const pharmacist = await guard("hos_pharmacy", "update")
+          if (pharmacist.ok) auth = pharmacist
+        }
+      }
       if (!auth.ok) return auth.response
       if (action === "stock_request") return ok(await Ward.createStockRequest(body, auth.userId))
       if (action === "stock_request_send") return ok(await Ward.sendStockRequest(id, body, auth.userId))

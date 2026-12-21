@@ -1,0 +1,5 @@
+Requests are created from the nursing station; pharmacy requests are prepared from the hospital pharmacy.
+Prepare section requests
+No section requests awaiting preparation
+Request drugs
+Section requests

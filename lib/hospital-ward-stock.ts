@@ -242,9 +242,11 @@ export async function createStockRequest(input: any, userId: string) {
   })
 }
 
-export async function listStockRequests(filters: { status?: string | null; from?: string | null; to?: string | null }) {
+export async function listStockRequests(filters: { status?: string | null; from?: string | null; to?: string | null; supplier?: string | null }) {
   await ensureHospitalTables()
   const status = filters.status && filters.status !== "all" ? filters.status : null
+  const pharmacyOnly = filters.supplier === "pharmacy"
+  const supplierDept = filters.supplier && filters.supplier !== "pharmacy" ? Number(filters.supplier) || -1 : null
   return sql`
     SELECT r.*, d.name AS department_name, COALESCE(sd.name, 'الصيدلية') AS supplier_name, fw.warehouse_name AS from_warehouse, tw.warehouse_name AS to_warehouse,
       h.vch_code AS voucher_code, iu.full_name AS insert_user_name, su.full_name AS sent_user_name,
@@ -254,6 +256,8 @@ export async function listStockRequests(filters: { status?: string | null; from?
     LEFT JOIN voucher_header_tbl h ON h.id = r.voucher_id
     LEFT JOIN user_settings iu ON iu.user_id::text = r.insert_user LEFT JOIN user_settings su ON su.user_id::text = r.sent_user
     WHERE (${status}::text IS NULL OR r.status = ${status})
+      AND (${pharmacyOnly} = false OR r.supplier_department_id IS NULL)
+      AND (${supplierDept}::int IS NULL OR r.supplier_department_id = ${supplierDept}::int)
       AND (${status}::text = 'requested' OR r.created_at::date BETWEEN COALESCE(${filters.from || null}::date, CURRENT_DATE - 30) AND COALESCE(${filters.to || null}::date, CURRENT_DATE))
     ORDER BY (r.status = 'requested') DESC, r.id DESC LIMIT 500`
 }
@@ -309,6 +313,6 @@ export async function closeStockRequest(id: number, status: "rejected" | "cancel
 /** عدد الأقسام/الأصناف تحت الحد الأدنى + الطلبات المعلّقة — لشارة الصيدلية */
 export async function wardStockAlerts() {
   const { departments } = await wardShortages()
-  const [pending] = (await sql`SELECT COUNT(*)::int AS n FROM hos_stock_requests WHERE status = 'requested'`) as any[]
-  return { departments: departments.length, items: departments.reduce((s, d) => s + d.items.length, 0), pending: Number(pending?.n || 0) }
+  const [pending] = (await sql`SELECT COUNT(*)::int AS n, COUNT(*) FILTER (WHERE supplier_department_id IS NULL)::int AS pharmacy FROM hos_stock_requests WHERE status = 'requested'`) as any[]
+  return { departments: departments.length, items: departments.reduce((s, d) => s + d.items.length, 0), pending: Number(pending?.n || 0), pending_pharmacy: Number(pending?.pharmacy || 0) }
 }
