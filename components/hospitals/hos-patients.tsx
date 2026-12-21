@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
-import { useCallback, useEffect, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react"
 import { AlertTriangle, CheckCircle2, HeartPulse, IdCard, Loader2, Phone, PhoneCall, Plus, RefreshCw, Search, ShieldCheck, UserRound, Wallet } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
@@ -28,6 +28,9 @@ export function PatientDialog({ open, patientId, ids = [], onClose, onSaved }: {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
+  // التركيز على «الاسم الأول» عند فتح النافذة وعند «جديد»
+  const firstRef = useRef<HTMLInputElement>(null)
+  const focusFirst = () => setTimeout(() => { firstRef.current?.focus(); firstRef.current?.select() }, 60)
   const load = useCallback((id: number | null) => {
     setError(""); setNotice("")
     if (!id) { setForm(EMPTY); return }
@@ -74,35 +77,43 @@ export function PatientDialog({ open, patientId, ids = [], onClose, onSaved }: {
       <div class="meta">${row("شخص للطوارئ", form.emergency_contact)}${row("هاتف الطوارئ", form.emergency_phone)}${row("ملاحظات", form.notes)}</div>`)
   }
 
-  const text = (key: string, label: string, props: { required?: boolean; type?: string; ltr?: boolean; wide?: boolean } = {}) => (
+  const text = (key: string, label: string, props: { required?: boolean; type?: string; ltr?: boolean; wide?: boolean; inputRef?: RefObject<HTMLInputElement> } = {}) => (
     <Field label={tr(label)} required={props.required} wide={props.wide}>
-      <input className={INPUT_CLASS} type={props.type || "text"} dir={props.ltr ? "ltr" : undefined} value={form[key] ?? ""} onChange={(e) => set({ [key]: e.target.value })} />
+      <input ref={props.inputRef} className={INPUT_CLASS} type={props.type || "text"} dir={props.ltr ? "ltr" : undefined} value={form[key] ?? ""} onChange={(e) => set({ [key]: e.target.value })} />
     </Field>
   )
   const area = (key: string, label: string) => (
     <Field label={tr(label)} wide><textarea rows={2} className={cn(INPUT_CLASS, `h-auto py-1.5`)} value={form[key] ?? ""} onChange={(e) => set({ [key]: e.target.value })} /></Field>
   )
   const card = (icon: ReactNode, title: string, body: ReactNode, className = "") => (
-    <section className={cn("min-w-0 rounded-xl border border-slate-200/80 bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-950", className)}>
-      <div className="mb-2.5 flex items-center gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-50 text-teal-600 dark:bg-teal-950 dark:text-teal-300">{icon}</span><b className="text-[13px]">{tr(title)}</b></div>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,160px),1fr))] gap-x-3 gap-y-2.5">{body}</div>
+    <section className={cn("min-w-0 rounded-xl border border-slate-200/80 bg-white p-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-950", className)}>
+      <div className="mb-2 flex items-center gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-50 text-teal-600 dark:bg-teal-950 dark:text-teal-300">{icon}</span><b className="text-[13px]">{tr(title)}</b></div>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,150px),1fr))] gap-x-3 gap-y-2">{body}</div>
     </section>
   )
   const check = (key: string, label: string) => (
-    <label className="flex h-9 items-center gap-2 text-sm font-semibold"><input type="checkbox" className="h-4 w-4 accent-teal-600" checked={Boolean(form[key])} onChange={(e) => set({ [key]: e.target.checked })} />{tr(label)}</label>
+    <label className="flex h-9 items-center gap-2 whitespace-nowrap text-sm font-semibold"><input type="checkbox" className="h-4 w-4 accent-teal-600" checked={Boolean(form[key])} onChange={(e) => set({ [key]: e.target.checked })} />{tr(label)}</label>
   )
   const alert = Boolean(String(form.allergies || "").trim())
 
   return (
     <Dialog open={open} onOpenChange={(value) => { if (!value) onClose() }}>
-      <DialogContent className={cn(HOS_MID_DIALOG_CLASS, "w-[min(1080px,calc(100%-1.5rem))] max-w-none")} dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+      <DialogContent className={cn(HOS_MID_DIALOG_CLASS, "w-[min(1080px,calc(100%-1.5rem))] max-w-none")} dir={appDir()} onInteractOutside={(event) => event.preventDefault()}
+        onOpenAutoFocus={(event) => { event.preventDefault(); focusFirst() }}
+        onKeyDown={(e) => {
+          // F3 / Ctrl+S = حفظ الملف — احتياط حين لا يلتقطه الاختصار العام (النافذة فوق نموذج التسجيل)؛ لا يصل للنموذج تحته
+          const isSave = (e.key === "F3" && !e.ctrlKey && !e.altKey) || (e.ctrlKey && ["s", "S", "س"].includes(e.key))
+          if (!isSave) return
+          e.preventDefault(); e.stopPropagation()
+          if (!e.repeat && !saving) { (document.activeElement as HTMLElement | null)?.blur?.(); setTimeout(() => void save(), 0) }
+        }}>
         <UniversalToolbar currentRecord={pos || ids.length + 1} totalRecords={ids.length} isNewRecord={!form.id}
           onFirst={() => goTo(0)} onPrevious={() => goTo(pos > 1 ? pos - 2 : ids.length - 1)} onNext={() => goTo(pos > 0 && pos < ids.length ? pos : 0)} onLast={() => goTo(ids.length - 1)}
           isFirstRecord={pos <= 1} isLastRecord={pos === 0 || pos === ids.length}
-          onNew={() => load(null)} onSave={() => void save()} onPrint={print}
+          onNew={() => { load(null); focusFirst() }} onSave={() => void save()} onPrint={print}
           isSaving={saving} canSave={!saving}
           labels={{ new: tr("جديد"), save: tr("حفظ"), previous: tr("السابق"), next: tr("التالي"), first: tr("الأول"), last: tr("الأخير"), delete: tr("حذف"), report: tr("استعلام"), exportExcel: tr("تصدير"), print: tr("طباعة"), clone: tr("نسخ") }} />
-         <div className="flex items-center gap-3 border-b bg-gradient-to-l from-teal-50 to-white px-4 py-2.5 dark:from-teal-950/40 dark:to-slate-950">
+        <div className="flex items-center gap-3 border-b bg-gradient-to-l from-teal-50 to-white px-4 py-2 dark:from-teal-950/40 dark:to-slate-950">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm"><UserRound className="h-5 w-5" /></span>
           <div className="min-w-0">
             <DialogTitle className="truncate text-base font-bold">{form.id ? (fullName || tr("ملف المريض")) : tr("ملف مريض جديد")}</DialogTitle>
@@ -115,11 +126,11 @@ export function PatientDialog({ open, patientId, ids = [], onClose, onSaved }: {
             </div>
           </div>
         </div>
-       <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50/60 p-3 dark:bg-slate-950" data-enter-tab-root="true">
+        <div className="@container min-h-0 flex-1 space-y-2.5 overflow-y-auto bg-slate-50/60 p-2.5 sm:p-3 dark:bg-slate-950" data-enter-tab-root="true">
           <FormErrorMessages error={error} />
           {notice && <p className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"><CheckCircle2 className="h-4 w-4" />{notice}</p>}
           {card(<IdCard className="h-4 w-4" />, "البيانات الشخصية", <>
-            {text("first_name", "الاسم الأول", { required: true })}{text("father_name", "اسم الأب")}{text("grandfather_name", "اسم الجد")}{text("family_name", "اسم العائلة", { required: true })}
+            {text("first_name", "الاسم الأول", { required: true, inputRef: firstRef })}{text("father_name", "اسم الأب")}{text("grandfather_name", "اسم الجد")}{text("family_name", "اسم العائلة", { required: true })}
             <Field label={tr("رقم الهوية")} required={Boolean(setup.settings?.require_national_id)}>
               <input className={INPUT_CLASS} dir="ltr" value={form.national_id ?? ""} onChange={(e) => set({ national_id: e.target.value })} onBlur={() => void checkNationalId()} />
             </Field>
@@ -128,7 +139,7 @@ export function PatientDialog({ open, patientId, ids = [], onClose, onSaved }: {
             <Field label={tr("فصيلة الدم")}><select className={SELECT_CLASS} value={form.blood_type} onChange={(e) => set({ blood_type: e.target.value })}>{BLOOD.map((b) => <option key={b} value={b}>{b || "—"}</option>)}</select></Field>
             <Field label={tr("الحالة الاجتماعية")}><select className={SELECT_CLASS} value={form.marital_status} onChange={(e) => set({ marital_status: e.target.value })}>{MARITAL.map((m) => <option key={m.id} value={m.id}>{tr(m.name)}</option>)}</select></Field>
           </>)}
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="grid gap-2.5 @2xl:grid-cols-2">
             {card(<Phone className="h-4 w-4" />, "الاتصال والعنوان", <>
               {text("phone", "الهاتف", { ltr: true })}{text("phone2", "هاتف آخر", { ltr: true })}{text("city", "المدينة")}{text("address", "العنوان", { wide: true })}
             </>)}
@@ -145,11 +156,13 @@ export function PatientDialog({ open, patientId, ids = [], onClose, onSaved }: {
               {text("emergency_contact", "شخص للطوارئ")}{text("emergency_phone", "هاتف الطوارئ", { ltr: true })}{area("notes", "ملاحظات")}
             </>)}
           </div>
-          {card(<Wallet className="h-4 w-4" />, "الحالة والحساب", <>
+          {/* الحالة والحساب: سطر واحد يلتف على الشاشات الضيقة */}
+          <section className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-xl border border-slate-200/80 bg-white px-3 py-1.5 dark:border-slate-800 dark:bg-slate-950">
+            <span className="flex items-center gap-2 text-[13px] font-bold"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-50 text-teal-600 dark:bg-teal-950 dark:text-teal-300"><Wallet className="h-4 w-4" /></span>{tr("الحالة والحساب")}</span>
             {check("is_active", "ملف فعّال")}
             {!form.account_id && check("create_account", "إنشاء حساب ذمم خاص للمريض")}
-            {form.account_id ? <p className="col-span-full flex items-center gap-1.5 text-sm text-teal-700"><Wallet className="h-4 w-4" />{tr("حساب المريض")}: <b dir="ltr">{form.account_code}</b> - {form.account_name}</p> : null}
-          </>)}
+            {form.account_id ? <p className="flex min-w-0 items-center gap-1.5 text-sm text-teal-700">{tr("حساب المريض")}: <b dir="ltr">{form.account_code}</b> - <span className="truncate">{form.account_name}</span></p> : null}
+          </section>
         </div>
       </DialogContent>
     </Dialog>

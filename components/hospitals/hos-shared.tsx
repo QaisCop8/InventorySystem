@@ -296,7 +296,12 @@ export function PatientSearchDialog({ open, initial, onClose, onPick, onNew }: {
   const choose = (p: Row | undefined) => { if (p) onPick(p) }
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
-      <DialogContent blockParent className={cn(HOS_MID_DIALOG_CLASS, "w-[min(980px,calc(100%-1.5rem))] max-w-none")} dir={appDir()}>
+      <DialogContent blockParent className={cn(HOS_MID_DIALOG_CLASS, "w-[min(980px,calc(100%-1.5rem))] max-w-none")} dir={appDir()}
+        onKeyDown={(e) => {
+          // F5 = إضافة ملف جديد (الاختصار العام F5 «جديد» متوقف ما دامت نافذة البحث مفتوحة)
+          if (e.key === "F5") { e.preventDefault(); e.stopPropagation(); if (onNew && !e.repeat) onNew() }
+          else if (e.key === "F10") { e.preventDefault(); e.stopPropagation() }
+        }}>
         <div className="flex items-center gap-3 border-b bg-gradient-to-l from-teal-50 to-white px-4 py-2.5 dark:from-teal-950/40 dark:to-slate-950">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm"><Search className="h-5 w-5" /></span>
           <div className="min-w-0">
@@ -304,7 +309,7 @@ export function PatientSearchDialog({ open, initial, onClose, onPick, onNew }: {
             <p className="text-[11px] text-slate-500">{loading ? tr("جارٍ البحث...") : tr("{0} ملف", String(rows.length))}</p>
           </div>
           <span className="grow" />
-          {onNew && <Button size="sm" className="me-8 h-9 rounded-xl bg-teal-600 px-3 hover:bg-teal-700" onClick={onNew}><UserPlus className="me-1.5 h-4 w-4" />{tr("إضافة ملف جديد")}</Button>}
+          {onNew && <Button size="sm" className="me-8 h-9 rounded-xl bg-teal-600 px-3 hover:bg-teal-700" onClick={onNew} title="F5"><UserPlus className="me-1.5 h-4 w-4" />{tr("إضافة ملف جديد")}<kbd className="ms-2 rounded bg-white/20 px-1 font-mono text-[10px]">F5</kbd></Button>}
         </div>
         <div className="flex min-h-0 flex-1 flex-col gap-2.5 bg-slate-50/60 p-3 dark:bg-slate-950">
           <div className="relative">

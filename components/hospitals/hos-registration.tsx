@@ -197,7 +197,20 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, otherDay =
   return (
     <Dialog open={open} onOpenChange={(value) => { if (!value) guard(onClose) }}>
       <DialogContent blockParent className={cn(HOS_MID_DIALOG_CLASS, "w-[min(1180px,calc(100%-1.5rem))] max-w-none")} dir={appDir()} onInteractOutside={(event) => event.preventDefault()}
-        onOpenAutoFocus={(event) => { event.preventDefault(); if (!visitId) focusPatient() }}>
+        onOpenAutoFocus={(event) => { event.preventDefault(); if (!visitId) focusPatient() }}
+        onKeyDown={(e) => {
+          // F3 / Ctrl+S = حفظ التسجيل — احتياط حين لا يلتقطه الاختصار العام؛ ملف المريض/البحث فوقه يعالجان مفاتيحهما
+          const isSave = (e.key === "F3" && !e.ctrlKey && !e.altKey) || (e.ctrlKey && ["s", "S", "س"].includes(e.key))
+          if (isSave) {
+            e.preventDefault(); e.stopPropagation()
+            if (!e.repeat && !busy && searchOpen === null && !newPatient) { (document.activeElement as HTMLElement | null)?.blur?.(); setTimeout(() => void save(), 0) }
+            return
+          }
+          // F10 = البحث عن ملف مريض (للتسجيل الجديد فقط — مريض التسجيل المحفوظ لا يتغير)
+          if (e.key !== "F10" || searchOpen !== null || newPatient) return
+          e.preventDefault(); e.stopPropagation()
+          if (!f.id) setSearchOpen(patientQuery)
+        }}>
         <UniversalToolbar currentRecord={pos || list.length + 1} totalRecords={list.length} isNewRecord={!f.id}
           onFirst={() => goTo(0)} onPrevious={() => goTo(pos > 1 ? pos - 2 : list.length - 1)} onNext={() => goTo(pos > 0 && pos < list.length ? pos : 0)} onLast={() => goTo(list.length - 1)}
           isFirstRecord={pos === 1} isLastRecord={pos === 0 || pos === list.length}
@@ -240,7 +253,7 @@ function RegistrationForm({ open, visitId, patientId, doctorId, date, otherDay =
                   )}
                 </div>
               )}
-              <Button size="icon" variant="outline" className="h-9 w-9 shrink-0" disabled={Boolean(f.id)} title={tr("البحث عن ملف مريض")} onClick={() => setSearchOpen(patientQuery)}><Search className="h-4 w-4" /></Button>
+              <Button size="icon" variant="outline" className="h-9 w-9 shrink-0" disabled={Boolean(f.id)} title={`${tr("البحث عن ملف مريض")} (F10)`} onClick={() => setSearchOpen(patientQuery)}><Search className="h-4 w-4" /></Button>
             </div>
             {todayRegs.length > 0 && !f.id && (
               <div className="flex flex-wrap items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-1.5 text-xs text-amber-800"><Info className="h-4 w-4" />{tr("مسجّل اليوم عند")}:
