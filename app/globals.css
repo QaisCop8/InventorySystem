@@ -3317,3 +3317,17 @@ html .report-results :is(h2, h3) {
   font-size: calc(17px * var(--ui-scale, 1)) !important;
   line-height: 1.35 !important;
 }
+
+/* أشرطة التمرير: شريط رفيع موحّد كالذي في شاشة الكاشير بدل شريط ويندوز العريض بالأسهم.
+   ::-webkit-scrollbar فقط (Chrome/Edge/WebView2)؛ عنصر يضع scrollbar-color/width يبقى على أسلوبه،
+   وجداول التقارير (.report-grid) لها قواعد أخص تفوز على هذه. */
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+*::-webkit-scrollbar-track, *::-webkit-scrollbar-corner { background: transparent; }
+*::-webkit-scrollbar-thumb { background: #c3d3cb; border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; min-height: 32px; }
+*::-webkit-scrollbar-thumb:hover { background: #8fb3a2; background-clip: padding-box; }
+.dark *::-webkit-scrollbar-thumb { background: #3b4a44; background-clip: padding-box; }
+.dark *::-webkit-scrollbar-thumb:hover { background: #56685f; background-clip: padding-box; }
+@supports not selector(::-webkit-scrollbar) {
+  html, body, * { scrollbar-width: thin; scrollbar-color: #c3d3cb transparent; }
+}
