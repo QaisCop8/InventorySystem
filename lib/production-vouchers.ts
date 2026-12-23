@@ -3,6 +3,7 @@ import sql from "@/lib/database"
 import { runSchemaOnce } from "@/lib/schema-once"
 import { getBaseCurrencyId } from "@/lib/auto-journals"
 import { lotBalances, normalizeExpiry } from "@/lib/stock-lots"
+import { negativeStockAllowed } from "@/lib/negative-stock-guard"
 import { PRODUCTION_RELEASING_STATUS, PRODUCTION_SYNCING_STATUS } from "@/lib/production-links"
 import { withBranchSymbol } from "@/lib/branch-symbol"
 import { getProductBalances } from "@/lib/item-inventory-reports"
@@ -548,12 +549,17 @@ async function voucherHeaderPayload(request: NextRequest, vchType: number, bookI
   return { vch_type: vchType, vch_code: buildVoucherCode(prefix, bookName, sequence), vch_date: date, vch_book_id: bookId, branch_id: branchId, currency_id: currencyId, rate: 1 }
 }
 
-/** الخام ذو الصلاحية/الدفعة يُصرف من دفعات مستودع الخام الأقدم صلاحية أولاً (FIFO) — يُقسَّم لأكثر من سطر عند الحاجة. */
-async function allocateRawLines(lines: any[], rawStoreId: number, branchId: number, excludeVoucherId: number | null = null) {
+/**
+ * الخام ذو الصلاحية/الدفعة يُصرف من دفعات مستودع الخام الأقدم صلاحية أولاً (FIFO) — يُقسَّم لأكثر من سطر عند الحاجة.
+ * رصيد الدفعات للمستودع كله (لا لفرع السند): نفس نطاق فحص التوفّر في سند الإخراج — كان التقييد بالفرع يُخفي دفعة
+ * أُدخلت بفرع آخر لنفس المستودع، أو يأخذ دفعة استهلكها فرع آخر فيفشل سند الإخراج.
+ * نقص الدفعات: يُرفض إلا إن كانت الأرصدة السالبة مسموحة — فيُصرف الباقي بلا دفعة كبقية الأصناف.
+ */
+export async function allocateRawLines(lines: any[], rawStoreId: number, branchId: number, excludeVoucherId: number | null = null) {
   const products = await loadProductionProducts(lines.map((line) => Number(line.item_id)))
   const tracked = lines.filter((line) => { const p = products.get(Number(line.item_id)); return p && (p.has_expiry || p.has_batch) })
   const lots = tracked.length
-    ? await lotBalances({ warehouseId: rawStoreId, productIds: [...new Set(tracked.map((line) => Number(line.item_id)))], branchId, mode: "active", excludeVoucherId })
+    ? await lotBalances({ warehouseId: rawStoreId, productIds: [...new Set(tracked.map((line) => Number(line.item_id)))], mode: "active", excludeVoucherId })
     : []
   const remaining = new Map(lots.map((lot, index) => [index, Number(lot.quantity)]))
   const result: any[] = []
@@ -573,9 +579,12 @@ async function allocateRawLines(lines: any[], rawStoreId: number, branchId: numb
       needed = round6(needed - take)
       result.push({ line, quantity: round6(take), expiry_date: normalizeExpiry(lot.expiry_date), batch_no: lot.batch_no || "" })
     }
-    if (needed > 0.000001) shortages.push(`${product.product_name} (ينقص ${round3(needed)})`)
+    if (needed > 0.000001) {
+      shortages.push(`${product.product_name} (ينقص ${round3(needed)})`)
+      result.push({ line, quantity: round6(needed), expiry_date: null, batch_no: "", keep_without_lot: true })
+    }
   }
-  if (shortages.length) throw new ProductionError(`لا توجد دفعات كافية في مستودع المواد الخام: ${shortages.slice(0, 5).join("، ")}`)
+  if (shortages.length && !(await negativeStockAllowed())) throw new ProductionError(`لا توجد دفعات كافية في مستودع المواد الخام: ${shortages.slice(0, 5).join("، ")}`)
   return result
 }
 
@@ -590,6 +599,7 @@ const itemPayload = (line: any, quantity: number, storeId: number, extra: { expi
   store_id: storeId,
   expiry_date: extra.expiry_date || undefined,
   batch_number: extra.batch_no || undefined,
+  ...((extra as any).keep_without_lot ? { keep_without_lot: true } : {}),
   note: note || line.note || undefined,
 })
 

@@ -126,6 +126,11 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
   const save = async () => {
     if (saving) return
     const digits = toLatinDigits(phone).replace(/\D/g, "")
+    // الحفظ ممكن من الخطوة الأولى (تفعيل النقاط الذهبية مباشرة) — نفس فحص الاسم والجوال
+    if (name.trim().length < 2) { setStep(1); setError("اكتب اسمك"); return }
+    if (digits.length < 9) { setStep(1); setError("اكتب رقم جوال صحيح"); return }
+    const { problem } = birthDate()
+    if (problem) { setStep(2); setError(problem); return }
     if (joinLoyalty) {
       if (!codeSentTo) { setError("اضغط «إرسال الرمز» ليصلك رمز التحقق على بريدك"); return }
       if (codeSentTo !== email.trim().toLowerCase()) { setError("تغيّر البريد — أرسل الرمز من جديد"); return }
@@ -188,6 +193,34 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
                 <label className={field}><Phone className="h-5 w-5 shrink-0 text-[#9aa3b8]" />
                   <input className="h-full w-0 min-w-0 flex-1 bg-transparent text-base font-semibold outline-none placeholder:font-normal placeholder:text-[#9aa3b8]" dir="ltr" style={{ textAlign: "right" }} inputMode="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="رقم الجوال" autoComplete="tel" maxLength={20} /></label>
                 <div className="flex items-center gap-2.5 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-[13px] text-amber-800">⭐ عروض حصرية على أصنافك المفضلة — بلا رسائل مزعجة</div>
+                {loyaltyEnabled && (
+                  <div className={`grid gap-3 rounded-2xl border-2 p-3.5 transition ${joinLoyalty ? "border-amber-500 bg-amber-50/60" : "border-[#edf0f5] bg-white"}`}>
+                    <label className="flex cursor-pointer items-start gap-3">
+                      <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-amber-500" checked={joinLoyalty} onChange={(event) => { setJoinLoyalty(event.target.checked); setError("") }} />
+                      <span className="min-w-0">
+                        <b className="flex items-center gap-1.5 text-[15px] font-extrabold"><Crown className="h-4 w-4 text-amber-500" />تفعيل النقاط الذهبية</b>
+                        <span className="block text-[12.5px] leading-6 text-[#6b7590]">اكسب نقاطاً مع كل طلب واستبدلها بخصومات</span>
+                      </span>
+                    </label>
+                    {joinLoyalty && (
+                      <>
+                    <div className="grid grid-cols-[1fr_auto] gap-2">
+                      <label className={field}><Mail className="h-5 w-5 shrink-0 text-[#9aa3b8]" />
+                        <input className="h-full w-0 min-w-0 flex-1 bg-transparent text-base font-semibold outline-none placeholder:font-normal placeholder:text-[#9aa3b8]" dir="ltr" style={{ textAlign: "right" }} type="email" inputMode="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="البريد الإلكتروني" maxLength={190} /></label>
+                      <button type="button" onClick={() => void sendCode()} disabled={sendingCode} className="h-14 whitespace-nowrap rounded-2xl bg-[#1e2a4a] px-4 text-sm font-extrabold text-white disabled:opacity-60">
+                        {sendingCode ? <Loader2 className="h-5 w-5 animate-spin" /> : codeSentTo ? "إعادة الإرسال" : "إرسال الرمز"}</button>
+                    </div>
+                    {codeSentTo && (
+                      <>
+                        <p className="rounded-2xl bg-emerald-50 px-3.5 py-2.5 text-[13px] text-emerald-800">أرسلنا رمزاً من 6 أرقام إلى <b dir="ltr">{codeSentTo}</b> — تحقق من البريد الوارد أو الرسائل غير المرغوبة</p>
+                        <label className={field}><KeyRound className="h-5 w-5 shrink-0 text-[#9aa3b8]" />
+                          <input className="h-full w-0 min-w-0 flex-1 bg-transparent text-center text-xl font-extrabold tracking-[0.5em] outline-none placeholder:text-base placeholder:font-normal placeholder:tracking-normal placeholder:text-[#9aa3b8]" dir="ltr" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(event) => setCode(toLatinDigits(event.target.value).replace(/\D/g, "").slice(0, 6))} placeholder="رمز التحقق" maxLength={6} /></label>
+                      </>
+                    )}
+                          </>
+                    )}
+                  </div>
+                )}
               </div>
             </>
           )}
@@ -263,34 +296,6 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
                 <input type="checkbox" className="h-5 w-5 shrink-0 accent-[#1e2a4a]" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
                 أوافق على استلام العروض والتهاني عبر الرسائل القصيرة وواتساب
               </label>
-              {loyaltyEnabled && (
-                <div className={`grid gap-3 rounded-2xl border-2 p-3.5 transition ${joinLoyalty ? "border-amber-500 bg-amber-50/60" : "border-[#edf0f5] bg-white"}`}>
-                  <label className="flex cursor-pointer items-start gap-3">
-                    <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-amber-500" checked={joinLoyalty} onChange={(event) => { setJoinLoyalty(event.target.checked); setError("") }} />
-                    <span className="min-w-0">
-                      <b className="flex items-center gap-1.5 text-[15px] font-extrabold"><Crown className="h-4 w-4 text-amber-500" />تفعيل النقاط الذهبية</b>
-                      <span className="block text-[12.5px] leading-6 text-[#6b7590]">اكسب نقاطاً مع كل طلب واستبدلها بخصومات</span>
-                    </span>
-                  </label>
-                  {joinLoyalty && (
-                    <>
-                  <div className="grid grid-cols-[1fr_auto] gap-2">
-                    <label className={field}><Mail className="h-5 w-5 shrink-0 text-[#9aa3b8]" />
-                      <input className="h-full w-0 min-w-0 flex-1 bg-transparent text-base font-semibold outline-none placeholder:font-normal placeholder:text-[#9aa3b8]" dir="ltr" style={{ textAlign: "right" }} type="email" inputMode="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="البريد الإلكتروني" maxLength={190} /></label>
-                    <button type="button" onClick={() => void sendCode()} disabled={sendingCode} className="h-14 whitespace-nowrap rounded-2xl bg-[#1e2a4a] px-4 text-sm font-extrabold text-white disabled:opacity-60">
-                      {sendingCode ? <Loader2 className="h-5 w-5 animate-spin" /> : codeSentTo ? "إعادة الإرسال" : "إرسال الرمز"}</button>
-                  </div>
-                  {codeSentTo && (
-                    <>
-                      <p className="rounded-2xl bg-emerald-50 px-3.5 py-2.5 text-[13px] text-emerald-800">أرسلنا رمزاً من 6 أرقام إلى <b dir="ltr">{codeSentTo}</b> — تحقق من البريد الوارد أو الرسائل غير المرغوبة</p>
-                      <label className={field}><KeyRound className="h-5 w-5 shrink-0 text-[#9aa3b8]" />
-                        <input className="h-full w-0 min-w-0 flex-1 bg-transparent text-center text-xl font-extrabold tracking-[0.5em] outline-none placeholder:text-base placeholder:font-normal placeholder:tracking-normal placeholder:text-[#9aa3b8]" dir="ltr" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(event) => setCode(toLatinDigits(event.target.value).replace(/\D/g, "").slice(0, 6))} placeholder="رمز التحقق" maxLength={6} /></label>
-                    </>
-                  )}
-                        </>
-                  )}
-                </div>
-              )}
             </div>
           )}
           {joined && (
@@ -313,7 +318,16 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
             <button type="button" onClick={() => onDone(joined.saved)} className="flex h-[54px] w-full items-center justify-center gap-2 rounded-2xl bg-amber-500 text-[17px] font-extrabold text-[#1e2a4a]"><Check className="h-5 w-5" strokeWidth={3} />تم</button>
           ) : step === 1 ? (
             <div className="grid gap-1">
-              <button type="button" onClick={next} className="flex h-[54px] items-center justify-center gap-2 rounded-2xl bg-[#1e2a4a] text-[17px] font-extrabold text-white">التالي <span aria-hidden>←</span></button>
+              {joinLoyalty ? (
+                <>
+                  {/* تفعيل النقاط الذهبية من الشاشة الأولى مباشرة — عيد الميلاد والمفضلة اختياريان لاحقاً */}
+                  <button type="button" onClick={() => void save()} disabled={saving} className="flex h-[54px] items-center justify-center gap-2 rounded-2xl bg-amber-500 text-[17px] font-extrabold text-[#1e2a4a] disabled:opacity-70">
+                    {saving ? <Loader2 className="h-5 w-5 animate-spin" /> : <Check className="h-5 w-5" strokeWidth={3} />}تأكيد وتفعيل العضوية</button>
+                  <button type="button" onClick={next} className="h-10 text-sm font-bold text-[#1e2a4a]">أكمل بياناتي (عيد الميلاد والمفضلة) <span aria-hidden>←</span></button>
+                </>
+              ) : (
+                <button type="button" onClick={next} className="flex h-[54px] items-center justify-center gap-2 rounded-2xl bg-[#1e2a4a] text-[17px] font-extrabold text-white">التالي <span aria-hidden>←</span></button>
+              )}
               <button type="button" onClick={onLater} className="h-10 text-sm font-semibold text-[#6b7590]">{edit ? "إلغاء" : "لاحقاً"}</button>
             </div>
           ) : (

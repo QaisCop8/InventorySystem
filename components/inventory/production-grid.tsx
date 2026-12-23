@@ -1,6 +1,7 @@
 "use client"
 
 import { tr } from "@/lib/i18n"
+import { toast } from "@/hooks/use-toast"
 import { useEffect, useMemo, useRef } from "react"
 import { KeyAction } from "@grapecity/wijmo.grid"
 import * as wjcCore from "@grapecity/wijmo"
@@ -138,8 +139,21 @@ export function ProductionGrid({ gridKey, lines, locked, produced, showExpiry, s
     if (colName === "quantity" || colName === "price") {
       handlersRef.current.onPatch(line.key, { [colName]: value === null || value === undefined || value === "" ? "" : String(Math.max(0, Number(value))) })
     } else if (colName === "expiry_date") {
-      const text = String(value ?? "").trim()
-      handlersRef.current.onPatch(line.key, { expiry_date: /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : "" })
+      // YYYY-MM-DD أو DD/MM/YYYY (فواصل - . /) — كان أي شكل غير yyyy-mm-dd يُمسح بصمت، وتاريخ غير موجود
+      // (2027-02-30) يُقبل فيُسقط الحفظ بخطأ قاعدة البيانات
+      const pad = (n: number) => String(n).padStart(2, "0")
+      let parsed = ""
+      if (value instanceof Date && !Number.isNaN(value.getTime())) parsed = `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`
+      else {
+        const match = String(value ?? "").trim().match(/^(\d{1,4})[-./](\d{1,2})[-./](\d{1,4})$/)
+        if (match) {
+          const [y, m, d] = match[1].length === 4 ? [Number(match[1]), Number(match[2]), Number(match[3])] : [Number(match[3]) < 100 ? 2000 + Number(match[3]) : Number(match[3]), Number(match[2]), Number(match[1])]
+          const date = new Date(y, m - 1, d)
+          if (date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d) parsed = `${y}-${pad(m)}-${pad(d)}`
+        }
+      }
+      if (String(value ?? "").trim() && !parsed) toast({ title: tr("تاريخ الانتهاء غير صحيح"), variant: "destructive" })
+      handlersRef.current.onPatch(line.key, { expiry_date: parsed })
     } else if (colName === "batch_no") {
       handlersRef.current.onPatch(line.key, { batch_no: String(value ?? "").trim().slice(0, 30) })
     }
