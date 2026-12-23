@@ -150,6 +150,12 @@ export const TRANSACTION_FAMILIES = {
   supplier_quote: "عروض أسعار الموردين",
   supplier_evaluation: "تقييم الموردين",
   import_file: "ملفات الاستيراد",
+  // إدارة علاقات العملاء CRM (lib/crm.ts)
+  crm_leads: "العملاء المحتملون (CRM)",
+  crm_deals: "الفرص البيعية (CRM)",
+  crm_activities: "المهام والمتابعات (CRM)",
+  crm_settings: "إعدادات CRM",
+  crm_reports: "لوحة CRM",
 } as const
 
 export const HR_TRANSACTION_FAMILIES = (Object.keys(TRANSACTION_FAMILIES) as (keyof typeof TRANSACTION_FAMILIES)[])
@@ -476,6 +482,11 @@ export const TRANSACTION_FAMILY_ACTIONS: Partial<Record<TransactionFamily, Trans
   supplier_quote: ["access", "view", "create", "update", "delete", "post"],
   supplier_evaluation: ["access", "view", "create", "delete"],
   import_file: ["access", "view", "create", "update", "delete", "post"],
+  crm_leads: ["access", "view", "create", "update", "delete"],
+  crm_deals: ["access", "view", "create", "update", "delete"],
+  crm_activities: ["access", "view", "create", "update", "delete"],
+  crm_settings: ["access", "update"],
+  crm_reports: ["access", "view"],
 }
 
 /** أسماء أوضح لبعض الصلاحيات بدل "{الإجراء} {الحركة}" (مثل "تعديل تعديل الأصناف"). يجب أن تبقى فريدة في access_list. */
@@ -661,6 +672,8 @@ export const TRANSACTION_SECTIONS: Record<string, TransactionFamily> = {
   "hos-def-survey-question": "hos_settings",
   "hos-def-consent-template": "hos_settings",
   "hos-prices": "hos_settings",
+  "hos-doctor-fees": "hos_settings",
+  "hos-doctor-fees-report": "hos_reports",
   "hos-devices": "hos_settings",
   "hos-drug-safety": "hos_settings",
   "hos-ews": "hos_nursing",
@@ -731,6 +744,11 @@ export const TRANSACTION_SECTIONS: Record<string, TransactionFamily> = {
   "purchase-requests": "purchase_request",
   "supplier-evaluation": "supplier_evaluation",
   "import-files": "import_file",
+  "crm-dashboard": "crm_reports",
+  "crm-leads": "crm_leads",
+  "crm-pipeline": "crm_deals",
+  "crm-activities": "crm_activities",
+  "crm-settings": "crm_settings",
 }
 
 export function transactionFamilyForSection(section: string | null | undefined): TransactionFamily | null {

@@ -1,0 +1,134 @@
+Could not load CRM data
+Could not save CRM data
+Could not load CRM settings
+Edit activity
+Done
+No activities yet — log the first call or meeting
+Done
+Result:
+Qualified
+Became a customer
+Call
+Meeting
+Email
+Task
+Could not load the deal
+Deal saved
+Could not save the deal
+Could not delete the deal
+Deal
+New deal
+Deal title
+Existing customer
+Choose the lead
+Expected value
+Expected close date
+Loss reason
+Choose a reason
+Activity log
+Delete the deal «{0}» and all its activities?
+Save the deal first to add activities — save now?
+Delete the activity «{0}»?
+Could not load deals
+Open deals
+Open deals value
+Weighted value
+Won in the last 30 days
+Could not move the deal
+Deals
+Customer Relationship Management (CRM)
+Every potential sale in its stage — drag a card to move it, click it to open details and activities
+New deal
+Deal title, customer name or phone
+All owners
+Last {0} days
+No customer
+Overdue follow-up
+No follow-up
+Define deal stages in CRM settings
+Choose the loss reason
+Move to lost
+Could not load leads
+Could not load the lead
+Lead {0} saved
+Could not save the lead
+Customer {0} — {1} created
+Could not convert to a customer
+Converted
+Leads
+Everyone who showed interest before buying — follow up, open a deal, then convert them to a customer in one click
+New lead
+Name, company, phone or email
+No leads — press «New lead»
+Next follow-up
+Deals
+Date added
+No deals yet
+Save the lead first, then log calls and follow-ups
+Convert to customer
+Delete the lead {0}?
+A new customer «{0}» with a receivable account will be created — continue?
+Could not load tasks
+Tasks & follow-ups
+Your calls, meetings and tasks with customers on schedule — never miss a follow-up
+Subject, deal or customer name
+No tasks here
+Upcoming
+All open
+CRM settings saved
+CRM settings
+Deal stages and their probability, lead sources and loss reasons
+Deal stages
+The order here is the order of the deals board columns. Probability drives the weighted value.
+Probability %
+Lead sources
+Loss reasons
+Delete «{0}»?
+Could not load the CRM dashboard
+CRM dashboard
+Deals, sales and follow-ups at a glance
+Value: {0}
+By each stage's probability
+Won this month
+Deals: {0}
+Win rate (90 days)
+Won {0} · Lost {1}
+New leads this month
+Today's follow-ups
+Overdue follow-ups
+Open deals funnel (value)
+No open deals
+Won value and leads, last 6 months
+Won value
+Leads
+Lead sources (6 months)
+Converted {0}
+No data
+Owner performance
+Won this month
+Loss reasons (6 months)
+No lost deals
+Leaves, departures & overtime
+QR guest data
+File archiving report
+Migrate from other systems
+Leads (CRM)
+Deals (CRM)
+Tasks & follow-ups (CRM)
+CRM (leads, deals and stages, tasks & follow-ups, sales dashboard)
+Enter a phone number or email to contact
+Choose the customer or lead
+Lead name is required
+Stage name is required
+Lead not found
+Deal not found
+The stage is used by deals — deactivate it instead of deleting
+Already converted to a customer
+Set the customers parent account in default accounts first
+Set the activity date
+Stage change entries cannot be edited
+Deal title is required
+Activity subject is required
+A lead converted to a customer cannot be deleted
+The lead has deals — delete them first or set its status to «Lost»
+Negotiation

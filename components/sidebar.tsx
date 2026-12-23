@@ -78,7 +78,7 @@ import {
   PanelRightOpen,
   PanelTop,
   PanelRight,
-  LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Check, Container, Medal, Hammer, Route, Smartphone, Gift, UsersRound, BedDouble, Pill, Siren, CalendarClock, Baby, Waves, Accessibility, ListOrdered, ShieldCheck, ShieldAlert, FileHeart, SmilePlus, Cable, ShieldPlus, Building2, GraduationCap, Tags, BedSingle, Award, HelpCircle, Boxes } from "lucide-react"
+  LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Check, Container, Medal, Hammer, Route, Smartphone, Gift, UsersRound, BedDouble, Pill, Siren, CalendarClock, Baby, Waves, Accessibility, ListOrdered, ShieldCheck, ShieldAlert, FileHeart, SmilePlus, Cable, ShieldPlus, Building2, GraduationCap, Tags, BedSingle, Award, HelpCircle, Boxes, Handshake, UserPlus, CalendarCheck } from "lucide-react"
 import { useMenuTheme, isDarkColor } from "@/contexts/menu-theme-context"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { useSavingLock } from "@/lib/saving-lock"
@@ -271,6 +271,19 @@ export const menuItems: MenuItem[] = [
     ],
   },
   {
+    // إدارة علاقات العملاء CRM — وحدة الشركة crm (lib/crm.ts)، تظهر فقط إن فُعّلت للشركة من إدارة المنصة
+    id: "crm-menu",
+    title: tr("إدارة علاقات العملاء CRM"),
+    icon: Handshake,
+    submenu: [
+      { title: tr("لوحة CRM"), section: "crm-dashboard", icon: LayoutDashboard },
+      { title: tr("العملاء المحتملون"), section: "crm-leads", icon: UserPlus },
+      { title: tr("الفرص البيعية"), section: "crm-pipeline", icon: KanbanSquare },
+      { title: tr("المهام والمتابعات"), section: "crm-activities", icon: CalendarCheck },
+      { title: tr("إعدادات CRM"), section: "crm-settings", icon: Settings },
+    ],
+  },
+  {
     // البلديات — وحدة الشركة municipalities (lib/municipalities.ts)، تظهر فقط إن فُعّلت للشركة من إدارة المنصة
     id: "municipalities-menu",
     title: tr("البلديات"),
@@ -299,6 +312,7 @@ export const menuItems: MenuItem[] = [
     submenu: [
       { title: tr("لوحة المستشفى"), section: "hos-dashboard", icon: LayoutDashboard },
       { title: tr("تقارير المستشفى"), section: "hos-reports", icon: BarChart3 },
+      { title: tr("تقرير أجور الأطباء"), section: "hos-doctor-fees-report", icon: HandCoins },
       { title: tr("مؤشرات الجودة"), section: "hos-quality", icon: Gauge },
       { title: tr("بلاغات السلامة والشكاوى"), section: "hos-incidents", icon: ShieldAlert },
       { title: tr("الموافقات المستنيرة"), section: "hos-consents", icon: FileSignature },
@@ -326,6 +340,7 @@ export const menuItems: MenuItem[] = [
       { title: tr("مستودعات الأقسام"), section: "hos-ward-stock", icon: Boxes },
       { title: tr("فواتير ومقبوضات المستشفى"), section: "hos-billing", icon: Receipt },
       { title: tr("الأسعار الخاصة (التأمين والأطباء)"), section: "hos-prices", icon: BadgePercent },
+      { title: tr("أجور الأطباء (نسبة الكشفية والخدمات)"), section: "hos-doctor-fees", icon: HandCoins },
       { title: tr("ربط الأجهزة (المختبر والأشعة)"), section: "hos-devices", icon: Cable },
       { title: tr("سلامة الأدوية (التداخلات والحساسية)"), section: "hos-drug-safety", icon: ShieldPlus },
       {

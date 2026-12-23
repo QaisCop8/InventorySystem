@@ -27,6 +27,7 @@ import * as Rep from "@/lib/hospital-reports"
 import * as Sup from "@/lib/hospital-support"
 import * as Ward from "@/lib/hospital-ward-stock"
 import { getSmsSettings, logSms, sendSmsRaw } from "@/lib/sms"
+import * as DocFees from "@/lib/hospital-doctor-fees"
 import { cancelInvoice, checkout, defaultCashAccount, listInvoices, listPayments, paymentPrint, visitBillingState } from "@/lib/hospital-billing"
 
 export const dynamic = "force-dynamic"
@@ -77,6 +78,19 @@ export async function GET(request: NextRequest) {
       if (!auth.ok) return auth.response
       if (view === "dashboard") return ok(await Rep.hospitalDashboard())
       return ok({ rows: await Rep.hospitalReport(String(params.get("report") || ""), params.get("from"), params.get("to")) })
+    }
+    if (view === "doctor-fees" || view === "doctor-fee-rules") {
+      const auth = await any(["hos_settings"])
+      if (!auth.ok) return auth.response
+      if (view === "doctor-fee-rules") return ok({ rows: await DocFees.doctorFeeRules(Number(params.get("doctor_id")) || 0) })
+      return ok(await DocFees.doctorFeesOverview())
+    }
+    if (view === "doctor-fees-report") {
+      const auth = await any(["hos_reports"])
+      if (!auth.ok) return auth.response
+      const end = String(params.get("to") || "").slice(0, 10) || new Date().toISOString().slice(0, 10)
+      const start = String(params.get("from") || "").slice(0, 10) || `${end.slice(0, 8)}01`
+      return ok({ rows: await DocFees.doctorFeesReport(params.get("mode") === "total" ? "total" : "detail", start, end, Number(params.get("doctor_id")) || null) })
     }
     if (view === "special-prices") {
       const auth = await any(["hos_settings"])
@@ -405,6 +419,11 @@ export async function POST(request: NextRequest) {
       if (!auth.ok) return auth.response
       await Qual.revokeConsent(id, String(body.reason || ""))
       return ok({ ok: true })
+    }
+    if (action === "doctor_fee_settings" || action === "doctor_fee_setup") {
+      const auth = await guard("hos_settings", "update")
+      if (!auth.ok) return auth.response
+      return ok(action === "doctor_fee_settings" ? await DocFees.saveDoctorFeeSettings(body) : await DocFees.saveDoctorFeeSetup(body, auth.userId))
     }
     if (action === "special_prices") {
       const auth = await guard("hos_settings", "update")

@@ -8,6 +8,7 @@ import { getBaseCurrencyId } from "@/lib/auto-journals"
 import { loadStoredSettings } from "@/app/api/settings/system/route"
 import { withSystemTransactionPermission } from "@/lib/transaction-permissions"
 import { ensureHospitalTables, getHospitalSettings, HospitalError, isoDate, num, patientBillingAccount, text, today } from "@/lib/hospitals"
+import { assertDoctorFeesReady, cancelDoctorFees, computeDoctorFees, postDoctorFees } from "@/lib/hospital-doctor-fees"
 import { COVERAGE_INSURER_SQL, COVERAGE_JOINS, COVERAGE_SQL, linesSql } from "@/lib/hospital-visits"
 
 // الفوترة والقبض: «القبض» في مكتب التسجيل يصدر فاتورة مستشفى لكل ما لم يُفوتر على التسجيل، تُرحَّل كفاتورة مبيعات نون
@@ -207,6 +208,9 @@ export async function checkout(request: NextRequest, visitId: number, input: any
   const receiptBook = willPay > 0 ? await userReceiptBook(userId) : null
   if (willPay > 0 && !receiptBook) throw new HospitalError("يجب تعيين دفتر سندات قبض للمستخدم")
   const patientAccount = await patientBillingAccount(Number(visit.patient_id))
+  // أجور الأطباء (كشفية/خدمات) — تُحسب وتُتحقق حساباتها قبل إنشاء أي مستند
+  const doctorFees = state.lines.length ? await computeDoctorFees(state.lines) : []
+  await assertDoctorFeesReady(doctorFees, userId)
   const branchId = settings.branch_id || Number(request.headers.get("x-branch-id")) || 0
   if (!branchId) throw new HospitalError("حدد الفرع في إعدادات المستشفى")
 
@@ -257,6 +261,9 @@ export async function checkout(request: NextRequest, visitId: number, input: any
         await sql`UPDATE hos_invoices SET insurer_voucher_id = ${sale.id}, insurer_vch_code = ${sale.code} WHERE id = ${invoiceId}`
         invoiceCodes.push(sale.code)
       }
+      if (doctorFees.length) {
+        await postDoctorFees({ fees: doctorFees, invoiceId, visitId, patientId: Number(visit.patient_id), branchId, userId, note: `${visit.patient_name} (ملف ${visit.mrn}) تسجيل ${visit.visit_no}` })
+      }
     }
     let receipt: { id: number; code: string } | null = null
     let paymentId: number | null = null
@@ -306,6 +313,7 @@ export async function cancelInvoice(request: NextRequest, invoiceId: number, use
         }
       }
     }
+    await cancelDoctorFees(invoiceId)
     await sql`UPDATE hos_invoices SET status = 'cancelled', cancelled_at = now(), cancelled_by = ${userId} WHERE id = ${invoiceId}`
   })
 }

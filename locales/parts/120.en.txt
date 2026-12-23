@@ -1,0 +1,32 @@
+Doctor fees
+Doctor fees expense account
+Define doctors first
+No account
+Choose a doctor to set their account and share of consultations and services
+Doctor account (fees are credited to it)
+Doctor share of consultation %
+Fixed amount per consultation
+Doctor share of services %
+Consultation of {0} ⇒ doctor gets {1}
+Special share for a specific service
+Empty = the doctor's general services share. The amount is multiplied by quantity.
+or amount
+When a visit is billed an automatic journal is posted: debit the doctor fees expense account / credit the doctor's account. The percentage applies to the line value before invoice discount; the fixed amount applies to new consultations only (not follow-ups).
+Doctor fees — summary
+Doctor fees — detailed
+Doctor fees report
+Total per doctor
+Detailed
+No fees in this period
+Doctor fees (consultation & services share)
+Doctor not found
+Set the doctor fees expense account in the «Doctor fees» screen
+Journal no.
+Item value
+Doctor fee
+Visits
+Consultations
+Items value
+Consultation fees
+Service fees
+Total fees

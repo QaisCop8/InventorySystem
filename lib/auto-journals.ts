@@ -35,6 +35,7 @@ export const INTERNAL_VOUCHER = {
   BILL_NOTE_ENDORSE: 39, // قيد تجيير كمبيالة واردة لمورد — lib/bill-notes.ts
   BILL_NOTE_PROTEST: 40, // قيد ارتداد كمبيالة — lib/bill-notes.ts
   MUN_PREPAID_SALES: 41, // مبيعات الدفع المسبق للبلديات (دفعة مستوردة) — lib/municipality-prepaid.ts
+  HOSPITAL_DOCTOR_FEES: 42, // أجور الأطباء عند فوترة تسجيل المستشفى — lib/hospital-doctor-fees.ts
 } as const
 
 // The journal voucher screen (receipts/_lib.ts fetchDetails) only loads lines of this type, and every
@@ -242,6 +243,12 @@ export async function releaseAutoJournal(voucherId: number) {
   if (internal >= INTERNAL_VOUCHER.BILL_NOTE_ISSUE && internal <= INTERNAL_VOUCHER.BILL_NOTE_PROTEST) {
     const { releaseBillNoteJournal } = await import("@/lib/bill-notes")
     await releaseBillNoteJournal(voucherId)
+    return
+  }
+  // إلغاء قيد أجور الأطباء من شاشة سند القيد يلغي أسطر الأجور (تختفي من تقرير أجور الأطباء)
+  if (internal === INTERNAL_VOUCHER.HOSPITAL_DOCTOR_FEES) {
+    const { releaseDoctorFeeJournal } = await import("@/lib/hospital-doctor-fees")
+    await releaseDoctorFeeJournal(voucherId)
     return
   }
   // إلغاء قيد دفعة الدفع المسبق للبلديات يعيد الدفعة مسودة
