@@ -1,0 +1,9 @@
+Migrate data from other systems
+Move definitions, balances and vouchers from the other system's database (Pervasive) to Noon with the migration wizard
+Definitions + opening balances + the chosen vouchers as they are in the other system
+2) Run the migration wizard on the other system's computer
+Download the wizard and run it on a computer that can reach the other system's database (Windows with the Pervasive ODBC driver):
+Choose the other system's data source (ODBC DSN) — its default user and password are filled in.
+Number in the other system
+Definitions haven't been migrated from other systems yet — migrate definitions first, then vouchers only
+The migration code is invalid, expired or cancelled — create a new one from the «Migrate from other systems» screen

@@ -1,0 +1,2 @@
+Hide «Send to kitchen» for takeaway
+Takeaway orders show «Pay bill» directly: kitchen slips print automatically on the items' printers, if any, then payment opens for the full amount

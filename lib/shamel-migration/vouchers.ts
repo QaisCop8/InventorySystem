@@ -398,7 +398,7 @@ async function repairExistingVouchers(existing: Map<string, number>, groups: Map
               ctx.info(`${code}: أُضيفت حركة مخزون ${missed.length} سطر من طلبية`)
             }
           } else if (rows.length) {
-            ctx.warn(code, `تعذر ربط أسطر السند المرحّل سابقاً: ${saved.length} سطر مقابل ${rows.length} بالشامل`)
+            ctx.warn(code, `تعذر ربط أسطر السند المرحّل سابقاً: ${saved.length} سطر مقابل ${rows.length} بالنظام الآخر`)
           }
         }
         await mapSet("voucher_relinked", code, voucherId)
@@ -737,7 +737,7 @@ async function repairMigratedItemTypes() {
       UPDATE products p SET product_type = CASE p.product_type::text
         WHEN '1' THEN '2' WHEN '2' THEN '3' WHEN '3' THEN '4' WHEN '4' THEN '5' WHEN '5' THEN '1' WHEN '6' THEN '6' ELSE p.product_type::text END
       WHERE p.id IN (SELECT web_id FROM shamel_migration_map WHERE kind = 'item')
-        AND COALESCE(p.notes, '') LIKE 'مُرحَّل من الشامل (%'
+        AND (COALESCE(p.notes, '') LIKE 'مُرحَّل من الشامل (%' OR COALESCE(p.notes, '') LIKE 'مُرحَّل من انظمة اخرى (%')
         AND COALESCE(p.type, 1) = 1`
     await sql`INSERT INTO shamel_migration_map (kind, shamel_key, web_id) VALUES ('repair', 'item_type_v1', 0) ON CONFLICT DO NOTHING`
   })

@@ -236,7 +236,7 @@ export default function RestaurantPos() {
 
   // عهدة المطعم (لكل موقع) — نفس نوافذ عهدة الكاشير
   const [custodyLocation, setCustodyLocation] = useState<number | null>(null)
-  const [custodyPicker, setCustodyPicker] = useState(false)
+
   const [custodyInfo, setCustodyInfo] = useState<{ session: any; pending: any[]; active_shift: any; currencies: CurrencyOption[] } | null>(null)
   const [custodyOpen, setCustodyOpen] = useState(false)
   const [custodyAction, setCustodyAction] = useState("cash_in")
@@ -633,9 +633,10 @@ export default function RestaurantPos() {
     return info
   }, [])
   const openCustody = async (locationId?: number | null) => {
-    const resolved = locationId ?? (locationFilter !== "all" ? locationFilter : floor?.locations.length === 1 ? floor.locations[0].id : null)
-    if (!resolved) { setCustodyPicker(true); return }
-    setCustodyPicker(false); setCustodyLocation(resolved); setCustodyError(""); setCustodyNote(""); setMovementAmounts({}); setCustodyAmount(0)
+    // العهدة واحدة للمستخدم على كل المواقع: أي موقع يكفي لتحديد الفرع والعملة — لا سؤال «عهدة أي موقع؟»
+    const resolved = locationId ?? custodyLocation ?? (locationFilter !== "all" ? locationFilter : floor?.locations[0]?.id ?? null)
+    if (!resolved) return
+    setCustodyLocation(resolved); setCustodyError(""); setCustodyNote(""); setMovementAmounts({}); setCustodyAmount(0)
     try {
       const info = await loadCustody(resolved)
       const session = info.session
@@ -703,16 +704,12 @@ export default function RestaurantPos() {
     custodyAutoChecked.current = true
     void (async () => {
       try {
-        const results = await Promise.all(locations.map(async (location) => {
-          const response = await fetch(`/api/restaurant/custody?location_id=${location.id}`, { cache: "no-store" }).catch(() => null)
-          const data = response?.ok ? await response.json().catch(() => null) : null
-          return data ? { id: location.id, session: data.session, pending: (data.pending || []).length } : null
-        }))
-        const valid = results.filter(Boolean) as { id: number; session: any; pending: number }[]
-        if (!valid.length || valid.some((row) => row.session)) return
-        const target = locations.length === 1 ? valid[0] : valid.find((row) => row.pending > 0)
-        if (target) await openCustody(target.id)
-        else setCustodyPicker(true)
+        // عهدة واحدة للمستخدم: يكفي فحص موقع واحد (الفلتر أو الأول)
+        const locationId = locationFilter !== "all" ? locationFilter : locations[0].id
+        const response = await fetch(`/api/restaurant/custody?location_id=${locationId}`, { cache: "no-store" }).catch(() => null)
+        const data = response?.ok ? await response.json().catch(() => null) : null
+        if (!data || data.session) return
+        await openCustody(locationId)
       } finally { setCustodyReady(true) }
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -733,21 +730,13 @@ export default function RestaurantPos() {
   }
   const takeawayAutoStarted = useRef(false)
   useEffect(() => {
-    if (takeawayAutoStarted.current || !takeawayOnlyId || order || !custodyReady || custodyOpen || custodyPicker || busy) return
+    if (takeawayAutoStarted.current || !takeawayOnlyId || order || !custodyReady || custodyOpen || busy) return
     takeawayAutoStarted.current = true
     void openTakeawayAt(takeawayOnlyId)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [takeawayOnlyId, order, custodyReady, custodyOpen, custodyPicker, busy])
+  }, [takeawayOnlyId, order, custodyReady, custodyOpen, busy])
   const custodyDialogs = (
     <>
-      <Dialog open={custodyPicker} onOpenChange={setCustodyPicker}>
-        <DialogContent dir={appDir()} className="w-[calc(100vw-1rem)] max-w-sm">
-          <DialogHeader><DialogTitle>{tr("عهدة أي موقع؟")}</DialogTitle></DialogHeader>
-          <div className="grid grid-cols-2 gap-2">
-            {(floor?.locations || []).map((location) => <Button key={location.id} variant="outline" className="h-12" onClick={() => void openCustody(location.id)}>{location.name}</Button>)}
-          </div>
-        </DialogContent>
-      </Dialog>
       {custodyInfo && (
         <>
           <PosStartSessionDialog open={custodyOpen && !custodyInfo.session} onOpenChange={setCustodyOpen} userName={user?.fullName || user?.username || ""}
@@ -1049,7 +1038,8 @@ export default function RestaurantPos() {
   const missingGroups = (productId: number, addons?: Addon[]) =>
     (productById.get(productId)?.addonGroups || []).filter((group) => !(addons || []).some((addon) => addon.group === group.name && group.values.includes(addon.value))).map((group) => group.name)
 
-  const sendPending = async (): Promise<boolean> => {
+  /** direct: خيار الموقع «عدم اظهار ارسال للمطبخ في السفري» — تُطبع القسائم دون سؤال، والدفع يُفتح بعد الإرسال */
+  const sendPending = async (direct = false): Promise<boolean> => {
     if (!order || !pending.length) return false
     // لا إرسال للمطبخ قبل اختيار الإضافات المطلوبة — تُفتح نافذة الإضافات لأول سطر ناقص
     const incomplete = pending.find((line) => missingGroups(line.productId, line.addons).length)
@@ -1070,14 +1060,14 @@ export default function RestaurantPos() {
     const local = canPrintHere ?? await localPrintAvailable()
     let queue: KitchenTicket[] = []
     if (!local) {
-      const wanted = !catalog?.point?.kitchen_print_confirm || await confirmYesNo(tr("هل تريد طباعة قسائم المطبخ لهذا الطلب؟"))
+      const wanted = direct || !catalog?.point?.kitchen_print_confirm || await confirmYesNo(tr("هل تريد طباعة قسائم المطبخ لهذا الطلب؟"))
       if (wanted) queue = kitchenTickets(lines)
     }
     const data = await act("add_items", {
       order_id: order.id,
       items: lines.map((line) => ({ product_id: line.productId, product_name: line.name, unit_id: line.unitId, unit_name: line.unitName, price: line.price, quantity: line.quantity, discount: line.discount, note: line.note, addons: line.addons })),
       ...(queue.length ? { queue_tickets: queue } : {}),
-    }, queue.length ? tr("أُرسل الطلب للمطبخ — يُطبع على جهاز الكاشير") : tr("تم إرسال الأصناف للطاولة"))
+    }, direct ? undefined : queue.length ? tr("أُرسل الطلب للمطبخ — يُطبع على جهاز الكاشير") : tr("تم إرسال الأصناف للطاولة"))
     if (!data) return false
     setPending([])
     // طلب زبون (QR) أُرسل للمطبخ ⇐ يُربط بطلب الطاولة (حالته عند الزبون «قيد التحضير»)
@@ -1085,7 +1075,7 @@ export default function RestaurantPos() {
     if (link && link.orderId === order.id) { guestLink.current = null; void guestPost({ action: "link", id: link.requestId, order_id: order.id }) }
     if (!local) return true
     // خيار الموقع "اظهار رسالة طباعة عند ارسال الطلب الى المطبخ": يسأل قبل طباعة القسائم (لا = إرسال بلا طباعة)
-    if (catalog?.point?.kitchen_print_confirm && !(await confirmYesNo(tr("تم إرسال الطلب إلى المطبخ. هل تريد طباعة قسائم المطبخ؟")))) return true
+    if (!direct && catalog?.point?.kitchen_print_confirm && !(await confirmYesNo(tr("تم إرسال الطلب إلى المطبخ. هل تريد طباعة قسائم المطبخ؟")))) return true
     void printKitchen(lines)
     return true
   }
@@ -1108,9 +1098,14 @@ export default function RestaurantPos() {
     const claim = await guestPost({ action: "claim", id: request.id })
     const claimed = await claim.json().catch(() => ({}))
     if (!claim.ok) throw new Error(String(claimed?.error || tr("تعذر قبول الطلب")))
-    const table = (floor?.tables || []).find((row) => row.id === request.table_id)
+    const table = request.table_id ? (floor?.tables || []).find((row) => row.id === request.table_id) : undefined
     let orderId = Number(table?.order_id) || 0
-    if (!orderId) {
+    if (!request.table_id) {
+      // رابط الموقع (بلا طاولة): طلب سفري جديد باسم الزبون وجواله
+      const name = [request.customer_name, request.phone].filter(Boolean).join(" ").trim()
+      const opened = await act("open_takeaway", { location_id: request.location_id, name })
+      orderId = Number(opened?.order_id) || 0
+    } else if (!orderId) {
       const opened = await act("open", { table_id: request.table_id, guests: 1 })
       orderId = Number(opened?.order_id) || 0
     }
@@ -1201,7 +1196,7 @@ export default function RestaurantPos() {
     const info = await loadCustody(order.location_id).catch(() => null)
     if (!info?.session) {
       setScopeOpen(false)
-      setMessage({ type: "error", text: tr("يجب فتح أو استلام العهدة على هذا الموقع قبل الدفع") })
+      setMessage({ type: "error", text: tr("يجب فتح أو استلام العهدة قبل الدفع") })
       void openCustody(order.location_id)
       return
     }
@@ -1215,6 +1210,17 @@ export default function RestaurantPos() {
     setCashAmounts(cash)
     setPayments([{ method: "cash", amount, currency_id: pointCurrencyId, currency_amount: amount, reference: "" }])
   }
+
+  // خيار الموقع «عدم اظهار ارسال للمطبخ في السفري»: زر «دفع الحساب» يُرسل الأصناف الجديدة (وتُطبع قسائمها دون سؤال)
+  // ثم يفتح الدفع بكامل المتبقي دون نافذة اختيار الأصناف — يُنتظر وصول الطلب المحدَّث من الخادم قبل حساب المبلغ
+  const directPay = order?.order_type === "takeaway" && !!locationById(order.location_id)?.takeaway_direct_pay
+  const [directPayFor, setDirectPayFor] = useState(0)
+  useEffect(() => {
+    if (!directPayFor || order?.id !== directPayFor || pending.length) return
+    setDirectPayFor(0)
+    if (remainingLines.length) void startPayment(remainingLines, false)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [directPayFor, order, pending.length])
 
   const confirmPayment = async () => {
     if (!order || !payLines) return
@@ -1667,7 +1673,12 @@ export default function RestaurantPos() {
         relatedCountOf={(productId) => { const row = productById.get(productId); return row ? relatedOptionsOf(row).length : 0 }}
         onRelated={(productId) => { const row = productById.get(productId); if (row) gated("addItems", () => openRelatedFor(row), order.location_id)() }}
         onPendingAddons={(key) => setAddonsTarget({ kind: "pending", key })} onItemAddons={(item) => gated("editItems", () => setAddonsTarget({ kind: "item", item }), order.location_id)()}
-        onSend={() => void sendPending()} onPay={gated("pay", () => {
+        onSend={() => void sendPending()} directPay={directPay} onPay={gated("pay", () => {
+          if (directPay && pending.length) {
+            const orderId = order.id
+            void sendPending(true).then((sent) => { if (sent) setDirectPayFor(orderId) })
+            return
+          }
           // ولا دفع قبل اكتمال إضافات الأصناف غير المدفوعة
           const incomplete = order.items.find((item) => item.remaining_quantity > 0 && missingGroups(item.product_id, item.addons).length)
           if (incomplete) {
@@ -1676,6 +1687,7 @@ export default function RestaurantPos() {
             if (can("editItems")) setAddonsTarget({ kind: "item", item: incomplete })
             return
           }
+          if (directPay) { void startPayment(remainingLines, false); return }
           setScopeOpen(true)
         }, order.location_id)} onDiscount={gated("discount", () => setValueDialog("discount"), order.location_id)} onGuests={(delta) => void changeGuests(delta)}
         onUnmerge={(tableId, name) => gated("split", () => void confirmYesNo(tr("فك الطاولة {0} من الطلب؟", name)).then((ok) => { if (ok) void act("unmerge", { order_id: order.id, table_id: tableId }, tr("تم فك الطاولة {0}", name)) }), order.location_id)()}
@@ -1752,7 +1764,7 @@ export default function RestaurantPos() {
 
       {catalog && (
         <PosPaymentDetailsDialog open={payLines !== null} onOpenChange={(value) => { if (!value) setPayLines(null) }} mode="sale" total={payTotal}
-          hiddenMethods={["cheque", "account"]}
+          hiddenMethods={["cheque"]}
           currencyCode={currency} pointCurrencyId={pointCurrencyId} currencies={catalog.currencies} customers={catalog.customers}
           customerId={payCustomerId} onCustomerChange={setPayCustomerId}
           onCustomerAccount={(account) => {

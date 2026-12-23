@@ -4,6 +4,7 @@ import { tr, appDir } from "@/lib/i18n"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { UniversalToolbar } from "@/components/ui/universal-toolbar"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
@@ -20,6 +21,7 @@ interface ItemGroup {
   group_name: string
   description?: string | null
   default_printer?: string | null
+  hide_public?: boolean | null
   product_count?: number | null
   parent_id?: number | null
   parent_name?: string | null
@@ -36,6 +38,7 @@ interface UnifiedProductGroupsProps {
     group_name: string
     description: string
     default_printer?: string
+    hide_public?: boolean
     parent_id: number | null
     status: "نشط" | "غير نشط"
   }
@@ -47,7 +50,7 @@ interface UnifiedProductGroupsProps {
   onSave: (options?: { afterSaveAction?: "new" | "close" }) => void | Promise<void>
   onDelete?: () => void
   onNavigateRecord?: (record: ItemGroup) => void
-  onFormChange: (field: string, value: string | number | null) => void
+  onFormChange: (field: string, value: string | number | boolean | null) => void
   groups: ItemGroup[]
   onConfirmDelete: () => void
   onCancelDelete: () => void
@@ -148,6 +151,7 @@ export default function UnifiedProductGroups({
           group_name: record.group_name,
           description: record.description || "",
           default_printer: record.default_printer || "",
+          hide_public: record.hide_public === true,
           parent_id: record.parent_id ?? null,
           product_count: record.product_count || 0,
           status: record.status || "نشط",
@@ -309,6 +313,13 @@ export default function UnifiedProductGroups({
                     maxLength={150}
                   />
                 </div>
+                <label htmlFor="group-hide-public" className="flex cursor-pointer items-start justify-between gap-3 rounded-lg border p-3 md:col-span-2">
+                  <span>
+                    <span className="block text-sm font-medium">{tr("عدم اظهار المجموعة للعامة")}</span>
+                    <span className="block text-xs text-muted-foreground">{tr("لا تظهر المجموعة وأصنافها في الكتالوج الأونلاين للزبائن (رابط المتجر وقائمة QR المطعم) ولا تُقبل في طلباتهم. الكاشير وشاشة المطعم يعرضانها كالمعتاد")}</span>
+                  </span>
+                  <Switch id="group-hide-public" checked={form.hide_public === true} onCheckedChange={(value) => onFormChange("hide_public", value)} />
+                </label>
               </div>
               {deleteError && <p className="text-sm text-destructive">{deleteError}</p>}
             </div>

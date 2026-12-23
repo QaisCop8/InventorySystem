@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import { clientIp } from "@/lib/rate-limit"
 import { GuestOrderError } from "@/lib/restaurant-guest-orders"
 import { deviceHasProfile, deviceProfile, saveGuestProfile } from "@/lib/guest-profiles"
-import { storeLoyaltyBalance, storeLoyaltyEnabled } from "@/lib/store-loyalty"
+import { joinLoyaltyWithOtp, sendLoyaltySignupOtp, storeLoyaltyBalance, storeLoyaltyEnabled } from "@/lib/store-loyalty"
 import { storeCategories, storeCompany, storeItemsPage, storeMenu, storeOrdersForDevice, submitStoreOrder, withStorePoint } from "@/lib/pos-online-orders"
 
 // الطلب أونلاين من المتجر (عام — بلا جلسة؛ الرمز السري لنقطة البيع هو الصلاحية). lib/pos-online-orders.ts
@@ -58,8 +58,16 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (body?.action === "loyalty_balance") {
       return await withStorePoint(token, async () => NextResponse.json(await storeLoyaltyBalance(body.card, clientIp(request) || ""), { headers }))
     }
+    // «تفعيل النقاط الذهبية» في نافذة البيانات: رمز تحقق للبريد، ثم الانضمام عند الحفظ (lib/store-loyalty.ts)
+    if (body?.action === "loyalty_otp") {
+      return await withStorePoint(token, async () => NextResponse.json(await sendLoyaltySignupOtp(body, clientIp(request) || ""), { headers }))
+    }
     if (body?.action === "profile") {
-      return await withStorePoint(token, async (store) => NextResponse.json(await saveGuestProfile({ kind: "store", posPointId: store.id, name: store.name }, body, clientIp(request) || ""), { headers }))
+      return await withStorePoint(token, async (store) => {
+        const loyalty = body?.loyalty_join === true ? await joinLoyaltyWithOtp(body, Number(store.branch_id) || null) : null
+        const saved = await saveGuestProfile({ kind: "store", posPointId: store.id, name: store.name }, body, clientIp(request) || "")
+        return NextResponse.json({ ...(saved as object), loyalty }, { headers })
+      })
     }
     return await withStorePoint(token, async (store) => NextResponse.json(await submitStoreOrder(store, body, clientIp(request) || ""), { headers }))
   } catch (error) {

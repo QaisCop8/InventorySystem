@@ -10,7 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { VoucherListHero, VoucherStats } from "@/components/common/voucher-list-shell"
 import { confirmYesNo } from "@/components/ui/confirm-host"
 
-// أدوات ⇐ ترحيل من الشامل: إنشاء رمز تشغيل لمعالج الترحيل (برنامج ويندوز يقرأ قاعدة الشامل Pervasive عبر ODBC)
+// أدوات ⇐ ترحيل من انظمة اخرى: إنشاء رمز تشغيل لمعالج الترحيل (برنامج ويندوز يقرأ قاعدة النظام الآخر Pervasive عبر ODBC)
 // ومتابعة تقدمه وسجل أخطائه. المنطق بالخادم: lib/shamel-migration/*، والبرنامج: launchers/shamel-migration.
 
 type StepProgress = { received: number; created: number; updated: number; skipped: number; failed: number; done: boolean }
@@ -153,8 +153,8 @@ export default function DataMigration() {
   return (
     <div className="space-y-5 p-4" dir={appDir()}>
       <VoucherListHero
-        title={tr("ترحيل البيانات من الشامل")}
-        subtitle={tr("نقل التعريفات والأرصدة والسندات من قاعدة الشامل (Pervasive) إلى نون عبر معالج الترحيل")}
+        title={tr("ترحيل البيانات من انظمة اخرى")}
+        subtitle={tr("نقل التعريفات والأرصدة والسندات من قاعدة النظام الآخر (Pervasive) إلى نون عبر معالج الترحيل")}
         icon={DatabaseZap}
         category={tr("أدوات")}
         actions={<Button variant="outline" onClick={() => void load()}><RefreshCw className="me-2 h-4 w-4" />{tr("تحديث")}</Button>}
@@ -173,7 +173,7 @@ export default function DataMigration() {
         <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-sm">
           <h2 className="flex items-center gap-2 text-base font-bold"><KeyRound className="h-5 w-5 text-emerald-600" />{tr("1) إعداد الترحيل وإنشاء الرمز")}</h2>
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-            {([["definitions", "الحسابات والعملاء والأصناف والقوائم + رصيد أول المدة للحسابات (Start Balance) والكميات الحالية كأرصدة افتتاحية"], ["full", "التعريفات + رصيد أول المدة + السندات المختارة كما هي بالشامل"], ["transactions", "السندات المختارة فقط — التعريفات رُحّلت سابقاً؛ كميات أول المدة تُصحَّح إلى كمية بداية السنة (St Qnty) — بلا أرصدة حسابات ولا حذف تعريفات"], ["employees", "الموظفون وحساباتهم فقط لشركة رُحّلت تعريفاتها سابقاً — بلا أرصدة ولا سندات ولا حذف تعريفات"]] as const).map(([value, hint]) => (
+            {([["definitions", "الحسابات والعملاء والأصناف والقوائم + رصيد أول المدة للحسابات (Start Balance) والكميات الحالية كأرصدة افتتاحية"], ["full", "التعريفات + رصيد أول المدة + السندات المختارة كما هي بالنظام الآخر"], ["transactions", "السندات المختارة فقط — التعريفات رُحّلت سابقاً؛ كميات أول المدة تُصحَّح إلى كمية بداية السنة (St Qnty) — بلا أرصدة حسابات ولا حذف تعريفات"], ["employees", "الموظفون وحساباتهم فقط لشركة رُحّلت تعريفاتها سابقاً — بلا أرصدة ولا سندات ولا حذف تعريفات"]] as const).map(([value, hint]) => (
               <button key={value} type="button" onClick={() => setMode(value)}
                 className={`rounded-xl border p-3 text-start transition ${mode === value ? "border-emerald-500 bg-emerald-50 ring-2 ring-emerald-200 dark:bg-emerald-950/30 dark:ring-emerald-900" : "hover:border-emerald-300"}`}>
                 <div className="font-semibold">{tr(MODE_TITLES[value])}</div>
@@ -206,7 +206,7 @@ export default function DataMigration() {
                 </div>
               ))}
               <p className="text-xs text-muted-foreground">{tr(mode === "transactions"
-                ? "تُربط السندات بالحسابات والأصناف والمستودعات المرحّلة سابقاً من الشامل، والسند المرحّل من قبل لا يتكرر. انتبه: إن رُحّلت التعريفات بوضع «التعريفات فقط» فالأرصدة الافتتاحية هي الأرصدة الحالية، وترحيل السندات فوقها يضاعف أثرها."
+                ? "تُربط السندات بالحسابات والأصناف والمستودعات المرحّلة سابقاً من انظمة اخرى، والسند المرحّل من قبل لا يتكرر. انتبه: إن رُحّلت التعريفات بوضع «التعريفات فقط» فالأرصدة الافتتاحية هي الأرصدة الحالية، وترحيل السندات فوقها يضاعف أثرها."
                 : "الأرصدة الحالية تساوي رصيد أول المدة + السندات المرحّلة — نوع سند غير مختار لن يظهر أثره في الأرصدة والكميات.")}</p>
             </div>
           )}
@@ -221,7 +221,7 @@ export default function DataMigration() {
             <Checkbox className="mt-1" checked={resetLookups} onCheckedChange={(checked) => setResetLookups(checked === true)} />
             <span>
               <span className="font-semibold">{tr("حذف التعريفات المساعدة الحالية قبل الترحيل")}</span>
-              <span className="mt-1 block text-xs text-muted-foreground">{tr("المستودعات، الوحدات، فئات الأسعار، المدن، تصنيفات العملاء، مراكز التكلفة وأنواعها، مجموعات الأصناف، المندوبون، البنوك وفروعها — تحل محلها تعريفات الشامل. السجل المستخدم في حركات أو أصناف أو إعدادات لا يُحذف.")}</span>
+              <span className="mt-1 block text-xs text-muted-foreground">{tr("المستودعات، الوحدات، فئات الأسعار، المدن، تصنيفات العملاء، مراكز التكلفة وأنواعها، مجموعات الأصناف، المندوبون، البنوك وفروعها — تحل محلها تعريفات النظام الآخر. السجل المستخدم في حركات أو أصناف أو إعدادات لا يُحذف.")}</span>
             </span>
           </label>
           </>}
@@ -249,10 +249,10 @@ export default function DataMigration() {
         </section>
 
         <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-sm">
-          <h2 className="flex items-center gap-2 text-base font-bold"><Download className="h-5 w-5 text-emerald-600" />{tr("2) تشغيل معالج الترحيل على جهاز الشامل")}</h2>
+          <h2 className="flex items-center gap-2 text-base font-bold"><Download className="h-5 w-5 text-emerald-600" />{tr("2) تشغيل معالج الترحيل على جهاز النظام الآخر")}</h2>
           <ol className="list-decimal space-y-2 ps-5 text-sm leading-7">
-            <li>{tr("نزّل المعالج وشغّله على جهاز يصل لقاعدة الشامل (ويندوز مع تعريف Pervasive ODBC):")} <a href={WIZARD_URL} download className="font-semibold text-emerald-700 hover:underline">NoonERP-ShamelMigration.exe</a></li>
-            <li>{tr("اختر مصدر بيانات الشامل (ODBC DSN) — المستخدم وكلمة المرور الافتراضيان للشامل معبّآن.")}</li>
+            <li>{tr("نزّل المعالج وشغّله على جهاز يصل لقاعدة النظام الآخر (ويندوز مع تعريف Pervasive ODBC):")} <a href={WIZARD_URL} download className="font-semibold text-emerald-700 hover:underline">NoonERP-ShamelMigration.exe</a></li>
+            <li>{tr("اختر مصدر بيانات النظام الآخر (ODBC DSN) — المستخدم وكلمة المرور الافتراضيان للنظام الآخر معبّآن.")}</li>
             <li>{tr("الصق رمز الترحيل واضغط «اختبار الاتصال» ثم «بدء الترحيل». أبقِ المعالج مفتوحاً حتى ينتهي.")}</li>
             <li>{tr("تابع التقدم والأخطاء هنا — الصفحة تتحدث تلقائياً.")}</li>
           </ol>
@@ -329,7 +329,7 @@ export default function DataMigration() {
           <div className="max-h-96 overflow-auto rounded-xl border">
             <table className="w-full text-sm">
               <thead className="sticky top-0 bg-muted/70 text-xs text-muted-foreground">
-                <tr><th className="p-2 text-start">{tr("الخطوة")}</th><th className="p-2 text-start">{tr("رقم الشامل")}</th><th className="p-2 text-start">{tr("الرسالة")}</th></tr>
+                <tr><th className="p-2 text-start">{tr("الخطوة")}</th><th className="p-2 text-start">{tr("الرقم في النظام الآخر")}</th><th className="p-2 text-start">{tr("الرسالة")}</th></tr>
               </thead>
               <tbody>
                 {log.map((row) => (

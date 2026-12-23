@@ -3,7 +3,8 @@
 // بطاقات QR للطاولات (الطلب الذاتي — lib/restaurant-guest-orders.ts): صفحة A4 بست بطاقات (شعار الشركة، اسم الطاولة،
 // الرمز، «امسح لطلب طعامك») تُطبع من إطار مخفي. الروابط من /api/restaurant/tables/qr.
 
-export type TableQr = { id: number; name: string; location_name: string; guest_ordering: boolean; path: string }
+/** takeaway: رابط الموقع للطلب السفري (البطاقة تعرض «طلب سفري» بدل «طاولة …») */
+export type TableQr = { id: number; name: string; location_name: string; guest_ordering: boolean; path: string; takeaway?: boolean }
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] as string)
 
@@ -33,7 +34,7 @@ export async function printTableQrCards(tables: TableQr[]) {
     return `<section class="card">
       ${company.logo ? `<img class="logo" src="${escapeHtml(String(company.logo))}" alt="">` : ""}
       <div class="company">${escapeHtml(String(company.name || ""))}</div>
-      <div class="table"><small>${escapeHtml(table.location_name)}</small>طاولة ${escapeHtml(table.name)}</div>
+      <div class="table"><small>${escapeHtml(table.location_name)}</small>${table.takeaway ? "" : "طاولة "}${escapeHtml(table.name)}</div>
       <img class="qr" src="${image}" alt="">
       <div class="cta">امسح الرمز بكاميرا الجوال<br>واطلب طعامك من طاولتك</div>
       <div class="foot">Scan to order · الدفع عند الكاشير</div>

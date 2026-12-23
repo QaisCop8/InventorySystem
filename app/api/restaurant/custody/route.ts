@@ -19,7 +19,8 @@ async function activeLocation(locationId: number) {
   return location
 }
 
-// حالة العهدة للمستخدم على موقع: الوردية المفتوحة، العهد المسلَّمة بانتظار الاستلام، والوردية المفتوحة لمستخدم آخر
+// حالة عهدة المستخدم (واحدة لكل مستخدم على كل المواقع): ورديته المفتوحة والعهد المسلَّمة بانتظار الاستلام في فرع الموقع.
+// location_id يحدد الفرع والعملة فقط.
 export async function GET(request: NextRequest) {
   try {
     if (!(await getSessionUser(request))) return NextResponse.json({ error: "يجب تسجيل الدخول" }, { status: 401 })
@@ -27,13 +28,8 @@ export async function GET(request: NextRequest) {
     const location = await activeLocation(Number(request.nextUrl.searchParams.get("location_id")) || 0)
     const auth = await authorizeRestaurant(request, [], location.branch_id)
     if (!auth.ok) return auth.response
-    const [session, activeShift, pending, currencies] = await Promise.all([
+    const [session, pending, currencies] = await Promise.all([
       restaurantSessionDetails(Number(location.id), auth.userId),
-      sql`
-        SELECT s.id, s.user_id, s.shift_guid, COALESCE(NULLIF(us.full_name, ''), NULLIF(us.username, ''), s.user_id) AS user_name
-        FROM restaurant_sessions_tbl s LEFT JOIN user_settings us ON us.user_id::text = s.user_id
-        WHERE s.location_id = ${Number(location.id)} AND s.status = 'open' ORDER BY s.id DESC LIMIT 1
-      `,
       sql`
         SELECT s.*, c.currency_name, c.currency_code, COALESCE(NULLIF(us.full_name, ''), us.username, s.user_id) AS from_user_name,
           COALESCE((SELECT json_agg(json_build_object('currency_id', sc.currency_id, 'currency_code', cc.currency_code, 'currency_name', cc.currency_name,
@@ -42,13 +38,13 @@ export async function GET(request: NextRequest) {
         FROM restaurant_sessions_tbl s
         LEFT JOIN currency c ON c.id = ${Number(location.currency_id)}
         LEFT JOIN user_settings us ON us.user_id::text = s.user_id
-        WHERE s.location_id = ${Number(location.id)} AND s.status = 'handover_pending'
+        WHERE s.location_id IN (SELECT id FROM restaurant_locations_tbl WHERE branch_id = ${Number(location.branch_id)}) AND s.status = 'handover_pending'
           AND (s.handover_to_user_id IS NULL OR s.handover_to_user_id = ${auth.userId})
         ORDER BY s.id DESC
       `,
       getPosCurrencies(Number(location.currency_id)),
     ])
-    return NextResponse.json({ session: redactCustodySession(session, Boolean(auth.permissions.viewCustodyDetails)), pending, active_shift: activeShift[0] || null, currencies })
+    return NextResponse.json({ session: redactCustodySession(session, Boolean(auth.permissions.viewCustodyDetails)), pending, active_shift: null, currencies })
   } catch (error) {
     if (errorStatus(error) >= 500) console.error("restaurant custody GET", error)
     return NextResponse.json({ error: error instanceof Error ? error.message : "تعذر تحميل العهدة" }, { status: errorStatus(error) })
@@ -74,12 +70,10 @@ export async function POST(request: NextRequest) {
     const note = String(data.note || "").slice(0, 500)
 
     const session = await withTenantTransaction(async () => {
-      await sql`SELECT pg_advisory_xact_lock(hashtext(${`restaurant-session:${locationId}`}))`
+      await sql`SELECT pg_advisory_xact_lock(hashtext(${`restaurant-session-user:${userId}`}))`
       let current = await getOpenRestaurantSession(locationId, userId)
-      const otherOpen = async () => (await sql`SELECT 1 FROM restaurant_sessions_tbl WHERE location_id = ${locationId} AND status = 'open' LIMIT 1`)[0]
       if (action === "open") {
-        if (current) throw fail("لديك عهدة مفتوحة على هذا الموقع")
-        if (await otherOpen()) throw fail("توجد وردية مفتوحة على هذا الموقع؛ يجب تسليمها أو إغلاقها قبل فتح وردية جديدة", 409)
+        if (current) throw fail("لديك عهدة مفتوحة")
         const entered = currencyAmounts(data.currency_amounts, await getPosCurrencies(pointCurrencyId), pointCurrencyId, money2(data.amount))
         const opening = evaluated(entered)
         current = (await sql`
@@ -94,11 +88,11 @@ export async function POST(request: NextRequest) {
       }
       if (action === "receive") {
         if (current) throw fail("أغلق العهدة الحالية قبل استلام عهدة أخرى")
-        if (await otherOpen()) throw fail("توجد وردية مفتوحة على هذا الموقع؛ يجب تسليمها أو إغلاقها أولاً", 409)
         const sourceId = Number(data.source_session_id) || 0
         const source = (await sql`
           SELECT * FROM restaurant_sessions_tbl
-          WHERE id = ${sourceId} AND location_id = ${locationId} AND status = 'handover_pending' AND (handover_to_user_id IS NULL OR handover_to_user_id = ${userId})
+          WHERE id = ${sourceId} AND location_id IN (SELECT id FROM restaurant_locations_tbl WHERE branch_id = ${Number(location.branch_id)})
+            AND status = 'handover_pending' AND (handover_to_user_id IS NULL OR handover_to_user_id = ${userId})
           FOR UPDATE
         `)[0]
         if (!source) throw fail("العهدة المطلوب استلامها غير متاحة")

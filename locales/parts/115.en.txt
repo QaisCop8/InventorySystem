@@ -1,0 +1,9 @@
+Takeaway — {0}
+Reject takeaway order — {0}
+Customer orders (QR)
+Takeaway order QR
+Takeaway order QR — {0}
+A public link for any customer who is not at a table: they pick items and send an order with their name and phone. It arrives in «Customer orders» on the restaurant screen and is accepted as a takeaway order. Post it on Facebook or print it
+Self-ordering is off for this location — turn on «Self-ordering via table QR» in the location settings for the link to work
+The link and code published now will stop working. Create a new link?
+Could not load the link

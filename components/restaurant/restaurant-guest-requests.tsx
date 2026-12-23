@@ -14,6 +14,8 @@ export type GuestRequestLine = { product_id: number; name: string; unit_id: numb
 export type GuestRequest = {
   id: number; kind: "order" | "waiter" | "bill"; table_id: number; table_name: string; location_id: number; location_name: string
   lines: GuestRequestLine[]; total: number; note: string | null; created_at: string
+  /** طلب سفري من رابط الموقع (table_id = 0): اسم الزبون وجواله */
+  customer_name?: string | null; phone?: string | null
 }
 
 const POLL_MS = 15_000
@@ -93,7 +95,7 @@ export function GuestRequestsButton({ onAccept, busy, variant = "floating" }: {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent dir={appDir()} className="flex max-h-[calc(100%-1.5rem)] w-[min(720px,calc(100%-1.5rem))] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none">
           <div className="shrink-0 border-b px-5 py-3">
-            <DialogTitle className="flex items-center gap-2 text-base"><QrCode className="h-5 w-5 text-orange-600" />{tr("طلبات الزبائن من QR الطاولة")}</DialogTitle>
+            <DialogTitle className="flex items-center gap-2 text-base"><QrCode className="h-5 w-5 text-orange-600" />{tr("طلبات الزبائن (QR)")}</DialogTitle>
             <DialogDescription className="text-xs">{tr("{0} طلب طعام · {1} نداء", orders, requests.length - orders)}</DialogDescription>
           </div>
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
@@ -106,7 +108,7 @@ export function GuestRequestsButton({ onAccept, busy, variant = "floating" }: {
                     {request.kind === "order" ? <ChefHat className="h-3.5 w-3.5" /> : request.kind === "bill" ? <Receipt className="h-3.5 w-3.5" /> : <Bell className="h-3.5 w-3.5" />}
                     {request.kind === "order" ? tr("طلب طعام") : request.kind === "bill" ? tr("طلب الحساب") : tr("استدعاء النادل")}
                   </span>
-                  <b className="text-sm">{tr("طاولة {0}", request.table_name)}</b>
+                  {request.table_id ? <b className="text-sm">{tr("طاولة {0}", request.table_name)}</b> : <b className="text-sm">{tr("سفري — {0}", request.customer_name || "")}{request.phone ? <span className="ms-1 font-normal text-muted-foreground" dir="ltr">{request.phone}</span> : null}</b>}
                   <span className="text-xs text-muted-foreground">{request.location_name} · {tr("منذ {0} د", minutesAgo(request.created_at))}</span>
                   {request.kind === "order" && <b className="ms-auto text-sm tabular-nums">{money(request.total)}</b>}
                 </header>
@@ -145,7 +147,7 @@ export function GuestRequestsButton({ onAccept, busy, variant = "floating" }: {
 
       <Dialog open={rejecting !== null} onOpenChange={(value) => { if (!value) setRejecting(null) }}>
         <DialogContent dir={appDir()} className="w-[calc(100vw-1rem)] max-w-sm">
-          <DialogTitle>{tr("رفض طلب طاولة {0}", rejecting?.table_name || "")}</DialogTitle>
+          <DialogTitle>{rejecting?.table_id ? tr("رفض طلب طاولة {0}", rejecting.table_name) : tr("رفض طلب سفري — {0}", rejecting?.customer_name || "")}</DialogTitle>
           <DialogDescription>{tr("السبب يظهر للزبون على جواله (اختياري)")}</DialogDescription>
           <Input value={reason} maxLength={200} onChange={(event) => setReason(event.target.value)} />
           <div className="flex justify-end gap-2">

@@ -66,6 +66,8 @@ type Props = {
   onUnmerge: (tableId: number, name: string) => void; onRenameTakeaway: () => void
   /** النادل (بلا صلاحية الدفع): الزر الرئيسي «طلب الحساب» بدل «دفع الحساب» */
   billMode?: boolean; onRequestBill?: () => void
+  /** خيار الموقع «عدم اظهار ارسال للمطبخ في السفري»: «دفع الحساب» يظهر بدل «إرسال للمطبخ» ويُرسل الأصناف الجديدة ثم يدفع */
+  directPay?: boolean
   /** مظهر الكاشير (lib/pos-theme.ts): الخلفية والحواف هنا، والألوان من متغيرات --pos-t-* على :root */
   theme?: PosTheme; onTheme?: () => void
 }
@@ -467,7 +469,7 @@ export function RestaurantOrder(p: Props) {
               </div>
             </div>
             <div className="ro-total"><span>{tr("المتبقي")}</span><strong>{money(p.remainingTotal)}<small>{p.currency}</small></strong></div>
-            {pending.length > 0 ? (
+            {pending.length > 0 && !(p.directPay && !p.billMode) ? (
               <button type="button" className="ro-main is-send" disabled={p.busy} onClick={p.onSend}>
                 {p.busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}{tr("إرسال للمطبخ (")}{pending.length})
               </button>
@@ -476,8 +478,8 @@ export function RestaurantOrder(p: Props) {
                 <ReceiptText className="h-5 w-5" />{order.bill_requested_at ? tr("طلب الحساب مجدداً") : tr("طلب الحساب")}
               </button>
             ) : (
-              <button type="button" className="ro-main is-pay" disabled={p.busy || !hasRemaining || !can("pay")} onClick={p.onPay}>
-                <CreditCard className="h-5 w-5" />{tr("دفع الحساب")}
+              <button type="button" className="ro-main is-pay" disabled={p.busy || (!hasRemaining && !pending.length) || !can("pay")} onClick={p.onPay}>
+                {p.busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <CreditCard className="h-5 w-5" />}{tr("دفع الحساب")}
               </button>
             )}
             <div className="ro-actions">

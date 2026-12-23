@@ -371,7 +371,7 @@ export async function processAccounts(rows: Row[], ctx: StepContext) {
       currency_id: curr,
       allow_trans_with_diff_curr: num(r.allow_trans_with_diff_curr) ? 1 : 0, iscalc_curr_diff_rates: text(r.iscalc_curr_diff_rates_str) === "true",
       transaction_type: 0, transaction_type_action: 0, max_transaction_amount: 0, max_transaction_amount_action: 0,
-      max_balance_amount: limitAmount(r.max_balance_amount), notes: `مُرحَّل من الشامل (${shamelCode})`, show_notes_in_transactions_soa: false,
+      max_balance_amount: limitAmount(r.max_balance_amount), notes: `مُرحَّل من انظمة اخرى (${shamelCode})`, show_notes_in_transactions_soa: false,
       status: 1, insert_date: date(r.insert_date) || new Date().toISOString().slice(0, 10), last_update_date: new Date(),
     })
     await mapSet("account", shamelCode, created)
@@ -432,7 +432,7 @@ export async function processCustomers(rows: Row[], ctx: StepContext) {
         fatherId = parent.fatherId
         levelNo = parent.levelNo
       } catch {
-        ctx.warn(shamelCode, "لا يوجد حساب أب بالشامل ولا حساب أب افتراضي بالإعدادات — أُضيف كحساب رئيسي")
+        ctx.warn(shamelCode, "لا يوجد حساب أب بالنظام الآخر ولا حساب أب افتراضي بالإعدادات — أُضيف كحساب رئيسي")
       }
     }
     if (!accountIdValue) {
@@ -444,7 +444,7 @@ export async function processCustomers(rows: Row[], ctx: StepContext) {
         accountType: isEmployee ? EMPLOYEE_ACCOUNT_TYPE : resolveAccountType(type),
         creditLimit: limitAmount(r.debt_max_amount) || null,
       })
-      await updateRow("account_tbl", accountIdValue, { name_lang2: text(r.name_lang2) || null, notes: `مُرحَّل من الشامل (${shamelCode})` })
+      await updateRow("account_tbl", accountIdValue, { name_lang2: text(r.name_lang2) || null, notes: `مُرحَّل من انظمة اخرى (${shamelCode})` })
       await mapSet("account", shamelCode, accountIdValue)
     }
     // القائمة المالية وبنود الميزانية/الدخل من حساب الشامل (عند الإنشاء وإعادة الترحيل) — صف بلا حساب بالشامل يبقى كما هو
@@ -551,7 +551,7 @@ async function migrateEmployee(r: Row, shamelCode: string, code: string, name: s
     allow_different_currency: num(r.allow_trans_with_diff_curr) === 1, currency_difference: num(r.iscalc_curr_diff_rates_asint) === 1,
     phone: phones[0] || null, address: text(r.address) || null, permanent_address: text(r.address) || null, region,
     tax_law_id: defaults.taxLawId, is_taxed: true, social_status: "single", status: num(r.stopped) ? 2 : 1,
-    notes: [text(r.displayed_note), `مُرحَّل من الشامل (${shamelCode})`].filter(Boolean).join(" — "),
+    notes: [text(r.displayed_note), `مُرحَّل من انظمة اخرى (${shamelCode})`].filter(Boolean).join(" — "),
   })
   await sql`INSERT INTO employee_salary_items_tbl (employee_id, salary_item_id, amount, percentage) VALUES (${id}, ${defaults.salaryItemId}, ${salary}, 0)
     ON CONFLICT (employee_id, salary_item_id) DO NOTHING`
@@ -736,7 +736,7 @@ export async function processItems(rows: Row[], ctx: StepContext) {
       tax_rate: vat, discount_rate: num(r.discount_rate), has_expiry_date: num(r.has_expiry_) !== 0, serial_tracking: num(r.has_serial_) !== 0,
       status: num(r.item_availability_status_pos) === 2 ? 2 : 1, type: isService ? 2 : 1, service_type: isService ? num(r.service_type) + 1 : 0,
       product_type: String(SHAMEL_ITEM_TYPE[itemType] ?? 1),
-      length: num(r.length), width: num(r.width), height: num(r.height), density: num(r.density), notes: `مُرحَّل من الشامل (${shamelCode})`, barcode: text(r.barcode) || null,
+      length: num(r.length), width: num(r.width), height: num(r.height), density: num(r.density), notes: `مُرحَّل من انظمة اخرى (${shamelCode})`, barcode: text(r.barcode) || null,
       selling_account_id: await accountId(r.selling_account_code), purchase_account_id: await accountId(r.purchase_account_code),
       selling_returns_account_id: await accountId(r.selling_returns_account_code), purchase_returns_account_id: await accountId(r.purchase_returns_account_code),
       stock_end_account_id: await accountId(r.stock_end_account_code), stock_start_account_id: await accountId(r.stock_start_account_code),

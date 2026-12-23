@@ -116,7 +116,8 @@ export async function storeMenu(store: StorePoint) {
   if (cached && Date.now() - cached.at < MENU_TTL_MS) return cached
   const { buildPosCatalog } = await import("@/app/api/pos/_catalog")
   const catalog = await buildPosCatalog(store.point, store.id, "0", Number(store.point.price_category_id))
-  const all = catalog.products as any[]
+  // «عدم اظهار المجموعة للعامة»: أصناف المجموعة المخفية لا تظهر في المتجر ولا تُقبل في الطلب
+  const all = (catalog.products as any[]).filter((product) => product.hidden_public !== true)
   const items: StoreMenuItem[] = all
     // كل الأصناف المسعّرة بغض النظر عن الرصيد — الرصيد يُفحص عند تحويل الطلب لفاتورة في الكاشير
     .map((product) => ({

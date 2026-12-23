@@ -29,7 +29,8 @@ export async function POST(request: NextRequest) {
     await ensureGuestOrderTables()
     const [row] = await sql`SELECT * FROM restaurant_guest_requests_tbl WHERE id = ${id}` as any[]
     if (!row) return NextResponse.json({ error: "الطلب غير موجود" }, { status: 404 })
-    const auth = await authorizeRestaurant(request, action === "claim" ? ["openTable", "addItems"] : [], row.branch_id)
+    // طلب رابط الموقع (table_id = 0) يُقبل بفتح طلب سفري ⇐ صلاحية السفري بدل فتح الطاولة
+    const auth = await authorizeRestaurant(request, action === "claim" ? [Number(row.table_id) ? "openTable" : "takeaway", "addItems"] : [], row.branch_id)
     if (!auth.ok) return auth.response
     await assertLocationAccess(auth.userId, row.location_id)
 

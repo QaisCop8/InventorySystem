@@ -38,7 +38,7 @@ type Props={
  /** زر اختيار عضو النقاط الذهبية داخل النافذة (البرنامج مفعل) — loyaltyLabel اسم العضو المختار */
  onLoyaltyPick?:()=>void;loyaltyLabel?:string;
  onConfirm:()=>void;onSavedClose?:()=>boolean;busy:boolean;error:string;
- /** طرق دفع لا تظهر (المطعم: بلا شيك ولا ذمم) — اختصاراتها تتعطل معها */
+ /** طرق دفع لا تظهر (المطعم: بلا شيك؛ الذمم مسموحة مثل الكاشير) — اختصاراتها تتعطل معها */
  hiddenMethods?:PaymentMethod[];
 }
 

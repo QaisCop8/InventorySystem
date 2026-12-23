@@ -16,7 +16,7 @@ type CartLine = { key: string; product_id: number; quantity: number; note: strin
 type GuestRequest = { id: number; kind: "order" | "waiter" | "bill"; lines: { name: string; quantity: number; price: number; addons?: Addon[] }[]; total: number; status: "pending" | "preparing" | "ready" | "rejected" | "done"; reject_reason: string | null; created_at: string; fulfillment?: "pickup" | "delivery" }
 type Data = {
   company: { name: string; logo: string }; currency: string; items: MenuItem[]; catalog_count?: number; requests: GuestRequest[]
-  table?: { name: string; location: string }
+  table?: { name: string; location: string; takeaway?: boolean }
   store?: { name: string; delivery: boolean; note: string }
   /** المتجر: الأصناف على صفحات من الخادم (items = الصفحة الأولى فقط) */
   /** هل سجّل هذا الجهاز بياناته في نافذة أول زيارة؟ (lib/guest-profiles.ts) */
@@ -117,9 +117,9 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
   // بيانات الزبون للمتجر تُحفظ على الجهاز ليتكرر الطلب بسرعة
   const [customer, setCustomer] = useState<Customer>({ name: "", phone: "", fulfillment: "pickup", address: "" })
   useEffect(() => {
-    if (!isStore) return
+    // المتجر ورابط السفري يستخدمان نفس البيانات المحفوظة (الاسم والجوال)
     try { const saved = JSON.parse(localStorage.getItem("store_customer") || "null"); if (saved && typeof saved === "object") setCustomer((value) => ({ ...value, ...saved })) } catch { /* */ }
-  }, [isStore])
+  }, [])
 
   const api = `/api/${isStore ? "store-order" : "table-order"}/${encodeURIComponent(token)}`
 
@@ -324,6 +324,9 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
   const count = validCart.reduce((sum, line) => sum + line.quantity, 0)
   const total = validCart.reduce((sum, line) => sum + linePrice(line) * line.quantity, 0)
   const delivery = isStore && Boolean(data?.store?.delivery) && customer.fulfillment === "delivery"
+  // رابط الموقع (لا طاولة): طلب سفري لأي زبون — اسم وجوال مطلوبان، بلا نادل/حساب (lib/restaurant-guest-orders.ts)
+  const isTakeaway = !isStore && data?.table?.takeaway === true
+  const needsCustomer = isStore || isTakeaway
   const qtyOf = (id: number) => validCart.filter((line) => line.product_id === id).reduce((sum, line) => sum + line.quantity, 0)
 
   const addItem = (item: MenuItem, addons: Addon[] = []) => {
@@ -344,7 +347,7 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
   const send = async (kind: "order" | "waiter" | "bill") => {
     if (sending) return
     if (kind === "order" && !validCart.length) return
-    if (isStore) {
+    if (needsCustomer) {
       const phoneDigits = customer.phone.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/\D/g, "")
       const problem = customer.name.trim().length < 2 ? "اكتب اسمك" : phoneDigits.length < 9 ? "اكتب رقم جوال صحيح" : delivery && customer.address.trim().length < 5 ? "اكتب عنوان التوصيل" : ""
       if (problem) { setToast({ type: "error", text: problem }); return }
@@ -358,7 +361,7 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
         body: JSON.stringify({
           kind, device: device.current, note: kind === "order" ? orderNote : undefined,
           lines: kind === "order" ? validCart.map(({ product_id, quantity, note, addons }) => ({ product_id, quantity, note, addons })) : undefined,
-          ...(isStore ? { customer_name: customer.name, phone: customer.phone, fulfillment: delivery ? "delivery" : "pickup", address: delivery ? customer.address : "" } : {}),
+          ...(needsCustomer ? { customer_name: customer.name, phone: customer.phone, fulfillment: delivery ? "delivery" : "pickup", address: delivery ? customer.address : "" } : {}),
         }),
       })
       const body = await response.json().catch(() => ({}))
@@ -398,15 +401,15 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
   const itemsOf = (row: GuestRequest) => row.lines.reduce((sum, line) => sum + Number(line.quantity || 0), 0)
   // التصنيفات: شريط أفقي ثابت تحت البحث (كل الشاشات) — نمط المتاجر الإلكترونية
   const categoryNav = () => (
-    <nav className="relative mx-auto max-w-[1500px] px-4 pb-3 md:px-8">
+    <nav className="relative bg-[#232f3e]"><div className="relative mx-auto max-w-[1500px] px-4 py-1.5 md:px-8">
      {/* حواف متلاشية + أسهم: تظهر فقط حين يوجد المزيد في ذلك الاتجاه */}
      {catEdges.start && <>
-       <span aria-hidden className="pointer-events-none absolute inset-y-0 start-4 z-10 w-16 bg-gradient-to-l from-white to-transparent md:start-8" />
-       <button type="button" aria-label="التصنيفات السابقة" onClick={() => scrollCats(-1)} className="absolute start-3 top-[calc(50%-6px)] z-20 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white text-stone-700 shadow-md ring-1 ring-stone-200 hover:bg-stone-50 md:start-6"><ChevronRight className="h-5 w-5" /></button>
+       <span aria-hidden className="pointer-events-none absolute inset-y-0 start-4 z-10 w-16 bg-gradient-to-l from-[#232f3e] to-transparent md:start-8" />
+       <button type="button" aria-label="التصنيفات السابقة" onClick={() => scrollCats(-1)} className="absolute start-3 top-1/2 z-20 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white text-[#0f1111] shadow-md hover:bg-stone-100 md:start-6"><ChevronRight className="h-5 w-5" /></button>
      </>}
      {catEdges.end && <>
-       <span aria-hidden className="pointer-events-none absolute inset-y-0 end-4 z-10 w-16 bg-gradient-to-r from-white to-transparent md:end-8" />
-       <button type="button" aria-label="المزيد من التصنيفات" onClick={() => scrollCats(1)} className="absolute end-3 top-[calc(50%-6px)] z-20 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white text-stone-700 shadow-md ring-1 ring-stone-200 hover:bg-stone-50 md:end-6"><ChevronLeft className="h-5 w-5" /></button>
+       <span aria-hidden className="pointer-events-none absolute inset-y-0 end-4 z-10 w-16 bg-gradient-to-r from-[#232f3e] to-transparent md:end-8" />
+       <button type="button" aria-label="المزيد من التصنيفات" onClick={() => scrollCats(1)} className="absolute end-3 top-1/2 z-20 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white text-[#0f1111] shadow-md hover:bg-stone-100 md:end-6"><ChevronLeft className="h-5 w-5" /></button>
      </>}
      <div ref={catRef} className="flex gap-2 overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {["all", ...categories].map((name) => {
@@ -414,76 +417,78 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
         const n = name === "all" ? allCount : categoryCounts.get(name)
         return (
           <button key={name} type="button" onClick={(event) => { setCategory(name); event.currentTarget.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); window.scrollTo({ top: 0, behavior: "smooth" }) }}
-            className={`flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-bold transition ${active ? "bg-emerald-700 text-white shadow-md" : "bg-stone-100 text-stone-700 hover:bg-stone-200"}`}>
+            className={`flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-bold text-white ring-1 transition ${active ? "bg-white/10 ring-white" : "ring-transparent hover:ring-white/60"}`}>
             <span className="max-w-[14rem] truncate">{name === "all" ? "الكل" : name}</span>
-            {n != null && <small className={`text-[10px] font-bold tabular-nums ${active ? "text-white/60" : "text-stone-400"}`}>{n}</small>}
+            {n != null && <small className="text-[10px] font-bold tabular-nums text-white/50">{n}</small>}
           </button>
         )
       })}
      </div>
-    </nav>
+    </div></nav>
   )
   const delivers = Boolean(data.store?.delivery)
   const storeName = data.company.name || data.store?.name || ""
 
   return (
-    <main dir="rtl" style={STORE_THEME} className={`min-h-dvh pb-28 font-[Cairo,system-ui,sans-serif] bg-[#f3f5f9] text-[#1e2a4a]`}>
+    <main dir="rtl" style={STORE_THEME} className={`min-h-dvh pb-28 font-[Cairo,system-ui,sans-serif] bg-[#eaeded] text-[#0f1111]`}>
       {/* شريط علوي رفيع: طرق الاستلام والدفع */}
       {isStore && (
-        <div className="bg-emerald-950 text-[12px] font-semibold text-emerald-50/90">
+        <div className="bg-[#0f1111] text-[12px] font-semibold text-white/85">
           <div className="mx-auto flex max-w-[1500px] items-center justify-center gap-x-5 gap-y-1 overflow-x-auto whitespace-nowrap px-4 py-2 [scrollbar-width:none]">
-            {delivers && <><span className="inline-flex items-center gap-1.5"><Bike className="h-3.5 w-3.5 text-lime-300" />توصيل لباب البيت</span><span className="opacity-30">|</span></>}
-            <span className="inline-flex items-center gap-1.5"><Store className="h-3.5 w-3.5 text-lime-300" />استلام من المحل</span>
+            {delivers && <><span className="inline-flex items-center gap-1.5"><Bike className="h-3.5 w-3.5 text-[#febd69]" />توصيل لباب البيت</span><span className="opacity-30">|</span></>}
+            <span className="inline-flex items-center gap-1.5"><Store className="h-3.5 w-3.5 text-[#febd69]" />استلام من المحل</span>
             <span className="opacity-30">|</span>
-            <span className="inline-flex items-center gap-1.5"><Wallet className="h-3.5 w-3.5 text-lime-300" />الدفع عند الاستلام</span>
+            <span className="inline-flex items-center gap-1.5"><Wallet className="h-3.5 w-3.5 text-[#febd69]" />الدفع عند الاستلام</span>
           </div>
         </div>
       )}
       {/* الرأس: الشعار + بحث كبير + السلة، ثم التصنيفات */}
-      <header ref={headerRef} className="sticky top-0 z-30 bg-white/95 shadow-[0_1px_0_#e7e5e4] backdrop-blur-xl">
+      <header ref={headerRef} className="sticky top-0 z-30 bg-[#131921] text-white shadow-lg shadow-black/10">
         <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 md:flex-nowrap md:px-8 md:py-4">
           <div className="flex min-w-0 items-center gap-3">
             {data.company.logo
-              ? <img src={data.company.logo} alt="" className="h-12 w-12 shrink-0 rounded-2xl bg-white object-contain p-1 shadow-sm ring-1 ring-stone-200" />
-              : <div className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#1e2a4a] text-amber-400 text-xl font-black shadow-lg shadow-emerald-700/30`}>{(storeName || "م").slice(0, 1)}</div>}
+              ? <img src={data.company.logo} alt="" className="h-12 w-12 shrink-0 rounded-lg bg-white object-contain p-1" />
+              : <div className={`grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-[#febd69] text-[#131921] text-xl font-black`}>{(storeName || "م").slice(0, 1)}</div>}
             <div className="min-w-0">
-              <h1 className="truncate text-base font-black leading-tight md:text-lg">{storeName || "قائمة الطعام"}</h1>
+              <h1 className="truncate text-base font-black leading-tight !text-white md:text-lg">{storeName || "قائمة الطعام"}</h1>
               {isStore
-                ? <p className="flex items-center gap-1.5 truncate text-xs text-stone-500"><span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgb(16_185_129/0.2)]" />مفتوح الآن · نستقبل الطلبات</p>
-                : <p className="truncate text-xs text-stone-500">{data.table?.location} · طاولة <b className="font-extrabold text-emerald-700">{data.table?.name}</b></p>}
+                ? <p className="flex items-center gap-1.5 truncate text-xs text-white/70"><span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgb(16_185_129/0.2)]" />مفتوح الآن · نستقبل الطلبات</p>
+                : isTakeaway
+                  ? <p className="truncate text-xs text-white/70">{data.table?.location} · <b className="font-extrabold text-[#febd69]">طلب سفري</b></p>
+                  : <p className="truncate text-xs text-white/70">{data.table?.location} · طاولة <b className="font-extrabold text-[#febd69]">{data.table?.name}</b></p>}
             </div>
           </div>
           <button type="button" onClick={() => void openMyProfile()} aria-label="بياناتي" title="بياناتي"
-            className="order-2 ms-auto flex h-12 shrink-0 items-center gap-2 rounded-full bg-stone-100 px-4 text-sm font-bold text-[#1e2a4a] transition hover:bg-stone-200 md:order-3 md:ms-0">
+            className="order-2 ms-auto flex h-12 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-bold text-white ring-1 ring-transparent transition hover:ring-white/70 md:order-3 md:ms-0">
             <UserRoundPen className="h-5 w-5" /><span className="hidden sm:inline">بياناتي</span>
           </button>
           {data.loyalty_enabled && (
-            <button type="button" onClick={() => setLoyaltyOpen(true)} aria-label="رصيد النقاط الذهبية" className="order-2 flex h-12 shrink-0 items-center gap-2 rounded-full bg-amber-50 px-4 text-sm font-bold text-amber-700 ring-1 ring-amber-200 transition hover:bg-amber-100 md:order-3 md:ms-0">
+            <button type="button" onClick={() => setLoyaltyOpen(true)} aria-label="رصيد النقاط الذهبية" className="order-2 flex h-12 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-bold text-[#febd69] ring-1 ring-transparent transition hover:ring-white/70 md:order-3 md:ms-0">
               <Crown className="h-5 w-5" /><span className="hidden sm:inline">رصيد النقاط الذهبية</span>
             </button>
           )}
-          <button type="button" onClick={() => setCartOpen(true)} disabled={!count} aria-label="السلة" className={`relative order-2 flex h-12 shrink-0 items-center gap-2.5 rounded-full bg-emerald-700 pe-5 ps-4 text-sm font-bold text-white shadow-lg shadow-stone-900/20 transition hover:bg-emerald-800 disabled:bg-stone-100 disabled:text-stone-500 disabled:shadow-none md:order-3 md:ms-0`}>
+          <button type="button" onClick={() => setCartOpen(true)} disabled={!count} aria-label="السلة" className={`relative order-2 flex h-12 shrink-0 items-center gap-2.5 rounded-md pe-4 ps-3 text-sm font-bold text-white ring-1 ring-transparent transition hover:ring-white/70 disabled:opacity-60 md:order-3 md:ms-0`}>
             <ShoppingBag className="h-5 w-5" />
             <span className="hidden sm:inline">السلة</span>
             {count > 0 && <span className="hidden border-s border-white/20 ps-3 font-black tabular-nums sm:inline">{money(total)} <small className="text-[10px] font-bold opacity-70">{currency}</small></span>}
-            <span className={`absolute -start-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-black tabular-nums ring-2 ring-white ${count ? "bg-amber-400 text-[#1e2a4a]" : "bg-stone-300 text-white"}`}>{count}</span>
+            <span className={`absolute -start-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-black tabular-nums ring-2 ring-[#131921] ${count ? "bg-[#f08804] text-white" : "bg-white/25 text-white"}`}>{count}</span>
           </button>
-          <label className="order-3 flex h-12 w-full items-center gap-2.5 rounded-full border-2 border-emerald-600 bg-white pe-1.5 ps-5 text-stone-800 transition focus-within:shadow-[0_0_0_4px_rgb(5_150_105/0.12)] md:order-2 md:mx-auto md:max-w-2xl md:flex-1">
+          <label className="order-3 flex h-12 w-full items-center gap-2.5 overflow-hidden rounded-lg bg-white ps-4 text-[#0f1111] transition focus-within:ring-[3px] focus-within:ring-[#f3a847] md:order-2 md:mx-auto md:max-w-3xl md:flex-1">
             <Search className="h-5 w-5 shrink-0 text-stone-400" />
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={isStore ? "ابحث بين الأصناف…" : "ابحث في القائمة…"} className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-stone-400" />
             {query
-              ? <button type="button" aria-label="مسح" onClick={() => setQuery("")} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-stone-100 text-stone-600 hover:bg-stone-200"><X className="h-4 w-4" /></button>
-              : <span className="hidden h-9 shrink-0 items-center rounded-full bg-emerald-600 px-6 text-sm font-bold text-white sm:flex">بحث</span>}
+              ? <button type="button" aria-label="مسح" onClick={() => setQuery("")} className="grid h-full w-12 shrink-0 place-items-center bg-stone-100 text-stone-600 hover:bg-stone-200"><X className="h-4 w-4" /></button>
+              : <span className="flex h-full w-14 shrink-0 items-center justify-center bg-[#febd69] text-[#131921] hover:bg-[#f3a847]"><Search className="h-5 w-5" /></span>}
           </label>
         </div>
-        {!isStore && <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-2 px-4 pb-3 md:px-8">
-          <button type="button" disabled={sending} onClick={() => void send("waiter")} className="flex items-center gap-1.5 rounded-full bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-800 ring-1 ring-amber-200 active:scale-95"><Bell className="h-3.5 w-3.5" />استدعاء النادل</button>
-          <button type="button" disabled={sending} onClick={() => void send("bill")} className="flex items-center gap-1.5 rounded-full bg-sky-50 px-3.5 py-2 text-xs font-bold text-sky-800 ring-1 ring-sky-200 active:scale-95"><Receipt className="h-3.5 w-3.5" />طلب الحساب</button>
+        {!isStore && !isTakeaway && <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-2 px-4 pb-3 md:px-8">
+          <button type="button" disabled={sending} onClick={() => void send("waiter")} className="flex items-center gap-1.5 rounded-full bg-[#febd69] px-3.5 py-2 text-xs font-bold text-[#131921] active:scale-95"><Bell className="h-3.5 w-3.5" />استدعاء النادل</button>
+          <button type="button" disabled={sending} onClick={() => void send("bill")} className="flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-2 text-xs font-bold text-white ring-1 ring-white/25 active:scale-95"><Receipt className="h-3.5 w-3.5" />طلب الحساب</button>
         </div>}
         {categoryNav()}
         {/* طلباتي: داخل الشريط العلوي (يبقى ظاهراً)، وكل طلب يفتح تفاصيله */}
         {(myOrders.length > 0 || hiddenCount > 0) && (
-          <section className="border-t border-stone-200 bg-stone-50/80">
+          <section className="bg-white text-[#0f1111] shadow-sm">
            <div className="mx-auto flex max-w-[1500px] items-center gap-2 overflow-x-auto px-4 py-1.5 text-stone-800 [scrollbar-width:none] md:px-8">
             <h2 className="shrink-0 text-sm font-extrabold text-stone-600">طلباتي</h2>
             {myOrders.slice(0, 12).map((row) => {
@@ -526,32 +531,35 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
         {/* واجهة المتجر (في «الكل» بلا بحث): لافتة كحلية بدائرة بيضاء + بطاقات التصنيفات بصورة أول صنف */}
         {isStore && category === "all" && !query.trim() && (
           <div className="mb-7 space-y-6">
-            <section className="relative flex flex-col items-center gap-5 overflow-hidden rounded-3xl bg-[#1e2a4a] px-5 py-6 text-center text-white md:flex-row-reverse md:justify-between md:px-12 md:py-10 md:text-start">
-              <span aria-hidden className="pointer-events-none absolute -bottom-24 -start-16 h-72 w-72 rounded-full bg-white/[0.04]" />
-              <span className="relative grid h-32 w-32 shrink-0 place-items-center rounded-full bg-white shadow-[0_0_0_12px_rgb(255_255_255/0.08)] md:h-48 md:w-48 md:shadow-[0_0_0_16px_rgb(255_255_255/0.08)]">
+            <section className="relative flex flex-col items-center gap-5 overflow-hidden rounded-lg bg-gradient-to-l from-[#232f3e] via-[#37475a] to-[#4a6a8a] px-5 py-7 text-center text-white md:flex-row-reverse md:justify-between md:px-14 md:py-12 md:text-start">
+              <span aria-hidden className="pointer-events-none absolute -bottom-28 -end-20 h-80 w-80 rounded-full bg-[#febd69]/15 blur-2xl" />
+              <span aria-hidden className="pointer-events-none absolute -top-24 start-1/3 h-64 w-64 rounded-full bg-white/[0.06] blur-xl" />
+              <span className="relative grid h-32 w-32 shrink-0 rotate-3 place-items-center rounded-2xl bg-white shadow-2xl shadow-black/30 md:h-44 md:w-44">
                 {data.company.logo
                   ? <img src={data.company.logo} alt="" className="h-3/5 w-3/5 object-contain" />
                   : <ShoppingBag className="h-16 w-16 text-amber-500 md:h-24 md:w-24" strokeWidth={1.4} />}
               </span>
               <div className="relative flex flex-col items-center gap-2.5 md:items-start">
-                {storeName && <span className="text-xs font-bold text-[#c7d2ea] md:text-sm">اطلب أونلاين من {storeName}</span>}
-                <h2 className="text-[28px] font-black leading-tight !text-white md:text-5xl">كل ما تحتاجه<br /><span className="text-amber-400">في مكان واحد.</span></h2>
-                <p className="text-[13px] text-[#c7d2ea] md:text-[15px]">{delivers ? "اختر أصنافك ونجهّزها لك فوراً — استلام من المحل أو توصيل" : "اختر أصنافك ونجهّزها لك فوراً — استلام من المحل"}</p>
+                {storeName && <span className="rounded-full bg-[#febd69] px-3 py-1 text-xs font-black text-[#131921] md:text-sm">اطلب أونلاين من {storeName}</span>}
+                <h2 className="text-[28px] font-black leading-tight !text-white md:text-5xl">كل ما تحتاجه<br /><span className="text-[#febd69]">في مكان واحد.</span></h2>
+                <p className="text-[13px] text-white/80 md:text-[15px]">{delivers ? "اختر أصنافك ونجهّزها لك فوراً — استلام من المحل أو توصيل" : "اختر أصنافك ونجهّزها لك فوراً — استلام من المحل"}</p>
                 {data.store?.note && <p className="rounded-xl bg-white/10 px-3 py-1.5 text-xs leading-relaxed ring-1 ring-white/15">{data.store.note}</p>}
-                <button type="button" onClick={() => document.getElementById("store-products")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="mt-1 inline-flex h-11 items-center gap-2 rounded-full bg-amber-400 px-6 text-sm font-black text-[#1e2a4a] transition hover:bg-amber-300">تسوّق الآن <span aria-hidden>←</span></button>
+                <button type="button" onClick={() => document.getElementById("store-products")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="mt-1 inline-flex h-11 items-center gap-2 rounded-full bg-[#ffd814] px-7 text-sm font-black text-[#0f1111] shadow-lg shadow-black/20 transition hover:bg-[#f7ca00]">تسوّق الآن <span aria-hidden>←</span></button>
               </div>
             </section>
             {(data.categories?.length || 0) > 1 && (
-              <section>
-                <h2 className="mb-3 text-lg font-black md:text-xl">التصنيفات</h2>
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:gap-3.5 lg:grid-cols-4 xl:grid-cols-6">
-                  {(data.categories || []).slice(0, 12).map((row) => (
-                    <button key={row.name} type="button" onClick={() => { setCategory(row.name); window.scrollTo({ top: 0, behavior: "smooth" }) }} className="flex min-w-0 flex-col items-center gap-2 rounded-2xl bg-white p-2.5 shadow-sm ring-1 ring-stone-200/70 transition hover:-translate-y-0.5 hover:ring-amber-400 md:p-3">
-                      {row.image_id
-                        ? <img src={`${api}/image?id=${row.image_id}`} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-xl bg-[#f3f5f9] object-contain p-2" />
-                        : <span className={`grid aspect-[4/3] w-full place-items-center rounded-xl bg-gradient-to-br ${tileOf(row.name)}`}><Package className="h-10 w-10 opacity-60" strokeWidth={1.5} /></span>}
-                      <b className="w-full truncate text-sm font-extrabold">{row.name}</b>
-                      <small className="-mt-1.5 text-[11px] font-bold tabular-nums text-stone-400">{row.count} صنف</small>
+              <section className="rounded-lg bg-white p-4 shadow-sm md:p-5">
+                <h2 className="mb-4 text-lg font-black md:text-xl">تسوّق حسب التصنيف</h2>
+                {/* تصنيفات دائرية بصورة أول صنف — شريط أفقي على الجوال وشبكة على الشاشات الكبيرة */}
+                <div className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-1 [scrollbar-width:none] md:grid md:grid-cols-6 md:gap-5 md:overflow-visible lg:grid-cols-8">
+                  {(data.categories || []).slice(0, 16).map((row) => (
+                    <button key={row.name} type="button" onClick={() => { setCategory(row.name); window.scrollTo({ top: 0, behavior: "smooth" }) }} className="group flex w-20 shrink-0 flex-col items-center gap-2 md:w-auto">
+                      <span className="grid aspect-square w-full place-items-center overflow-hidden rounded-full bg-[#f3f3f3] ring-2 ring-transparent transition group-hover:ring-[#f3a847]">
+                        {row.image_id
+                          ? <img src={`${api}/image?id=${row.image_id}`} alt="" loading="lazy" className="h-3/4 w-3/4 object-contain transition duration-300 group-hover:scale-110" />
+                          : <span className={`grid h-full w-full place-items-center bg-gradient-to-br ${tileOf(row.name)}`}><Package className="h-8 w-8 opacity-60" strokeWidth={1.5} /></span>}
+                      </span>
+                      <b className="line-clamp-2 w-full text-center text-[12.5px] font-bold leading-snug">{row.name}</b>
                     </button>
                   ))}
                 </div>
@@ -560,44 +568,44 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
           </div>
         )}
 
-        <div id="store-products" className="mb-4 flex scroll-mt-48 items-end justify-between gap-3">
+        <div id="store-products" className="mb-3 flex scroll-mt-48 items-end justify-between gap-3 rounded-lg bg-white px-4 py-3 shadow-sm">
           <div className="min-w-0">
             <h2 className="truncate text-xl font-black md:text-2xl">{query.trim() ? `نتائج «${query.trim()}»` : category === "all" ? "كل الأصناف" : category}</h2>
             <p className="text-sm text-stone-500 tabular-nums">{paged ? pageTotal : visible.length} صنف متوفر</p>
           </div>
         </div>
         {/* الأصناف: الصورة (اضغط لعرضها كاملة) ثم التصنيف والاسم والسعر وزر «أضف للسلة» (بعد الإضافة: − الكمية +) */}
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+        <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
           {shown.map((item) => {
             const quantity = qtyOf(item.id)
             return (
-              <article key={item.id} className={`group flex min-w-0 flex-col overflow-hidden rounded-2xl bg-white ring-1 transition duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-stone-300/50 ${quantity > 0 ? "ring-2 ring-amber-400" : "ring-stone-200/80"}`}>
-                <button type="button" onClick={() => setZoom(item)} aria-label={item.name} className="relative block aspect-[4/3.4] w-full overflow-hidden">
+              <article key={item.id} className={`group flex min-w-0 flex-col overflow-hidden rounded-lg bg-white transition duration-200 hover:shadow-lg ${quantity > 0 ? "ring-2 ring-[#f3a847]" : "ring-1 ring-black/[0.04]"}`}>
+                <button type="button" onClick={() => setZoom(item)} aria-label={item.name} className="relative block aspect-square w-full overflow-hidden bg-[#f7f7f7]">
                   {item.has_image
-                    ? <img src={`${api}/image?id=${item.id}`} alt="" loading="lazy" className="h-full w-full bg-white object-contain p-4 transition duration-300 group-hover:scale-105" />
+                    ? <img src={`${api}/image?id=${item.id}`} alt="" loading="lazy" className="h-full w-full object-contain p-5 mix-blend-multiply transition duration-300 group-hover:scale-105" />
                     : <div className={`grid h-full w-full place-items-center bg-gradient-to-br ${tileOf(item.name)}`}><Package className="h-12 w-12 opacity-50" strokeWidth={1.5} /></div>}
-                  {quantity > 0 && <span className={`absolute start-2.5 top-2.5 rounded-full px-2 py-0.5 text-[11px] font-black shadow bg-amber-400 text-[#1e2a4a]`}>في السلة ×{quantity}</span>}
+                  {quantity > 0 && <span className="absolute start-2 top-2 rounded-sm bg-[#cc0c39] px-1.5 py-0.5 text-[11px] font-black text-white shadow">في السلة ×{quantity}</span>}
                 </button>
                 <div className="flex flex-1 flex-col p-3">
-                  <span className="truncate text-[11px] font-bold text-stone-400">{item.category}</span>
-                  <h3 className="mt-0.5 line-clamp-2 min-h-[2.6em] text-[13.5px] font-bold leading-snug">{item.name}</h3>
+                  <h3 className="line-clamp-2 min-h-[2.7em] text-[14px] font-semibold leading-snug text-[#0f1111] group-hover:text-[#c7511f]">{item.name}</h3>
+                  <span className="mt-0.5 truncate text-[11.5px] font-semibold text-[#007185]">{item.category}</span>
                   {item.addon_groups.length > 0 && <p className="truncate text-[11px] text-emerald-700">{item.addon_groups.map((group) => group.name).join(" · ")}</p>}
-                  <div className="mt-2 flex items-baseline gap-1"><b className="text-xl font-black tabular-nums">{money(item.price)}</b><small className="text-xs font-bold text-stone-400">{currency}</small></div>
+                  <div className="mt-2 flex items-start gap-0.5 tabular-nums" dir="ltr"><small className="mt-1 text-[11px] font-bold">{currency}</small><b className="text-[24px] font-black leading-none">{Math.trunc(item.price)}</b><small className="mt-0.5 text-[12px] font-bold">{money(item.price).split(".")[1]}</small></div>
                   {quantity > 0
-                    ? <div className="mt-3 flex h-10 items-center justify-between rounded-xl bg-emerald-600 px-1 text-white shadow-md shadow-emerald-700/20">
-                        <button type="button" aria-label="زيادة" onClick={() => addItem(item)} className="grid h-8 w-8 place-items-center rounded-lg bg-white/15 hover:bg-white/25 active:scale-90"><Plus className="h-4 w-4" /></button>
+                    ? <div className="mt-3 flex h-10 items-center justify-between rounded-full border-[3px] border-[#ffd814] px-0.5 text-[#0f1111]">
+                        <button type="button" aria-label="زيادة" onClick={() => addItem(item)} className="grid h-8 w-8 place-items-center rounded-full hover:bg-stone-100 active:scale-90"><Plus className="h-4 w-4" /></button>
                         <b className="text-sm tabular-nums">{quantity}</b>
-                        <button type="button" aria-label="إنقاص" onClick={() => removeOne(item.id)} className="grid h-8 w-8 place-items-center rounded-lg bg-white/15 hover:bg-white/25 active:scale-90">{quantity === 1 ? <Trash2 className="h-3.5 w-3.5" /> : <Minus className="h-4 w-4" />}</button>
+                        <button type="button" aria-label="إنقاص" onClick={() => removeOne(item.id)} className="grid h-8 w-8 place-items-center rounded-full hover:bg-stone-100 active:scale-90">{quantity === 1 ? <Trash2 className="h-3.5 w-3.5" /> : <Minus className="h-4 w-4" />}</button>
                       </div>
-                    : <button type="button" onClick={() => addItem(item)} className={`mt-3 flex h-10 items-center justify-center gap-2 rounded-xl text-sm font-bold transition active:scale-[0.98] bg-amber-400 text-[#1e2a4a] hover:bg-amber-300`}><ShoppingBag className="h-4 w-4" />أضف للسلة</button>}
+                    : <button type="button" onClick={() => addItem(item)} className="mt-3 flex h-10 items-center justify-center gap-2 rounded-full bg-[#ffd814] text-sm font-bold text-[#0f1111] shadow-sm transition hover:bg-[#f7ca00] active:scale-[0.98]"><ShoppingBag className="h-4 w-4" />أضف للسلة</button>}
                 </div>
               </article>
             )
           })}
           {!visible.length && (paged && pageLoading
             ? Array.from({ length: 12 }, (_, index) => (
-                <div key={index} className="animate-pulse overflow-hidden rounded-2xl bg-white ring-1 ring-stone-200/80">
-                  <div className="aspect-[4/3.4] bg-stone-100" />
+                <div key={index} className="animate-pulse overflow-hidden rounded-lg bg-white">
+                  <div className="aspect-square bg-stone-100" />
                   <div className="space-y-2 p-3"><div className="h-3 w-1/3 rounded bg-stone-100" /><div className="h-4 w-4/5 rounded bg-stone-100" /><div className="h-5 w-1/3 rounded bg-stone-100" /><div className="h-10 rounded-xl bg-stone-100" /></div>
                 </div>
               ))
@@ -617,8 +625,8 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
       {/* شريط السلة */}
       {count > 0 && !cartOpen && (
         <div className="fixed inset-x-0 bottom-0 z-30 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
-          <button type="button" onClick={() => setCartOpen(true)} className="mx-auto flex w-full max-w-xl items-center gap-3 rounded-2xl bg-emerald-700 px-4 py-3.5 text-white shadow-2xl shadow-emerald-900/30 active:scale-[0.99]">
-            <span className={`grid h-8 min-w-8 place-items-center rounded-full px-2 text-sm font-extrabold bg-amber-400 text-[#1e2a4a]`}>{count}</span>
+          <button type="button" onClick={() => setCartOpen(true)} className="mx-auto flex w-full max-w-xl items-center gap-3 rounded-full bg-[#ffd814] px-4 py-3.5 text-[#0f1111] shadow-2xl shadow-black/25 active:scale-[0.99]">
+            <span className="grid h-8 min-w-8 place-items-center rounded-full bg-[#131921] px-2 text-sm font-extrabold text-white">{count}</span>
             <span className="text-base font-bold">إتمام الطلب</span>
             <span className="ms-auto text-base font-extrabold tabular-nums">{money(total)} {currency}</span>
           </button>
@@ -632,7 +640,7 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
           <div className="mx-auto flex max-h-[88dvh] w-full max-w-xl flex-col rounded-t-3xl bg-white shadow-2xl md:mx-0 md:h-full md:max-h-none md:max-w-md md:rounded-none" onClick={(event) => event.stopPropagation()}>
             <div className="flex items-center gap-2 border-b px-5 py-4">
               <ShoppingBag className="h-5 w-5 text-emerald-700" />
-              <h2 className="text-lg font-extrabold">{isStore ? "سلتك" : `سلتك — طاولة ${data.table?.name || ""}`}</h2>
+              <h2 className="text-lg font-extrabold">{isStore || isTakeaway ? "سلتك" : `سلتك — طاولة ${data.table?.name || ""}`}</h2>
               <button type="button" aria-label="إغلاق" onClick={() => setCartOpen(false)} className="ms-auto grid h-9 w-9 place-items-center rounded-full bg-stone-100"><X className="h-4 w-4" /></button>
             </div>
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
@@ -660,7 +668,7 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
                 )
               })}
               <textarea value={orderNote} maxLength={300} onChange={(event) => setOrderNote(event.target.value)} placeholder="ملاحظة على الطلب كاملاً (اختياري)" rows={2} className="w-full rounded-2xl bg-stone-50 p-3 text-sm outline-none ring-1 ring-stone-200 focus:ring-emerald-500" />
-              {isStore && (
+              {needsCustomer && (
                 <div className="space-y-2 rounded-2xl bg-emerald-50/60 p-3 ring-1 ring-emerald-100">
                   <h3 className="text-sm font-extrabold text-emerald-900">بياناتك</h3>
                   <input value={customer.name} maxLength={150} autoComplete="name" onChange={(event) => setCustomer({ ...customer, name: event.target.value })} placeholder="الاسم" className="h-11 w-full rounded-xl bg-white px-3 text-sm outline-none ring-1 ring-stone-200 focus:ring-emerald-500" />
@@ -675,7 +683,7 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
                   {delivery && <textarea value={customer.address} maxLength={400} rows={2} autoComplete="street-address" onChange={(event) => setCustomer({ ...customer, address: event.target.value })} placeholder="عنوان التوصيل (المدينة، الحي، الشارع، علامة مميزة)" className="w-full rounded-xl bg-white p-3 text-sm outline-none ring-1 ring-stone-200 focus:ring-emerald-500" />}
                 </div>
               )}
-              <p className="text-center text-xs text-stone-400">{isStore ? "يؤكد المتجر طلبك ويجهّزه، والدفع عند الاستلام" : "يصل طلبك للمطعم ليؤكده، والدفع عند الكاشير"}</p>
+              <p className="text-center text-xs text-stone-400">{isStore ? "يؤكد المتجر طلبك ويجهّزه، والدفع عند الاستلام" : isTakeaway ? "يصل طلبك للمطعم ليؤكده ويجهّزه، والدفع عند الاستلام" : "يصل طلبك للمطعم ليؤكده، والدفع عند الكاشير"}</p>
             </div>
             <div className="border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <div className="mb-3 flex items-center justify-between px-1">
@@ -755,7 +763,7 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
       {loyaltyOpen && <StoreLoyaltyDialog api={api} currency={data.currency} onClose={() => setLoyaltyOpen(false)} />}
       {profileOpen && data && (
         <GuestProfilePopup
-          api={api} device={device.current} items={data.items}
+          api={api} device={device.current} items={data.items} loyaltyEnabled={data.loyalty_enabled === true}
           initial={profileEdit || { name: customer.name, phone: customer.phone, address: customer.address }} edit={!!profileEdit}
           onLater={() => { if (!profileEdit) { try { localStorage.setItem("guest_profile_later", String(Date.now())) } catch { /* */ } } setProfileOpen(false); setProfileEdit(null) }}
           onDone={(saved) => {

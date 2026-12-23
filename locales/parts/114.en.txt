@@ -1,0 +1,2 @@
+Hide group from the public
+The group and its items don't appear in the customers' online catalog (store link and restaurant QR menu) and can't be ordered there. The cashier and restaurant screen show them as usual

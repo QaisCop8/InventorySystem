@@ -536,9 +536,9 @@ async function handlePay(ctx: Ctx, order: any) {
   if (!location) throw fail("موقع الطلب غير موجود")
   const point = await locationSalePoint(location, ctx.userId, order.order_type === "takeaway" ? "takeaway" : "dine_in")
   if (Number(point.branch_id) !== Number(order.branch_id)) throw fail("موقع الطلب يتبع فرعاً آخر")
-  // مثل الكاشير: الدفع يتطلب عهدة مفتوحة للمستخدم على موقع الطلب
+  // مثل الكاشير: الدفع يتطلب عهدة المستخدم المفتوحة (واحدة لكل مستخدم على كل المواقع)
   const session = await getOpenRestaurantSession(Number(location.id), ctx.userId)
-  if (!session) throw fail(`يجب فتح أو استلام عهدة على الموقع "${location.name}" قبل الدفع`)
+  if (!session) throw fail("يجب فتح أو استلام العهدة قبل الدفع")
 
   const items = await sql`SELECT * FROM restaurant_order_items_tbl WHERE order_id = ${Number(order.id)} ORDER BY id FOR UPDATE`
   const requested = Array.isArray(ctx.data.lines) && ctx.data.lines.length

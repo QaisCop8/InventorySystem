@@ -833,7 +833,7 @@ export const menuItems: MenuItem[] = [
       { title: tr("ترحيل السندات"), section: "voucher-posting-tools", icon: ClipboardList },
       { title: tr("صلاحيات المستخدمين على الحسابات"), section: "account-access", icon: KeyRound },
       { title: tr("تعديل الأصناف"), section: "bulk-items", icon: ListChecks },
-      { title: tr("ترحيل من الشامل"), section: "data-migration", icon: DatabaseZap },
+      { title: tr("ترحيل من انظمة اخرى"), section: "data-migration", icon: DatabaseZap },
       { title: tr("استيراد مكونات التصنيع من اكسل"), section: "manufacturing-components-import", icon: FileSpreadsheet },
       { title: tr("استيراد الأصناف التابعة من اكسل"), section: "related-items-import", icon: FileSpreadsheet },
       { title: tr("استيراد المتغيرات والخصائص من اكسل"), section: "attributes-import", icon: FileSpreadsheet },

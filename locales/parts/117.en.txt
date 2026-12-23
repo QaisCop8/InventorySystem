@@ -1,0 +1,4 @@
+Shift summary
+Payment methods with no activity are hidden ({0})
+You must open or receive custody before paying
+You already have an open custody

@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
     const canUse = await locationAccessChecker(auth.userId)
     const [allLocations, allTables, allTakeaways] = await Promise.all([
       sql`
-        SELECT l.id, l.code, l.name, l.color, l.updated_at AS settings_at, l.takeaway_only, l.takeaway_skip_customer_info,
+        SELECT l.id, l.code, l.name, l.color, l.updated_at AS settings_at, l.takeaway_only, l.takeaway_skip_customer_info, l.takeaway_direct_pay,
                (l.warehouse_id IS NOT NULL AND l.currency_id IS NOT NULL AND l.price_category_id IS NOT NULL AND l.sales_book_id IS NOT NULL) AS configured
         FROM restaurant_locations_tbl l
         WHERE l.status = 1 AND l.branch_id = ${auth.branchId}

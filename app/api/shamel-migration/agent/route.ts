@@ -31,7 +31,7 @@ async function withRun<T>(request: NextRequest, fn: (run: MigrationRun) => Promi
       FROM shamel_migration_runs
       WHERE token_hash = ${await sha256Hex(parsed.secret)} AND status IN ('pending', 'running') AND expires_at > NOW()
     `)[0]
-    if (!row) throw new AgentError("رمز الترحيل غير صالح أو انتهى أو أُلغي — أنشئ رمزاً جديداً من شاشة «ترحيل من الشامل»", 401)
+    if (!row) throw new AgentError("رمز الترحيل غير صالح أو انتهى أو أُلغي — أنشئ رمزاً جديداً من شاشة «ترحيل من انظمة اخرى»", 401)
     await ensureMigrationTargetTables()
     return fn(runFromRow(row))
   })

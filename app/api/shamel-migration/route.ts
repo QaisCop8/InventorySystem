@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
     if (mode === "transactions" || mode === "employees") {
       // السندات تربط الحسابات والأصناف والمستودعات عبر shamel_migration_map — لا بد من ترحيل التعريفات قبلها
       const [mapped] = await sql`SELECT COUNT(*) FILTER (WHERE kind = 'account')::int AS accounts FROM shamel_migration_map`.catch(() => [null]) as any[]
-      if (!Number(mapped?.accounts || 0)) return NextResponse.json({ error: "لم تُرحَّل التعريفات من الشامل بعد — رحّل التعريفات أولاً ثم السندات فقط" }, { status: 400 })
+      if (!Number(mapped?.accounts || 0)) return NextResponse.json({ error: "لم تُرحَّل التعريفات من انظمة اخرى بعد — رحّل التعريفات أولاً ثم السندات فقط" }, { status: 400 })
     }
     const resetLookupsFlag = (mode === "definitions" || mode === "full") && body?.reset_lookups !== false
     const balanceDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body?.balance_date || "")) ? String(body.balance_date) : new Date().toISOString().slice(0, 10)

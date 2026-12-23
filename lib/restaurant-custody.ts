@@ -2,8 +2,9 @@ import sql from "@/lib/database"
 import { runSchemaOnce } from "@/lib/schema-once"
 import { getPosCurrencies, type PosCurrency } from "@/lib/pos-currencies"
 
-// عهدة المطعم (استلام/تسليم/إيداع/سحب/إغلاق) — نفس سير عهدة الكاشير (app/api/pos/sessions) لكن لكل موقع مطعم
-// بدل نقطة بيع: وردية مفتوحة واحدة لكل موقع، والدفع على طاولات الموقع يتطلب عهدة مفتوحة للمستخدم عليه.
+// عهدة المطعم (استلام/تسليم/إيداع/سحب/إغلاق) — نفس سير عهدة الكاشير (app/api/pos/sessions).
+// 2026-12-23: عهدة واحدة لكل مستخدم (لا لكل موقع): وردية مفتوحة واحدة للمستخدم تخدم كل مواقع الفرع، والدفع على أي موقع
+// يتطلب عهدة المستخدم المفتوحة. location_id يبقى = الموقع الذي فُتحت منه الوردية (للتقارير وعملة الفتح).
 
 export async function ensureRestaurantCustodyTables() {
   return runSchemaOnce("lib/restaurant-custody.ts#ensureRestaurantCustodyTables", async () => {
@@ -27,7 +28,14 @@ export async function ensureRestaurantCustodyTables() {
       )
     `
     await sql`CREATE UNIQUE INDEX IF NOT EXISTS restaurant_sessions_shift_uq ON restaurant_sessions_tbl (shift_guid)`
-    await sql`CREATE UNIQUE INDEX IF NOT EXISTS restaurant_sessions_open_uq ON restaurant_sessions_tbl (location_id) WHERE status = 'open'`
+    await sql`DROP INDEX IF EXISTS restaurant_sessions_open_uq`
+    // وردية مفتوحة واحدة لكل مستخدم؛ بيانات قديمة بعدة ورديات مفتوحة لنفس المستخدم (من نظام كل موقع) تمنع الفهرس —
+    // عندها يكفي الفحص في الكود (advisory lock لكل مستخدم في /api/restaurant/custody) حتى تُغلق
+    try {
+      await sql`CREATE UNIQUE INDEX IF NOT EXISTS restaurant_sessions_user_open_uq ON restaurant_sessions_tbl (user_id) WHERE status = 'open'`
+    } catch (error) {
+      console.warn("restaurant_sessions_user_open_uq skipped (several open shifts for one user)", error instanceof Error ? error.message : error)
+    }
     await sql`
       CREATE TABLE IF NOT EXISTS restaurant_session_currencies_tbl (
         session_id BIGINT NOT NULL REFERENCES restaurant_sessions_tbl(id) ON DELETE CASCADE,
@@ -66,9 +74,10 @@ export async function ensureRestaurantCustodyTables() {
 
 export const money2 = (value: unknown) => Math.round(Number(value || 0) * 100) / 100
 
-export async function getOpenRestaurantSession(locationId: number, userId: string) {
+/** عهدة المستخدم المفتوحة — واحدة لكل مستخدم على كل المواقع (locationId محفوظ للتوافق مع المستدعين ولا يُستخدم) */
+export async function getOpenRestaurantSession(_locationId: number, userId: string) {
   return (await sql`
-    SELECT * FROM restaurant_sessions_tbl WHERE location_id = ${locationId} AND user_id = ${String(userId)} AND status = 'open'
+    SELECT * FROM restaurant_sessions_tbl WHERE user_id = ${String(userId)} AND status = 'open'
     ORDER BY id DESC LIMIT 1
   `)[0] || null
 }

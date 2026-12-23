@@ -152,3 +152,21 @@
   .pos-custody .pc-foot { padding: 10px; }
   .pos-custody .pc-foot > button { flex: 1 1 0; min-width: 0; }
 }
+
+/* تبويبات العرض داخل نافذة العهدة: العملية / ملخص الوردية / سجل الحركات */
+.pos-custody .pc-views { display: flex; gap: 4px; border-bottom: 1px solid var(--pc-edge); overflow-x: auto; }
+.pos-custody .pc-view { display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0 14px; margin-bottom: -1px; border-bottom: 3px solid transparent; color: var(--pc-muted); font-size: 13px; font-weight: 800; white-space: nowrap; transition: color .15s, border-color .15s; }
+.pos-custody .pc-view svg { width: 16px; height: 16px; }
+.pos-custody .pc-view:hover { color: var(--pc-ink); }
+.pos-custody .pc-view[aria-selected=true] { color: var(--pc-accent-strong); border-bottom-color: var(--pc-accent); }
+.pos-custody .pc-view em { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--pc-soft); color: var(--pc-muted); font-size: 11px; font-style: normal; text-align: center; }
+.pos-custody .pc-view[aria-selected=true] em { background: var(--pc-accent-soft); color: var(--pc-accent-strong); }
+.pos-custody .pc-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pos-custody .pc-stat { min-width: 0; padding: 10px 14px; border: 1px solid var(--pc-edge); border-radius: 16px; background: var(--pc-soft); }
+.pos-custody .pc-stat span { display: block; color: var(--pc-muted); font-size: 11px; font-weight: 700; }
+.pos-custody .pc-stat strong { display: block; color: var(--pc-ink); font-size: 18px; font-weight: 900; text-align: start; font-variant-numeric: tabular-nums; }
+.pos-custody .pc-stat.is-strong { border-color: color-mix(in srgb, var(--pc-accent) 40%, transparent); background: var(--pc-accent-soft); }
+.pos-custody .pc-stat.is-strong strong { color: var(--pc-accent-strong); }
+.pos-custody .pc-hint { padding: 8px 14px; color: var(--pc-muted); font-size: 11.5px; }
+.pos-custody .pc-log { flex: 1 1 auto; min-height: 0; }
+@media (max-width: 640px) { .pos-custody .pc-stats { gap: 6px; } .pos-custody .pc-stat { padding: 8px 10px; } .pos-custody .pc-stat strong { font-size: 14px; } }

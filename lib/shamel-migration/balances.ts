@@ -106,12 +106,12 @@ export async function processAccountBalances(rows: Row[], ctx: StepContext, last
           const side = (netCurrencyCents || netCents) > 0 ? 2 : 1
           journalLines.push({
             accountId: clearing.id, creditDebit: side, amount: Math.abs(netCurrencyCents) / 100 || 0.01, currencyId: currency, rate,
-            baseAmountOverride: Math.abs(netCents) / 100, note: "أرصدة افتتاحية - ترحيل من الشامل",
+            baseAmountOverride: Math.abs(netCents) / 100, note: "أرصدة افتتاحية - ترحيل من انظمة اخرى",
           })
         }
         return createAutoJournal({
           userId: ctx.run.created_by, branchId: ctx.run.branch_id, date: day, currencyId: currency, rate,
-          note: "الأرصدة الافتتاحية - ترحيل من الشامل", internalVoucherId: INTERNAL_VOUCHER.OPENING_BALANCE, lines: journalLines,
+          note: "الأرصدة الافتتاحية - ترحيل من انظمة اخرى", internalVoucherId: INTERNAL_VOUCHER.OPENING_BALANCE, lines: journalLines,
         })
       }))
       await markPosted(`${postedPrefix}:${journal.id}`, journal.id)
@@ -310,7 +310,7 @@ export async function processStockBalances(rows: Row[], ctx: StepContext, last: 
           const voucher = { id: await insertRow("voucher_header_tbl", {
             vch_type: vchType, vch_code: vchCode, vch_date: ctx.run.balance_date, vch_book_id: bookId, branch_id: ctx.run.branch_id, currency_id: 1, rate: 1,
             to_store_id: direction === "in" ? storeId : null, from_store_id: direction === "out" ? storeId : null,
-            amount: Math.round(amount * 1000) / 1000, manual_voucher: "SHAMEL", note: "كميات أول المدة - ترحيل من الشامل", status: 2, vch_status: 2, is_printed: 0,
+            amount: Math.round(amount * 1000) / 1000, manual_voucher: "SHAMEL", note: "كميات أول المدة - ترحيل من انظمة اخرى", status: 2, vch_status: 2, is_printed: 0,
           }) }
           const saved = await saveVoucherItems(Number(voucher.id), chunk)
           await applyVoucherStockEffect(vchType, Number(voucher.id), saved, direction === "out" ? storeId : null, direction === "in" ? storeId : null)
