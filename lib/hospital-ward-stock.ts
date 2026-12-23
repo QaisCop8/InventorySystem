@@ -6,6 +6,7 @@
 import sql, { withTenantTransaction } from "@/lib/database"
 import { ensureHospitalTables, getHospitalSettings, HospitalError, idOrNull, nextNo, num, text } from "@/lib/hospitals"
 import { lotBalances } from "@/lib/stock-lots"
+import { allocateOutgoingLots } from "@/lib/expiry-lot-guard"
 import { validateNegativeStock } from "@/lib/negative-stock-guard"
 import { INTERNAL_DELIVERY_VCH_TYPE, applyVoucherStockEffect, regenerateVoucherCode } from "@/app/api/stock-vouchers/_lib"
 
@@ -161,9 +162,10 @@ async function createTransfer(fromWarehouse: number, toWarehouse: number, lines:
     INSERT INTO voucher_header_tbl (vch_type, vch_code, vch_date, vch_book_id, currency_id, rate, branch_id, to_store_id, from_store_id, amount, status, vch_status, insert_user, note)
     VALUES (${INTERNAL_DELIVERY_VCH_TYPE}, ${code}, CURRENT_TIMESTAMP, ${bookId}, ${currency.id}, 1, ${settings.branch_id}, ${toWarehouse}, ${fromWarehouse}, ${total}, 2, 2, ${Number(userId) || null}, ${note})
     RETURNING id`) as any[]
-  for (const i of items) {
-    await sql`INSERT INTO voucher_items_tbl (voucher_id, item_id, item_name, unit_id, store_id, qnty, price, barcode)
-      VALUES (${header.id}, ${i.item_id}, ${i.item_name}, ${i.unit_id}, ${toWarehouse}, ${i.qnty}, ${i.price}, ${i.barcode})`
+  // صنف بصلاحية/رقم تشغيلي: يُنقل من الدفعات الأقرب انتهاءً في المستودع المرسل
+  for (const i of await allocateOutgoingLots(INTERNAL_DELIVERY_VCH_TYPE, items as any[], { fallbackStoreId: fromWarehouse })) {
+    await sql`INSERT INTO voucher_items_tbl (voucher_id, item_id, item_name, unit_id, store_id, qnty, price, barcode, expiry_date, batch_no)
+      VALUES (${header.id}, ${i.item_id}, ${i.item_name}, ${i.unit_id}, ${toWarehouse}, ${i.qnty}, ${i.price}, ${i.barcode}, ${i.expiry_date || null}, ${i.batch_no || null})`
   }
   return { voucherId: Number(header.id), code, items: items.map((i) => ({ product_id: i.product_id, quantity: i.qnty })), fromWarehouse, toWarehouse }
 }

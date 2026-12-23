@@ -2,6 +2,7 @@ import sql, { getTenantPool, resolveCurrentDbName } from "@/lib/database"
 import { ensureTables as ensureReceiptTables } from "@/app/api/receipts/_lib"
 import { INTERNAL_DELIVERY_VCH_TYPE, applyVoucherStockEffect, buildVoucherCode,ensureTables as ensureStockTables, getStockVoucherNumberSettings } from "@/app/api/stock-vouchers/_lib"
 import { ensurePermissionTables, hasEffectivePermission } from "@/lib/permissions"
+import { allocateOutgoingLots } from "@/lib/expiry-lot-guard"
 
 export const INTERNAL_MANUFACTURING_VOUCHER_TYPE = 20
 
@@ -523,7 +524,9 @@ async function createInternalTransferVoucher(client: any, request: any, items: a
   }
   const transferTotal = items.reduce((total: number, item: any) => total + Number(item.received_quantity || 0) * Number(item.price || 0), 0)
   const transfer = await client.query(`INSERT INTO voucher_header_tbl (vch_type,vch_code,vch_date,vch_book_id,currency_id,rate,branch_id,to_store_id,from_store_id,amount,status,vch_status,insert_user,internal_voucher_id,note) VALUES (10,$1,CURRENT_TIMESTAMP,$2,$3,1,$4,$5,$6,$7,2,2,$8,$9,$10) RETURNING id`, [transferCode, voucherBookId, currencyResult.rows[0].id, request.branch_id, request.to_store_id || null, request.destination_warehouse_id || null, transferTotal, userId, id, `طلب بضاعة داخلي ${request.vch_code}`])
-  for (const item of items) await client.query(`INSERT INTO voucher_items_tbl (voucher_id,item_id,item_name,unit_id,store_id,qnty,price,barcode,item_properties) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [transfer.rows[0].id, item.item_id, item.item_name, Number(item.unit_id ?? item.unitId ?? 0) || null, request.to_store_id || null, Number(item.received_quantity), Number(item.price || 0), item.barcode, item.item_properties ? JSON.stringify(item.item_properties) : null])
+  // صنف بصلاحية/رقم تشغيلي: يُنقل من الدفعات الأقرب انتهاءً في المستودع المرسل (lib/expiry-lot-guard.ts)
+  const transferLines = await allocateOutgoingLots(INTERNAL_DELIVERY_VCH_TYPE, items.map((item: any) => ({ ...item, qnty: Number(item.received_quantity || 0) })), { fallbackStoreId: Number(request.destination_warehouse_id || 0) || null })
+  for (const item of transferLines as any[]) await client.query(`INSERT INTO voucher_items_tbl (voucher_id,item_id,item_name,unit_id,store_id,qnty,price,barcode,item_properties,expiry_date,batch_no) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`, [transfer.rows[0].id, item.item_id, item.item_name, Number(item.unit_id ?? item.unitId ?? 0) || null, request.to_store_id || null, Number(item.qnty), Number(item.price || 0), item.barcode, item.item_properties ? JSON.stringify(item.item_properties) : null, item.expiry_date || null, item.batch_no || null])
   return {
     voucherId: Number(transfer.rows[0].id),
     fromStoreId: Number(request.destination_warehouse_id || 0) || null,

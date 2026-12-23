@@ -1,6 +1,7 @@
 import sql, { memoInTransaction } from "@/lib/database"
 import { withBranchSymbol } from "@/lib/branch-symbol"
 import { validateNegativeStock } from "@/lib/negative-stock-guard"
+import { validateLotRemoval } from "@/lib/expiry-lot-guard"
 import { buildVoucherCode, normalizeVoucherPrefix } from "@/lib/voucher-code"
 import { validateSerialsRemoval } from "@/lib/item-serials"
 import { saveNewVoucherItemSelections, savedSelections } from "@/lib/voucher-item-attributes"
@@ -832,7 +833,7 @@ export const archiveAndDeleteStockVoucher = async (voucherId: number): Promise<{
     return { error: "لا يمكن الحذف الفعلي إلا لسند بحالة فعال (غير معتمد)" }
   }
 
-  const deletionError = await validateVoucherDeletion(voucherId)
+  const deletionError = (await validateVoucherDeletion(voucherId)) || (await validateLotRemoval(voucherId))
   if (deletionError) return { error: deletionError }
   const negativeStockError = await validateNegativeStock({ vchType: Number(voucher.vch_type), voucherId, items: [], action: "delete" })
   if (negativeStockError) return { error: negativeStockError }

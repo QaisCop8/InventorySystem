@@ -46,6 +46,7 @@ import { authorizeTransaction, transactionFamilyForVoucherType } from "@/lib/tra
 import { attachItemSerials, saveVoucherSerials, validateSerialsRemoval, validateSerialsRemovalOnUpdate, validateVoucherSerials } from "@/lib/item-serials"
 import { consignmentReturnBlocksDeletion, consignmentUsage, INVOICE_SOURCE_CONSIGNMENT, validateFromConsignment } from "@/lib/consignment"
 import { validateNegativeStock } from "@/lib/negative-stock-guard"
+import { allocateOutgoingLots, fillReturnLots, validateIncomingLots, validateLotAvailability, validateLotRemoval } from "@/lib/expiry-lot-guard"
 import { computeVoucherTax } from "@/lib/item-vat"
 import { itemLevelVatEnabled, itemVatRates } from "@/lib/item-vat-server"
 import { creditIncreasesFromJournal, validateCustomerCreditLimit } from "@/lib/credit-limit"
@@ -562,6 +563,16 @@ async function postHandler(request: NextRequest) {
           order_item_id: null,
         }))
 
+    // دفعات الأصناف ذات الصلاحية/الرقم التشغيلي (lib/expiry-lot-guard.ts): المرتجع بدفعات السطر الأصلي، والخارج
+    // بلا دفعة (نقطة البيع/المطعم/التحويل الآلي) على الأقرب انتهاءً — بعد توزيع الضريبة على الأسطر الأصلية
+    const linesToSave = await allocateOutgoingLots(vchType, await fillReturnLots(vchType, withLineVat(itemsToSave, saveBreakdown)))
+    const incomingLotError = await validateIncomingLots(vchType, linesToSave)
+    if (incomingLotError) return NextResponse.json({ error: incomingLotError }, { status: 400 })
+    if (!(Number(data.pos_point_id) > 0 || posClientSaleId)) {
+      const lotError = await validateLotAvailability(vchType, linesToSave)
+      if (lotError) return NextResponse.json({ error: lotError }, { status: 400 })
+    }
+
     // أصناف لها رقم تسلسلي — نقطة البيع لا تُدخل أرقاماً فلا يُفرض العدد عليها (يُفحص ما أُرسل فقط)
     const serialError = await validateVoucherSerials({ vchType, voucherId: null, items: itemsToSave, enforceCount: !(Number(data.pos_point_id) > 0 || posClientSaleId) })
     if (serialError) return NextResponse.json({ error: serialError }, { status: 400 })
@@ -612,7 +623,7 @@ async function postHandler(request: NextRequest) {
         VALUES (${voucher.id}, ${payment.payment_method}, ${payment.amount}, ${payment.account_id}, ${payment.reference}, ${payment.due_date},${payment.currency_id},${payment.currency_amount},${payment.exchange_rate},${payment.cheque_account},${payment.bank_id},${payment.branch_id},${payment.card_type_id},${payment.card_expiry})
       `
     }
-    const savedItems = await saveSalesVoucherItems(voucher.id, withLineVat(itemsToSave, saveBreakdown))
+    const savedItems = await saveSalesVoucherItems(voucher.id, linesToSave)
     // إجمالي الضريبة في رأس السند (تعتمده التقارير الضريبية — دقيق أيضاً مع الضريبة على مستوى الصنف)
     await sql`UPDATE voucher_header_tbl SET vat = ${Math.round(saveBreakdown.tax * 100) / 100} WHERE id = ${voucher.id}`
     await saveVoucherSerials(voucher.id, vchType, savedItems)
@@ -724,6 +735,8 @@ async function putHandler(request: NextRequest) {
         // إلغاء فاتورة مشتريات/مرتجع مبيعات استُهلكت كميتها لاحقاً يجعل الرصيد سالباً
         const negativeStockError = await validateNegativeStock({ vchType: Number(voucher.vch_type), voucherId: Number(voucher.id), items: [], action: "delete" })
         if (negativeStockError) return NextResponse.json({ error: negativeStockError }, { status: 400 })
+        const lotRemovalError = await validateLotRemoval(Number(voucher.id))
+        if (lotRemovalError) return NextResponse.json({ error: lotRemovalError }, { status: 400 })
         await deletePosRelatedVouchers(request, Number(voucher.id))
         await reversePosSessionPayments(voucher)
         const affectedOrderIds = ORDER_FULFILLING_VCH_TYPES.includes(Number(voucher.vch_type))
@@ -806,6 +819,13 @@ async function putHandler(request: NextRequest) {
     const invoiceSourceType = Number(data.invoice_source_type || 1)
     const sourceVoucherId = [2, 3].includes(invoiceSourceType) ? Number(data.source_voucher_id || null) : null
     const sourceVoucherType = [2, 3].includes(invoiceSourceType) ? Number(data.source_voucher_type || null) : null
+    {
+      const lotItems = await fillReturnLots(vchType, keepsSourceLinks(vchType, invoiceSourceType) ? items : items.map((item) => ({ ...item, delivery_item_id: null })))
+      const lotError = (await validateIncomingLots(vchType, lotItems))
+        || (Number(data.pos_point_id) > 0 || currentRows[0].pos_client_sale_id ? null : await validateLotAvailability(vchType, lotItems, { voucherId: Number(data.id) }))
+        || (await validateLotRemoval(Number(data.id), lotItems))
+      if (lotError) return NextResponse.json({ error: lotError }, { status: 400 })
+    }
     const serialError = await validateVoucherSerials({
       vchType,
       voucherId: Number(data.id),
@@ -884,7 +904,7 @@ async function putHandler(request: NextRequest) {
           order_item_id: null,
         }))
 
-    const savedItems = await saveSalesVoucherItems(voucher.id, withLineVat(itemsToSave, saveBreakdown))
+    const savedItems = await saveSalesVoucherItems(voucher.id, await allocateOutgoingLots(vchType, await fillReturnLots(vchType, withLineVat(itemsToSave, saveBreakdown)), { voucherId: Number(voucher.id) }))
     // إجمالي الضريبة في رأس السند (تعتمده التقارير الضريبية — دقيق أيضاً مع الضريبة على مستوى الصنف)
     await sql`UPDATE voucher_header_tbl SET vat = ${Math.round(saveBreakdown.tax * 100) / 100} WHERE id = ${voucher.id}`
     await saveVoucherSerials(voucher.id, vchType, savedItems)

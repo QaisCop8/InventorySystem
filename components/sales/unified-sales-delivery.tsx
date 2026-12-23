@@ -353,6 +353,23 @@ const normalizeVoucherCode = (value: string) => value.toUpperCase().replace(/[^A
 
 export const toGridDateString = (value: string | null | undefined): string => (value || "").trim().slice(0, 10)
 
+// سندات تُدخل بضاعة (مرتجع إرسالية برسم البيع/مرتجع مبيعات/فاتورة وإرسالية مشتريات): الدفعة تُكتب يدوياً
+// (صلاحية/رقم تشغيلي جديدان) بدل اختيارها من مخزون قائم كسندات الإخراج.
+const INCOMING_LOT_VCH_TYPES = [15, 16, 17, 18]
+
+// تاريخ صلاحية مكتوب: YYYY-MM-DD أو DD-MM-YYYY بفواصل - . / (نفس parseFlexibleDate في unified-stock-voucher.tsx)
+const parseLotDate = (raw: string): string | null => {
+  const match = raw.trim().match(/^(\d{1,4})[-./](\d{1,2})[-./](\d{1,4})$/)
+  if (!match) return null
+  const [, p1, p2, p3] = match
+  let [year, month, day] = p1.length === 4 ? [Number(p1), Number(p2), Number(p3)] : [Number(p3), Number(p2), Number(p1)]
+  if (!year || month < 1 || month > 12 || day < 1 || day > 31) return null
+  if (year < 100) year += 2000
+  const date = new Date(year, month - 1, day)
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`
+}
+
 // نفس resolveFlexControl/selectCell/waitForGridReady في unified-stock-voucher.tsx حرفياً — انظر
 // شرحهما هناك (يطبّعان غلاف React الخاص بـWijmo عن عنصر التحكم الفعلي).
 const resolveFlexControl = (grid: any): any => {
@@ -536,6 +553,7 @@ export default function UnifiedSalesDelivery({
   const supportsBillsPayment = voucherType === SALES_INVOICE_VCH_TYPE || voucherType === RETURN_SELL_VCH_TYPE
   const shippingText = shippingSummary(form.shipping_info)
   const isFromDelivery = Number(form.invoice_source_type || 1) === 2
+  const isIncomingLotVoucher = INCOMING_LOT_VCH_TYPES.includes(Number(voucherType))
   const isFromOrder = Number(form.invoice_source_type || 1) === 3
   // ارسالية برسم البيع (14) ومرتجعها (15) تتبع المندوب لا العميل؛ الفاتورة "من ارسالية برسم البيع" (4)
   // والمرتجع أسطرهما مربوطة بأسطر الارسالية (المتبقي فقط).
@@ -1016,7 +1034,8 @@ export default function UnifiedSalesDelivery({
   // تاريخ الانتهاء: يظهر فقط إن كان مفعّلاً بإعدادات السند وكان يوجد فعلياً صنف واحد على الأقل متتبَّع
   // (تاريخ صلاحية أو رقم تشغيلي) بالسند — لا فائدة من عمود يبقى فارغاً دوماً لسند لا يحوي أي صنف متتبَّع.
   const showExpiryColumn =
-    Util.getVoucherSettingScreenData(voucherType, "expiry_date") && items.some((i) => i.has_expiry || i.has_batch)
+    (Util.getVoucherSettingScreenData(voucherType, "expiry_date") || isIncomingLotVoucher) && items.some((i) => i.has_expiry || i.has_batch)
+  const showBatchColumn = Util.getVoucherSettingScreenData(voucherType, "batch") || (isIncomingLotVoucher && items.some((i) => i.has_batch))
   // عمودا الأرقام التسلسلية مخفيّان حتى يُضاف صنف بتتبّع تسلسلي (has_serial) — بنفس أسلوب عمود الصلاحية أعلاه
   const showSerialColumns = items.some((i) => i.has_serial || (i.serials?.length ?? 0) > 0)
 
@@ -2106,6 +2125,15 @@ export default function UnifiedSalesDelivery({
 
     const missingExpiry = item.has_expiry && !String(item.expiry_date || "").trim()
     const missingBatch = item.has_batch && !String(item.batch_number || "").trim()
+    // سند إدخال: الدفعة تُكتب بخانتها (مرتجع من فاتورة/إرسالية يأخذ دفعة السطر الأصلي عند الحفظ)
+    if (isIncomingLotVoucher && (missingExpiry || missingBatch)) {
+      if ((item as any).return_sales_invoice_id || (item as any).delivery_item_id) return true
+      const detail = missingExpiry ? tr("يجب إدخال تاريخ الصلاحية للصنف: {0}", itemLabel) : tr("يجب إدخال الرقم التشغيلي للصنف: {0}", itemLabel)
+      messagesRef.current?.show?.([{ severity: "error", summary: "", detail, life: 3000 }])
+      pendingFocusRef.current = { row: rowIndex, col: missingExpiry ? "expiry_date" : "batch_number" }
+      restoreGridFocus(pendingFocusRef.current)
+      return false
+    }
     if (missingExpiry || missingBatch) {
       const detail = missingExpiry
         ? `يجب تحديد تاريخ الصلاحية للصنف ${itemLabel}`
@@ -2311,7 +2339,7 @@ export default function UnifiedSalesDelivery({
       patchItemRow(row, { quantity, ...recalcLineAmounts(patched) })
       // إرسالية مبيعات تستهلك دائماً من مخزون قائم — تُفتَح نافذة اختيار الدفعة/تاريخ الصلاحية فور
       // إدخال كمية موجبة لصنف متتبَّع، بلا استثناء (بخلاف سند ادخال بضاعة في stock-voucher).
-      if (currentRow?.product_id && (currentRow.has_expiry || currentRow.has_batch) && Number(quantity || 0) > 0) {
+      if (!isIncomingLotVoucher && currentRow?.product_id && (currentRow.has_expiry || currentRow.has_batch) && Number(quantity || 0) > 0) {
         if (!openExpiryLotPickerForRow(row, "quantity")) {
           patchItemRow(row, { quantity: null, ...recalcLineAmounts({ ...currentRow, quantity: null }) })
         }
@@ -2326,6 +2354,7 @@ export default function UnifiedSalesDelivery({
       patchItemRow(row, { bonus_quantity: bonusQuantity, ...recalcLineAmounts(patched) })
       // A bonus-only row also consumes tracked stock and needs a lot allocation.
       if (
+        !isIncomingLotVoucher &&
         currentRow?.product_id &&
         (currentRow.has_expiry || currentRow.has_batch) &&
         Number(currentRow.quantity || 0) <= 0 &&
@@ -2354,6 +2383,27 @@ export default function UnifiedSalesDelivery({
       const currentRow = itemsRef.current[row]
       const patched = { ...currentRow, discount_percent: discountPercent }
       patchItemRow(row, { discount_percent: discountPercent, ...recalcLineAmounts(patched) })
+    } else if (colName === "batch_number" && isIncomingLotVoucher) {
+      patchItemRow(row, { batch_number: String(value ?? "").trim() })
+    } else if (colName === "expiry_date" && isIncomingLotVoucher) {
+      if (value === null || value === "") {
+        patchItemRow(row, { expiry_date: "" })
+        return
+      }
+      const nextExpiry = value instanceof Date
+        ? `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`
+        : parseLotDate(String(value))
+      if (!nextExpiry || nextExpiry < "2000-01-01") {
+        messagesRef.current?.show?.([{ severity: "error", summary: "", detail: tr("تاريخ الانتهاء غير صحيح"), life: 3000 }])
+        patchItemRow(row, { expiry_date: itemsRef.current[row]?.expiry_date || "" })
+        return
+      }
+      const today = new Date()
+      const todayText = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`
+      if (nextExpiry < todayText && nextExpiry !== itemsRef.current[row]?.expiry_date) {
+        toast({ title: tr("تنبيه"), description: tr("تاريخ انتهاء الصلاحية للصنف أقل من تاريخ اليوم"), variant: "destructive" })
+      }
+      patchItemRow(row, { expiry_date: nextExpiry })
     } else if (colName === "note") {
       patchItemRow(row, { note: String(value ?? "") })
     }
@@ -3188,14 +3238,15 @@ export default function UnifiedSalesDelivery({
           header: tr("الرقم التشغيلي"),
           name: "batch_number",
           width: 110,
-          isReadOnly: true,
-          visible: Util.getVoucherSettingScreenData(voucherType, "batch"),
+          // سندات الإدخال تكتب دفعة جديدة؛ الإخراج يختارها من نافذة الدفعات
+          isReadOnly: !isIncomingLotVoucher || isLocked || isFromDelivery,
+          visible: showBatchColumn,
         },
         {
           header: tr("تاريخ الانتهاء"),
           name: "expiry_date",
           width: 120,
-          isReadOnly: true,
+          isReadOnly: !isIncomingLotVoucher || isLocked || isFromDelivery,
           // يظهر فقط إن كان مفعّلاً بإعدادات السند وكان يوجد صنف متتبَّع (صلاحية أو رقم تشغيلي) فعلياً
           // بالسند حالياً — انظر showExpiryColumn أعلاه.
           visible: showExpiryColumn,
@@ -3236,7 +3287,7 @@ export default function UnifiedSalesDelivery({
       ],
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }),
-    [isLocked, isFromDelivery, showExpiryColumn, showSerialColumns, form.id, form.status],
+    [isLocked, isFromDelivery, showExpiryColumn, showBatchColumn, showSerialColumns, form.id, form.status],
   )
 
   // شبكة تبويب "تفاصيل حسابات الاصناف" — تُبنى من نفس itemsCollectionView (نفس الأسطر بنفس
