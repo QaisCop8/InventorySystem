@@ -557,12 +557,20 @@ export const RENAMED_TRANSACTION_PERMISSIONS: { from: string; to: string }[] = (
     // 2026-11-07: «من Excel» ⇐ «من اكسل» ليطابق عنوان القائمة (تجميع شاشة الصلاحيات بالعنوان)
     { from: "الدخول لشاشة استيراد مكونات التصنيع من Excel", to: transactionPermissionName("manufacturing_components_import", "access") },
   ])
+  // تسمية مخصّصة تساوي الاسم الافتراضي (مثل «استعلام دفاتر الشيكات») ليست إعادة تسمية: كانت تُعدّ اسماً متروكاً فتُحذف
+  // الصلاحية ومنحها في كل مزامنة (2026-12-23) — تعود غير مفعّلة بعد الحفظ
+  .filter((rename) => rename.from !== rename.to)
+
+const CURRENT_TRANSACTION_PERMISSION_NAMES = new Set((Object.keys(TRANSACTION_FAMILIES) as TransactionFamily[])
+  .flatMap((family) => transactionActionsFor(family).map((action) => transactionPermissionName(family, action))))
 
 /** صلاحيات حركات لم تعد مستخدمة (إجراءات خارج TRANSACTION_FAMILY_ACTIONS) — تُحذف مع منحها */
 export const REMOVED_TRANSACTION_PERMISSION_NAMES: string[] = (Object.keys(TRANSACTION_FAMILY_ACTIONS) as TransactionFamily[])
   .flatMap((family) => (Object.keys(TRANSACTION_ACTION_LABELS) as TransactionAction[])
     .filter((action) => !transactionActionsFor(family).includes(action))
     .map((action) => defaultTransactionPermissionName(family, action)))
+  // اسم ما زال مستخدماً لإجراء قائم (في هذه الحركة أو غيرها) لا يُحذف أبداً
+  .filter((name) => !CURRENT_TRANSACTION_PERMISSION_NAMES.has(name))
 
 /** صلاحيات قديمة من تأسيس الشركة لا يفحصها شيء وتكرّر صلاحية حركة ("الدخول لشاشة طلبيات المشتريات" ⇐ "الدخول لشاشة طلبية مشتريات") — تُحذف مع منحها */
 export const LEGACY_DUPLICATE_PERMISSION_NAMES: string[] = ["الدخول لشاشة طلبيات المشتريات"]

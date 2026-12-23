@@ -1,0 +1,13 @@
+Lab/Radiology
+Lab doctor share of tests %
+Radiology doctor share of exams %
+Lab/radiology fees are calculated for this doctor on the results they enter with their user.
+To earn lab/radiology fees, link the doctor to their user in the doctor definitions. The fee goes to the doctor who enters the result.
+Special rate for a specific item
+Empty = the doctor’s general rate.
+Lab/radiology fees are posted in a separate journal once the item is billed and has a final result.
+Lab fees
+Radiology fees
+Lab rate
+Radiology rate
+Doctor fees: a journal voucher book must be assigned to the user

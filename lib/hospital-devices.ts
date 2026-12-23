@@ -2,6 +2,7 @@ import { createHash } from "crypto"
 import sql, { resolveCurrentDbName, withTenantTransaction } from "@/lib/database"
 import { ensureHospitalTables, HospitalError, idOrNull, text } from "@/lib/hospitals"
 import { guestTableToken, newTableSecret } from "@/lib/restaurant-guest-orders"
+import { syncLabRadFees } from "@/lib/hospital-doctor-fees"
 
 // المرحلة D3: ربط الأجهزة. جسر محلي بجانب كل جهاز (خدمة ويندوز) يتحدث ASTM/HL7 مع المحلل أو DICOM مع جهاز الأشعة/PACS،
 // ويتواصل مع نون بـ JSON عبر /api/hospital-devices/* وترويسة X-Device-Key.
@@ -112,6 +113,8 @@ export async function receiveLabResults(device: Device, message: any) {
       if (!flag && Number.isFinite(n)) flag = item.low != null && n < Number(item.low) ? "L" : item.high != null && n > Number(item.high) ? "H" : "N"
       await sql`UPDATE hos_lab_order_items SET result = ${value}, flag = ${flag}, result_note = ${text(r?.note, 500) || null}, resulted_at = now(),
         resulted_by = ${`device:${device.code}`}, device_id = ${device.id} WHERE id = ${item.id}`
+      // نتيجة الجهاز لا تُنسب لطبيب: يُلغى أجر طبيب سابق لهذا البند إن وُجد
+      await syncLabRadFees([{ type: "lab", id: Number(item.id) }], "")
       matched++
     }
     if (matched) await sql`UPDATE hos_lab_orders SET status = 'collected', collected_at = COALESCE(collected_at, now()) WHERE id = ${order.id} AND status = 'ordered'`

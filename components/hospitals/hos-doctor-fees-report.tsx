@@ -21,7 +21,7 @@ const COLUMNS: Record<"detail" | "total", ReportGridColumn[]> = {
   ],
   total: [
     t("doctor_name", "الطبيب", "*"), t("account_code", "رمز الحساب", 110), t("account_name", "الحساب", 180), n("visits", "التسجيلات", 90, 0), n("consultations", "كشفيات", 90, 0),
-    n("lines", "البنود", 80, 0), n("base", "قيمة البنود", 120), n("consultation_fees", "أجور الكشفيات", 130), n("service_fees", "أجور الخدمات", 130), n("fee", "إجمالي الأجور", 130),
+    n("lines", "البنود", 80, 0), n("base", "قيمة البنود", 120), n("consultation_fees", "أجور الكشفيات", 130), n("service_fees", "أجور الخدمات", 130), n("lab_fees", "أجور المختبر", 120), n("radiology_fees", "أجور الأشعة", 120), n("fee", "إجمالي الأجور", 130),
   ],
 }
 

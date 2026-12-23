@@ -8,7 +8,7 @@ import { getBaseCurrencyId } from "@/lib/auto-journals"
 import { loadStoredSettings } from "@/app/api/settings/system/route"
 import { withSystemTransactionPermission } from "@/lib/transaction-permissions"
 import { ensureHospitalTables, getHospitalSettings, HospitalError, isoDate, num, patientBillingAccount, text, today } from "@/lib/hospitals"
-import { assertDoctorFeesReady, cancelDoctorFees, computeDoctorFees, postDoctorFees } from "@/lib/hospital-doctor-fees"
+import { assertDoctorFeesReady, cancelDoctorFees, computeDoctorFees, postDoctorFees, syncLabRadFees } from "@/lib/hospital-doctor-fees"
 import { COVERAGE_INSURER_SQL, COVERAGE_JOINS, COVERAGE_SQL, linesSql } from "@/lib/hospital-visits"
 
 // الفوترة والقبض: «القبض» في مكتب التسجيل يصدر فاتورة مستشفى لكل ما لم يُفوتر على التسجيل، تُرحَّل كفاتورة مبيعات نون
@@ -264,6 +264,8 @@ export async function checkout(request: NextRequest, visitId: number, input: any
       if (doctorFees.length) {
         await postDoctorFees({ fees: doctorFees, invoiceId, visitId, patientId: Number(visit.patient_id), branchId, userId, note: `${visit.patient_name} (ملف ${visit.mrn}) تسجيل ${visit.visit_no}` })
       }
+      // أجر طبيب المختبر/الأشعة للبنود التي لها نتيجة معتمدة مسبقاً (وإلا يُرحَّل عند إدخال النتيجة)
+      await syncLabRadFees(state.lines.filter((l: any) => l.kind === "lab" || l.kind === "radiology").map((l: any) => ({ type: l.kind, id: Number(l.line_id) })), userId)
     }
     let receipt: { id: number; code: string } | null = null
     let paymentId: number | null = null
@@ -313,8 +315,8 @@ export async function cancelInvoice(request: NextRequest, invoiceId: number, use
         }
       }
     }
-    await cancelDoctorFees(invoiceId)
     await sql`UPDATE hos_invoices SET status = 'cancelled', cancelled_at = now(), cancelled_by = ${userId} WHERE id = ${invoiceId}`
+    await cancelDoctorFees(invoiceId, userId)
   })
 }
 

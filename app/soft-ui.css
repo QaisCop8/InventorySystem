@@ -1,0 +1,106 @@
+/* واجهة ناعمة (2026-12-23): حقول ونوافذ أخف وأصغر في كل شاشات النظام — طبقة واحدة فوق مكوّنات ui بلا تعديل كل شاشة.
+   غير مُطبقة داخل الكاشير/المطعم/صفحات الدخول (تصاميمها الخاصة) ولا على عنصر يحمل data-ui-free أو داخل جداول Wijmo.
+   متجاوبة: من 768px فأعلى تُصغَّر الحقول (34px تتبع --ui-scale) ويُحدّ عرضها على الشاشات العريضة جداً؛
+   الجوال يبقي حقول لمس 40px وخط 16px (لا تكبير تلقائي في iOS). القواعد خارج @layer فتغلب أصناف Tailwind بلا !important. */
+
+:root {
+  --soft-field-h: 2.25rem;            /* ≈34px على الحاسوب بعد --ui-scale */
+  --soft-field-bg: #f6f8fa;
+  --soft-field-border: #e1e6eb;
+  --soft-field-hover: #cfd7df;
+  --soft-field-ring: color-mix(in srgb, var(--primary, #1f5f8b) 16%, transparent);
+  --soft-radius: 8px;
+  --soft-dialog-radius: 14px;
+}
+.dark {
+  --soft-field-bg: rgb(255 255 255 / 4%);
+  --soft-field-border: rgb(255 255 255 / 12%);
+  --soft-field-hover: rgb(255 255 255 / 22%);
+}
+
+/* ---------- الحقول ---------- */
+:is(
+  input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color], [type=hidden], [type=image], [type=submit], [type=button], [type=reset]),
+  textarea, select, button[role=combobox]
+):not(:is(.pos-workspace, .ro-root, .au-root, .wj-control, [data-ui-free], table) *):not([data-ui-free]) {
+  border-radius: var(--soft-radius);
+  border-color: var(--soft-field-border);
+  background-color: var(--soft-field-bg);
+  transition: border-color .15s, background-color .15s, box-shadow .15s;
+}
+:is(
+  input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color], [type=hidden]),
+  textarea, select, button[role=combobox]
+):not(:is(.pos-workspace, .ro-root, .au-root, .wj-control, [data-ui-free], table) *):not([data-ui-free]):hover:not(:focus, :disabled) {
+  border-color: var(--soft-field-hover);
+}
+:is(input, textarea, select, button[role=combobox]):not(:is(.pos-workspace, .ro-root, .au-root, .wj-control, [data-ui-free], table) *):not([data-ui-free], [type=checkbox], [type=radio]):is(:focus, :focus-visible) {
+  background-color: var(--background, #fff);
+  border-color: var(--primary, #1f5f8b);
+  box-shadow: 0 0 0 3px var(--soft-field-ring);
+  outline: none;
+}
+:is(input, textarea, select, button[role=combobox]):not(:is(.pos-workspace, .ro-root, .au-root, .wj-control, [data-ui-free], table) *):not([data-ui-free]):disabled,
+:is(input, textarea):not(:is(.pos-workspace, .ro-root, .au-root, .wj-control, [data-ui-free], table) *):not([data-ui-free])[readonly] {
+  background-color: color-mix(in srgb, var(--soft-field-bg) 60%, var(--muted, #eef1f4));
+}
+
+@media (min-width: 768px) {
+  /* الحقول الكبيرة الافتراضية (h-10/h-11/h-12) ⇐ 34px؛ الحقول الأصغر تبقى كما هي، والأكبر عمداً (h-14+ مثل المبالغ) لا تُمس */
+  :is(input, select, button[role=combobox]):is(.h-10, .h-11, .h-12, .md\:h-10, .md\:h-11, .sm\:h-10, .sm\:h-11):not(:is(.pos-workspace, .ro-root, .au-root, .wj-control, [data-ui-free]) *):not([data-ui-free]) {
+    height: var(--soft-field-h);
+    min-height: 0;
+    padding-block: 0;
+  }
+  textarea.min-h-\[80px\]:not(:is(.pos-workspace, .ro-root, .au-root, [data-ui-free]) *):not([data-ui-free]) { min-height: 4.25rem; }
+  /* الأزرار الكبيرة (size="lg"/h-10/h-11) داخل الصفحات والنوافذ ⇐ 34px */
+  button:is(.h-10, .h-11):not([role=combobox], .rounded-full, [data-ui-free]):not(:is(.pos-workspace, .ro-root, .au-root, [data-ui-free]) *) {
+    height: var(--soft-field-h);
+  }
+}
+
+/* الشاشات العريضة / الدقة العالية: الحقل لا يمتد على عرض الشاشة كله */
+@media (min-width: 1800px) {
+  :is(input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color], [type=hidden]), select, button[role=combobox]):not(:is(.pos-workspace, .ro-root, .au-root, .wj-control, [data-ui-free], table, [role=toolbar]) *):not([data-ui-free]) {
+    max-width: 48rem;
+  }
+}
+
+/* الجوال: حقول لمس مريحة وخط 16px */
+@media (max-width: 767px) {
+  :is(input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color], [type=hidden]), textarea, select):not(:is(.pos-workspace, .ro-root, .au-root, .wj-control, [data-ui-free]) *):not([data-ui-free]) {
+    font-size: 16px;
+  }
+}
+
+/* ---------- العناوين الصغيرة فوق الحقول ---------- */
+label:is(.text-sm, .text-base):not(:is(.pos-workspace, .ro-root, .au-root, [data-ui-free]) *):has(+ :is(input, select, textarea, button[role=combobox], div)) {
+  font-size: .8125rem;
+  color: color-mix(in srgb, var(--foreground, #17212b) 72%, transparent);
+}
+
+/* ---------- النوافذ المنبثقة ---------- */
+/* الإطار الأخضر السميك (border-4 + ring) ⇐ إطار رفيع وظل ناعم وزوايا 14px؛ نافذة ملء الشاشة (inline) تبقي إطاراً رفيعاً */
+[role=dialog].border-4.border-emerald-600:not(.universal-dialog-inline, [data-ui-free]) {
+  border-width: 1px;
+  border-color: var(--border, #e1e6eb);
+  border-top: 3px solid var(--primary, #1f5f8b);
+  border-radius: var(--soft-dialog-radius);
+  box-shadow: 0 24px 60px -18px rgb(15 23 42 / 28%), 0 2px 8px rgb(15 23 42 / 6%);
+  --tw-ring-shadow: 0 0 #0000;
+}
+[role=dialog].universal-dialog-inline.border-4 { border-width: 2px; }
+@media (min-width: 768px) {
+  [role=dialog].border-4.border-emerald-600.p-6:not(.universal-dialog-inline, [data-ui-free]) { padding: 1.25rem; gap: .875rem; }
+}
+@media (max-width: 767px) {
+  [role=dialog].border-4.border-emerald-600.p-6:not(.universal-dialog-inline, [data-ui-free]) { padding: 1rem; gap: .75rem; }
+}
+/* زر الإغلاق الدائري الكبير ⇐ أصغر وأهدأ */
+.universal-dialog-close:not(:is(.pos-workspace, .ro-root) *) {
+  width: 2rem; height: 2rem; top: .75rem; inset-inline-end: .75rem;
+  box-shadow: none;
+  background: var(--soft-field-bg);
+}
+[role=dialog]:not([data-ui-free]) :is(h2, [data-slot=dialog-title]).text-lg { font-size: 1.0625rem; }
+

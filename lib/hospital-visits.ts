@@ -1,5 +1,6 @@
 import sql, { withTenantTransaction } from "@/lib/database"
 import { checkPrescription } from "@/lib/hospital-safety"
+import { syncLabRadFees } from "@/lib/hospital-doctor-fees"
 import { ensureHospitalTables, getHospitalSettings, HospitalError, idOrNull, isoDate, itemPrice, itemPrices, nextNo, num, numOrNull, text, today, visitPriceContext } from "@/lib/hospitals"
 
 // التسجيل والزيارة الخارجية: مكتب التسجيل (بنود اليوم)، نموذج التسجيل، صفحة الطبيب (الملاحظات، العلامات الحيوية، التشخيص،
@@ -788,6 +789,8 @@ export async function saveLabResults(orderId: number, input: any, userId: string
     const [left] = (await sql`SELECT COUNT(*)::int AS n FROM hos_lab_order_items WHERE lab_order_id = ${orderId} AND COALESCE(result, '') = ''`) as any[]
     const status = left.n ? (order.status === "ordered" ? "collected" : order.status === "completed" ? "collected" : order.status) : "completed"
     await sql`UPDATE hos_lab_orders SET status = ${status}, collected_at = COALESCE(collected_at, now()), completed_at = ${status === "completed" ? new Date() : null} WHERE id = ${orderId}`
+    // أجر طبيب المختبر الذي أدخل النتيجة (إن كان البند مفوتراً)
+    await syncLabRadFees(items.map((row) => ({ type: "lab" as const, id: Number(row.id) })), userId)
     return { status }
   })
 }
@@ -809,7 +812,11 @@ export async function saveRadiologyReport(orderId: number, input: any, userId: s
   const finalize = Boolean(input.finalize)
   if (finalize && !impression) throw new HospitalError("اكتب الخلاصة (Impression) قبل اعتماد التقرير")
   const status = finalize ? "reported" : "performed"
-  await sql`UPDATE hos_radiology_orders SET findings = ${findings || null}, impression = ${impression || null}, status = ${status},
-    reported_at = ${finalize ? new Date() : null}, reported_by = ${finalize ? userId : null} WHERE id = ${orderId}`
+  await withTenantTransaction(async () => {
+    await sql`UPDATE hos_radiology_orders SET findings = ${findings || null}, impression = ${impression || null}, status = ${status},
+      reported_at = ${finalize ? new Date() : null}, reported_by = ${finalize ? userId : null} WHERE id = ${orderId}`
+    // أجر طبيب الأشعة الذي اعتمد التقرير (إن كان البند مفوتراً)
+    await syncLabRadFees([{ type: "radiology", id: orderId }], userId)
+  })
   return { status }
 }

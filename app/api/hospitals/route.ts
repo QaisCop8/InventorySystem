@@ -82,7 +82,7 @@ export async function GET(request: NextRequest) {
     if (view === "doctor-fees" || view === "doctor-fee-rules") {
       const auth = await any(["hos_settings"])
       if (!auth.ok) return auth.response
-      if (view === "doctor-fee-rules") return ok({ rows: await DocFees.doctorFeeRules(Number(params.get("doctor_id")) || 0) })
+      if (view === "doctor-fee-rules") return ok({ rows: await DocFees.doctorFeeRules(Number(params.get("doctor_id")) || 0, params.get("kind") || "service") })
       return ok(await DocFees.doctorFeesOverview())
     }
     if (view === "doctor-fees-report") {
