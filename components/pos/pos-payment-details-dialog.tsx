@@ -123,6 +123,21 @@ export function PosPaymentDetailsDialog(props:Props){
   if(/\.\d{3,}$/.test(next))return
   setCash(next)
  }
+ // ذمم: اختيار العميل في تبويب «ذمم» يحوّل المبلغ إليها — النقدي المعبّأ تلقائياً بكامل المبلغ يُصفَّر، وإلا تأخذ الذمم المتبقي فقط.
+ // مرة واحدة لكل عميل (accountFilledFor) حتى لا يُعاد التعبئة إن عدّل المستخدم مبلغ الذمم بنفسه.
+ const accountFilledFor=useRef<number|null>(null)
+ useEffect(()=>{if(!open)accountFilledFor.current=null},[open])
+ useEffect(()=>{
+  if(!open||tab!=="account"||!customerId||accountFilledFor.current===customerId)return
+  accountFilledFor.current=customerId
+  const amountOf=(method:PaymentMethod)=>Number(payments.find(row=>row.method===method)?.amount||0)
+  if(amountOf("account")>0)return
+  const cash=amountOf("cash"),others=round(paid-cash)
+  const cashRows=Object.entries(cashAmounts).filter(([,value])=>Number(value)>0)
+  if(cashRows.length===1&&cash>=round(total-others)){onCashChange(Number(cashRows[0][0]),0);setCashEntry(null);onPaymentAmount("account",round(Math.max(0,total-others)),pointCurrencyId)}
+  else onPaymentAmount("account",round(Math.max(0,total-paid)),pointCurrencyId)
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[open,tab,customerId])
  const methodTone=(key:PaymentMethod)=>payments.some(row=>row.method===key&&Number(row.amount)>0)
  const isSale=mode==="sale"
  return <WorkspaceDialogProvider container={phone?null:workspaceDialog.container} confined={phone?false:workspaceDialog.confined}><Dialog open={open} onOpenChange={onOpenChange}><DialogContent dir={appDir()} onKeyDown={onKeyDown} onPointerDownOutside={event=>event.preventDefault()} onInteractOutside={event=>event.preventDefault()} onOpenAutoFocus={event=>{event.preventDefault();requestAnimationFrame(()=>{amountInputRef.current?.focus();amountInputRef.current?.select()})}} onCloseAutoFocus={event=>{if(onSavedClose?.())event.preventDefault()}} hideCloseButton className="pos-payment-dialog flex h-[min(calc(100%-1rem),calc(100dvh-1rem))] max-h-[min(calc(100%-1rem),calc(100dvh-1rem))] w-[min(calc(100%-1rem),calc(100vw-1rem))] max-w-none flex-col gap-0 overflow-hidden rounded-[26px] border-0 p-0 text-slate-900 sm:h-[min(640px,calc(100dvh-1.5rem))] sm:w-[min(calc(100%-1.5rem),96vw,980px)]">
