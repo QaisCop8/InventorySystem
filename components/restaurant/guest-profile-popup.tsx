@@ -21,20 +21,20 @@ export type GuestProfileInitial = {
 }
 
 /** edit = «بياناتي»: نفس الخطوات معبأة بالبيانات المحفوظة، والحفظ يستبدل سجل هذا الجهاز */
-/** loyaltyEnabled: برنامج النقاط الذهبية مفعّل ⇐ خيار «تفعيل النقاط الذهبية» في الخطوة 1؛ عند اختياره خطوة أخيرة: البريد ورمز التحقق
+/** loyaltyEnabled: برنامج النقاط الذهبية مفعّل ⇐ خيار «تفعيل النقاط الذهبية» في الخطوة الأخيرة: عند اختياره يظهر البريد ورمز التحقق
  *  (api: action=loyalty_otp)، والحفظ يُنشئ العضو (loyalty_join — lib/store-loyalty.ts) ثم تظهر بطاقة العضوية */
 export function GuestProfilePopup({ api, device, items, initial, edit = false, loyaltyEnabled = false, onDone, onLater }: {
   api: string; device: string; items: Item[]; initial: GuestProfileInitial; edit?: boolean; loyaltyEnabled?: boolean
   onDone: (saved: GuestProfileSaved) => void; onLater: () => void
 }) {
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1)
+  const [step, setStep] = useState<1 | 2 | 3>(1)
   const [joinLoyalty, setJoinLoyalty] = useState(false)
   const [email, setEmail] = useState("")
   const [code, setCode] = useState("")
   const [codeSentTo, setCodeSentTo] = useState("")
   const [sendingCode, setSendingCode] = useState(false)
   const [joined, setJoined] = useState<{ card_number: string; points: number; created: boolean; program_name: string; saved: GuestProfileSaved } | null>(null)
-  const totalSteps = joinLoyalty ? 4 : 3
+  const totalSteps = 3
   const [name, setName] = useState(initial.name)
   const [phone, setPhone] = useState(initial.phone)
   const [dob, setDob] = useState(() => {
@@ -103,8 +103,6 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
       const { problem } = birthDate()
       if (problem) { setError(problem); return }
       setStep(3)
-    } else if (step === 3 && joinLoyalty) {
-      setStep(4)
     }
   }
 
@@ -190,15 +188,6 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
                 <label className={field}><Phone className="h-5 w-5 shrink-0 text-[#9aa3b8]" />
                   <input className="h-full w-0 min-w-0 flex-1 bg-transparent text-base font-semibold outline-none placeholder:font-normal placeholder:text-[#9aa3b8]" dir="ltr" style={{ textAlign: "right" }} inputMode="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="رقم الجوال" autoComplete="tel" maxLength={20} /></label>
                 <div className="flex items-center gap-2.5 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-[13px] text-amber-800">⭐ عروض حصرية على أصنافك المفضلة — بلا رسائل مزعجة</div>
-                {loyaltyEnabled && (
-                  <label className={`flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-3.5 transition ${joinLoyalty ? "border-amber-500 bg-amber-50" : "border-[#edf0f5] bg-white"}`}>
-                    <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-amber-500" checked={joinLoyalty} onChange={(event) => setJoinLoyalty(event.target.checked)} />
-                    <span className="min-w-0">
-                      <b className="flex items-center gap-1.5 text-[15px] font-extrabold"><Crown className="h-4 w-4 text-amber-500" />تفعيل النقاط الذهبية</b>
-                      <span className="block text-[12.5px] leading-6 text-[#6b7590]">اكسب نقاطاً مع كل طلب واستبدلها بخصومات — نؤكد بريدك برمز في الخطوة الأخيرة</span>
-                    </span>
-                  </label>
-                )}
               </div>
             </>
           )}
@@ -274,24 +263,33 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
                 <input type="checkbox" className="h-5 w-5 shrink-0 accent-[#1e2a4a]" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
                 أوافق على استلام العروض والتهاني عبر الرسائل القصيرة وواتساب
               </label>
-            </div>
-          )}
-          {step === 4 && !joined && (
-            <div className="grid gap-3 pt-2">
-              <div><h2 className="flex items-center gap-2 text-xl font-extrabold"><Crown className="h-6 w-6 text-amber-500" />تفعيل النقاط الذهبية</h2>
-                <p className="text-[13px] leading-6 text-[#6b7590]">اكتب بريدك الإلكتروني ليصلك رمز التحقق، ثم أدخله لإتمام التسجيل</p></div>
-              <div className="grid grid-cols-[1fr_auto] gap-2">
-                <label className={field}><Mail className="h-5 w-5 shrink-0 text-[#9aa3b8]" />
-                  <input className="h-full w-0 min-w-0 flex-1 bg-transparent text-base font-semibold outline-none placeholder:font-normal placeholder:text-[#9aa3b8]" dir="ltr" style={{ textAlign: "right" }} type="email" inputMode="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="البريد الإلكتروني" maxLength={190} /></label>
-                <button type="button" onClick={() => void sendCode()} disabled={sendingCode} className="h-14 whitespace-nowrap rounded-2xl bg-[#1e2a4a] px-4 text-sm font-extrabold text-white disabled:opacity-60">
-                  {sendingCode ? <Loader2 className="h-5 w-5 animate-spin" /> : codeSentTo ? "إعادة الإرسال" : "إرسال الرمز"}</button>
-              </div>
-              {codeSentTo && (
-                <>
-                  <p className="rounded-2xl bg-emerald-50 px-3.5 py-2.5 text-[13px] text-emerald-800">أرسلنا رمزاً من 6 أرقام إلى <b dir="ltr">{codeSentTo}</b> — تحقق من البريد الوارد أو الرسائل غير المرغوبة</p>
-                  <label className={field}><KeyRound className="h-5 w-5 shrink-0 text-[#9aa3b8]" />
-                    <input className="h-full w-0 min-w-0 flex-1 bg-transparent text-center text-xl font-extrabold tracking-[0.5em] outline-none placeholder:text-base placeholder:font-normal placeholder:tracking-normal placeholder:text-[#9aa3b8]" dir="ltr" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(event) => setCode(toLatinDigits(event.target.value).replace(/\D/g, "").slice(0, 6))} placeholder="رمز التحقق" maxLength={6} /></label>
-                </>
+              {loyaltyEnabled && (
+                <div className={`grid gap-3 rounded-2xl border-2 p-3.5 transition ${joinLoyalty ? "border-amber-500 bg-amber-50/60" : "border-[#edf0f5] bg-white"}`}>
+                  <label className="flex cursor-pointer items-start gap-3">
+                    <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-amber-500" checked={joinLoyalty} onChange={(event) => { setJoinLoyalty(event.target.checked); setError("") }} />
+                    <span className="min-w-0">
+                      <b className="flex items-center gap-1.5 text-[15px] font-extrabold"><Crown className="h-4 w-4 text-amber-500" />تفعيل النقاط الذهبية</b>
+                      <span className="block text-[12.5px] leading-6 text-[#6b7590]">اكسب نقاطاً مع كل طلب واستبدلها بخصومات</span>
+                    </span>
+                  </label>
+                  {joinLoyalty && (
+                    <>
+                  <div className="grid grid-cols-[1fr_auto] gap-2">
+                    <label className={field}><Mail className="h-5 w-5 shrink-0 text-[#9aa3b8]" />
+                      <input className="h-full w-0 min-w-0 flex-1 bg-transparent text-base font-semibold outline-none placeholder:font-normal placeholder:text-[#9aa3b8]" dir="ltr" style={{ textAlign: "right" }} type="email" inputMode="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="البريد الإلكتروني" maxLength={190} /></label>
+                    <button type="button" onClick={() => void sendCode()} disabled={sendingCode} className="h-14 whitespace-nowrap rounded-2xl bg-[#1e2a4a] px-4 text-sm font-extrabold text-white disabled:opacity-60">
+                      {sendingCode ? <Loader2 className="h-5 w-5 animate-spin" /> : codeSentTo ? "إعادة الإرسال" : "إرسال الرمز"}</button>
+                  </div>
+                  {codeSentTo && (
+                    <>
+                      <p className="rounded-2xl bg-emerald-50 px-3.5 py-2.5 text-[13px] text-emerald-800">أرسلنا رمزاً من 6 أرقام إلى <b dir="ltr">{codeSentTo}</b> — تحقق من البريد الوارد أو الرسائل غير المرغوبة</p>
+                      <label className={field}><KeyRound className="h-5 w-5 shrink-0 text-[#9aa3b8]" />
+                        <input className="h-full w-0 min-w-0 flex-1 bg-transparent text-center text-xl font-extrabold tracking-[0.5em] outline-none placeholder:text-base placeholder:font-normal placeholder:tracking-normal placeholder:text-[#9aa3b8]" dir="ltr" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(event) => setCode(toLatinDigits(event.target.value).replace(/\D/g, "").slice(0, 6))} placeholder="رمز التحقق" maxLength={6} /></label>
+                    </>
+                  )}
+                        </>
+                  )}
+                </div>
               )}
             </div>
           )}
@@ -320,8 +318,8 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
             </div>
           ) : (
             <div className="grid grid-cols-[auto_1fr] gap-2">
-              <button type="button" onClick={() => { setError(""); setStep(step === 4 ? 3 : step === 3 ? 2 : 1) }} className="h-[54px] rounded-2xl bg-[#f1f3f8] px-5 font-bold text-[#4a5578]">رجوع</button>
-              {step === 2 || (step === 3 && joinLoyalty)
+              <button type="button" onClick={() => { setError(""); setStep(step === 3 ? 2 : 1) }} className="h-[54px] rounded-2xl bg-[#f1f3f8] px-5 font-bold text-[#4a5578]">رجوع</button>
+              {step === 2
                 ? <button type="button" onClick={next} className="flex h-[54px] items-center justify-center gap-2 rounded-2xl bg-[#1e2a4a] text-[17px] font-extrabold text-white">التالي <span aria-hidden>←</span></button>
                 : <button type="button" onClick={() => void save()} disabled={saving} className="flex h-[54px] items-center justify-center gap-2 rounded-2xl bg-amber-500 text-[17px] font-extrabold text-[#1e2a4a] disabled:opacity-70">
                     {saving ? <Loader2 className="h-5 w-5 animate-spin" /> : <Check className="h-5 w-5" strokeWidth={3} />}{joinLoyalty ? "تأكيد وتفعيل العضوية" : edit ? "حفظ التعديلات" : "حفظ والبدء"}</button>}

@@ -28,7 +28,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return await withGuestTable(token, async (table) => {
       const [company, menu, requests, profile, loyalty] = await Promise.all([guestCompany(), guestMenu(table), guestRequestsForDevice(table, device), deviceHasProfile(device).catch(() => null), storeLoyaltyEnabled()])
       return NextResponse.json({
-        company, table: { name: table.name, location: table.location_name, takeaway: table.takeaway }, currency: menu.currency, items: menu.items, catalog_count: menu.catalogCount, requests, profile_known: !!profile, loyalty_enabled: loyalty,
+        company, table: { name: table.name, location: table.location_name, takeaway: table.takeaway }, currency: menu.currency, items: menu.items, catalog_count: menu.catalogCount, menu_diag: menu.diag || null, requests, profile_known: !!profile, loyalty_enabled: loyalty,
       }, { headers })
     })
   } catch (error) {

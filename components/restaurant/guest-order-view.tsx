@@ -15,7 +15,7 @@ type Addon = { group: string; value: string }
 type CartLine = { key: string; product_id: number; quantity: number; note: string; addons: Addon[] }
 type GuestRequest = { id: number; kind: "order" | "waiter" | "bill"; lines: { name: string; quantity: number; price: number; addons?: Addon[] }[]; total: number; status: "pending" | "preparing" | "ready" | "rejected" | "done"; reject_reason: string | null; created_at: string; fulfillment?: "pickup" | "delivery" }
 type Data = {
-  company: { name: string; logo: string }; currency: string; items: MenuItem[]; catalog_count?: number; requests: GuestRequest[]
+  company: { name: string; logo: string }; currency: string; items: MenuItem[]; catalog_count?: number; menu_diag?: { price_category_id: number; price_category: string; priced_rows: number } | null; requests: GuestRequest[]
   table?: { name: string; location: string; takeaway?: boolean }
   store?: { name: string; delivery: boolean; note: string }
   /** المتجر: الأصناف على صفحات من الخادم (items = الصفحة الأولى فقط) */
@@ -611,7 +611,7 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
               ))
             : !menuEmpty
             ? <p className="col-span-full py-12 text-center text-sm text-stone-400">لا توجد أصناف مطابقة</p>
-            : <div className="col-span-full rounded-2xl bg-white p-6 text-center text-sm text-stone-500 ring-1 ring-stone-200"><b className="mb-1 block text-base text-stone-700">القائمة غير متاحة حالياً</b>{isStore ? "لا توجد أصناف متاحة للطلب حالياً — تواصل مع المتجر" : data.catalog_count ? "أصناف هذا الموقع بلا أسعار في «فئة السعر للطاولات» — يرجى إبلاغ النادل" : "لا توجد أصناف في مستودع هذا الموقع — يرجى إبلاغ النادل"}</div>)}
+            : <div className="col-span-full rounded-2xl bg-white p-6 text-center text-sm text-stone-500 ring-1 ring-stone-200"><b className="mb-1 block text-base text-stone-700">القائمة غير متاحة حالياً</b>{isStore ? "لا توجد أصناف متاحة للطلب حالياً — تواصل مع المتجر" : data.catalog_count ? <>أصناف هذا الموقع بلا أسعار في {isTakeaway ? "«فئة السعر للسفري»" : "«فئة السعر للطاولات»"} — يرجى إبلاغ النادل{data.menu_diag && <span className="mt-2 block text-xs text-stone-400">فئة السعر: {data.menu_diag.price_category || "—"} (#{data.menu_diag.price_category_id}) · أسعار مسجلة فيها: {data.menu_diag.priced_rows}</span>}</> : "لا توجد أصناف في مستودع هذا الموقع — يرجى إبلاغ النادل"}</div>)}
           {moreCount > 0 && visible.length > 0 && (
             // المتجر: الصفحة التالية تُحمّل تلقائياً عند الوصول لآخر القائمة (والزر احتياطي)
             <button type="button" ref={paged ? autoMoreRef : undefined} disabled={paged && pageLoading} onClick={showMore} className="col-span-full mx-auto mt-2 flex items-center justify-center gap-2 rounded-full bg-white px-8 py-3 text-sm font-bold text-emerald-800 shadow-sm ring-1 ring-stone-200 hover:ring-emerald-300">
