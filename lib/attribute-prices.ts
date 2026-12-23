@@ -54,3 +54,22 @@ export function categoryAttributeDeltas(group: { value_prices?: Record<string, u
   }
   return deltas
 }
+
+/**
+ * سعر «يبدأ من» لصنف بقائمة الطلب أونلاين: سعر الصنف + أقل فرق في كل مجموعة خصائص (كل مجموعة إلزامية).
+ * صنف بلا سعر في فئة السعر ومسعّر بقيم خصائصه فقط (سعر 0 + سعر القيمة) كان يُستبعد من القائمة لأن سعره 0 —
+ * إن كان أقل تركيب بلا سعر (قيمة غير مسعّرة) يُؤخذ أقل فرق موجب لكل مجموعة.
+ */
+export function variantsFromPrice(basePrice: number, groups: { values: string[]; prices?: Record<string, number> }[] | undefined) {
+  const list = (groups || []).filter((group) => group.values.length)
+  let lowest = Number(basePrice) || 0
+  let lowestPositive = lowest
+  for (const group of list) {
+    const deltas = group.values.map((value) => Number(group.prices?.[value] || 0))
+    const positive = deltas.filter((delta) => delta > 0)
+    lowest += Math.min(...deltas)
+    lowestPositive += positive.length ? Math.min(...positive) : 0
+  }
+  const result = lowest > 0 ? lowest : lowestPositive
+  return Math.max(0, Math.round(result * 100) / 100)
+}

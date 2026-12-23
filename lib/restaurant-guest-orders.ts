@@ -1,7 +1,7 @@
 import sql, { isPortalTenantDb, resolveCurrentDbName, withTenantDb } from "@/lib/database"
 import { runSchemaOnce } from "@/lib/schema-once"
 import { getSystemSettings } from "@/lib/system-settings"
-import { addonsPriceDelta } from "@/lib/attribute-prices"
+import { addonsPriceDelta, variantsFromPrice } from "@/lib/attribute-prices"
 import { cleanAddons, ensureRestaurantTables, locationSalePoint } from "@/lib/restaurant"
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -134,6 +134,8 @@ export async function locationQrToken(locationId: number, regenerate = false) {
 // ───────── القائمة ─────────
 export type GuestMenuItem = {
   id: number; name: string; category: string; unit_id: number | null; unit_name: string; price: number; has_image: boolean
+  /** سعر «يبدأ من» (صنف مسعّر بقيم خصائصه — سعره 0 بفئة السعر) */
+  from_price: number
   addon_groups: { name: string; values: string[]; prices: Record<string, number> }[]
 }
 
@@ -166,7 +168,9 @@ export async function guestMenu(table: GuestTable) {
         name: String(group.name || ""), values: (group.values || []).map(String), prices: group.prices && typeof group.prices === "object" ? group.prices : {},
       })),
     }))
-    .filter((item) => item.price > 0 && item.name)
+    // صنف سعره 0 بفئة السعر لكن قيم خصائصه مسعّرة («المتغيرات والخصائص») يظهر بسعر «يبدأ من»
+    .map((item) => ({ ...item, from_price: item.price > 0 ? item.price : variantsFromPrice(item.price, item.addon_groups) }))
+    .filter((item) => item.from_price > 0 && item.name)
   // catalogCount: أصناف مستودع الموقع قبل استبعاد الأصناف بلا سعر — لتوضيح سبب القائمة الفارغة
   // قائمة فارغة: فئة السعر المستخدمة فعلاً وعدد أسعارها المسجلة — تُعرض في رسالة الصفحة لتحديد السبب بدقة
   let diag: MenuDiag | undefined
@@ -228,6 +232,7 @@ export async function submitGuestRequest(table: GuestTable, input: any, clientIp
       const missing = item.addon_groups.filter((group) => !addons.some((addon) => addon.group === group.name)).map((group) => group.name)
       if (missing.length) throw new GuestOrderError(`اختر ${missing.join("، ")} لـ ${item.name}`)
       const price = Math.round((item.price + addonsPriceDelta(item.addon_groups, addons)) * 100) / 100
+      if (!(price > 0)) throw new GuestOrderError(`${item.name}: الاختيار المحدد بلا سعر — اختر غيره`)
       lines.push({ product_id: item.id, name: item.name, unit_id: item.unit_id, unit_name: item.unit_name, price, quantity, note: String(entry?.note || "").trim().slice(0, 200), addons })
       total += price * quantity
     }

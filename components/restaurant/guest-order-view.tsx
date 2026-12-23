@@ -10,7 +10,12 @@ import { Crown, UserRoundPen } from "lucide-react"
 import { Bell, Bike, Check, ChefHat, ChevronLeft, ChevronRight, Clock, Eye, EyeOff, Minus, Package, Plus, Receipt, Search, ShoppingBag, Store, Trash2, Wallet, X } from "lucide-react"
 
 type AddonGroup = { name: string; values: string[]; prices: Record<string, number> }
-type MenuItem = { id: number; name: string; category: string; unit_name: string; price: number; has_image: boolean; addon_groups: AddonGroup[] }
+type MenuItem = { id: number; name: string; category: string; unit_name: string; price: number; has_image: boolean; addon_groups: AddonGroup[]; from_price?: number }
+// صنف مسعّر بقيم خصائصه فقط (سعره 0): يُعرض «من» أقل سعر ممكن
+const shownPrice = (item: MenuItem) => (item.price > 0 ? item.price : Number(item.from_price) || 0)
+// مثل شاشة المطعم: صنف له «متغيرات وخصائص» مسعّرة ⇐ «حسب الاختيار» على البطاقة، والسعر الفعلي لكل قيمة في نافذة الاختيار
+const pricedGroup = (group: AddonGroup) => Object.values(group.prices || {}).some((value) => Number(value) !== 0)
+const byChoice = (item: MenuItem) => item.addon_groups.some(pricedGroup)
 type Addon = { group: string; value: string }
 type CartLine = { key: string; product_id: number; quantity: number; note: string; addons: Addon[] }
 type GuestRequest = { id: number; kind: "order" | "waiter" | "bill"; lines: { name: string; quantity: number; price: number; addons?: Addon[] }[]; total: number; status: "pending" | "preparing" | "ready" | "rejected" | "done"; reject_reason: string | null; created_at: string; fulfillment?: "pickup" | "delivery" }
@@ -589,8 +594,17 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
                 <div className="flex flex-1 flex-col p-3">
                   <h3 className="line-clamp-2 min-h-[2.7em] text-[14px] font-semibold leading-snug text-[#0f1111] group-hover:text-[#c7511f]">{item.name}</h3>
                   <span className="mt-0.5 truncate text-[11.5px] font-semibold text-[#007185]">{item.category}</span>
-                  {item.addon_groups.length > 0 && <p className="truncate text-[11px] text-emerald-700">{item.addon_groups.map((group) => group.name).join(" · ")}</p>}
-                  <div className="mt-2 flex items-start gap-0.5 tabular-nums" dir="ltr"><small className="mt-1 text-[11px] font-bold">{currency}</small><b className="text-[24px] font-black leading-none">{Math.trunc(item.price)}</b><small className="mt-0.5 text-[12px] font-bold">{money(item.price).split(".")[1]}</small></div>
+                  {/* قيم المتغيرات (مثل صغير · وسط · كبير) — المجموعة الأولى على البطاقة، والبقية بأسمائها */}
+                  {item.addon_groups.length > 0 && (
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {item.addon_groups[0].values.slice(0, 4).map((value) => <span key={value} className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-800 ring-1 ring-emerald-200">{value}</span>)}
+                      {item.addon_groups[0].values.length > 4 && <span className="px-1 text-[11px] font-bold text-emerald-700">+{item.addon_groups[0].values.length - 4}</span>}
+                      {item.addon_groups.length > 1 && <span className="truncate text-[11px] text-emerald-700">{item.addon_groups.slice(1).map((group) => group.name).join(" · ")}</span>}
+                    </div>
+                  )}
+                  {byChoice(item)
+                    ? <div className="mt-2 flex items-baseline gap-1.5"><b className="text-[15px] font-black text-[#0f1111]">حسب الاختيار</b>{shownPrice(item) > 0 && <small className="text-[11px] font-bold text-[#565959] tabular-nums">يبدأ من {money(shownPrice(item))} {currency}</small>}</div>
+                    : <div className="mt-2 flex items-start gap-0.5 tabular-nums" dir="ltr"><small className="mt-1 text-[11px] font-bold">{currency}</small><b className="text-[24px] font-black leading-none">{Math.trunc(shownPrice(item))}</b><small className="mt-0.5 text-[12px] font-bold">{money(shownPrice(item)).split(".")[1]}</small></div>}
                   {quantity > 0
                     ? <div className="mt-3 flex h-10 items-center justify-between rounded-full border-[3px] border-[#ffd814] px-0.5 text-[#0f1111]">
                         <button type="button" aria-label="زيادة" onClick={() => addItem(item)} className="grid h-8 w-8 place-items-center rounded-full hover:bg-stone-100 active:scale-90"><Plus className="h-4 w-4" /></button>
@@ -749,7 +763,7 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
           <div className="mx-auto mb-[max(1rem,env(safe-area-inset-bottom))] flex w-full max-w-xl items-center gap-3 rounded-2xl bg-white p-3" onClick={(event) => event.stopPropagation()}>
             <div className="min-w-0 flex-1">
               <h3 className="line-clamp-2 font-bold leading-snug">{zoom.name}</h3>
-              <b className="font-extrabold text-emerald-800 tabular-nums">{money(zoom.price)} <span className="text-xs text-stone-400">{currency}</span></b>
+              <b className="font-extrabold text-emerald-800 tabular-nums">{byChoice(zoom) ? "حسب الاختيار" : <>{money(shownPrice(zoom))} <span className="text-xs text-stone-400">{currency}</span></>}</b>
             </div>
             <div className="flex items-center gap-1 rounded-full bg-emerald-50 p-1 ring-1 ring-emerald-200">
               <button type="button" aria-label="إنقاص" disabled={qtyOf(zoom.id) === 0} onClick={() => removeOne(zoom.id)} className="grid h-10 w-10 place-items-center rounded-full bg-white text-emerald-800 shadow-sm disabled:opacity-35"><Minus className="h-4 w-4" /></button>
@@ -795,14 +809,20 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
                     return (
                       <button key={value} type="button" onClick={() => setPicker({ ...picker, addons: [...picker.addons.filter((addon) => addon.group !== group.name), { group: group.name, value }] })}
                         className={`rounded-xl px-4 py-2 text-sm font-bold ring-1 transition ${selected ? "bg-emerald-700 text-white ring-emerald-700" : "bg-white text-stone-700 ring-stone-200"}`}>
-                        {value}{extra ? ` (+${money(extra)})` : ""}
+                        {value}
+                        {/* المجموعة المسعّرة: السعر الفعلي للقيمة (سعر الصنف + فرقها) كشاشة المطعم؛ غيرها: الفرق إن وُجد */}
+                        {pricedGroup(group)
+                          ? <span className={`ms-1.5 tabular-nums ${selected ? "text-white/90" : "text-orange-600"}`}>{money(Math.max(0, picker.item.price + extra))}</span>
+                          : extra ? <span className={`ms-1.5 tabular-nums ${selected ? "text-white/90" : "text-orange-600"}`}>{extra > 0 ? "+" : "−"}{money(Math.abs(extra))}</span> : null}
                       </button>
                     )
                   })}
                 </div>
               </div>
             ))}
-            <button type="button" onClick={() => { addItem(picker.item, picker.addons); setPicker(null) }} className="mt-2 w-full rounded-2xl bg-emerald-700 py-3.5 text-base font-extrabold text-white shadow-lg">أضف إلى السلة</button>
+            <button type="button" onClick={() => { addItem(picker.item, picker.addons); setPicker(null) }} className="mt-2 w-full rounded-2xl bg-emerald-700 py-3.5 text-base font-extrabold text-white shadow-lg">
+              أضف إلى السلة{byChoice(picker.item) ? ` — ${money(Math.max(0, picker.item.price + picker.addons.reduce((sum, addon) => sum + Number(picker.item.addon_groups.find((group) => group.name === addon.group)?.prices?.[addon.value] || 0), 0)))} ${currency}` : ""}
+            </button>
           </div>
         </div>
       )}

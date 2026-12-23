@@ -1,6 +1,6 @@
 import sql, { isPortalTenantDb, resolveCurrentDbName, withTenantDb } from "@/lib/database"
 import { runSchemaOnce } from "@/lib/schema-once"
-import { addonsPriceDelta } from "@/lib/attribute-prices"
+import { addonsPriceDelta, variantsFromPrice } from "@/lib/attribute-prices"
 import { cleanAddons } from "@/lib/restaurant"
 import { normalizeArabicSearch } from "@/lib/arabic-search"
 import { GuestOrderError, guestCompany, guestTableToken, newTableSecret, parseGuestToken } from "@/lib/restaurant-guest-orders"
@@ -104,6 +104,8 @@ export async function storeQrToken(pointId: number, regenerate = false) {
 // ───────── القائمة ─────────
 export type StoreMenuItem = {
   id: number; name: string; category: string; unit_id: number | null; unit_name: string; price: number; has_image: boolean
+  /** سعر «يبدأ من» (صنف مسعّر بقيم خصائصه — سعره 0 بفئة السعر) */
+  from_price: number
   addon_groups: { name: string; values: string[]; prices: Record<string, number> }[]
 }
 const menuCache = new Map<string, { at: number; items: StoreMenuItem[]; currency: string; catalogCount: number }>()
@@ -132,7 +134,9 @@ export async function storeMenu(store: StorePoint) {
         name: String(group.name || ""), values: (group.values || []).map(String), prices: group.prices && typeof group.prices === "object" ? group.prices : {},
       })),
     }))
-    .filter((item) => item.price > 0 && item.name)
+    // صنف سعره 0 بفئة السعر لكن قيم خصائصه مسعّرة («المتغيرات والخصائص») يظهر بسعر «يبدأ من»
+    .map((item) => ({ ...item, from_price: item.price > 0 ? item.price : variantsFromPrice(item.price, item.addon_groups) }))
+    .filter((item) => item.from_price > 0 && item.name)
   const entry = { at: Date.now(), items, currency: String(store.point.currency_code || ""), catalogCount: all.length }
   menuCache.set(key, entry)
   if (menuCache.size > 200) menuCache.delete(menuCache.keys().next().value as string)
@@ -216,6 +220,7 @@ export async function submitStoreOrder(store: StorePoint, input: any, clientIp: 
     const missing = item.addon_groups.filter((group) => !addons.some((addon) => addon.group === group.name)).map((group) => group.name)
     if (missing.length) throw new GuestOrderError(`اختر ${missing.join("، ")} لـ ${item.name}`)
     const price = Math.round((item.price + addonsPriceDelta(item.addon_groups, addons)) * 100) / 100
+    if (!(price > 0)) throw new GuestOrderError(`${item.name}: الاختيار المحدد بلا سعر — اختر غيره`)
     lines.push({ product_id: item.id, name: item.name, unit_id: item.unit_id, unit_name: item.unit_name, price, quantity, note: String(entry?.note || "").trim().slice(0, 200), addons })
     total += price * quantity
   }
