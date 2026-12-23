@@ -1,0 +1,4 @@
+Open the account in a new tab
+Open the customer in a new tab
+Open the supplier in a new tab
+Open the item in a new tab

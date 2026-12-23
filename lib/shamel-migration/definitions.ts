@@ -195,6 +195,11 @@ export async function processCurrencies(rows: Row[], ctx: StepContext) {
   })
 }
 
+/** عملة الأساس = أول عملة معرّفة بالنظام (أصغر معرّف) — كما في getBaseCurrencyId */
+export async function baseCurrencyId(): Promise<number> {
+  return Number((await sql`SELECT MIN(id) AS id FROM currency`)[0]?.id) || 1
+}
+
 export async function currencyId(code: unknown): Promise<number | null> {
   const key = text(code).toUpperCase()
   return key ? mapOne("currency", key) : null
@@ -343,21 +348,24 @@ export async function processAccounts(rows: Row[], ctx: StepContext) {
   await eachRow(rows, ctx, (r) => r.code, async (r) => {
     const shamelCode = text(r.code)
     if (!shamelCode) return "skipped"
+    // حساب بلا عملة في الشامل ⇐ عملة الأساس (أول عملة معرّفة) — حتى عند إعادة الترحيل لحساب رُحّل سابقاً بلا عملة
+    const fillCurrency = async (id: number) => { await sql`UPDATE account_tbl SET currency_id = ${(await currencyId(r.currency_code)) ?? (await baseCurrencyId())} WHERE id = ${id} AND currency_id IS NULL` }
     const mapped = await mapOne("account", shamelCode)
     if (mapped) {
       // إعادة الترحيل: القائمة المالية وبنود الأصول/الخصوم/قائمة الدخل تُحدَّث دائماً من الشامل (حساب بلا بند يرث من أبيه بالتقرير)
       await updateRow("account_tbl", mapped, await accountClassification(r))
+      await fillCurrency(mapped)
       return "updated"
     }
     const code = await accountCodeFor(shamelCode)
     const existing = (await sql`SELECT id FROM account_tbl WHERE code = ${code} LIMIT 1`)[0] as any
-    if (existing) { await mapSet("account", shamelCode, Number(existing.id)); return "updated" }
+    if (existing) { await mapSet("account", shamelCode, Number(existing.id)); await fillCurrency(Number(existing.id)); return "updated" }
     const fatherId = text(r.father_code) ? await mapOne("account", text(r.father_code)) : null
     if (text(r.father_code) && !fatherId) ctx.warn(shamelCode, `الحساب الأب ${text(r.father_code)} غير موجود — أُضيف كحساب رئيسي`)
     const father = fatherId ? ((await sql`SELECT level_no, finanical_list_id, finanical_list_assests_id, finanical_list_liabilities_id, finanical_list_income_id FROM account_tbl WHERE id = ${fatherId}`)[0] as any) : null
     const own = await accountClassification(r)
     const hasOwn = Boolean(own.finanical_list_assests_id || own.finanical_list_liabilities_id || own.finanical_list_income_id)
-    const curr = await currencyId(r.currency_code)
+    const curr = (await currencyId(r.currency_code)) ?? (await baseCurrencyId())
     const name = text(r.name) || shamelCode
     const created = await insertRow("account_tbl", {
       company_id: companyId, code, type: 1, name, name_lang2: text(r.name_lang2) || null, father_id: fatherId,
@@ -438,7 +446,7 @@ export async function processCustomers(rows: Row[], ctx: StepContext) {
     if (!accountIdValue) {
       accountIdValue = await ensureCustomerAccount({
         code, name, fatherId, levelNo,
-        currencyId: (await currencyId(r.currency_code)) || 1,
+        currencyId: (await currencyId(r.currency_code)) ?? (await baseCurrencyId()),
         allowTransWithDiffCurr: num(r.allow_trans_with_diff_curr) ? 1 : 0,
         isCalcCurrDiffRates: num(r.iscalc_curr_diff_rates_asint) === 1,
         accountType: isEmployee ? EMPLOYEE_ACCOUNT_TYPE : resolveAccountType(type),
@@ -447,6 +455,8 @@ export async function processCustomers(rows: Row[], ctx: StepContext) {
       await updateRow("account_tbl", accountIdValue, { name_lang2: text(r.name_lang2) || null, notes: `مُرحَّل من انظمة اخرى (${shamelCode})` })
       await mapSet("account", shamelCode, accountIdValue)
     }
+    // حساب العميل بلا عملة ⇐ عملة الأساس (أول عملة معرّفة)
+    await sql`UPDATE account_tbl SET currency_id = ${(await currencyId(r.currency_code)) ?? (await baseCurrencyId())} WHERE id = ${accountIdValue} AND currency_id IS NULL`
     // القائمة المالية وبنود الميزانية/الدخل من حساب الشامل (عند الإنشاء وإعادة الترحيل) — صف بلا حساب بالشامل يبقى كما هو
     if (r.finanical_list_id != null && text(r.finanical_list_id) !== "") await updateRow("account_tbl", accountIdValue, await accountClassification(r))
     // إعادة الترحيل تصحّح نوع حسابات موظفين رُحّلت سابقاً كحساب محاسبي (1)

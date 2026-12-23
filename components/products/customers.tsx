@@ -51,6 +51,7 @@ import { ImageThumbnail } from "@/components/common/ImageUploadField"
 import { useNavigationGuard } from "@/lib/navigation-guard"
 import { openReceivablesStatement } from "@/lib/statement-prefill"
 import { consumeNewRecordParam } from "@/lib/new-record-param"
+import { consumeRecordHandoff, RECORD_HANDOFF_KEYS } from "@/components/common/record-link"
 interface CustomersProps {
   isSupplier?: boolean;
   isSubscriber?: boolean;
@@ -1548,6 +1549,16 @@ export default function Customers({ isSupplier, isSubscriber, isSalesman }: Cust
     if (consumeNewRecordParam("customers")) void handleNewCustomer(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canCreate])
+
+  // عميل/مورد مطلوب من تقرير/أداة (فتح في تبويب جديد): يُفتح بعد تحميل الصلاحيات
+  const recordFromHandoffRef = useRef(false)
+  useEffect(() => {
+    if (recordFromHandoffRef.current || !canView) return
+    recordFromHandoffRef.current = true
+    const requested = consumeRecordHandoff(RECORD_HANDOFF_KEYS.customer)
+    if (requested) handleEditCustomer((customers.find((item) => Number(item.id) === requested) || { id: requested }) as Customer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canView])
 
   // نسخ: سجل جديد برقم جديد يحمل بيانات السجل الحالي (بلا معرّف/حساب) — يُعدّ تعديلاً غير محفوظ.
   const handleCloneCustomer = () => {

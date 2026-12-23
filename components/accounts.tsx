@@ -3,6 +3,7 @@
 import { tr, appDir } from "@/lib/i18n"
 import { confirmYesNo } from "@/components/ui/confirm-host"
 import { consumeNewRecordParam } from "@/lib/new-record-param"
+import { consumeRecordHandoff, RECORD_HANDOFF_KEYS } from "@/components/common/record-link"
 import { useEffect, useMemo, useState } from "react"
 import { BookOpen as BookOpenIcon, CheckCircle, FileSpreadsheet, Plus, RefreshCw } from "lucide-react"
 import { VoucherListHero, VoucherStats } from "@/components/common/voucher-list-shell"
@@ -297,6 +298,9 @@ export default function Accounts() {
   // /?section=accounts&new=1 (زر "تعريف حساب" في بحث الحسابات): يفتح نافذة حساب جديد داخل النظام
   useEffect(() => {
     if (consumeNewRecordParam("accounts")) handleNew()
+    // حساب مطلوب من تقرير/أداة (فتح في تبويب جديد)
+    const requested = consumeRecordHandoff(RECORD_HANDOFF_KEYS.account)
+    if (requested) { setSelectedUnifiedAccountId(requested); setShowUnifiedPopup(true) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

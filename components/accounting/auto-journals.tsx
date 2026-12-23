@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import Messages from "@/components/common/Messages"
 import { cn } from "@/lib/utils"
+import { RecordLink } from "@/components/common/record-link"
 
 // شاشات القيود الآلية — الواجهة الخلفية في app/api/auto-journals/* والمنطق المشترك في lib/auto-journals.ts.
 
@@ -325,7 +326,7 @@ export function VisaCommissionJournalsPage() {
           columns={[
             { header: tr("سند القبض"), cell: (row) => <span className="font-mono font-black text-cyan-700">{row.vch_code}</span> },
             { header: tr("التاريخ"), cell: (row) => <span dir="ltr">{row.vch_date}</span> },
-            { header: tr("العميل"), cell: (row) => <b>{row.customer_name || "—"}</b> },
+            { header: tr("العميل"), cell: (row) => <RecordLink kind="customer" id={(row as any).customer_id}><b>{row.customer_name || "—"}</b></RecordLink> },
             { header: tr("البطاقة"), cell: (row) => <>{row.card_type_name}<small className="block font-mono text-slate-400">{row.card_no}</small></> },
             { header: tr("المبلغ"), cell: (row) => <span className="font-black text-emerald-700" dir="ltr">{fmt(row.amount)} {row.currency_code}</span> },
             { header: tr("العمولة"), cell: (row) => <span className="font-black text-rose-700" dir="ltr">{fmt(row.commission)} <small className="text-slate-400">({row.commission_percent}%)</small></span> },
@@ -560,7 +561,7 @@ export function AccountCurrencyTransferJournalsPage() {
           title={tr("الأرصدة بعملات أخرى")} hint={tr("الرصيد: مدين موجب، دائن سالب. أسعار الصرف قابلة للتعديل قبل التنفيذ.")}
           rows={rows} keyOf={keyOf} selection={selection} loading={loading} empty={tr("اضغط تنفيذ أولي لاحتساب الأرصدة")}
           columns={[
-            { header: tr("الحساب"), cell: (row) => <><b className="font-mono">{row.account_code}</b> {row.account_name}</> },
+            { header: tr("الحساب"), cell: (row) => <RecordLink kind="account" id={row.account_id}><b className="font-mono">{row.account_code}</b> {row.account_name}</RecordLink> },
             { header: tr("المبلغ المحوَّل"), cell: (row) => <span className={cn("font-black", row.balance > 0 ? "text-emerald-700" : "text-rose-700")} dir="ltr">{fmt(row.balance)} {row.trans_currency_code}</span> },
             { header: tr("سعر الصرف"), cell: (row) => rateInput(row, "trans") },
             { header: tr("عملة الحساب"), cell: (row) => row.account_currency_code },
@@ -682,7 +683,7 @@ export function CurrencyDifferenceJournalsPage() {
           title={tr("فرق العملة {0}", currencyCode)} hint={tr("حسابات الميزانية الخاضعة لفرق العملة: الحساب بهذه العملة يُقيَّم بكامل رصيده بعملته، وحساب عملة الأساس بحركاته بهذه العملة فقط. القيم بعملة الأساس عدا الرصيد.")}
           rows={rows} keyOf={(row) => String(row.account_id)} selection={selection} loading={loading} empty={tr("اختر العملة وسعر الصرف ثم اضغط تنفيذ أولي")}
           columns={[
-            { header: tr("الحساب"), cell: (row) => <><b className="font-mono">{row.account_code}</b> {row.account_name}</> },
+            { header: tr("الحساب"), cell: (row) => <RecordLink kind="account" id={row.account_id}><b className="font-mono">{row.account_code}</b> {row.account_name}</RecordLink> },
             { header: tr("عملة الحساب"), cell: (row) => <span className={cn("rounded-full px-2 py-0.5 text-xs", row.own_currency ? "bg-indigo-50 text-indigo-700" : "bg-slate-100 text-slate-600")} title={row.own_currency ? tr("كامل رصيد الحساب بعملته") : tr("حركات هذه العملة فقط")}>{row.account_currency_code || "—"}</span> },
             { header: tr("الرصيد {0}", currencyCode), cell: (row) => <span dir="ltr">{fmt(row.balance)}</span> },
             { header: tr("الرصيد بعملة الأساس"), cell: (row) => <span dir="ltr">{fmt(row.base_balance)}</span> },

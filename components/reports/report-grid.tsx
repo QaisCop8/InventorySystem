@@ -3,6 +3,7 @@
 import { tr, appDir } from "@/lib/i18n"
 import { useEffect, useMemo, useRef, type ReactNode } from "react"
 import DataGridView from "@/components/common/DataGridView"
+import { detectRecordLink, RecordLink, type RecordKind } from "@/components/common/record-link"
 
 // شبكة التقارير الموحّدة: كل جداول التقارير تُعرض عبر DataGridView (Wijmo) — تمرير افتراضي سريع لآلاف الأسطر، وقائمة
 // الزر الأيمن (ترتيب، تثبيت، ملاءمة العرض، اختيار الأعمدة، تجميع، تصدير) وصف مجاميع بالأسفل.
@@ -23,6 +24,9 @@ export type ReportGridColumn<T = any> = {
   /** عدد الخانات العشرية للأرقام (افتراضي إعدادات النظام) */
   decimals?: number
   visible?: boolean
+  /** فتح الحساب/العميل/الصنف في تبويب جديد بالنقر — يُكتشف تلقائياً من اسم العمود (account_name، customer_name،
+   *  product_code...) إن كان معرّفه في الصف (account_id/customer_id/product_id)؛ false يعطّله، أو حدّد النوع والمعرّف */
+  link?: false | { kind: RecordKind; id: (row: T) => unknown }
 }
 
 type Props<T> = {
@@ -121,6 +125,18 @@ export function ReportGrid<T extends Record<string, any>>({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dataSource, columns])
 
+  // روابط السجلات: فقط إن كان المعرّف موجوداً في أسطر هذا التقرير
+  const links = useMemo(() => {
+    const result: Record<string, { kind: RecordKind; id: (row: any) => unknown }> = {}
+    for (const column of visibleColumns) {
+      if (column.render || column.link === false || column.type === "number") continue
+      const link = column.link || detectRecordLink(column.key)
+      if (link && rows.some((row) => Number(link.id(row)) > 0)) result[column.key] = link
+    }
+    return result
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, columns])
+
   const scheme = useMemo(() => {
     // عمود الترقيم يبقى مع وجود مجاميع (يحمل نص «الإجمالي»)
     const serial = showSerial || hasTotals ? [{
@@ -141,12 +157,18 @@ export function ReportGrid<T extends Record<string, any>>({
           dataType: isNumber ? "Number" : undefined,
           format: isNumber ? `n${column.decimals ?? 2}` : undefined,
           ...(customTotal ? { isFooterCustomValue: true, footerCustomValue: footerValue } : {}),
-          body: column.render ? (cell: any) => column.render!(cell.item ?? cell.row?.dataItem) : undefined,
+          body: column.render ? (cell: any) => column.render!(cell.item ?? cell.row?.dataItem)
+            : links[column.key] ? (cell: any) => {
+              const item = cell.item ?? cell.row?.dataItem
+              const text = item?.[name]
+              const id = item ? links[column.key].id(item) : null
+              return Number(id) > 0 && text != null && text !== "" ? <RecordLink kind={links[column.key].kind} id={id as number}>{String(text)}</RecordLink> : text == null ? "" : String(text)
+            } : undefined,
         }
       })],
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [columns, showSerial, hasTotals, totalLabel, sums])
+  }, [columns, showSerial, hasTotals, totalLabel, sums, links])
 
   // الطباعة: report-print يستدعي هذه الدالة من عنصر الشبكة (الجدول الكامل بدل المرسوم على الشاشة فقط)
   useEffect(() => {
