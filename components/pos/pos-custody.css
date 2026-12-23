@@ -222,3 +222,44 @@
 :root:not(.dark) .pos-custody .pc-rows-head { font-weight: 700; }
 :root:not(.dark) .pos-custody .pc-alert { border-color: #f3e6c6; background: #fffaf0; color: #94702a; font-weight: 600; }
 :root:not(.dark) .pos-custody .pc-chip { background: var(--pc-soft); }
+
+/* ── 2026-12-23 «مضغوط»: نافذة العهدة أصغر — هوامش وارتفاعات وحقول أقل (كل الأوضاع) ── */
+.pos-custody .pc-head { margin: 10px 10px 0; padding: 8px 12px; border-radius: 18px; }
+.pos-custody .pc-brand { width: 36px; height: 36px; border-radius: 12px; }
+.pos-custody .pc-brand svg { width: 18px; height: 18px; }
+.pos-custody .pc-title { font-size: 16px; }
+.pos-custody .pc-desc { font-size: 11.5px; }
+.pos-custody .pc-chip { height: 28px; padding: 0 10px; }
+.pos-custody > button[class*="absolute"] { top: 16px; inset-inline-end: 16px; }
+.pos-custody .pc-body { gap: 10px; padding: 10px 12px; }
+.pos-custody .pc-tabs { padding: 3px; gap: 4px; }
+.pos-custody .pc-tab { height: 32px; padding: 0 14px; font-size: 12.5px; }
+.pos-custody .pc-tab svg { width: 14px; height: 14px; }
+.pos-custody .pc-view { height: 34px; padding: 0 10px; font-size: 12.5px; }
+.pos-custody .pc-stats { gap: 8px; }
+.pos-custody .pc-stat, .pos-custody .pc-fact { padding: 6px 12px; border-radius: 12px; }
+.pos-custody .pc-stat span, .pos-custody .pc-fact span { font-size: 10.5px; }
+.pos-custody .pc-stat strong { font-size: 15px; }
+.pos-custody .pc-fact strong { font-size: 13px; }
+.pos-custody .pc-card { border-radius: 16px; }
+.pos-custody .pc-card-title { padding: 8px 14px; font-size: 12.5px; }
+.pos-custody .pc-card-body { padding: 10px 12px; }
+.pos-custody .pc-card-body > .grid { gap: 8px; }
+.pos-custody .pc-row { gap: 8px; padding-block: 5px; padding-inline: 12px 6px; border-radius: 14px; }
+.pos-custody .pc-cur { font-size: 13px; }
+.pos-custody .pc-cur small { font-size: 10.5px; }
+.pos-custody input:not([type=checkbox]):not([type=radio]) { height: 36px; border-radius: 10px; }
+.pos-custody .pc-table thead th { padding: 7px 12px; }
+.pos-custody .pc-table tbody th, .pos-custody .pc-table tbody td { padding: 6px 12px; }
+.pos-custody .pc-table input { height: 32px; }
+.pos-custody .pc-total { gap: 6px 14px; padding-block: 8px; padding-inline: 8px 16px; }
+.pos-custody .pc-total:has(.pc-total-item + .pc-total-item) { border-radius: 18px; }
+.pos-custody .pc-total-icon { width: 34px; height: 34px; }
+.pos-custody .pc-total-icon svg { width: 17px; height: 17px; }
+.pos-custody .pc-total-item span { font-size: 11.5px; }
+.pos-custody .pc-total-item strong { font-size: 18px !important; }
+.pos-custody .pc-total:has(.pc-total-item + .pc-total-item) .pc-total-item { gap: 3px; }
+.pos-custody .pc-option { gap: 6px; padding: 10px 12px; border-radius: 14px; }
+.pos-custody .pc-alert { padding: 8px 12px; border-radius: 12px; font-size: 12.5px; }
+.pos-custody .pc-foot { gap: 8px; padding: 8px 12px 12px; }
+.pos-custody .pc-confirm, .pos-custody .pc-cancel { max-width: 200px; height: 42px; font-size: 14px; }

@@ -75,7 +75,7 @@ export function PosHandoverDialog(p: Props) {
 
   // بنمط شاشة الكاشير "Floating dock" — pos-custody.css
   return <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent dir={appDir()} className="pos-custody flex h-[calc(100%-1.5rem)] max-h-[860px] w-[calc(100%-1.5rem)] max-w-[1040px] flex-col gap-0 overflow-hidden p-0" onKeyDown={event => { if (event.key === "F3") { event.preventDefault(); if (valid && !busy) onConfirm(); return } moveToNextField(event) }}>
+    <DialogContent dir={appDir()} className="pos-custody flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-[880px] flex-col gap-0 overflow-hidden p-0" onKeyDown={event => { if (event.key === "F3") { event.preventDefault(); if (valid && !busy) onConfirm(); return } moveToNextField(event) }}>
       <DialogHeader className="pc-head shrink-0">
         <div className="pc-head-row"><span className="pc-brand">{closing ? <LockKeyhole /> : <HandCoins />}</span><div className="min-w-0"><span className="pc-eyebrow">{tr("العهدة")}</span><DialogTitle className="pc-title">{closing ? tr("إغلاق الوردية") : tr("العهدة")}</DialogTitle><DialogDescription className="pc-desc">{closing ? tr("المبلغ المعدود حسب المبالغ المدخلة في تفاصيل التسليم حسب العملة") : tr("إدارة عهدة الوردية والأرصدة حسب العملة")}</DialogDescription></div><span className="pc-chip max-sm:hidden"><UserRound />{userName || tr("الكاشير")}</span></div>
       </DialogHeader>
@@ -87,7 +87,7 @@ export function PosHandoverDialog(p: Props) {
           {showDetails && <div className="pc-stats">{stats.map(card => <div key={card.label} className={"pc-stat" + (card.strong ? " is-strong" : "")}><span>{card.label}</span><strong dir="ltr">{card.value}</strong></div>)}</div>}
           {closing ? <>
             <section className="pc-card"><h3 className="pc-card-title">{tr("المبلغ المعدود")}</h3><div className="pc-card-body">
-              <div className="grid gap-3 sm:grid-cols-2">{currencies.map(row => <div key={row.currency_id} className="pc-row" style={{ gridTemplateColumns: "minmax(0,1fr) minmax(0,1.4fr)" }}><label htmlFor={`counted-${row.currency_id}`} className="pc-cur">{row.currency_code}<small>{row.currency_name}</small></label><Input id={`counted-${row.currency_id}`} aria-label={tr("المبلغ المعدود {0}", row.currency_code)} type="number" min="0" step="0.01" value={amounts[row.currency_id] ?? 0} onFocus={event => event.currentTarget.select()} onChange={event => onCurrencyAmountChange(row.currency_id, Number(event.target.value))} className="!h-12 text-end !text-xl" dir="ltr" /></div>)}</div>
+              <div className="grid gap-3 sm:grid-cols-2">{currencies.map(row => <div key={row.currency_id} className="pc-row" style={{ gridTemplateColumns: "minmax(0,1fr) minmax(0,1.4fr)" }}><label htmlFor={`counted-${row.currency_id}`} className="pc-cur">{row.currency_code}<small>{row.currency_name}</small></label><Input id={`counted-${row.currency_id}`} aria-label={tr("المبلغ المعدود {0}", row.currency_code)} type="number" min="0" step="0.01" value={amounts[row.currency_id] ?? 0} onFocus={event => event.currentTarget.select()} onChange={event => onCurrencyAmountChange(row.currency_id, Number(event.target.value))} className="!h-10 text-end !text-lg" dir="ltr" /></div>)}</div>
             </div></section>
             {showDetails && totalsSummary}
           </> : <>
