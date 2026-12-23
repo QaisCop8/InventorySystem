@@ -54,6 +54,7 @@ import { I18N_BUILD } from "@/lib/i18n-build"
 import { HydrationLanguageGate } from "@/components/i18n/hydration-language-gate"
 import { DomTranslationFallback } from "@/components/i18n/dom-translation-fallback"
 import "./globals.css"
+import "./soft-ui.css"
 
 const inter = Inter({
   subsets: ["latin", "latin-ext"],
