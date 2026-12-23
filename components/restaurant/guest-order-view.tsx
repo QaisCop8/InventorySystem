@@ -15,7 +15,10 @@ type MenuItem = { id: number; name: string; category: string; unit_name: string;
 const shownPrice = (item: MenuItem) => (item.price > 0 ? item.price : Number(item.from_price) || 0)
 // مثل شاشة المطعم: صنف له «متغيرات وخصائص» مسعّرة ⇐ «حسب الاختيار» على البطاقة، والسعر الفعلي لكل قيمة في نافذة الاختيار
 const pricedGroup = (group: AddonGroup) => Object.values(group.prices || {}).some((value) => Number(value) !== 0)
-const byChoice = (item: MenuItem) => item.addon_groups.some(pricedGroup)
+// كل صنف له «متغيرات وخصائص» ⇐ «حسب الاختيار» (كشاشة المطعم) حتى لو كانت قيمه بلا أسعار منفصلة
+const byChoice = (item: MenuItem) => item.addon_groups.length > 0
+const pickerTotal = (picker: { item: MenuItem; addons: Addon[] }) =>
+  Math.max(0, picker.item.price + picker.addons.reduce((sum, addon) => sum + Number(picker.item.addon_groups.find((group) => group.name === addon.group)?.prices?.[addon.value] || 0), 0))
 type Addon = { group: string; value: string }
 type CartLine = { key: string; product_id: number; quantity: number; note: string; addons: Addon[] }
 type GuestRequest = { id: number; kind: "order" | "waiter" | "bill"; lines: { name: string; quantity: number; price: number; addons?: Addon[] }[]; total: number; status: "pending" | "preparing" | "ready" | "rejected" | "done"; reject_reason: string | null; created_at: string; fulfillment?: "pickup" | "delivery" }
@@ -603,7 +606,7 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
                     </div>
                   )}
                   {byChoice(item)
-                    ? <div className="mt-2 flex items-baseline gap-1.5"><b className="text-[15px] font-black text-[#0f1111]">حسب الاختيار</b>{shownPrice(item) > 0 && <small className="text-[11px] font-bold text-[#565959] tabular-nums">يبدأ من {money(shownPrice(item))} {currency}</small>}</div>
+                    ? <div className="mt-2 flex items-baseline gap-1.5"><b className="text-[15px] font-black text-[#0f1111]">حسب الاختيار</b></div>
                     : <div className="mt-2 flex items-start gap-0.5 tabular-nums" dir="ltr"><small className="mt-1 text-[11px] font-bold">{currency}</small><b className="text-[24px] font-black leading-none">{Math.trunc(shownPrice(item))}</b><small className="mt-0.5 text-[12px] font-bold">{money(shownPrice(item)).split(".")[1]}</small></div>}
                   {quantity > 0
                     ? <div className="mt-3 flex h-10 items-center justify-between rounded-full border-[3px] border-[#ffd814] px-0.5 text-[#0f1111]">
@@ -796,7 +799,10 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
         <div className="fixed inset-0 z-50 flex items-end bg-black/40" onClick={() => setPicker(null)}>
           <div className="mx-auto max-h-[85dvh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl" onClick={(event) => event.stopPropagation()}>
             <div className="mb-3 flex items-center gap-2">
-              <h2 className="text-lg font-extrabold">{picker.item.name}</h2>
+              <div className="min-w-0">
+                <h2 className="text-lg font-extrabold">{picker.item.name}</h2>
+                <b className="text-base font-black text-emerald-800 tabular-nums">{money(pickerTotal(picker))} <span className="text-xs text-stone-400">{currency}</span></b>
+              </div>
               <button type="button" aria-label="إغلاق" onClick={() => setPicker(null)} className="ms-auto grid h-9 w-9 place-items-center rounded-full bg-stone-100"><X className="h-4 w-4" /></button>
             </div>
             {picker.item.addon_groups.map((group) => (
@@ -811,7 +817,7 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
                         className={`rounded-xl px-4 py-2 text-sm font-bold ring-1 transition ${selected ? "bg-emerald-700 text-white ring-emerald-700" : "bg-white text-stone-700 ring-stone-200"}`}>
                         {value}
                         {/* المجموعة المسعّرة: السعر الفعلي للقيمة (سعر الصنف + فرقها) كشاشة المطعم؛ غيرها: الفرق إن وُجد */}
-                        {pricedGroup(group)
+                        {pricedGroup(group) || picker.item.addon_groups.length === 1
                           ? <span className={`ms-1.5 tabular-nums ${selected ? "text-white/90" : "text-orange-600"}`}>{money(Math.max(0, picker.item.price + extra))}</span>
                           : extra ? <span className={`ms-1.5 tabular-nums ${selected ? "text-white/90" : "text-orange-600"}`}>{extra > 0 ? "+" : "−"}{money(Math.abs(extra))}</span> : null}
                       </button>
@@ -821,7 +827,8 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
               </div>
             ))}
             <button type="button" onClick={() => { addItem(picker.item, picker.addons); setPicker(null) }} className="mt-2 w-full rounded-2xl bg-emerald-700 py-3.5 text-base font-extrabold text-white shadow-lg">
-              أضف إلى السلة{byChoice(picker.item) ? ` — ${money(Math.max(0, picker.item.price + picker.addons.reduce((sum, addon) => sum + Number(picker.item.addon_groups.find((group) => group.name === addon.group)?.prices?.[addon.value] || 0), 0)))} ${currency}` : ""}
+              {/* سعر السطر بالاختيار الحالي دائماً (سعر الصنف + فروق القيم المختارة) */}
+              أضف إلى السلة — {money(pickerTotal(picker))} {currency}
             </button>
           </div>
         </div>
