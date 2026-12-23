@@ -170,3 +170,46 @@
 .pos-custody .pc-hint { padding: 8px 14px; color: var(--pc-muted); font-size: 11.5px; }
 .pos-custody .pc-log { flex: 1 1 auto; min-height: 0; }
 @media (max-width: 640px) { .pos-custody .pc-stats { gap: 6px; } .pos-custody .pc-stat { padding: 8px 10px; } .pos-custody .pc-stat strong { font-size: 14px; } }
+
+/* ── 2026-12-23 «ناعم»: نفس التخطيط بألوان هادئة — خلفية فاتحة بلا تدرجات، حدود رفيعة، ظلال خفيفة، أوزان خط أخف.
+   الإجمالي وزر التأكيد والتبويب النشط بخلفية نعناعية فاتحة بدل الأخضر الداكن. (الوضع الفاتح فقط؛ الداكن كما هو) ── */
+.pos-custody .pc-views { overflow-y: hidden; scrollbar-width: none; }
+.pos-custody .pc-views::-webkit-scrollbar { display: none; }
+:root:not(.dark) .pos-custody {
+  --pc-ink: #1f3a34;
+  --pc-muted: #7a9189;
+  --pc-edge: #e6efec;
+  --pc-soft: #f6faf8;
+  --pc-accent-soft: #e9f7f1;
+  border-color: #e6efec !important;
+  background: #fbfdfc !important;
+  box-shadow: 0 30px 70px -40px rgb(16 92 72 / 30%) !important;
+}
+:root:not(.dark) .pos-custody .pc-head { border-color: var(--pc-edge); background: #fff; box-shadow: none; }
+:root:not(.dark) .pos-custody .pc-brand { color: var(--pc-accent); background: var(--pc-accent-soft); box-shadow: none; }
+:root:not(.dark) .pos-custody .pc-title { font-weight: 800; }
+:root:not(.dark) .pos-custody .pc-tabs { background: var(--pc-soft); box-shadow: none; }
+:root:not(.dark) .pos-custody .pc-tab { font-weight: 700; color: var(--pc-muted); }
+:root:not(.dark) .pos-custody .pc-tab[aria-selected=true] { color: var(--pc-accent-strong); background: #fff; box-shadow: 0 1px 3px rgb(16 92 72 / 12%); }
+:root:not(.dark) .pos-custody .pc-tab[aria-selected=true] svg { color: var(--pc-accent); }
+:root:not(.dark) .pos-custody .pc-view { font-weight: 700; }
+:root:not(.dark) .pos-custody .pc-view[aria-selected=true] { border-bottom-width: 2px; }
+:root:not(.dark) .pos-custody .pc-card { border-color: var(--pc-edge); background: #fff; box-shadow: 0 1px 2px rgb(16 92 72 / 5%); }
+:root:not(.dark) .pos-custody .pc-card-title { font-weight: 700; color: var(--pc-muted); }
+:root:not(.dark) .pos-custody .pc-card-title::before { width: 6px; height: 6px; box-shadow: none; }
+:root:not(.dark) .pos-custody .pc-stat, :root:not(.dark) .pos-custody .pc-fact { background: #fff; }
+:root:not(.dark) .pos-custody .pc-stat strong { font-weight: 800; }
+:root:not(.dark) .pos-custody .pc-stat.is-strong { border-color: #cdeee0; background: var(--pc-accent-soft); }
+:root:not(.dark) .pos-custody .pc-row { border-color: var(--pc-edge); background: var(--pc-soft); }
+:root:not(.dark) .pos-custody .pc-cur { font-weight: 800; }
+:root:not(.dark) .pos-custody input:not([type=checkbox]):not([type=radio]) { border-color: #e1ebe7; font-weight: 600; }
+:root:not(.dark) .pos-custody .pc-total { color: var(--pc-ink); border: 1px solid #cdeee0; background: var(--pc-accent-soft); box-shadow: none; }
+:root:not(.dark) .pos-custody .pc-total-icon { color: var(--pc-accent); background: #fff; }
+:root:not(.dark) .pos-custody .pc-total-item span { color: var(--pc-muted); font-weight: 600; }
+:root:not(.dark) .pos-custody .pc-total-item strong { color: var(--pc-ink); font-size: 22px; font-weight: 800; }
+:root:not(.dark) .pos-custody .pc-total-item.is-plus strong { color: #0b7f63; }
+:root:not(.dark) .pos-custody .pc-total-item.is-minus strong { color: #c0392b; }
+:root:not(.dark) .pos-custody .pc-confirm { background: var(--pc-accent); box-shadow: 0 8px 18px -12px var(--pc-accent); font-weight: 800; }
+:root:not(.dark) .pos-custody .pc-confirm:hover:not(:disabled) { background: var(--pc-accent-strong); transform: none; box-shadow: 0 8px 18px -12px var(--pc-accent); }
+:root:not(.dark) .pos-custody .pc-cancel { font-weight: 700; }
+:root:not(.dark) .pos-custody .pc-table .pc-sum th, :root:not(.dark) .pos-custody .pc-table .pc-sum td { font-weight: 800; }
