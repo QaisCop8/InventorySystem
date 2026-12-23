@@ -121,7 +121,7 @@ function ERPLayoutInner({ children, activeSection, onSectionChange }: ERPLayoutP
           {horizontal && <HorizontalMenu activeSection={activeSection} onSectionChange={onSectionChange} />}
 
           <main className="flex min-h-0 flex-1 flex-col overflow-hidden erp-main-content mobile-safe-area">
-            <div className="flex min-h-0 flex-1 flex-col overflow-auto p-3 md:p-6 mobile-scroll-container">{children}</div>
+            <div className="flex min-h-0 flex-1 flex-col overflow-auto md:overflow-hidden p-3 md:p-6 mobile-scroll-container">{children}</div>
           </main>
         </div>
 

@@ -104,3 +104,14 @@ label:is(.text-sm, .text-base):not(:is(.pos-workspace, .ro-root, .au-root, [data
 }
 [role=dialog]:not([data-ui-free]) :is(h2, [data-slot=dialog-title]).text-lg { font-size: 1.0625rem; }
 
+
+/* ---------- ارتفاع الصفحات داخل تبويب مساحة العمل (2026-12-23) ----------
+   صفحات كثيرة تأخذ ارتفاع نافذة المتصفح كله (min-h-screen / calc(100dvh-…)) بينما التبويب أقصر منها بارتفاع
+   الشريط العلوي والتبويبات ⇐ شريط تمرير عمودي إضافي بلا محتوى. داخل التبويب: «كامل النافذة» = «كامل التبويب».
+   النسبة المئوية لعنصر أبوه بلا ارتفاع محدد تُحسب صفراً ⇐ لا تُطيل الصفحة أبداً. النوافذ المنبثقة خارج .ws-tab-body فلا تتأثر. */
+.ws-tab-body :is(.min-h-screen, [class*="min-h-[calc(100dvh"], [class*="min-h-[calc(100vh"], [class*="min-h-[100dvh"], [class*="min-h-[100vh"]) {
+  min-height: 100%;
+}
+.ws-tab-body :is(.h-screen, [class*=" h-[calc(100dvh"], [class*=" h-[calc(100vh"], [class^="h-[calc(100dvh"], [class^="h-[calc(100vh"]):not([role=dialog]) {
+  height: 100%;
+}

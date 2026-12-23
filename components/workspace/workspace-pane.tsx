@@ -127,7 +127,7 @@ function MountedWorkspaceTab({
                   }
                 }}
               >
-                <div className="h-full overflow-auto">{renderSection(tab.section)}</div>
+                <div className="ws-tab-body h-full overflow-auto">{renderSection(tab.section)}</div>
               </Profiler>
             )}
             <div ref={setDialogContainer} className="pointer-events-none absolute inset-0 z-[100] isolate overflow-visible" />

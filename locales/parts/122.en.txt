@@ -1,0 +1,5 @@
+Balance-sheet accounts subject to currency difference: an account in this currency is revalued on its full balance in its currency; a base-currency account on its movements in this currency only. Values are in the base currency except the balance.
+Full account balance in its currency
+Movements in this currency only
+One base-currency journal for all selected accounts
+Gain: debit the account; loss: credit the account; the net goes to the currency difference account in one line. Previous journals for the same currency are deducted automatically, so a difference is never booked twice.

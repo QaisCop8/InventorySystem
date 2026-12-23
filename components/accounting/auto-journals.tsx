@@ -585,7 +585,7 @@ export function AccountCurrencyTransferJournalsPage() {
 // ───────────────────────── قيود فرق عملة ─────────────────────────
 
 type DifferenceRow = {
-  account_id: number; account_code: string; account_name: string
+  account_id: number; account_code: string; account_name: string; own_currency?: boolean; account_currency_code?: string | null
   balance: number; base_balance: number; previous_differences: number; evaluated_balance: number; difference: number
 }
 
@@ -595,7 +595,16 @@ export function CurrencyDifferenceJournalsPage() {
   const { meta, error } = useMeta(date)
   const [currencyId, setCurrencyId] = useState<number | null>(null)
   const [rate, setRate] = useState("")
-  const [differenceAccountId, setDifferenceAccountId] = useState<number | null>(null)
+  // حساب فرق العملة: آخر حساب استُعمل على هذا الجهاز (Shamel: إعداد «حساب فرق العملة»)
+  const [differenceAccountId, setDifferenceAccountIdState] = useState<number | null>(() => {
+    if (typeof window === "undefined") return null
+    const saved = Number(window.localStorage.getItem("noon.currencyDifferenceAccount"))
+    return saved > 0 ? saved : null
+  })
+  const setDifferenceAccountId = (id: number | null) => {
+    setDifferenceAccountIdState(id)
+    try { if (id) window.localStorage.setItem("noon.currencyDifferenceAccount", String(id)); else window.localStorage.removeItem("noon.currencyDifferenceAccount") } catch { /* تخزين غير متاح */ }
+  }
   const [note, setNote] = useState("")
   const [rows, setRows] = useState<DifferenceRow[]>([])
   const [calculatedFor, setCalculatedFor] = useState("")
@@ -670,10 +679,11 @@ export function CurrencyDifferenceJournalsPage() {
       </section>
       <section className="grid min-h-[460px] flex-1 gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <SelectableTable
-          title={tr("فرق العملة {0}", currencyCode)} hint={tr("حسابات الميزانية الخاضعة لفرق العملة التي لها حركات بهذه العملة. القيم بعملة الأساس عدا الرصيد.")}
+          title={tr("فرق العملة {0}", currencyCode)} hint={tr("حسابات الميزانية الخاضعة لفرق العملة: الحساب بهذه العملة يُقيَّم بكامل رصيده بعملته، وحساب عملة الأساس بحركاته بهذه العملة فقط. القيم بعملة الأساس عدا الرصيد.")}
           rows={rows} keyOf={(row) => String(row.account_id)} selection={selection} loading={loading} empty={tr("اختر العملة وسعر الصرف ثم اضغط تنفيذ أولي")}
           columns={[
             { header: tr("الحساب"), cell: (row) => <><b className="font-mono">{row.account_code}</b> {row.account_name}</> },
+            { header: tr("عملة الحساب"), cell: (row) => <span className={cn("rounded-full px-2 py-0.5 text-xs", row.own_currency ? "bg-indigo-50 text-indigo-700" : "bg-slate-100 text-slate-600")} title={row.own_currency ? tr("كامل رصيد الحساب بعملته") : tr("حركات هذه العملة فقط")}>{row.account_currency_code || "—"}</span> },
             { header: tr("الرصيد {0}", currencyCode), cell: (row) => <span dir="ltr">{fmt(row.balance)}</span> },
             { header: tr("الرصيد بعملة الأساس"), cell: (row) => <span dir="ltr">{fmt(row.base_balance)}</span> },
             { header: tr("فروقات سابقة"), cell: (row) => <span dir="ltr">{fmt(row.previous_differences)}</span> },
@@ -683,9 +693,9 @@ export function CurrencyDifferenceJournalsPage() {
           ]}
         />
         <ExecutePanel
-          title={tr("تنفيذ قيود فرق العملة")} subtitle={tr("قيد بعملة الأساس لكل حساب")} saving={saving} disabled={!selection.selectedRows.length || stale}
+          title={tr("تنفيذ قيود فرق العملة")} subtitle={tr("قيد واحد بعملة الأساس لكل الحسابات المختارة")} saving={saving} disabled={!selection.selectedRows.length || stale}
           onExecute={() => void execute()} journals={journals}
-          footer={tr("ربح: مدين الحساب / دائن حساب فرق العملة. خسارة: العكس. القيود السابقة لنفس العملة تُطرح تلقائياً فلا يتكرر الفرق.")}
+          footer={tr("ربح: مدين الحساب، خسارة: دائن الحساب، والصافي على حساب فرق العملة في سطر واحد. القيود السابقة لنفس العملة تُطرح تلقائياً فلا يتكرر الفرق.")}
         >
           <div className="grid grid-cols-2 gap-2">
             <div className="rounded-2xl bg-white/[.07] p-3"><small className="text-slate-400">{tr("ربح")}</small><p className="text-lg font-black text-emerald-300">{fmt(totals.profit)}</p></div>
