@@ -324,6 +324,8 @@ export const validateItemBatchExpiry = async (items: any[]): Promise<string | nu
   for (const item of items) {
     const flags = flagsById.get(Number(item.product_id))
     if (!flags) continue
+    // تسوية جرد تصفّر رصيداً قديماً "بلا دفعة" (app/api/stock-counts) — بلا صلاحية عمداً
+    if (item.keep_without_lot) continue
     const label = item.product_name || flags.product_name || item.product_code || ""
     if (flags.has_expiry_date && !String(item.expiry_date || "").trim()) {
       return `يجب إدخال تاريخ الصلاحية للصنف: ${label}`

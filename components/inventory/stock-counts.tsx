@@ -539,7 +539,24 @@ function StockCountEditor({ countId, onBack }: { countId: number; onBack: () => 
         const key = Object.keys(row).find((name) => keys.includes(String(name).trim()))
         return key ? row[key] : ""
       }
-      const asDate = (value: any) => (value instanceof Date ? value.toISOString().slice(0, 10) : String(value || "").slice(0, 10))
+      // خلية تاريخ Excel ⇐ Date بتوقيت محلي (toISOString كانت تُرجعه يوماً للخلف بتوقيت +02/+03 فلا تطابق الدفعة)؛
+      // نص: YYYY-MM-DD أو DD/MM/YYYY (فواصل - . /)؛ رقم: تاريخ Excel التسلسلي
+      const asDate = (value: any) => {
+        const pad = (n: number) => String(n).padStart(2, "0")
+        if (value instanceof Date && !Number.isNaN(value.getTime())) {
+          const day = new Date(value.getTime() + 12 * 3600 * 1000) // يمتص انحراف ثوانٍ في تواريخ SheetJS
+          return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`
+        }
+        if (typeof value === "number" && value > 20000 && value < 80000) {
+          const day = new Date(Date.UTC(1899, 11, 30) + Math.round(value) * 86400000)
+          return `${day.getUTCFullYear()}-${pad(day.getUTCMonth() + 1)}-${pad(day.getUTCDate())}`
+        }
+        const text = String(value || "").trim()
+        const match = text.match(/^(\d{1,4})[-./](\d{1,2})[-./](\d{1,4})/)
+        if (!match) return text.slice(0, 10)
+        const [year, month, day] = match[1].length === 4 ? [match[1], match[2], match[3]] : [match[3].length === 2 ? `20${match[3]}` : match[3], match[2], match[1]]
+        return `${year}-${pad(Number(month))}-${pad(Number(day))}`
+      }
       const parsed = rows
         .map((row) => ({
           code: String(pick(row, ["رقم الصنف", "الكود", "code", "product_code"]) || pick(row, ["الباركود", "barcode"]) || "").trim(),

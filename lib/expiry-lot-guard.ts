@@ -131,7 +131,8 @@ export async function allocateOutgoingLots<T = any>(vchType: number, items: T[],
   if (!isOutgoing(type) || !Array.isArray(items) || !items.length) return items
   const tracked = await trackedProducts(items)
   if (!tracked.size) return items
-  const needs = (item: any) => tracked.has(productOf(item)) && qntyOf(item) + bonusOf(item) > EPS && !fromDelivery(type, item) && !hasLot(item)
+  // keep_without_lot: تسوية جرد لرصيد "بلا دفعة" (app/api/stock-counts) — تبقى بلا دفعة عمداً
+  const needs = (item: any) => tracked.has(productOf(item)) && qntyOf(item) + bonusOf(item) > EPS && !fromDelivery(type, item) && !hasLot(item) && !item?.keep_without_lot
   // الإرسالية الداخلية تُصرف دوماً من "من مستودع"
   const storeFor = (item: any) => (type === TRANSFER_VCH_TYPE ? Number(options.fallbackStoreId) || storeOf(item) : storeOf(item, options.fallbackStoreId))
   const pending = items.filter((item) => needs(item) && storeFor(item) > 0)

@@ -557,7 +557,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 // والأثر المخزني). كل سطر تسوية يحمل دفعته: الصلاحية والرقم التشغيلي والمتغير، والأبعاد مع عدد القطع
 // لأصناف القياس (الكمية = معادلة نوع القياس)، والسيريالات المفقودة (اخراج) أو الزائدة (ادخال).
 // إن نجح الأول وفشل الثاني يُلغى الأول تلقائياً (PUT status=3) فلا يبقى ترحيل جزئي.
-type AdjustmentRow = { line: any; quantity: number; pieces?: number; serials?: string[] }
+type AdjustmentRow = { line: any; quantity: number; pieces?: number; serials?: string[]; lotless?: boolean }
 
 async function postCount(request: NextRequest, countId: number, header: any, data: any, userId: string) {
   const uncounted: "skip" | "zero" = data.uncounted === "zero" ? "zero" : "skip"
@@ -605,11 +605,19 @@ async function postCount(request: NextRequest, countId: number, header: any, dat
 
     const diff = lineDifference(line, uncounted)
     if (Math.abs(diff) < 0.000001) continue
-    ;(diff < 0 ? shortages : surpluses).push({ line, quantity: Math.abs(diff) })
+    // صنف بصلاحية/رقم تشغيلي وسطر "بلا دفعة" (رصيد قديم بلا صلاحية: افتتاحي مرحّل، أو سالب من بيع بلا دفعة):
+    // الجرد يصفّره فقط — يُرحَّل كما هو بلا دفعة (لا يُوزَّع على الدفعات الحقيقية المجرودة ولا يُرفض لغياب
+    // الصلاحية). كمية مجرودة عليه ⇐ يجب تحديد دفعتها أولاً.
+    const lotless = (Boolean(line.has_expiry) && !normalizeExpiry(line.expiry_date)) || (Boolean(line.has_batch) && !String(line.batch_no || "").trim())
+    if (lotless && !isUncounted && Number(line.counted_qty || 0) > 0.000001) {
+      problems.push(`${label}: كمية مجرودة بلا ${line.has_expiry && !normalizeExpiry(line.expiry_date) ? "تاريخ صلاحية" : "رقم تشغيلي"}`)
+      continue
+    }
+    ;(diff < 0 ? shortages : surpluses).push({ line, quantity: Math.abs(diff), lotless })
   }
 
   if (problems.length) {
-    return jsonError(`لا يمكن ترحيل: ${problems.slice(0, 5).join("، ")}${problems.length > 5 ? ` و${problems.length - 5} غيرها` : ""} — أضف الدفعة بمقاسها الصحيح وأعد العدّ`)
+    return jsonError(`لا يمكن ترحيل: ${problems.slice(0, 5).join("، ")}${problems.length > 5 ? ` و${problems.length - 5} غيرها` : ""} — أضف الدفعة الصحيحة (الصلاحية/الرقم التشغيلي/المقاس) وأعد العدّ`)
   }
   if (!shortages.length && !surpluses.length) {
     await sql`UPDATE stock_counts SET status = ${STOCK_COUNT_STATUS.POSTED}, posted_at = CURRENT_TIMESTAMP, posted_by = ${userId}, updated_at = CURRENT_TIMESTAMP WHERE id = ${countId}`
@@ -651,7 +659,7 @@ async function postCount(request: NextRequest, countId: number, header: any, dat
       note,
       status: 2,
       insert_user: Number(userId) || null,
-      items: rows.map(({ line, quantity, pieces, serials }) => {
+      items: rows.map(({ line, quantity, pieces, serials, lotless }) => {
         const price = Number(line.unit_cost || 0)
         const measured = isMeasuredProduct(line.measurment_id)
         return {
@@ -665,6 +673,7 @@ async function postCount(request: NextRequest, countId: number, header: any, dat
           store_id: warehouseId,
           expiry_date: normalizeExpiry(line.expiry_date) || undefined,
           batch_number: line.batch_no || undefined,
+          ...(lotless ? { keep_without_lot: true } : {}),
           selected_attributes: selectedAttributes(line),
           ...(measured ? { length: line.length, width: line.width, height: line.height, count: pieces } : {}),
           ...(serials?.length ? { serials } : {}),
