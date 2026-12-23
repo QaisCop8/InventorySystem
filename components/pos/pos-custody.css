@@ -213,3 +213,12 @@
 :root:not(.dark) .pos-custody .pc-confirm:hover:not(:disabled) { background: var(--pc-accent-strong); transform: none; box-shadow: 0 8px 18px -12px var(--pc-accent); }
 :root:not(.dark) .pos-custody .pc-cancel { font-weight: 700; }
 :root:not(.dark) .pos-custody .pc-table .pc-sum th, :root:not(.dark) .pos-custody .pc-table .pc-sum td { font-weight: 800; }
+/* «ناعم» — نافذة استلام العهدة (pos-start-session-dialog): خيارات العهد المسلّمة، النقطة، التنبيه */
+:root:not(.dark) .pos-custody .pc-option { background: #fff; }
+:root:not(.dark) .pos-custody .pc-option:hover:not(:disabled) { border-color: #cdeee0; transform: none; box-shadow: 0 1px 3px rgb(16 92 72 / 8%); }
+:root:not(.dark) .pos-custody .pc-option[aria-checked=true] { border-color: #9fdcc4; background: var(--pc-accent-soft); box-shadow: none; }
+:root:not(.dark) .pos-custody .pc-dot { border-color: #c5d8d1; }
+:root:not(.dark) .pos-custody .pc-strong { font-weight: 800; }
+:root:not(.dark) .pos-custody .pc-rows-head { font-weight: 700; }
+:root:not(.dark) .pos-custody .pc-alert { border-color: #f3e6c6; background: #fffaf0; color: #94702a; font-weight: 600; }
+:root:not(.dark) .pos-custody .pc-chip { background: var(--pc-soft); }
