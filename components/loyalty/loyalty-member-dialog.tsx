@@ -3,11 +3,12 @@
 // اختيار عضو النقاط الذهبية في الكاشير والمطعم (lib/loyalty.ts): بحث بالجوال أو مسح/إدخال رقم البطاقة، عرض الرصيد والمستوى،
 // وتسجيل سريع إن لم يوجد. العضو المختار يُرسل مع الفاتورة (loyalty_member_id) فيكسب نقاطاً، ويُتيح طريقة الدفع «النقاط الذهبية».
 import { useEffect, useRef, useState } from "react"
-import { Crown, Loader2, Search, UserPlus, X } from "lucide-react"
+import { CreditCard, Crown, Loader2, Search, UserPlus, X } from "lucide-react"
 import { tr, appDir } from "@/lib/i18n"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { LoyaltyCardShare } from "@/components/loyalty/loyalty-card-share"
 
 export type LoyaltyConfig = { enabled: boolean; program_name: string; point_value: number; min_redeem_points: number; max_redeem_percent: number; earn_amount: number; earn_points: number; can_redeem: boolean }
 export type LoyaltyMemberInfo = {
@@ -43,12 +44,13 @@ export function LoyaltyMemberDialog({ open, onOpenChange, member, onSelect, conf
   const [found, setFound] = useState<LoyaltyMemberInfo | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [register, setRegister] = useState<{ name: string; phone: string } | null>(null)
+  const [shareFor, setShareFor] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const inputRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (!open) return
-    setQuery(""); setFound(null); setNotFound(false); setRegister(null); setError("")
+    setQuery(""); setFound(null); setNotFound(false); setRegister(null); setError(""); setShareFor(0)
     requestAnimationFrame(() => inputRef.current?.focus())
   }, [open])
 
@@ -116,8 +118,10 @@ export function LoyaltyMemberDialog({ open, onOpenChange, member, onSelect, conf
             {!shown.can_redeem && config && <p className="text-xs text-slate-500">{tr("الصرف متاح من {0} نقطة", config.min_redeem_points)}</p>}
             <div className="flex gap-2 pt-1">
               {found && <Button type="button" onClick={() => choose(found)} className="flex-1 bg-emerald-700 text-white hover:bg-emerald-800">{tr("اختيار العضو")}</Button>}
+              <Button type="button" variant="outline" onClick={() => setShareFor(shareFor === shown.id ? 0 : shown.id)} className="gap-1" title={tr("البطاقة الرقمية")}><CreditCard className="h-4 w-4" />{tr("البطاقة")}</Button>
               {member && member.id === shown.id && <Button type="button" variant="outline" onClick={() => choose(null)} className="gap-1 text-rose-700"><X className="h-4 w-4" />{tr("إزالة من الفاتورة")}</Button>}
             </div>
+            {shareFor === shown.id && <div className="border-t border-amber-200 pt-3"><LoyaltyCardShare memberId={shown.id} /></div>}
           </div>
         )}
       </DialogContent>

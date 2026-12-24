@@ -3,7 +3,7 @@
 // نظام النقاط الذهبية (lib/loyalty.ts): الأعضاء وكشف نقاطهم وتعديلها، إعدادات الكسب/الصرف/الانتهاء/المستويات/SMS، والتقارير.
 // الكسب والصرف أنفسهم من الكاشير والمطعم (زر «عضو النقاط الذهبية» وطريقة الدفع «النقاط الذهبية») وفواتير المبيعات للعملاء المرتبطين.
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Award, Coins, Crown, Gift, Loader2, Pencil, Plus, RefreshCw, Save, Search, Settings2, Trash2, UserPlus, Users } from "lucide-react"
+import { Award, Coins, CreditCard, Crown, Gift, Loader2, Pencil, Plus, RefreshCw, Save, Search, Settings2, Trash2, UserPlus, Users } from "lucide-react"
 import { tr, appDir } from "@/lib/i18n"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -18,6 +18,7 @@ import AutoCompleteAccount from "@/components/customer/auto-complete-account"
 import ProductSearchPopup from "@/components/products/ProductSearchPopup"
 import { ReportMultiChoice } from "@/components/reports/account-statement-report"
 import { useTransactionPermission } from "@/components/auth/transaction-access-gate"
+import { LoyaltyCardShare } from "@/components/loyalty/loyalty-card-share"
 
 type Tier = { name: string; min_spend: number; multiplier: number }
 type Settings = {
@@ -210,6 +211,10 @@ function MemberDetailDialog({ id, canUpdate, onClose, onEdit, onChanged }: { id:
               <Stat icon={Gift} label={tr("مشتريات 12 شهراً")} value={fmt(member.spend_12m)} />
               <Stat icon={RefreshCw} label={tr("تنتهي خلال 30 يوماً")} value={member.expiring_soon ? fmt(member.expiring_soon.points) : "0"} hint={member.expiring_soon?.first_date || ""} />
             </div>
+            <details className="rounded-xl border border-amber-200 bg-amber-50/40 p-3">
+              <summary className="flex cursor-pointer items-center gap-2 font-bold text-amber-900"><CreditCard className="h-4 w-4" />{tr("البطاقة الرقمية — إرسال للعميل")}</summary>
+              <div className="pt-3"><LoyaltyCardShare memberId={member.id} canRenew={canUpdate} /></div>
+            </details>
             {canUpdate && (
               <div className="flex flex-wrap items-end gap-2 rounded-xl border bg-slate-50 p-3">
                 <Field label={tr("تعديل يدوي (+ إضافة / − خصم)")}><Input dir="ltr" type="number" className="w-36" value={adjust.points} onChange={(e) => setAdjust({ ...adjust, points: e.target.value })} /></Field>
