@@ -85,12 +85,13 @@ export default function SmsSettings() {
 
 function ProviderTab({ form, setForm, busy, onSave }: { form: Settings; setForm: (value: Settings) => void; busy: boolean; onSave: () => void }) {
   const [testMobile, setTestMobile] = useState("")
+  const [testMessage, setTestMessage] = useState("")
   const [testing, setTesting] = useState(false)
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null)
   const set = (patch: Partial<Settings>) => setForm({ ...form, ...patch })
   const test = async () => {
     setTesting(true); setStatus(null)
-    try { await post({ action: "test", mobile: testMobile }); setStatus({ ok: true, text: tr("تم إرسال الرسالة التجريبية بنجاح") }) }
+    try { await post({ action: "test", mobile: testMobile, message: testMessage.trim() || undefined }); setStatus({ ok: true, text: tr("تم إرسال الرسالة التجريبية بنجاح") }) }
     catch (error) { setStatus({ ok: false, text: error instanceof Error ? error.message : tr("فشل الإرسال") }) }
     finally { setTesting(false) }
   }
@@ -130,6 +131,7 @@ function ProviderTab({ form, setForm, busy, onSave }: { form: Settings; setForm:
           <h3 className="font-bold">{tr("اختبار الاتصال")}</h3>
           <p className="text-xs text-muted-foreground">{tr("احفظ الإعدادات أولاً ثم أرسل رسالة تجريبية أو اعرض الرصيد.")}</p>
           <div className="space-y-1.5"><Label>{tr("رقم جوال للتجربة")}</Label><Input dir="ltr" value={testMobile} onChange={event => setTestMobile(event.target.value)} placeholder="05xxxxxxxx" /></div>
+          <div className="space-y-1.5"><Label>{tr("نص الرسالة التجريبية (اختياري)")}</Label><Input value={testMessage} onChange={event => setTestMessage(event.target.value)} /></div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => void test()} disabled={testing || !testMobile.trim()}>{testing ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Send className="me-2 h-4 w-4" />}{tr("رسالة تجريبية")}</Button>
             <Button variant="outline" onClick={() => void balance()}><Wallet className="me-2 h-4 w-4" />{tr("رصيد الرسائل")}</Button>

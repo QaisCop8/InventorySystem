@@ -11417,6 +11417,7 @@
  "رقم بطاقة الهدية مطلوب": "Gift card number is required",
  "رقم جواز السفر": "Passport number",
  "رقم جوال للتجربة": "Mobile number for the test",
+  "نص الرسالة التجريبية (اختياري)": "Test message text (optional)",
  "رقم حساب الشيك مطلوب": "Cheque account number is required",
  "رقم حساب الصنف غير محدد يرجى الذهاب الى تاب تفاصيل حسابات الاصناف وتحديد الحساب للاصناف": "The item account number isn't set; please go to the item accounts details tab and set the account for the items",
  "رقم حساب الضريبة": "Tax account no.",
