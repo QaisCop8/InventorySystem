@@ -27,7 +27,7 @@ export type WhatsAppSettings = {
   greenapi_instance_id: string
   greenapi_token: string
 }
-export type WhatsAppSendResult = { sent: boolean; response: string; error?: string }
+export type WhatsAppSendResult = { sent: boolean; response: string; error?: string; note?: string }
 
 const SECRETS = ["meta_access_token", "ultramsg_token", "greenapi_token"] as const
 const DEFAULTS: WhatsAppSettings = {
@@ -131,6 +131,59 @@ async function postJson(url: string, body: unknown, headers: Record<string, stri
   return { ok: response.ok, status: response.status, text: text.slice(0, 500), json }
 }
 
+const greenUrl = (settings: WhatsAppSettings, method: string) => `${settings.greenapi_url}/waInstance${settings.greenapi_instance_id}/${method}/${encodeURIComponent(settings.greenapi_token)}`
+
+/** 970↔972 لأرقام 5xxxxxxxx — واتساب يسجّل جوال فلسطين أحياناً على 972 */
+const alternatePrefix = (to: string) => (/^97[02]5\d{8}$/.test(to) ? `${to.startsWith("970") ? "972" : "970"}${to.slice(3)}` : null)
+
+async function greenHasWhatsApp(settings: WhatsAppSettings, number: string): Promise<boolean | null> {
+  try {
+    const result = await postJson(greenUrl(settings, "checkWhatsapp"), { phoneNumber: Number(number) })
+    return result.ok && typeof result.json?.existsWhatsapp === "boolean" ? result.json.existsWhatsapp : null
+  } catch { return null }
+}
+
+/** الرقم الذي عليه واتساب فعلاً (أو الأصلي إن تعذّر الفحص) */
+async function greenResolveNumber(settings: WhatsAppSettings, to: string): Promise<{ number: string; error?: string }> {
+  const exists = await greenHasWhatsApp(settings, to)
+  if (exists !== false) return { number: to }
+  const other = alternatePrefix(to)
+  if (other && (await greenHasWhatsApp(settings, other)) === true) return { number: other }
+  return { number: to, error: `الرقم +${to} غير مسجّل على واتساب${other ? ` (ولا +${other})` : ""}` }
+}
+
+const GREEN_STATES: Record<string, string> = {
+  notAuthorized: "الحساب غير مربوط — امسح رمز QR من لوحة Green-API بهاتف واتساب",
+  blocked: "رقم واتساب المربوط محظور من واتساب",
+  sleepMode: "الهاتف المربوط غير متصل بالإنترنت أو واتساب مغلق عليه",
+  starting: "الحساب قيد التشغيل — انتظر دقيقة وأعد المحاولة",
+  yellowCard: "واتساب أوقف الإرسال مؤقتاً من هذا الرقم (yellowCard) — خفّف الإرسال",
+}
+
+/** تشخيص Green-API للاختبار: حالة الربط ⇐ الرقم ⇐ الإرسال ⇐ حالة الرسالة بعد ثوانٍ */
+async function greenTest(settings: WhatsAppSettings, to: string, message: string): Promise<WhatsAppSendResult> {
+  const state = await fetch(greenUrl(settings, "getStateInstance"), { signal: AbortSignal.timeout(15_000) }).then(async (r) => ({ status: r.status, json: await r.json().catch(() => null) }))
+  if (state.status === 401 || state.status === 403) return { sent: false, response: "", error: "Green-API رفض الطلب — تحقق من idInstance و apiTokenInstance و apiUrl" }
+  const current = String(state.json?.stateInstance || "")
+  if (current && current !== "authorized") return { sent: false, response: JSON.stringify(state.json), error: GREEN_STATES[current] || `حالة الحساب في Green-API: ${current}` }
+  const result = await sendText(settings, to, message)
+  if (!result.sent) return result
+  let idMessage = ""
+  try { idMessage = String(JSON.parse(result.response)?.idMessage || "") } catch { /* */ }
+  const chat = await greenResolveNumber(settings, to)
+  if (!idMessage) return result
+  await new Promise((resolve) => setTimeout(resolve, 5000))
+  try {
+    const status = await postJson(greenUrl(settings, "getMessage"), { chatId: `${chat.number}@c.us`, idMessage })
+    const value = String(status.json?.statusMessage || status.json?.status || "")
+    if (value === "failed" || value === "noAccount" || value === "notInGroup") return { sent: false, response: status.text, error: `لم تُسلَّم الرسالة (${value})` }
+    const label: Record<string, string> = { pending: "في الانتظار — الهاتف المربوط لم يرسلها بعد", sent: "أُرسلت (علامة صح واحدة)", delivered: "وصلت للهاتف", read: "قُرئت" }
+    return { ...result, note: `إلى +${chat.number} — الحالة: ${label[value] || value || "غير معروفة"}` }
+  } catch {
+    return { ...result, note: `إلى +${chat.number}` }
+  }
+}
+
 /** نص حر (UltraMsg / Green-API). Meta لا تقبل نصاً حراً لزبون لم يراسلك خلال 24 ساعة ⇐ استعمل sendWhatsAppCode. */
 async function sendText(settings: WhatsAppSettings, to: string, message: string): Promise<WhatsAppSendResult> {
   if (settings.provider === "ultramsg") {
@@ -144,8 +197,11 @@ async function sendText(settings: WhatsAppSettings, to: string, message: string)
     return { sent, response: text, error: sent ? undefined : String(json?.error?.[0]?.message || json?.error || json?.message || `UltraMsg ${response.status}`) }
   }
   if (settings.provider === "greenapi") {
-    const url = `${settings.greenapi_url}/waInstance${settings.greenapi_instance_id}/sendMessage/${encodeURIComponent(settings.greenapi_token)}`
-    const result = await postJson(url, { chatId: `${to}@c.us`, message })
+    // Green-API يقبل الرسالة (idMessage) حتى لرقم بلا واتساب ⇐ نتحقق من الرقم أولاً، وأرقام فلسطين قد تكون مسجّلة على 970 أو 972
+    const chat = await greenResolveNumber(settings, to)
+    if (chat.error) return { sent: false, response: "", error: chat.error }
+    const url = greenUrl(settings, "sendMessage")
+    const result = await postJson(url, { chatId: `${chat.number}@c.us`, message })
     const sent = result.ok && Boolean(result.json?.idMessage)
     const denied = result.status === 401 || result.status === 403 ? "Green-API رفض الطلب — تحقق من idInstance و apiTokenInstance وأن الرقم مربوط (Authorized)" : ""
     return { sent, response: result.text, error: sent ? undefined : String(result.json?.message || denied || result.text || `Green-API ${result.status}`) }
@@ -199,7 +255,7 @@ export async function sendWhatsAppTest(phone: string, message: string, userId: s
   if (to.length < 9) return { sent: false, response: "", error: "رقم جوال غير صحيح" } as WhatsAppSendResult
   if (settings.provider === "meta") return sendWhatsAppCode(phone, "123456", "123456 رمز تجريبي", { docKey: "whatsapp_test", partyName: "رسالة تجريبية", userId, settings: testSettings })
   let result: WhatsAppSendResult
-  try { result = await sendText(testSettings, to, message) }
+  try { result = settings.provider === "greenapi" ? await greenTest(testSettings, to, message) : await sendText(testSettings, to, message) }
   catch (error) { result = { sent: false, response: "", error: error instanceof Error ? error.message : "تعذر الاتصال بمزوّد واتساب" } }
   await logSms({ docKey: "whatsapp_test", mobile: `wa:${to}`, partyName: "رسالة تجريبية", message: `[واتساب] ${message}`, result, userId }).catch(() => null)
   return result

@@ -64,8 +64,9 @@ export default function WhatsAppGatewayTab() {
     if (!testMobile.trim()) { setStatus({ ok: false, text: tr("أدخل رقم جوال للتجربة") }); return }
     setTesting(true)
     try {
-      await call({ method: "POST", body: JSON.stringify({ action: "test", mobile: testMobile, message: testMessage.trim() || undefined }) })
-      setStatus({ ok: true, text: form.provider === "meta" ? tr("تم إرسال الرمز التجريبي 123456 عبر القالب") : tr("تم إرسال الرسالة التجريبية بنجاح") })
+      const result = await call<{ note?: string }>({ method: "POST", body: JSON.stringify({ action: "test", mobile: testMobile, message: testMessage.trim() || undefined }) })
+      const text = form.provider === "meta" ? tr("تم إرسال الرمز التجريبي 123456 عبر القالب") : tr("تم إرسال الرسالة التجريبية بنجاح")
+      setStatus({ ok: true, text: result?.note ? `${text} — ${result.note}` : text })
     } catch (error) { setStatus({ ok: false, text: error instanceof Error ? error.message : tr("فشل الإرسال") }) }
     finally { setTesting(false) }
   }
