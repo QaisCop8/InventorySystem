@@ -131,6 +131,14 @@ async function postJson(url: string, body: unknown, headers: Record<string, stri
   return { ok: response.ok, status: response.status, text: text.slice(0, 500), json }
 }
 
+/** باقة Green-API المجانية: 3 أرقام مراسلة في الشهر — رسالة واضحة بدل JSON الخام */
+function greenQuotaError(json: any, text: string) {
+  const blob = `${JSON.stringify(json ?? "")} ${text}`
+  if (!/QUOTE_EXCEEDED|quota has been exceeded/i.test(blob)) return null
+  const allowed = [...new Set((blob.match(/\d{6,15}@c\.us/g) || []).map((chat) => chat.replace("@c.us", "")))]
+  return `انتهت حصة باقة Green-API: الباقة المجانية تسمح بمراسلة 3 أرقام فقط في الشهر${allowed.length ? ` (المسموح الآن: ${allowed.map((n) => "+" + n).join("، ")})` : ""} — رقِّ الباقة من console.green-api.com أو راسل أحد هذه الأرقام`
+}
+
 const greenUrl = (settings: WhatsAppSettings, method: string) => `${settings.greenapi_url}/waInstance${settings.greenapi_instance_id}/${method}/${encodeURIComponent(settings.greenapi_token)}`
 
 /** 970↔972 لأرقام 5xxxxxxxx — واتساب يسجّل جوال فلسطين أحياناً على 972 */
@@ -139,6 +147,7 @@ const alternatePrefix = (to: string) => (/^97[02]5\d{8}$/.test(to) ? `${to.start
 async function greenHasWhatsApp(settings: WhatsAppSettings, number: string): Promise<boolean | null> {
   try {
     const result = await postJson(greenUrl(settings, "checkWhatsapp"), { phoneNumber: Number(number) })
+    if (greenQuotaError(result.json, result.text)) return null
     return result.ok && typeof result.json?.existsWhatsapp === "boolean" ? result.json.existsWhatsapp : null
   } catch { return null }
 }
@@ -204,7 +213,7 @@ async function sendText(settings: WhatsAppSettings, to: string, message: string)
     const result = await postJson(url, { chatId: `${chat.number}@c.us`, message })
     const sent = result.ok && Boolean(result.json?.idMessage)
     const denied = result.status === 401 || result.status === 403 ? "Green-API رفض الطلب — تحقق من idInstance و apiTokenInstance وأن الرقم مربوط (Authorized)" : ""
-    return { sent, response: result.text, error: sent ? undefined : String(result.json?.message || denied || result.text || `Green-API ${result.status}`) }
+    return { sent, response: result.text, error: sent ? undefined : String(greenQuotaError(result.json, result.text) || result.json?.message || denied || result.text || `Green-API ${result.status}`) }
   }
   return { sent: false, response: "", error: "Meta Cloud API ترسل القوالب المعتمدة فقط — استعمل «إرسال رمز تجريبي»" }
 }
