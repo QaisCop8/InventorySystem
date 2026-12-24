@@ -352,7 +352,7 @@ export function StoreLoyaltyDialog({ api, currency, onClose }: { api: string; cu
   const [result, setResult] = useState<any>(null)
   const check = async () => {
     const value = toLatinDigits(card).trim()
-    if (value.length < 4) { setError("أدخل رقم البطاقة"); return }
+    if (value.length < 4) { setError("أدخل رقم البطاقة أو رقم الجوال"); return }
     setBusy(true); setError(""); setResult(null)
     try {
       const response = await fetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "loyalty_balance", card: value }) })
@@ -373,13 +373,13 @@ export function StoreLoyaltyDialog({ api, currency, onClose }: { api: string; cu
         <div className="mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-stone-200 sm:hidden" />
         <div className="flex items-center gap-3 border-b border-stone-100 px-5 py-4">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-amber-50 text-amber-500"><Crown className="h-6 w-6" /></div>
-          <div className="min-w-0"><h2 className="text-lg font-extrabold text-[#1e2a4a]">{result?.program_name || "رصيد النقاط الذهبية"}</h2><p className="text-xs text-stone-500">أدخل رقم بطاقتك لمعرفة رصيدك</p></div>
+          <div className="min-w-0"><h2 className="text-lg font-extrabold text-[#1e2a4a]">{result?.program_name || "رصيد النقاط الذهبية"}</h2><p className="text-xs text-stone-500">أدخل رقم بطاقتك أو رقم جوالك لمعرفة رصيدك</p></div>
           <button type="button" aria-label="إغلاق" onClick={onClose} className="ms-auto grid h-9 w-9 shrink-0 place-items-center rounded-full bg-stone-100 text-stone-500"><X className="h-4 w-4" /></button>
         </div>
         <div className="grid gap-3 p-5">
           <div className="flex gap-2">
             <input dir="ltr" inputMode="numeric" autoFocus value={card} onChange={(event) => setCard(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void check() }}
-              placeholder="رقم البطاقة" className="h-12 w-0 min-w-0 flex-1 rounded-2xl border-[1.5px] border-stone-200 px-4 text-center text-lg font-bold tracking-widest text-[#1e2a4a] outline-none focus:border-[#1e2a4a]" />
+              placeholder="رقم البطاقة أو الجوال" className="h-12 w-0 min-w-0 flex-1 rounded-2xl border-[1.5px] border-stone-200 px-4 text-center text-lg font-bold tracking-widest text-[#1e2a4a] outline-none focus:border-[#1e2a4a]" />
             <button type="button" onClick={() => void check()} disabled={busy} className="flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-[#1e2a4a] px-5 font-extrabold text-white">
               {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Search className="h-5 w-5" />}استعلام
             </button>

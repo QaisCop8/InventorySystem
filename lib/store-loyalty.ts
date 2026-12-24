@@ -25,13 +25,15 @@ export async function storeLoyaltyEnabled() {
 
 export async function storeLoyaltyBalance(cardRaw: unknown, ip: string) {
   const card = String(cardRaw ?? "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).trim().slice(0, 30)
-  if (card.length < 4) throw new GuestOrderError("أدخل رقم البطاقة")
+  if (card.length < 4) throw new GuestOrderError("أدخل رقم البطاقة أو رقم الجوال")
   if (!allow(ip || "unknown")) throw new GuestOrderError("محاولات كثيرة — حاول بعد دقائق", 429)
   const settings = await getLoyaltySettings()
   if (!settings.enabled) throw new GuestOrderError("برنامج النقاط غير مفعّل")
   const member = await findMember({ query: card })
-  // findMember يطابق الجوال أيضاً — هنا رقم البطاقة فقط
-  if (!member || String((member as any).card_number) !== card) throw new GuestOrderError("رقم البطاقة غير موجود", 404)
+  // رقم البطاقة أو رقم الجوال (2026-12-24) — الجوال بأي صيغة (05…/972…/00972…) عبر normalizePhone في الطرفين
+  const phone = normalizePhone(card)
+  const matches = member && (String((member as any).card_number) === card || (phone.length >= 9 && normalizePhone((member as any).phone) === phone))
+  if (!member || !matches) throw new GuestOrderError("لا توجد بطاقة بهذا الرقم أو الجوال", 404)
   if ((member as any).status !== 1) throw new GuestOrderError("البطاقة موقوفة")
   const summary: any = await withTenantTransaction(() => memberSummary(member, settings))
   return {
