@@ -15,7 +15,8 @@ import { cleanAddons, ensureRestaurantTables, locationSalePoint } from "@/lib/re
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export class GuestOrderError extends Error {
-  constructor(message: string, public status = 400) { super(message) }
+  /** code: رمز آلي للواجهة (verify_required ⇐ جوال مسجّل يلزم التحقق منه) */
+  constructor(message: string, public status = 400, public code?: string) { super(message) }
 }
 
 export type GuestRequestKind = "order" | "waiter" | "bill"

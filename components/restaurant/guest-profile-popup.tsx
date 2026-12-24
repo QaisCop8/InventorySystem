@@ -3,7 +3,7 @@
 // نافذة أول زيارة لصفحتي QR (المتجر /s والطاولة /t) — 3 خطوات: الاسم والجوال، الميلاد والجنس والموقع، الأصناف المفضلة والموافقة.
 // تُحفظ في guest_profiles_tbl (lib/guest-profiles.ts) لحملات SMS/واتساب وتهاني أعياد الميلاد. الزبون يستطيع «لاحقاً».
 import { useEffect, useState } from "react"
-import { Cake, Check, Crown, Gift, Heart, KeyRound, Loader2, Mail, MapPin, Phone, Search, User, X } from "lucide-react"
+import { Cake, Check, Crown, Gift, Heart, KeyRound, Loader2, Mail, MapPin, MessageSquareText, Phone, Search, ShieldCheck, User, X } from "lucide-react"
 
 type Item = { id: number; name: string; category: string }
 export type GuestProfileSaved = { name: string; phone: string; address: string }
@@ -53,6 +53,11 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
   const [consent, setConsent] = useState(initial.consent_sms !== false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
+  // جوال مسجّل من جهاز/متصفح غير مربوط به: تحقق برمز (SMS أو البريد المسجّل) قبل استعادة البيانات أو تعديلها — lib/guest-profiles.ts
+  type VerifyChannel = { kind: "sms" | "email"; to: string }
+  const [verify, setVerify] = useState<null | { channels: VerifyChannel[]; sent: "" | "sms" | "email"; code: string; busy: boolean }>(null)
+  const [restored, setRestored] = useState(false)
+  const [checking, setChecking] = useState(false)
 
   const categories = [...new Set(items.map((item) => item.category).filter(Boolean))].slice(0, 12)
 
@@ -92,13 +97,76 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
     return { value, problem: value > new Date().toISOString().slice(0, 10) ? "تاريخ الميلاد بعد اليوم" : "" }
   }
 
-  const next = () => {
+  const postAction = async (payload: Record<string, unknown>) => {
+    const response = await fetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ device, ...payload }) })
+    const body = await response.json().catch(() => ({}))
+    if (!response.ok) throw Object.assign(new Error(body?.error || "تعذر تنفيذ الطلب"), { code: body?.code })
+    return body
+  }
+  /** true = يمكن المتابعة؛ false = الرقم مسجّل وهذا الجهاز غير مربوط ⇐ تظهر شاشة التحقق */
+  const checkPhone = async () => {
+    if (edit || restored) return true
+    const status = await postAction({ action: "profile_status", phone: toLatinDigits(phone).replace(/\D/g, "") })
+    if (status?.exists && !status?.linked) {
+      setVerify({ channels: Array.isArray(status.channels) ? status.channels : [], sent: "", code: "", busy: false })
+      return false
+    }
+    return true
+  }
+  const sendVerifyCode = async (kind: "sms" | "email") => {
+    if (!verify || verify.busy) return
+    setVerify({ ...verify, busy: true }); setError("")
+    try {
+      await postAction({ action: "profile_otp", phone: toLatinDigits(phone).replace(/\D/g, ""), channel: kind })
+      setVerify((current) => current && { ...current, sent: kind, code: "", busy: false })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "تعذر إرسال الرمز")
+      setVerify((current) => current && { ...current, busy: false })
+    }
+  }
+  const confirmVerify = async () => {
+    if (!verify || verify.busy) return
+    if (!verify.sent) { setError(verify.channels.length ? "اختر طريقة إرسال الرمز أولاً" : "لا يمكن إرسال رمز تحقق الآن"); return }
+    const value = toLatinDigits(verify.code).replace(/\D/g, "")
+    if (value.length !== 6) { setError("أدخل رمز التحقق (6 أرقام)"); return }
+    setVerify({ ...verify, busy: true }); setError("")
+    try {
+      const body = await postAction({ action: "profile_verify", phone: toLatinDigits(phone).replace(/\D/g, ""), code: value })
+      const saved = body?.profile
+      if (saved) {
+        // بيانات الزبون المحفوظة بدل كتابتها من جديد
+        setName(String(saved.name || name))
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(saved.birth_date || "")
+        if (m) setDob({ day: String(Number(m[3])), month: String(Number(m[2])), year: m[1] })
+        if (saved.gender === "M" || saved.gender === "F") setGender(saved.gender)
+        if (saved.city) setCity(String(saved.city))
+        if (saved.address) setAddress(String(saved.address))
+        if (saved.latitude != null && saved.longitude != null) setCoords({ lat: Number(saved.latitude), lng: Number(saved.longitude) })
+        if (Array.isArray(saved.favourites) && saved.favourites.length) setFavourites(saved.favourites)
+        setConsent(saved.consent_sms !== false)
+      }
+      setRestored(true); setVerify(null); setStep(1)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "تعذر التحقق")
+      setVerify((current) => current && { ...current, busy: false })
+    }
+  }
+
+  const next = async () => {
     setError("")
     if (step === 1) {
       const digits = toLatinDigits(phone).replace(/\D/g, "")
       if (name.trim().length < 2) { setError("اكتب اسمك"); return }
       if (digits.length < 9) { setError("اكتب رقم جوال صحيح"); return }
-      setStep(2)
+      if (checking) return
+      setChecking(true)
+      try {
+        if (await checkPhone()) setStep(2)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "تعذر التحقق من الرقم")
+      } finally {
+        setChecking(false)
+      }
     } else if (step === 2) {
       const { problem } = birthDate()
       if (problem) { setError(problem); return }
@@ -149,7 +217,7 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
         }),
       })
       const body = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(body?.error || "تعذر الحفظ")
+      if (!response.ok) throw Object.assign(new Error(body?.error || "تعذر الحفظ"), { code: body?.code })
       const saved = { name: name.trim(), phone: digits, address }
       if (body?.loyalty?.card_number) {
         try { localStorage.setItem("store_loyalty_card", String(body.loyalty.card_number)) } catch { /* */ }
@@ -158,6 +226,10 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
       }
       onDone(saved)
     } catch (err) {
+      // الرقم مسجّل من جهاز آخر ⇐ شاشة التحقق بدل رسالة خطأ
+      if ((err as any)?.code === "verify_required") {
+        try { await checkPhone(); setError(""); return } catch { /* الرسالة الأصلية أدناه */ }
+      }
       setError(err instanceof Error ? err.message : "تعذر الحفظ")
     } finally {
       setSaving(false)
@@ -180,7 +252,29 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-2">
-          {step === 1 && (
+          {verify && (
+            <div className="grid gap-3 px-1 pb-2 pt-3">
+              <div className="text-center">
+                <div className="mx-auto mb-3 grid h-[64px] w-[64px] place-items-center rounded-3xl bg-gradient-to-br from-emerald-200 to-emerald-600 text-white shadow-[0_10px_24px_rgba(5,150,105,.3)]"><ShieldCheck className="h-8 w-8" /></div>
+                <h2 className="text-xl font-extrabold">هذا الرقم مسجّل مسبقاً</h2>
+                <p className="mt-1 text-sm leading-7 text-[#6b7590]">لحماية بياناتك نرسل رمز تحقق لصاحب الرقم، ثم نسترجع بياناتك على هذا الجهاز دون كتابتها من جديد</p>
+              </div>
+              {!verify.channels.length && <p className="rounded-2xl bg-amber-50 px-3.5 py-2.5 text-[13px] leading-6 text-amber-800">لا يمكن إرسال رمز تحقق الآن — اطلب من المتجر تحديث بياناتك، أو تابع الطلب بدون حفظ البيانات</p>}
+              {verify.channels.map((channel) => (
+                <button key={channel.kind} type="button" disabled={verify.busy} onClick={() => void sendVerifyCode(channel.kind)}
+                  className={`flex h-[54px] items-center gap-3 rounded-2xl border-2 px-4 text-start text-[14px] font-bold transition disabled:opacity-60 ${verify.sent === channel.kind ? "border-emerald-500 bg-emerald-50 text-emerald-900" : "border-[#edf0f5] bg-white text-[#1e2a4a]"}`}>
+                  {channel.kind === "sms" ? <MessageSquareText className="h-5 w-5 shrink-0 text-[#9aa3b8]" /> : <Mail className="h-5 w-5 shrink-0 text-[#9aa3b8]" />}
+                  <span className="min-w-0 flex-1">{verify.sent === channel.kind ? "إعادة الإرسال" : channel.kind === "sms" ? "إرسال الرمز برسالة إلى" : "إرسال الرمز إلى البريد"} <b dir="ltr" className="inline-block">{channel.to}</b></span>
+                  {verify.busy && verify.sent !== channel.kind ? null : verify.sent === channel.kind ? <Check className="h-5 w-5 text-emerald-600" /> : null}
+                </button>
+              ))}
+              {verify.sent && (
+                <label className={field}><KeyRound className="h-5 w-5 shrink-0 text-[#9aa3b8]" />
+                  <input autoFocus className="h-full w-0 min-w-0 flex-1 bg-transparent text-center text-xl font-extrabold tracking-[0.5em] outline-none placeholder:text-base placeholder:font-normal placeholder:tracking-normal placeholder:text-[#9aa3b8]" dir="ltr" inputMode="numeric" autoComplete="one-time-code" value={verify.code} onChange={(event) => setVerify({ ...verify, code: toLatinDigits(event.target.value).replace(/\D/g, "").slice(0, 6) })} placeholder="رمز التحقق" maxLength={6} /></label>
+              )}
+            </div>
+          )}
+          {!verify && step === 1 && (
             <>
               <div className="px-2 pb-2 pt-3 text-center">
                 <div className="mx-auto mb-3 grid h-[72px] w-[72px] place-items-center rounded-3xl bg-gradient-to-br from-amber-200 to-amber-500 text-white shadow-[0_10px_24px_rgba(245,158,11,.35)]"><Gift className="h-9 w-9" /></div>
@@ -192,6 +286,7 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
                   <input className="h-full w-0 min-w-0 flex-1 bg-transparent text-base font-semibold outline-none placeholder:font-normal placeholder:text-[#9aa3b8]" value={name} onChange={(event) => setName(event.target.value)} placeholder="الاسم" autoComplete="name" maxLength={120} /></label>
                 <label className={field}><Phone className="h-5 w-5 shrink-0 text-[#9aa3b8]" />
                   <input className="h-full w-0 min-w-0 flex-1 bg-transparent text-base font-semibold outline-none placeholder:font-normal placeholder:text-[#9aa3b8]" dir="ltr" style={{ textAlign: "right" }} inputMode="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="رقم الجوال" autoComplete="tel" maxLength={20} /></label>
+                {restored && <div className="flex items-center gap-2 rounded-2xl bg-emerald-50 px-3.5 py-2.5 text-[13px] font-bold text-emerald-800"><ShieldCheck className="h-4 w-4 shrink-0" />تم التحقق — استرجعنا بياناتك المحفوظة</div>}
                 {loyaltyEnabled && (
                   <div className={`grid gap-3 rounded-2xl border-2 p-3.5 transition ${joinLoyalty ? "border-amber-500 bg-amber-50/60" : "border-[#edf0f5] bg-white"}`}>
                     <label className="flex cursor-pointer items-start gap-3">
@@ -224,7 +319,7 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
             </>
           )}
 
-          {step === 2 && (
+          {!verify && step === 2 && (
             <div className="grid gap-4 pt-2">
               <div><h2 className="flex items-center gap-2 text-xl font-extrabold"><Cake className="h-6 w-6 text-pink-500" />متى عيد ميلادك؟</h2><p className="text-[13px] text-[#6b7590]">لنرسل لك هدية في يومك — اختياري</p></div>
               <div>
@@ -262,7 +357,7 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
             </div>
           )}
 
-          {step === 3 && (
+          {!verify && step === 3 && (
             <div className="grid gap-3 pt-2">
               <div><h2 className="flex items-center gap-2 text-xl font-extrabold"><Heart className="h-6 w-6 fill-rose-500 text-rose-500" />ماذا تحب؟</h2>
                 <p className="text-[13px] text-[#6b7590]">اختر أصنافك المفضلة{favourites.length ? ` — ${favourites.length} مختارة` : " — اختياري"}</p></div>
@@ -313,7 +408,13 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
         </div>
 
         <div className="shrink-0 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3">
-          {joined ? (
+          {verify ? (
+            <div className="grid grid-cols-[auto_1fr] gap-2">
+              <button type="button" onClick={() => { setVerify(null); setError("") }} className="h-[54px] rounded-2xl bg-[#f1f3f8] px-5 font-bold text-[#4a5578]">رجوع</button>
+              <button type="button" onClick={() => void confirmVerify()} disabled={verify.busy} className="flex h-[54px] items-center justify-center gap-2 rounded-2xl bg-[#1e2a4a] text-[17px] font-extrabold text-white disabled:opacity-50">
+                {verify.busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <ShieldCheck className="h-5 w-5" />}تحقق واسترجاع بياناتي</button>
+            </div>
+          ) : joined ? (
             <button type="button" onClick={() => onDone(joined.saved)} className="flex h-[54px] w-full items-center justify-center gap-2 rounded-2xl bg-amber-500 text-[17px] font-extrabold text-[#1e2a4a]"><Check className="h-5 w-5" strokeWidth={3} />تم</button>
           ) : step === 1 ? (
             <div className="grid gap-1">
@@ -325,7 +426,7 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
                   <button type="button" onClick={next} className="h-10 text-sm font-bold text-[#1e2a4a]">أكمل بياناتي (عيد الميلاد والمفضلة) <span aria-hidden>←</span></button>
                 </>
               ) : (
-                <button type="button" onClick={next} className="flex h-[54px] items-center justify-center gap-2 rounded-2xl bg-[#1e2a4a] text-[17px] font-extrabold text-white">التالي <span aria-hidden>←</span></button>
+                <button type="button" onClick={() => void next()} disabled={checking} className="flex h-[54px] items-center justify-center gap-2 rounded-2xl bg-[#1e2a4a] text-[17px] font-extrabold text-white disabled:opacity-70">{checking ? <Loader2 className="h-5 w-5 animate-spin" /> : <>التالي <span aria-hidden>←</span></>}</button>
               )}
               <button type="button" onClick={onLater} className="h-10 text-sm font-semibold text-[#6b7590]">{edit ? "إلغاء" : "لاحقاً"}</button>
             </div>

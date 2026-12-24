@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { clientIp } from "@/lib/rate-limit"
 import { GuestOrderError } from "@/lib/restaurant-guest-orders"
-import { deviceHasProfile, deviceProfile, saveGuestProfile } from "@/lib/guest-profiles"
+import { deviceHasProfile, deviceProfile, guestProfileStatus, saveGuestProfile, sendGuestProfileOtp, verifyGuestProfileOtp } from "@/lib/guest-profiles"
 import { joinLoyaltyWithOtp, sendLoyaltySignupOtp, storeLoyaltyBalance, storeLoyaltyEnabled } from "@/lib/store-loyalty"
 import { storeCategories, storeCompany, storeItemsPage, storeMenu, storeOrdersForDevice, submitStoreOrder, withStorePoint } from "@/lib/pos-online-orders"
 
@@ -9,7 +9,7 @@ import { storeCategories, storeCompany, storeItemsPage, storeMenu, storeOrdersFo
 const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }
 
 function failure(error: unknown, fallback: string) {
-  if (error instanceof GuestOrderError) return NextResponse.json({ error: error.message }, { status: error.status, headers })
+  if (error instanceof GuestOrderError) return NextResponse.json({ error: error.message, ...(error.code ? { code: error.code } : {}) }, { status: error.status, headers })
   console.error("store-order", error)
   return NextResponse.json({ error: fallback }, { status: 500, headers })
 }
@@ -62,10 +62,21 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (body?.action === "loyalty_otp") {
       return await withStorePoint(token, async () => NextResponse.json(await sendLoyaltySignupOtp(body, clientIp(request) || ""), { headers }))
     }
+    // جوال مسجّل من جهاز غير مربوط: حالة الرقم ⇐ إرسال رمز (SMS/بريد) ⇐ التحقق وربط الجهاز (lib/guest-profiles.ts)
+    if (body?.action === "profile_status") {
+      return await withStorePoint(token, async () => NextResponse.json(await guestProfileStatus(String(body.device || ""), body.phone), { headers }))
+    }
+    if (body?.action === "profile_otp") {
+      return await withStorePoint(token, async () => NextResponse.json(await sendGuestProfileOtp(String(body.device || ""), body.phone, body.channel, clientIp(request) || ""), { headers }))
+    }
+    if (body?.action === "profile_verify") {
+      return await withStorePoint(token, async () => NextResponse.json(await verifyGuestProfileOtp(String(body.device || ""), body.phone, body.code), { headers }))
+    }
     if (body?.action === "profile") {
       return await withStorePoint(token, async (store) => {
-        const loyalty = body?.loyalty_join === true ? await joinLoyaltyWithOtp(body, Number(store.branch_id) || null) : null
+        // البيانات أولاً: جوال مسجّل غير متحقق منه يُرفض قبل إنشاء عضوية النقاط
         const saved = await saveGuestProfile({ kind: "store", posPointId: store.id, name: store.name }, body, clientIp(request) || "")
+        const loyalty = body?.loyalty_join === true ? await joinLoyaltyWithOtp(body, Number(store.branch_id) || null) : null
         return NextResponse.json({ ...(saved as object), loyalty }, { headers })
       })
     }

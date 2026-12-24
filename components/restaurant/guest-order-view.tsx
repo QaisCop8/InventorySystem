@@ -52,14 +52,16 @@ const TILES = [
 const tileOf = (name: string) => TILES[[...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % TILES.length]
 const normalize = (value: string) => value.toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[ً-ْ]/g, "").trim()
 
+// مفتاح الجهاز في localStorage وكوكي لسنتين معاً — مسح أحدهما (أو ذاكرة الموقع جزئياً) لا يُضيّع ربط الجهاز ببيانات الزبون
 function deviceKey() {
   try {
+    const valid = (value: string | null | undefined) => Boolean(value && /^[A-Za-z0-9_-]{8,64}$/.test(value))
+    const fromCookie = document.cookie.split("; ").find((part) => part.startsWith("guest_device="))?.split("=")[1]
     let key = localStorage.getItem("guest_device")
-    if (!key || !/^[A-Za-z0-9_-]{8,64}$/.test(key)) {
-      key = Array.from(crypto.getRandomValues(new Uint8Array(16))).map((byte) => byte.toString(16).padStart(2, "0")).join("")
-      localStorage.setItem("guest_device", key)
-    }
-    return key
+    if (!valid(key)) key = valid(fromCookie) ? fromCookie! : Array.from(crypto.getRandomValues(new Uint8Array(16))).map((byte) => byte.toString(16).padStart(2, "0")).join("")
+    localStorage.setItem("guest_device", key!)
+    if (fromCookie !== key) document.cookie = `guest_device=${key}; max-age=${2 * 365 * 86400}; path=/; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`
+    return key!
   } catch {
     return "anon" + Math.random().toString(36).slice(2, 14)
   }
