@@ -253,7 +253,26 @@ async function sendMetaTemplate(settings: WhatsAppSettings, to: string, code: st
   const result = await postJson(url, body, { Authorization: `Bearer ${settings.meta_access_token}` })
   const sent = result.ok && Array.isArray(result.json?.messages) && result.json.messages.length > 0
   const metaError = result.json?.error
-  return { sent, response: result.text, error: sent ? undefined : String(metaError?.error_user_msg || metaError?.message || `Meta ${result.status}`) }
+  // أشهر أخطاء Meta برسالة عربية واضحة (الأصل في «سجل الرسائل» ⇐ response)
+  const META_ERRORS: Record<number, string> = {
+    190: "انتهت صلاحية Access token أو غير صحيح — انسخ رمزاً دائماً من جديد",
+    100: "بيانات غير صحيحة — تحقق من Phone number ID",
+    10: "الرمز لا يملك صلاحية whatsapp_business_messaging",
+    132001: "القالب غير موجود أو غير معتمد بعد بهذا الاسم واللغة — طابق الاسم واللغة كما في Meta",
+    132000: "عدد متغيرات القالب لا يطابق — يجب أن يكون قالب Authentication مع زر «نسخ الرمز»",
+    132012: "صيغة متغيرات القالب غير صحيحة — استعمل قالب Authentication مع زر «نسخ الرمز»",
+    131030: "رقم المستلم غير مضاف لقائمة الأرقام المسموحة (رقم Meta التجريبي)",
+    131026: "تعذر التسليم — الرقم غير مسجّل على واتساب أو لم يقبل الشروط",
+    131047: "مرّ أكثر من 24 ساعة على آخر رسالة من الزبون — يجب الإرسال بقالب",
+    131048: "Meta أوقف الإرسال مؤقتاً من هذا الرقم (حد الجودة/البريد المزعج)",
+    131056: "رسائل كثيرة لنفس الرقم — انتظر قليلاً",
+    133010: "رقم واتساب غير مسجّل في Cloud API",
+    368: "الحساب مقيّد مؤقتاً من Meta بسبب مخالفة السياسات",
+    80007: "تجاوزت حد الطلبات في Meta — حاول بعد قليل",
+  }
+  const errorCode = Number(metaError?.code)
+  const known = META_ERRORS[errorCode] || (metaError?.error_subcode ? META_ERRORS[Number(metaError.error_subcode)] : "")
+  return { sent, response: result.text, error: sent ? undefined : String(known ? `${known} (${errorCode})` : metaError?.error_user_msg || metaError?.message || `Meta ${result.status}`), note: sent ? `إلى +${to}` : undefined }
 }
 
 /** يرسل رمز تحقق من 6 أرقام عبر المزوّد المختار، ويُسجَّل في «سجل الرسائل» بلا الرمز. */
