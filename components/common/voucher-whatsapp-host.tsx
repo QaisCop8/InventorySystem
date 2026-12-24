@@ -116,7 +116,7 @@ export default function VoucherWhatsAppHost() {
         const data = await response.json().catch(() => ({}))
         if (!response.ok) throw new Error(data.error || tr("تعذر الإرسال عبر واتساب"))
         audit("whatsapp", "business_api")
-        toast({ title: tr("تم إرسال السند عبر واتساب") })
+        toast({ title: tr("تم إرسال السند عبر واتساب"), description: data?.note || undefined })
         setRequest(null)
       } else if (mode === "share") {
         await navigator.share({ files: [new File([blob], filename, { type: "application/pdf" })], title: filename, text: message })

@@ -1,5 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { isWhatsAppConfigured, sendDocumentFile } from "@/lib/whatsapp-service"
+import { sendWhatsAppDocument, whatsAppDocsReady } from "@/lib/whatsapp-gateway"
+import { appOrigin } from "@/lib/company-billing"
 import { getSessionUser } from "@/lib/tenant-auth"
 import sql from "@/lib/database"
 import { hasEffectivePermission } from "@/lib/permissions"
@@ -11,6 +13,8 @@ const MAX_BYTES = 15 * 1024 * 1024
 export async function GET(request: NextRequest) {
   const user = await getSessionUser(request)
   if (!user) return NextResponse.json({ error: "يجب تسجيل الدخول" }, { status: 401 })
+  // إعدادات واتساب الجديدة (إعدادات الرسائل ⇐ واتساب) أولاً، ثم ربط WhatsApp Business القديم
+  if (await whatsAppDocsReady()) return NextResponse.json({ configured: true, provider: "gateway" })
   return NextResponse.json({ configured: await isWhatsAppConfigured().catch(() => false) })
 }
 
@@ -41,6 +45,11 @@ export async function POST(request: NextRequest) {
     const filename = String(form.get("filename") || "report.pdf").replace(/[\\/:*?"<>|]+/g, "-").slice(0, 120)
     const caption = String(form.get("caption") || "").slice(0, 1000)
     const recipient = String(form.get("recipient") || "").slice(0, 150) || undefined
+    if (await whatsAppDocsReady()) {
+      const result = await sendWhatsAppDocument({ phone, blob: file, filename, caption, recipient, publicBase: appOrigin(request), userId: String((user as any).user_id ?? (user as any).id ?? "") || null })
+      if (!result.sent) return NextResponse.json({ error: result.error || "تعذر الإرسال عبر واتساب" }, { status: 400 })
+      return NextResponse.json({ ok: true, note: result.note })
+    }
     const message = await sendDocumentFile(phone, file, filename, caption, recipient)
     return NextResponse.json({ ok: true, id: message.id })
   } catch (error) {

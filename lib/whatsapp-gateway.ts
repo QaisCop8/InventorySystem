@@ -19,6 +19,8 @@ export type WhatsAppSettings = {
   country_code: string
   meta_phone_number_id: string
   meta_waba_id: string
+  meta_doc_template_name: string
+  meta_doc_template_lang: string
   meta_access_token: string
   meta_template_name: string
   meta_template_lang: string
@@ -35,7 +37,7 @@ export type WhatsAppSendResult = { sent: boolean; response: string; error?: stri
 const SECRETS = ["meta_access_token", "ultramsg_token", "greenapi_token", "wasender_token"] as const
 const DEFAULTS: WhatsAppSettings = {
   enabled: false, provider: "meta", use_for_otp: true, country_code: "970",
-  meta_phone_number_id: "", meta_waba_id: "", meta_access_token: "", meta_template_name: "", meta_template_lang: "ar", meta_api_version: "v21.0",
+  meta_phone_number_id: "", meta_waba_id: "", meta_doc_template_name: "", meta_doc_template_lang: "ar", meta_access_token: "", meta_template_name: "", meta_template_lang: "ar", meta_api_version: "v21.0",
   ultramsg_instance_id: "", ultramsg_token: "", wasender_token: "",
   greenapi_url: "https://api.green-api.com", greenapi_instance_id: "", greenapi_token: "",
 }
@@ -79,6 +81,8 @@ export async function saveWhatsAppSettings(input: any, userId: string | null) {
     country_code: str(input?.country_code, 4).replace(/\D/g, "") || "970",
     meta_phone_number_id: str(input?.meta_phone_number_id, 40).replace(/\D/g, ""),
     meta_waba_id: str(input?.meta_waba_id, 40).replace(/\D/g, ""),
+    meta_doc_template_name: str(input?.meta_doc_template_name, 120),
+    meta_doc_template_lang: str(input?.meta_doc_template_lang, 10) || "ar",
     meta_access_token: current.meta_access_token,
     meta_template_name: str(input?.meta_template_name, 120),
     meta_template_lang: str(input?.meta_template_lang, 10) || "ar",
@@ -346,5 +350,140 @@ export async function sendWhatsAppTest(phone: string, message: string, userId: s
   try { result = settings.provider === "greenapi" ? await greenTest(testSettings, to, message) : await sendText(testSettings, to, message) }
   catch (error) { result = { sent: false, response: "", error: error instanceof Error ? error.message : "تعذر الاتصال بمزوّد واتساب" } }
   await logSms({ docKey: "whatsapp_test", mobile: `wa:${to}`, partyName: "رسالة تجريبية", message: `[واتساب] ${message}`, result, userId }).catch(() => null)
+  return result
+}
+
+// ───────── إرسال مستند (PDF سند/فاتورة) مباشرة — زر «إرسال مباشر» في نافذة واتساب السندات (2026-12-24) ─────────
+// Meta: يُرفع الملف لوسائط واتساب ثم يُرسل بقالب Utility بترويسة Document (meta_doc_template_name) — النص الحر مسموح فقط
+//       إن راسلك الزبون خلال 24 ساعة. البوابات (WasenderAPI/UltraMsg/Green-API) تجلب الملف من رابط مؤقت عام
+//       /api/portal/wa-file/<db.secret> (ساعتان، يُحذف بعدها) — لذا تعمل على الخادم الحي فقط لا على localhost.
+
+/** إرسال المستندات يكفيه تفعيل واتساب وبيانات الاتصال (لا يحتاج قالب الرموز) */
+export function whatsAppDocMissing(settings: WhatsAppSettings) {
+  if (!settings.enabled) return "خدمة واتساب غير مفعّلة"
+  if (settings.provider === "meta") return !settings.meta_phone_number_id || !settings.meta_access_token ? "أدخل Phone number ID و Access token" : null
+  return whatsAppMissing({ ...settings, enabled: true })
+}
+
+export async function whatsAppDocsReady() {
+  try { return !whatsAppDocMissing(await getWhatsAppSettings()) } catch { return false }
+}
+
+const FILE_HOURS = 2
+function ensureFilesTable() {
+  return runSchemaOnce("lib/whatsapp-gateway.ts#ensureFilesTable", async () => {
+    await sql`
+      CREATE TABLE IF NOT EXISTS whatsapp_files_tbl (
+        secret_hash VARCHAR(64) PRIMARY KEY,
+        filename VARCHAR(160) NOT NULL,
+        mime VARCHAR(80) NOT NULL,
+        content BYTEA NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )`
+  })
+}
+const sha256 = async (value: string) => (await import("node:crypto")).createHash("sha256").update(value).digest("hex")
+
+async function storeTempFile(blob: Blob, filename: string, publicBase: string) {
+  await ensureFilesTable()
+  const { randomBytes } = await import("node:crypto")
+  const { resolveCurrentDbName } = await import("@/lib/database")
+  const { portalToken } = await import("@/lib/customer-portal")
+  const secret = randomBytes(32).toString("hex")
+  await sql`DELETE FROM whatsapp_files_tbl WHERE created_at < NOW() - make_interval(hours => ${FILE_HOURS})`
+  await sql`
+    INSERT INTO whatsapp_files_tbl (secret_hash, filename, mime, content)
+    VALUES (${await sha256(secret)}, ${filename}, ${blob.type || "application/pdf"}, ${Buffer.from(await blob.arrayBuffer())})`
+  const token = portalToken(await resolveCurrentDbName(), secret)
+  return `${publicBase.replace(/\/$/, "")}/api/portal/wa-file/${token}/${encodeURIComponent(filename)}`
+}
+
+/** للرابط العام: الملف إن لم تنتهِ مدته (يُستدعى داخل withTenantDb لقاعدة الرابط) */
+export async function readTempFile(secret: string) {
+  await ensureFilesTable()
+  const [row] = (await sql`
+    SELECT filename, mime, content FROM whatsapp_files_tbl
+    WHERE secret_hash = ${await sha256(secret)} AND created_at > NOW() - make_interval(hours => ${FILE_HOURS})`) as any[]
+  return row ? { filename: String(row.filename), mime: String(row.mime), content: Buffer.from(row.content) } : null
+}
+
+/** نص متغيّر قالب Meta: سطر واحد بلا مسافات متتالية كثيرة */
+const templateText = (value: string) => value.replace(/[\r\n\t]+/g, " ").replace(/ {4,}/g, "   ").trim().slice(0, 900) || "-"
+
+async function sendMetaDocument(settings: WhatsAppSettings, to: string, blob: Blob, filename: string, caption: string): Promise<WhatsAppSendResult> {
+  const base = `https://graph.facebook.com/${settings.meta_api_version}/${settings.meta_phone_number_id}`
+  const auth = { Authorization: `Bearer ${settings.meta_access_token}` }
+  const upload = new FormData()
+  upload.append("messaging_product", "whatsapp")
+  upload.append("type", blob.type || "application/pdf")
+  upload.append("file", blob, filename)
+  const uploadResponse = await fetch(`${base}/media`, { method: "POST", headers: auth, body: upload, signal: AbortSignal.timeout(60_000) })
+  const uploaded: any = await uploadResponse.json().catch(() => null)
+  if (!uploadResponse.ok || !uploaded?.id) return { sent: false, response: JSON.stringify(uploaded ?? ""), error: String(uploaded?.error?.message || "تعذر رفع الملف إلى واتساب") }
+  const document = { id: uploaded.id, filename }
+  const payload = settings.meta_doc_template_name
+    ? {
+        messaging_product: "whatsapp", to, type: "template",
+        template: {
+          name: settings.meta_doc_template_name, language: { code: settings.meta_doc_template_lang || settings.meta_template_lang || "ar" },
+          components: [
+            { type: "header", parameters: [{ type: "document", document }] },
+            { type: "body", parameters: [{ type: "text", text: templateText(caption) }] },
+          ],
+        },
+      }
+    : { messaging_product: "whatsapp", to, type: "document", document: { ...document, caption } }
+  const result = await postJson(`${base}/messages`, payload, auth)
+  const sent = result.ok && Array.isArray(result.json?.messages) && result.json.messages.length > 0
+  if (sent) return { sent, response: result.text, note: `إلى +${to}` }
+  const code = Number(result.json?.error?.code)
+  const error = code === 131047 || code === 131051
+    ? "الزبون لم يراسلك خلال 24 ساعة — Meta تسمح عندها بالقوالب فقط: أنشئ قالب Utility بترويسة Document ونص فيه متغيّر واحد {{1}} واكتب اسمه في «قالب إرسال المستندات»"
+    : code === 132001 ? "قالب إرسال المستندات غير موجود أو غير معتمد بهذا الاسم واللغة (132001)"
+    : code === 132000 || code === 132012 ? "قالب المستندات يجب أن يكون: ترويسة Document + نص فيه متغيّر واحد {{1}} فقط"
+    : String(result.json?.error?.error_user_msg || result.json?.error?.message || `Meta ${result.status}`)
+  return { sent: false, response: result.text, error }
+}
+
+async function sendGatewayDocument(settings: WhatsAppSettings, to: string, url: string, filename: string, caption: string): Promise<WhatsAppSendResult> {
+  if (settings.provider === "wasender") {
+    const result = await postJson("https://www.wasenderapi.com/api/send-message", { to: `+${to}`, text: caption || filename, documentUrl: url, fileName: filename }, { Authorization: `Bearer ${settings.wasender_token}` })
+    const sent = result.ok && result.json?.success === true
+    return { sent, response: result.text, error: sent ? undefined : String(result.json?.message || `WasenderAPI ${result.status}`), note: sent ? `إلى +${to}` : undefined }
+  }
+  if (settings.provider === "ultramsg") {
+    const form = new URLSearchParams({ token: settings.ultramsg_token, to: `+${to}`, filename, document: url, caption })
+    const response = await fetch(`https://api.ultramsg.com/${encodeURIComponent(settings.ultramsg_instance_id)}/messages/document`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form, signal: AbortSignal.timeout(30_000) })
+    const text = (await response.text()).slice(0, 500)
+    let json: any = null
+    try { json = JSON.parse(text) } catch { /* */ }
+    const sent = response.ok && (json?.sent === "true" || json?.sent === true)
+    return { sent, response: text, error: sent ? undefined : String(json?.error?.[0]?.message || json?.error || `UltraMsg ${response.status}`), note: sent ? `إلى +${to}` : undefined }
+  }
+  const chat = await greenResolveNumber(settings, to)
+  if (chat.error) return { sent: false, response: "", error: chat.error }
+  const result = await postJson(greenUrl(settings, "sendFileByUrl"), { chatId: `${chat.number}@c.us`, urlFile: url, fileName: filename, caption })
+  const sent = result.ok && Boolean(result.json?.idMessage)
+  return { sent, response: result.text, error: sent ? undefined : String(greenQuotaError(result.json, result.text) || result.json?.message || `Green-API ${result.status}`), note: sent ? `إلى +${chat.number}` : undefined }
+}
+
+/** «إرسال مباشر» لملف السند عبر مزوّد واتساب المختار — يُسجَّل في «سجل الرسائل» */
+export async function sendWhatsAppDocument(input: { phone: string; blob: Blob; filename: string; caption: string; recipient?: string | null; publicBase: string; userId?: string | null }) {
+  const settings = await getWhatsAppSettings()
+  const missing = whatsAppDocMissing(settings)
+  if (missing) return { sent: false, response: "", error: missing } as WhatsAppSendResult
+  const to = whatsAppNumber(input.phone, settings.country_code)
+  if (to.length < 9) return { sent: false, response: "", error: "رقم جوال غير صحيح" } as WhatsAppSendResult
+  let result: WhatsAppSendResult
+  try {
+    if (settings.provider === "meta") result = await sendMetaDocument(settings, to, input.blob, input.filename, input.caption)
+    else {
+      if (/^https?:\/\/(localhost|127\.|0\.0\.0\.0)/i.test(input.publicBase)) return { sent: false, response: "", error: "البوابات تجلب الملف من رابط عام — الإرسال المباشر يعمل من النظام الحي لا من localhost" }
+      result = await sendGatewayDocument(settings, to, await storeTempFile(input.blob, input.filename, input.publicBase), input.filename, input.caption)
+    }
+  } catch (error) {
+    result = { sent: false, response: "", error: error instanceof Error ? error.message : "تعذر الاتصال بمزوّد واتساب" }
+  }
+  await logSms({ docKey: "whatsapp_document", mobile: `wa:${to}`, partyName: input.recipient || null, message: `[واتساب] ${input.caption || input.filename} (${input.filename})`, result, userId: input.userId }).catch(() => null)
   return result
 }

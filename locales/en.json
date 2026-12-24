@@ -17949,5 +17949,8 @@
  "الحالة: {0} — انتظر الاعتماد ثم اضغط الزر مرة أخرى لمعرفة الحالة": "status: {0} — wait for approval, then press the button again to check",
  "تعذر إنشاء القالب": "Could not create the template",
  "إنشاء قالب المصادقة في Meta / معرفة حالته": "Create the authentication template in Meta / check its status",
- "يُنشأ باسم الحقل أعلاه (أو noon_otp) مع زر «نسخ الرمز» — يحتاج WhatsApp Business Account ID": "Created with the name above (or noon_otp) and a Copy code button — needs the WhatsApp Business Account ID"
+ "يُنشأ باسم الحقل أعلاه (أو noon_otp) مع زر «نسخ الرمز» — يحتاج WhatsApp Business Account ID": "Created with the name above (or noon_otp) and a Copy code button — needs the WhatsApp Business Account ID",
+ "قالب إرسال المستندات (اختياري)": "Document sending template (optional)",
+ "لغة قالب المستندات": "Document template language",
+ "لإرسال الفواتير والسندات PDF بزر «إرسال مباشر»: Meta تسمح بإرسال ملف حر فقط لزبون راسلك خلال 24 ساعة. لغير ذلك أنشئ قالب Utility بترويسة Document ونص فيه متغيّر واحد {{1}} واكتب اسمه هنا.": "To send invoices and vouchers as PDF with \"Direct send\": Meta allows a free file only to a customer who messaged you within 24 hours. Otherwise create a Utility template with a Document header and a body with one variable {{1}}, and enter its name here."
 }
