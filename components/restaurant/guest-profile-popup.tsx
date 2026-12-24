@@ -230,7 +230,10 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
       if ((err as any)?.code === "verify_required") {
         try { await checkPhone(); setError(""); return } catch { /* الرسالة الأصلية أدناه */ }
       }
-      setError(err instanceof Error ? err.message : "تعذر الحفظ")
+      const message = err instanceof Error ? err.message : "تعذر الحفظ"
+      // خطأ يخص الجوال (مسجّل لزبون آخر...) ⇐ العودة لخطوة الجوال ليُصحَّح مكانه
+      if (message.includes("الجوال")) setStep(1)
+      setError(message)
     } finally {
       setSaving(false)
     }
@@ -404,10 +407,11 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
               </div>
             </div>
           )}
-          {error && <p className="mt-3 rounded-2xl bg-rose-50 px-4 py-2.5 text-sm font-bold text-rose-700">{error}</p>}
         </div>
 
         <div className="shrink-0 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3">
+          {/* الخطأ في الشريط الثابت فوق الأزرار — كان آخر المحتوى المتمرّر فلا يُرى في خطوة طويلة (المفضلة) */}
+          {error && <p role="alert" className="mb-2.5 rounded-2xl bg-rose-50 px-4 py-2.5 text-sm font-bold text-rose-700">{error}</p>}
           {verify ? (
             <div className="grid grid-cols-[auto_1fr] gap-2">
               <button type="button" onClick={() => { setVerify(null); setError("") }} className="h-[54px] rounded-2xl bg-[#f1f3f8] px-5 font-bold text-[#4a5578]">رجوع</button>
