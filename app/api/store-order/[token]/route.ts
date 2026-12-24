@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { clientIp } from "@/lib/rate-limit"
 import { GuestOrderError } from "@/lib/restaurant-guest-orders"
-import { deviceHasProfile, deviceProfile, guestProfileStatus, saveGuestProfile, sendGuestProfileOtp, verifyGuestProfileOtp } from "@/lib/guest-profiles"
+import { deviceHasProfile, deviceLoyaltyCard, deviceProfile, guestProfileStatus, saveGuestProfile, sendGuestProfileOtp, verifyGuestProfileOtp } from "@/lib/guest-profiles"
+import { whatsAppOtpReady } from "@/lib/whatsapp-gateway"
 import { joinLoyaltyWithOtp, sendLoyaltySignupOtp, storeLoyaltyBalance, storeLoyaltyEnabled } from "@/lib/store-loyalty"
 import { storeCategories, storeCompany, storeItemsPage, storeMenu, storeOrdersForDevice, submitStoreOrder, withStorePoint } from "@/lib/pos-online-orders"
 
@@ -22,6 +23,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (request.nextUrl.searchParams.get("profile")) {
       return await withStorePoint(token, async () => NextResponse.json({ profile: await deviceProfile(device) }, { headers }))
     }
+    // ?loyalty_card=1&device= ⇐ رقم بطاقة النقاط الذهبية لجوال هذا الجهاز (مربوط بعد التحقق برمز فقط)
+    if (request.nextUrl.searchParams.get("loyalty_card")) {
+      return await withStorePoint(token, async () => NextResponse.json({ card: await deviceLoyaltyCard(device).catch(() => null) }, { headers }))
+    }
     if (request.nextUrl.searchParams.get("status")) {
       return await withStorePoint(token, async (store) => NextResponse.json({ requests: await storeOrdersForDevice(store, device) }, { headers }))
     }
@@ -36,12 +41,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       })
     }
     return await withStorePoint(token, async (store) => {
-      const [company, menu, requests, profile, loyalty] = await Promise.all([storeCompany(), storeMenu(store), storeOrdersForDevice(store, device), deviceHasProfile(device).catch(() => null), storeLoyaltyEnabled()])
+      const [company, menu, requests, profile, loyalty, whatsappOtp] = await Promise.all([storeCompany(), storeMenu(store), storeOrdersForDevice(store, device), deviceHasProfile(device).catch(() => null), storeLoyaltyEnabled(), whatsAppOtpReady().then(Boolean)])
       const first = storeItemsPage(menu.items, {})
       return NextResponse.json({
         company, store: { name: store.name, delivery: store.online_delivery, note: store.note },
         currency: menu.currency, paged: true, categories: storeCategories(menu.items), items: first.items, items_total: first.total,
-        catalog_count: menu.catalogCount, requests, profile_known: !!profile, loyalty_enabled: loyalty,
+        catalog_count: menu.catalogCount, requests, profile_known: !!profile, loyalty_enabled: loyalty, whatsapp_otp: whatsappOtp,
       }, { headers })
     })
   } catch (error) {

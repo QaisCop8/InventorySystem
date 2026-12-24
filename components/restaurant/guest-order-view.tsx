@@ -31,6 +31,8 @@ type Data = {
   profile_known?: boolean
   /** المتجر: برنامج النقاط الذهبية مفعّل ⇐ زر «رصيد النقاط» */
   loyalty_enabled?: boolean
+  /** رموز التحقق عبر واتساب متاحة (lib/whatsapp-gateway.ts) */
+  whatsapp_otp?: boolean
   paged?: boolean; categories?: { name: string; count: number; image_id?: number | null }[]; items_total?: number
 }
 type Variant = "table" | "store"
@@ -779,10 +781,10 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
         </div>
       )}
 
-      {loyaltyOpen && <StoreLoyaltyDialog api={api} currency={data.currency} onClose={() => setLoyaltyOpen(false)} />}
+      {loyaltyOpen && <StoreLoyaltyDialog api={api} device={device.current} currency={data.currency} onClose={() => setLoyaltyOpen(false)} />}
       {profileOpen && data && (
         <GuestProfilePopup
-          api={api} device={device.current} items={data.items} loyaltyEnabled={data.loyalty_enabled === true}
+          api={api} device={device.current} items={data.items} loyaltyEnabled={data.loyalty_enabled === true} whatsAppOtp={data.whatsapp_otp === true}
           initial={profileEdit || { name: customer.name, phone: customer.phone, address: customer.address }} edit={!!profileEdit}
           onLater={() => { if (!profileEdit) { try { localStorage.setItem("guest_profile_later", String(Date.now())) } catch { /* */ } } setProfileOpen(false); setProfileEdit(null) }}
           onDone={(saved) => {

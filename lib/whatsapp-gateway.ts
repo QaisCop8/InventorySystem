@@ -1,0 +1,206 @@
+import sql from "@/lib/database"
+import { runSchemaOnce } from "@/lib/schema-once"
+import { logSms } from "@/lib/sms"
+
+// ───────── واتساب لرموز التحقق (2026-12-24) ─────────
+// مزوّد واحد يُختار من «إعدادات الرسائل SMS ⇐ واتساب»:
+//  • meta      — WhatsApp Cloud API الرسمي: قالب مصادقة (authentication) معتمد في Meta، الرمز يُمرَّر للقالب (نص + زر نسخ).
+//  • ultramsg  — بوابة UltraMsg (رقم واتساب عادي مربوط بـ QR): نص حر.
+//  • greenapi  — بوابة Green-API: نص حر.
+// use_for_otp ⇐ رموز التحقق في صفحات الطلب أونلاين (/s و /t): «النقاط الذهبية» واسترجاع بيانات الزبون (lib/store-loyalty.ts، lib/guest-profiles.ts).
+// الرموز السرية لا تُعاد للواجهة أبداً (has_* فقط)؛ تُحفظ كما هي إن تُركت فارغة.
+
+export type WhatsAppProvider = "meta" | "ultramsg" | "greenapi"
+export type WhatsAppSettings = {
+  enabled: boolean
+  provider: WhatsAppProvider
+  use_for_otp: boolean
+  country_code: string
+  meta_phone_number_id: string
+  meta_access_token: string
+  meta_template_name: string
+  meta_template_lang: string
+  meta_api_version: string
+  ultramsg_instance_id: string
+  ultramsg_token: string
+  greenapi_url: string
+  greenapi_instance_id: string
+  greenapi_token: string
+}
+export type WhatsAppSendResult = { sent: boolean; response: string; error?: string }
+
+const SECRETS = ["meta_access_token", "ultramsg_token", "greenapi_token"] as const
+const DEFAULTS: WhatsAppSettings = {
+  enabled: false, provider: "meta", use_for_otp: true, country_code: "970",
+  meta_phone_number_id: "", meta_access_token: "", meta_template_name: "", meta_template_lang: "ar", meta_api_version: "v21.0",
+  ultramsg_instance_id: "", ultramsg_token: "",
+  greenapi_url: "https://api.green-api.com", greenapi_instance_id: "", greenapi_token: "",
+}
+
+function ensureSchema() {
+  return runSchemaOnce("lib/whatsapp-gateway.ts#ensureSchema", async () => {
+    await sql`
+      CREATE TABLE IF NOT EXISTS whatsapp_gateway_tbl (
+        id INTEGER PRIMARY KEY DEFAULT 1,
+        settings JSONB NOT NULL DEFAULT '{}'::jsonb,
+        updated_by VARCHAR(64),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )`
+  })
+}
+
+const str = (value: unknown, max = 500) => String(value ?? "").trim().slice(0, max)
+
+export async function getWhatsAppSettings(): Promise<WhatsAppSettings> {
+  await ensureSchema()
+  const [row] = (await sql`SELECT settings FROM whatsapp_gateway_tbl WHERE id = 1`) as any[]
+  const saved = (row?.settings && typeof row.settings === "object" ? row.settings : {}) as Partial<WhatsAppSettings>
+  const merged = { ...DEFAULTS, ...saved }
+  return { ...merged, provider: (["meta", "ultramsg", "greenapi"] as const).includes(merged.provider) ? merged.provider : "meta", enabled: merged.enabled === true, use_for_otp: merged.use_for_otp !== false }
+}
+
+/** للواجهة: بلا الرموز السرية */
+export async function publicWhatsAppSettings() {
+  const settings = await getWhatsAppSettings()
+  const out: Record<string, unknown> = { ...settings }
+  for (const key of SECRETS) { out[`has_${key}`] = Boolean(settings[key]); out[key] = "" }
+  return out
+}
+
+export async function saveWhatsAppSettings(input: any, userId: string | null) {
+  const current = await getWhatsAppSettings()
+  const next: WhatsAppSettings = {
+    enabled: input?.enabled === true,
+    provider: (["meta", "ultramsg", "greenapi"] as const).includes(input?.provider) ? input.provider : "meta",
+    use_for_otp: input?.use_for_otp !== false,
+    country_code: str(input?.country_code, 4).replace(/\D/g, "") || "970",
+    meta_phone_number_id: str(input?.meta_phone_number_id, 40).replace(/\D/g, ""),
+    meta_access_token: current.meta_access_token,
+    meta_template_name: str(input?.meta_template_name, 120),
+    meta_template_lang: str(input?.meta_template_lang, 10) || "ar",
+    meta_api_version: /^v\d+\.\d+$/.test(str(input?.meta_api_version, 10)) ? str(input.meta_api_version, 10) : "v21.0",
+    ultramsg_instance_id: str(input?.ultramsg_instance_id, 60),
+    ultramsg_token: current.ultramsg_token,
+    greenapi_url: str(input?.greenapi_url, 200).replace(/\/+$/, "") || DEFAULTS.greenapi_url,
+    greenapi_instance_id: str(input?.greenapi_instance_id, 40).replace(/\D/g, ""),
+    greenapi_token: current.greenapi_token,
+  }
+  for (const key of SECRETS) { const value = str(input?.[key], 2000); if (value) next[key] = value }
+  if (next.greenapi_url && !/^https:\/\//i.test(next.greenapi_url)) throw new Error("رابط Green-API يجب أن يبدأ بـ https://")
+  await ensureSchema()
+  await sql`
+    INSERT INTO whatsapp_gateway_tbl (id, settings, updated_by, updated_at) VALUES (1, ${JSON.stringify(next)}::jsonb, ${userId}, NOW())
+    ON CONFLICT (id) DO UPDATE SET settings = EXCLUDED.settings, updated_by = EXCLUDED.updated_by, updated_at = NOW()`
+}
+
+/** هل الإعدادات مكتملة للمزوّد المختار؟ (null = جاهز، وإلا سبب النقص) */
+export function whatsAppMissing(settings: WhatsAppSettings) {
+  if (!settings.enabled) return "خدمة واتساب غير مفعّلة"
+  if (settings.provider === "meta") {
+    if (!settings.meta_phone_number_id || !settings.meta_access_token) return "أدخل Phone number ID و Access token"
+    if (!settings.meta_template_name) return "أدخل اسم قالب المصادقة المعتمد في Meta"
+  } else if (settings.provider === "ultramsg") {
+    if (!settings.ultramsg_instance_id || !settings.ultramsg_token) return "أدخل Instance ID و Token من UltraMsg"
+  } else if (!settings.greenapi_instance_id || !settings.greenapi_token) return "أدخل idInstance و apiTokenInstance من Green-API"
+  return null
+}
+
+/** جاهز لرموز التحقق في صفحات الطلب أونلاين؟ */
+export async function whatsAppOtpReady() {
+  try { const settings = await getWhatsAppSettings(); return settings.use_for_otp && !whatsAppMissing(settings) ? settings : null } catch { return null }
+}
+
+/** رقم دولي بلا + : 00970… ⇐ 970…؛ 05… ⇐ مفتاح الدولة (059/056 ⇐ 970 دائماً، وبقية 05 ⇐ 972 إن كان المفتاح فلسطين/إسرائيل) */
+export function whatsAppNumber(phone: string, countryCode: string) {
+  let digits = String(phone ?? "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/\D/g, "")
+  if (digits.startsWith("00")) return digits.slice(2)
+  if (digits.startsWith("0")) {
+    digits = digits.slice(1)
+    const cc = countryCode.replace(/\D/g, "") || "970"
+    if ((cc === "970" || cc === "972") && /^5\d{8}$/.test(digits)) return `${/^5[69]/.test(digits) ? "970" : "972"}${digits}`
+    return `${cc}${digits}`
+  }
+  return digits
+}
+
+async function postJson(url: string, body: unknown, headers: Record<string, string> = {}) {
+  const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body), signal: AbortSignal.timeout(20_000) })
+  const text = await response.text()
+  let json: any = null
+  try { json = JSON.parse(text) } catch { /* نص */ }
+  return { ok: response.ok, status: response.status, text: text.slice(0, 500), json }
+}
+
+/** نص حر (UltraMsg / Green-API). Meta لا تقبل نصاً حراً لزبون لم يراسلك خلال 24 ساعة ⇐ استعمل sendWhatsAppCode. */
+async function sendText(settings: WhatsAppSettings, to: string, message: string): Promise<WhatsAppSendResult> {
+  if (settings.provider === "ultramsg") {
+    const url = `https://api.ultramsg.com/${encodeURIComponent(settings.ultramsg_instance_id)}/messages/chat`
+    const form = new URLSearchParams({ token: settings.ultramsg_token, to: `+${to}`, body: message })
+    const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form, signal: AbortSignal.timeout(20_000) })
+    const text = (await response.text()).slice(0, 500)
+    let json: any = null
+    try { json = JSON.parse(text) } catch { /* */ }
+    const sent = response.ok && (json?.sent === "true" || json?.sent === true)
+    return { sent, response: text, error: sent ? undefined : String(json?.error?.[0]?.message || json?.error || json?.message || `UltraMsg ${response.status}`) }
+  }
+  if (settings.provider === "greenapi") {
+    const url = `${settings.greenapi_url}/waInstance${settings.greenapi_instance_id}/sendMessage/${encodeURIComponent(settings.greenapi_token)}`
+    const result = await postJson(url, { chatId: `${to}@c.us`, message })
+    const sent = result.ok && Boolean(result.json?.idMessage)
+    const denied = result.status === 401 || result.status === 403 ? "Green-API رفض الطلب — تحقق من idInstance و apiTokenInstance وأن الرقم مربوط (Authorized)" : ""
+    return { sent, response: result.text, error: sent ? undefined : String(result.json?.message || denied || result.text || `Green-API ${result.status}`) }
+  }
+  return { sent: false, response: "", error: "Meta Cloud API ترسل القوالب المعتمدة فقط — استعمل «إرسال رمز تجريبي»" }
+}
+
+async function sendMetaTemplate(settings: WhatsAppSettings, to: string, code: string): Promise<WhatsAppSendResult> {
+  const url = `https://graph.facebook.com/${settings.meta_api_version}/${settings.meta_phone_number_id}/messages`
+  // قالب المصادقة في Meta: متغيّر النص {{1}} = الرمز، وزر «نسخ الرمز» (url/copy_code) يأخذ الرمز أيضاً
+  const body = {
+    messaging_product: "whatsapp", to, type: "template",
+    template: {
+      name: settings.meta_template_name, language: { code: settings.meta_template_lang },
+      components: [
+        { type: "body", parameters: [{ type: "text", text: code }] },
+        { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: code }] },
+      ],
+    },
+  }
+  const result = await postJson(url, body, { Authorization: `Bearer ${settings.meta_access_token}` })
+  const sent = result.ok && Array.isArray(result.json?.messages) && result.json.messages.length > 0
+  const metaError = result.json?.error
+  return { sent, response: result.text, error: sent ? undefined : String(metaError?.error_user_msg || metaError?.message || `Meta ${result.status}`) }
+}
+
+/** يرسل رمز تحقق من 6 أرقام عبر المزوّد المختار، ويُسجَّل في «سجل الرسائل» بلا الرمز. */
+export async function sendWhatsAppCode(phone: string, code: string, text: string, meta: { partyName?: string | null; docKey?: string; userId?: string | null; settings?: WhatsAppSettings } = {}) {
+  const settings = meta.settings || (await getWhatsAppSettings())
+  const missing = whatsAppMissing(settings)
+  if (missing) return { sent: false, response: "", error: missing } as WhatsAppSendResult
+  const to = whatsAppNumber(phone, settings.country_code)
+  if (to.length < 9) return { sent: false, response: "", error: "رقم جوال غير صحيح" } as WhatsAppSendResult
+  let result: WhatsAppSendResult
+  try {
+    result = settings.provider === "meta" ? await sendMetaTemplate(settings, to, code) : await sendText(settings, to, text)
+  } catch (error) {
+    result = { sent: false, response: "", error: error instanceof Error ? error.message : "تعذر الاتصال بمزوّد واتساب" }
+  }
+  await logSms({ docKey: meta.docKey || "whatsapp_otp", mobile: `wa:${to}`, partyName: meta.partyName, message: `[واتساب] ${text.split(code).join("••••••")}`, result, auto: !meta.userId, userId: meta.userId }).catch(() => null)
+  return result
+}
+
+/** «رسالة تجريبية» من شاشة الإعدادات: نص حر للبوابات، أو رمز تجريبي عبر قالب Meta. */
+export async function sendWhatsAppTest(phone: string, message: string, userId: string | null) {
+  const settings = await getWhatsAppSettings()
+  const testSettings = { ...settings, enabled: true }
+  const missing = whatsAppMissing(testSettings)
+  if (missing) return { sent: false, response: "", error: missing } as WhatsAppSendResult
+  const to = whatsAppNumber(phone, settings.country_code)
+  if (to.length < 9) return { sent: false, response: "", error: "رقم جوال غير صحيح" } as WhatsAppSendResult
+  if (settings.provider === "meta") return sendWhatsAppCode(phone, "123456", "123456 رمز تجريبي", { docKey: "whatsapp_test", partyName: "رسالة تجريبية", userId, settings: testSettings })
+  let result: WhatsAppSendResult
+  try { result = await sendText(testSettings, to, message) }
+  catch (error) { result = { sent: false, response: "", error: error instanceof Error ? error.message : "تعذر الاتصال بمزوّد واتساب" } }
+  await logSms({ docKey: "whatsapp_test", mobile: `wa:${to}`, partyName: "رسالة تجريبية", message: `[واتساب] ${message}`, result, userId }).catch(() => null)
+  return result
+}

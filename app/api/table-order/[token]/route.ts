@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { clientIp } from "@/lib/rate-limit"
-import { deviceHasProfile, deviceProfile, guestProfileStatus, saveGuestProfile, sendGuestProfileOtp, verifyGuestProfileOtp } from "@/lib/guest-profiles"
+import { deviceHasProfile, deviceLoyaltyCard, deviceProfile, guestProfileStatus, saveGuestProfile, sendGuestProfileOtp, verifyGuestProfileOtp } from "@/lib/guest-profiles"
+import { whatsAppOtpReady } from "@/lib/whatsapp-gateway"
 import { joinLoyaltyWithOtp, sendLoyaltySignupOtp, storeLoyaltyBalance, storeLoyaltyEnabled } from "@/lib/store-loyalty"
 import { GuestOrderError, guestCompany, guestMenu, guestRequestsForDevice, submitGuestRequest, withGuestTable } from "@/lib/restaurant-guest-orders"
 
@@ -22,13 +23,17 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (request.nextUrl.searchParams.get("profile")) {
       return await withGuestTable(token, async () => NextResponse.json({ profile: await deviceProfile(device) }, { headers }))
     }
+    // ?loyalty_card=1&device= ⇐ رقم بطاقة النقاط الذهبية لجوال هذا الجهاز (مربوط بعد التحقق برمز فقط)
+    if (request.nextUrl.searchParams.get("loyalty_card")) {
+      return await withGuestTable(token, async () => NextResponse.json({ card: await deviceLoyaltyCard(device).catch(() => null) }, { headers }))
+    }
     if (request.nextUrl.searchParams.get("status")) {
       return await withGuestTable(token, async (table) => NextResponse.json({ requests: await guestRequestsForDevice(table, device) }, { headers }))
     }
     return await withGuestTable(token, async (table) => {
-      const [company, menu, requests, profile, loyalty] = await Promise.all([guestCompany(), guestMenu(table), guestRequestsForDevice(table, device), deviceHasProfile(device).catch(() => null), storeLoyaltyEnabled()])
+      const [company, menu, requests, profile, loyalty, whatsappOtp] = await Promise.all([guestCompany(), guestMenu(table), guestRequestsForDevice(table, device), deviceHasProfile(device).catch(() => null), storeLoyaltyEnabled(), whatsAppOtpReady().then(Boolean)])
       return NextResponse.json({
-        company, table: { name: table.name, location: table.location_name, takeaway: table.takeaway }, currency: menu.currency, items: menu.items, catalog_count: menu.catalogCount, menu_diag: menu.diag || null, requests, profile_known: !!profile, loyalty_enabled: loyalty,
+        company, table: { name: table.name, location: table.location_name, takeaway: table.takeaway }, currency: menu.currency, items: menu.items, catalog_count: menu.catalogCount, menu_diag: menu.diag || null, requests, profile_known: !!profile, loyalty_enabled: loyalty, whatsapp_otp: whatsappOtp,
       }, { headers })
     })
   } catch (error) {

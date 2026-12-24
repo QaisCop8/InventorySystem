@@ -1,6 +1,7 @@
 import { authorizeStoredProduct } from "@/app/api/inventory/products/_permissions"
 import { type NextRequest, NextResponse } from "next/server"
-import { lotBalances } from "@/lib/stock-lots"
+import { compareExpiryForOutput, expiryNewestFirst, lotBalances } from "@/lib/stock-lots"
+import { getSystemSettingValue } from "@/lib/system-settings"
 
 // دفعات الصنف المتاحة (رقم تشغيلي/تاريخ صلاحية + الكمية المتاحة)، مُشتقّة من voucher_items_tbl
 // نفسها — لا يوجد في هذه القاعدة جدول دفعات مخزون مستقل (product_lots في lib/lot-management.ts
@@ -45,11 +46,17 @@ export async function GET(request: NextRequest) {
       current.quantity += lot.quantity
       byLot.set(key, current)
     }
+    const byExpiry = compareExpiryForOutput(await expiryNewestFirst())
     const available = [...byLot.values()]
       .filter((lot) => lot.quantity > 1e-6)
-      .sort((x, y) => String(x.expiry_date ?? "9999").localeCompare(String(y.expiry_date ?? "9999")))
+      .sort((x, y) => byExpiry(x.expiry_date, y.expiry_date))
       .map((lot) => ({ lot_number: lot.lot_number, expiry_date: lot.expiry_date, available_quantity: lot.quantity / toMainQty, unit_cost: 0 }))
 
+    // with_settings=1 (الاختيار التلقائي في السندات): الدفعات + إعداد «اختيار تواريخ الصلاحية تلقائي»
+    if (searchParams.get("with_settings")) {
+      const auto = await getSystemSettingValue<unknown>("expiry_auto_pick", false)
+      return NextResponse.json({ auto_pick: auto === true || auto === "true" || auto === 1 || auto === "1", lots: available })
+    }
     return NextResponse.json(available)
   } catch (error) {
     console.error("Error fetching product expiry lots:", error)

@@ -427,13 +427,14 @@ export async function savePosSaleCore(request: NextRequest, data: any, ctx: { us
         const aidAmount=payments.find((p:any)=>p.payment_method==="aid_voucher")?.amount
         await redeemAidVoucher({checked:aidCheck,amount:Number(aidAmount),voucherId:Number(saved.id),pointId:Number(pointId),clientSaleId,userId:Number(userId)||null})
       }
-      let loyaltyResult:{member_id:number;earned:number;redeemed:number;balance:number}|null=null
+      let loyaltyResult:{member_id:number;earned:number;redeemed:number;balance:number;card_number:string}|null=null
       if(loyaltyMemberId){
         await sql`UPDATE voucher_header_tbl SET loyalty_member_id=${loyaltyMemberId} WHERE id=${Number(saved.id)}`
         if(loyaltyCheck)await redeemLoyaltyPoints({memberId:loyaltyMemberId,points:loyaltyCheck.points,amount:loyaltyCheck.amount,voucherId:Number(saved.id),clientSaleId,branchId:Number(point.branch_id)||null,userId:Number(userId)||null})
         const earned=await syncVoucherEarn(Number(saved.id),{userId:Number(userId)||null})
-        const balance=Number((await sql`SELECT points_balance::float8 b FROM loyalty_members_tbl WHERE id=${loyaltyMemberId}`)[0]?.b||0)
-        loyaltyResult={member_id:loyaltyMemberId,earned,redeemed:loyaltyCheck?.points||0,balance}
+        const memberRow=(await sql`SELECT points_balance::float8 b, card_number FROM loyalty_members_tbl WHERE id=${loyaltyMemberId}`)[0] as any
+        const balance=Number(memberRow?.b||0)
+        loyaltyResult={member_id:loyaltyMemberId,earned,redeemed:loyaltyCheck?.points||0,balance,card_number:String(memberRow?.card_number||"")}
         await queueLoyaltySms(loyaltyMemberId,earned,Number(saved.id),String(userId))
       }
       // طلب أونلاين من المتجر حُمّل في هذه الفاتورة (lib/pos-online-orders.ts) ⇐ «تم التسليم» ويُربط بالفاتورة

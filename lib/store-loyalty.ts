@@ -5,6 +5,7 @@ import { sendMail } from "@/lib/email"
 import { getSystemSettings } from "@/lib/system-settings"
 import { ensureLoyaltyTables, findMember, getLoyaltySettings, memberSummary, normalizePhone, saveMember } from "@/lib/loyalty"
 import { GuestOrderError } from "@/lib/restaurant-guest-orders"
+import { sendWhatsAppCode, whatsAppOtpReady } from "@/lib/whatsapp-gateway"
 
 // «رصيد النقاط الذهبية» في صفحة المتجر العامة (/s/<token>): استعلام برقم البطاقة فقط (لا بالجوال)، ويُعاد الاسم الأول والرصيد
 // والمستوى فقط — حدّ 20 محاولة لكل IP كل 10 دقائق لمنع تخمين أرقام البطاقات.
@@ -71,6 +72,9 @@ function ensureSignupTables() {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )`
     await sql`CREATE INDEX IF NOT EXISTS loyalty_signup_otps_lookup_idx ON loyalty_signup_otps_tbl (device_key, email, created_at DESC)`
+    // رمز عبر واتساب لجوال الزبون (2026-12-24): phone بدل email
+    await sql`ALTER TABLE loyalty_signup_otps_tbl ADD COLUMN IF NOT EXISTS phone VARCHAR(20)`
+    await sql`ALTER TABLE loyalty_signup_otps_tbl ALTER COLUMN email DROP NOT NULL`
   })
 }
 
@@ -82,6 +86,7 @@ const DEVICE_RE = /^[A-Za-z0-9_-]{8,64}$/
 export async function sendLoyaltySignupOtp(input: any, ip: string) {
   const settings = await getLoyaltySettings()
   if (!settings.enabled) throw new GuestOrderError("برنامج النقاط غير مفعّل")
+  if (input?.channel === "whatsapp") return sendLoyaltyWhatsAppOtp(input, ip, settings.program_name || "النقاط الذهبية")
   const email = cleanEmail(input?.email)
   const device = String(input?.device || "")
   if (!EMAIL_RE.test(email)) throw new GuestOrderError("اكتب بريداً إلكترونياً صحيحاً")
@@ -110,27 +115,61 @@ export async function sendLoyaltySignupOtp(input: any, ip: string) {
   return { ok: true, minutes: OTP_MINUTES }
 }
 
+/** رمز التفعيل عبر واتساب لجوال الزبون نفسه — يثبت ملكية الرقم (أقوى من البريد)، والبريد يصبح اختيارياً. */
+async function sendLoyaltyWhatsAppOtp(input: any, ip: string, program: string) {
+  const device = String(input?.device || "")
+  const phone = normalizePhone(input?.phone)
+  if (!DEVICE_RE.test(device)) throw new GuestOrderError("طلب غير صالح")
+  if (phone.length < 9) throw new GuestOrderError("اكتب رقم جوال صحيح")
+  const wa = await whatsAppOtpReady()
+  if (!wa) throw new GuestOrderError("الإرسال عبر واتساب غير متاح — استعمل البريد الإلكتروني")
+  await ensureSignupTables()
+  const [recent] = await sql`
+    SELECT COUNT(*)::int AS n FROM loyalty_signup_otps_tbl
+    WHERE (device_key = ${device} OR phone = ${phone}) AND created_at > NOW() - INTERVAL '15 minutes'` as any[]
+  if (Number(recent?.n) >= 3) throw new GuestOrderError("أرسلنا رموزاً كثيرة — انتظر دقائق ثم حاول مرة أخرى", 429)
+  const code = String(randomInt(0, 1_000_000)).padStart(6, "0")
+  const company = String((await getSystemSettings()).company_name ?? "").trim()
+  const result = await sendWhatsAppCode(phone, code, `${code} رمز تفعيل ${program}${company ? ` لدى ${company}` : ""}. صالح ${OTP_MINUTES} دقائق.`, { docKey: "loyalty_signup_otp", partyName: String(input?.name || "").trim().slice(0, 150) || null, settings: wa })
+  if (!result.sent) throw new GuestOrderError("تعذر الإرسال عبر واتساب الآن — جرّب البريد الإلكتروني", 503)
+  await sql`
+    INSERT INTO loyalty_signup_otps_tbl (email, phone, device_key, code_hash, ip, expires_at)
+    VALUES (NULL, ${phone}, ${device}, ${hashCode(code)}, ${ip.slice(0, 64)}, NOW() + make_interval(mins => ${OTP_MINUTES}))`
+  return { ok: true, minutes: OTP_MINUTES, channel: "whatsapp" }
+}
+
 /** يتحقق من الرمز ثم ينشئ عضو النقاط الذهبية (أو يربط البريد بعضو موجود بنفس الجوال). يُستدعى عند إنهاء النافذة. */
 export async function joinLoyaltyWithOtp(input: any, branchId: number | null) {
   const settings = await getLoyaltySettings()
   if (!settings.enabled) throw new GuestOrderError("برنامج النقاط غير مفعّل")
-  const email = cleanEmail(input?.loyalty_email)
+  const viaWhatsApp = input?.loyalty_channel === "whatsapp"
+  const typedEmail = cleanEmail(input?.loyalty_email)
+  // واتساب: البريد اختياري (null = لا يتغيّر البريد المحفوظ)
+  const email = viaWhatsApp ? (EMAIL_RE.test(typedEmail) ? typedEmail : null) : typedEmail
   const device = String(input?.device || "")
   const code = String(input?.loyalty_code ?? "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/\D/g, "")
-  if (!EMAIL_RE.test(email) || !DEVICE_RE.test(device)) throw new GuestOrderError("اكتب بريداً إلكترونياً صحيحاً")
-  if (code.length !== 6) throw new GuestOrderError("أدخل رمز التحقق المرسل لبريدك (6 أرقام)")
+  if (!DEVICE_RE.test(device)) throw new GuestOrderError("طلب غير صالح")
+  if (!viaWhatsApp && !EMAIL_RE.test(typedEmail)) throw new GuestOrderError("اكتب بريداً إلكترونياً صحيحاً")
+  if (code.length !== 6) throw new GuestOrderError(viaWhatsApp ? "أدخل رمز التحقق المرسل على واتساب (6 أرقام)" : "أدخل رمز التحقق المرسل لبريدك (6 أرقام)")
   const phone = normalizePhone(input?.phone)
   if (phone.length < 9) throw new GuestOrderError("اكتب رقم جوال صحيح")
   await ensureSignupTables()
+  let wrongOtpId: number | null = null
   return withTenantTransaction(async () => {
-    const [otp] = await sql`
-      SELECT id, code_hash, attempts FROM loyalty_signup_otps_tbl
-      WHERE device_key = ${device} AND email = ${email} AND used_at IS NULL AND expires_at > NOW()
-      ORDER BY id DESC LIMIT 1 FOR UPDATE` as any[]
+    const [otp] = viaWhatsApp
+      ? await sql`
+        SELECT id, code_hash, attempts FROM loyalty_signup_otps_tbl
+        WHERE device_key = ${device} AND phone = ${phone} AND email IS NULL AND used_at IS NULL AND expires_at > NOW()
+        ORDER BY id DESC LIMIT 1 FOR UPDATE` as any[]
+      : await sql`
+        SELECT id, code_hash, attempts FROM loyalty_signup_otps_tbl
+        WHERE device_key = ${device} AND email = ${email} AND used_at IS NULL AND expires_at > NOW()
+        ORDER BY id DESC LIMIT 1 FOR UPDATE` as any[]
     if (!otp) throw new GuestOrderError("انتهت صلاحية الرمز — اطلب رمزاً جديداً")
     if (Number(otp.attempts) >= 5) throw new GuestOrderError("محاولات خاطئة كثيرة — اطلب رمزاً جديداً", 429)
     if (otp.code_hash !== hashCode(code)) {
-      await sql`UPDATE loyalty_signup_otps_tbl SET attempts = attempts + 1 WHERE id = ${otp.id}`
+      // العدّاد يُحفظ خارج المعاملة (كان يُلغى مع التراجع فلا يتوقف التخمين بعد 5 محاولات)
+      wrongOtpId = Number(otp.id)
       throw new GuestOrderError("رمز التحقق غير صحيح")
     }
     await sql`UPDATE loyalty_signup_otps_tbl SET used_at = NOW() WHERE id = ${otp.id}`
@@ -142,16 +181,19 @@ export async function joinLoyaltyWithOtp(input: any, branchId: number | null) {
       if (Number(existing.status) === 3) throw new GuestOrderError("عضويتك موقوفة — راجع المتجر")
       memberId = Number(existing.id)
       await sql`
-        UPDATE loyalty_members_tbl SET email = ${email}, name = COALESCE(NULLIF(name, ''), ${String(input?.name || "").trim().slice(0, 150)}),
+        UPDATE loyalty_members_tbl SET email = COALESCE(${email}, email), name = COALESCE(NULLIF(name, ''), ${String(input?.name || "").trim().slice(0, 150)}),
           birth_date = COALESCE(birth_date, ${birth}), updated_at = NOW()
         WHERE id = ${memberId}`
     } else {
       memberId = await saveMember({ phone, name: String(input?.name || "").trim(), birth_date: birth, branch_id: branchId, notes: "تسجيل أونلاين من صفحة الطلبات" }, null)
-      await sql`UPDATE loyalty_members_tbl SET email = ${email} WHERE id = ${memberId}`
+      if (email) await sql`UPDATE loyalty_members_tbl SET email = ${email} WHERE id = ${memberId}`
       created = true
     }
     const member = (await sql`SELECT card_number, points_balance::float8 AS points FROM loyalty_members_tbl WHERE id = ${memberId}` as any[])[0]
     return { card_number: String(member.card_number), points: Number(member.points) || 0, created, program_name: settings.program_name || "النقاط الذهبية" }
+  }).catch(async (error) => {
+    if (wrongOtpId) await sql`UPDATE loyalty_signup_otps_tbl SET attempts = attempts + 1 WHERE id = ${wrongOtpId}`.catch(() => null)
+    throw error
   })
 }
 

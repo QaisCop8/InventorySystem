@@ -166,3 +166,20 @@ export async function lotAvailable(params: { productId: number; warehouseId: num
       .reduce((sum, lot) => sum + lot.quantity, 0),
   )
 }
+
+/** إعداد «اخراج تواريخ الصلاحية من الاحدث فالاقدم» (expiry_newest_first — الإعدادات العامة للسندات، 2026-12-24).
+ * الافتراضي: الأقدم صلاحية يخرج أولاً (FEFO). الدفعات بلا تاريخ تبقى آخراً في الحالتين. */
+export async function expiryNewestFirst() {
+  const { getSystemSettingValue } = await import("@/lib/system-settings")
+  const value = await getSystemSettingValue<unknown>("expiry_newest_first", false)
+  return value === true || value === "true" || value === 1 || value === "1"
+}
+
+/** مقارنة تواريخ صلاحية (YYYY-MM-DD أو null) لترتيب الإخراج حسب الإعداد. */
+export function compareExpiryForOutput(newestFirst: boolean) {
+  return (a?: string | null, b?: string | null) => {
+    const x = a ? String(a).slice(0, 10) : "", y = b ? String(b).slice(0, 10) : ""
+    if (!x || !y) return x === y ? 0 : x ? -1 : 1
+    return newestFirst ? y.localeCompare(x) : x.localeCompare(y)
+  }
+}

@@ -2,7 +2,7 @@ import { NextRequest } from "next/server"
 import sql from "@/lib/database"
 import { runSchemaOnce } from "@/lib/schema-once"
 import { getBaseCurrencyId } from "@/lib/auto-journals"
-import { lotBalances, normalizeExpiry } from "@/lib/stock-lots"
+import { compareExpiryForOutput, expiryNewestFirst, lotBalances, normalizeExpiry } from "@/lib/stock-lots"
 import { negativeStockAllowed } from "@/lib/negative-stock-guard"
 import { PRODUCTION_RELEASING_STATUS, PRODUCTION_SYNCING_STATUS } from "@/lib/production-links"
 import { withBranchSymbol } from "@/lib/branch-symbol"
@@ -562,6 +562,7 @@ export async function allocateRawLines(lines: any[], rawStoreId: number, branchI
     ? await lotBalances({ warehouseId: rawStoreId, productIds: [...new Set(tracked.map((line) => Number(line.item_id)))], mode: "active", excludeVoucherId })
     : []
   const remaining = new Map(lots.map((lot, index) => [index, Number(lot.quantity)]))
+  const byExpiry = compareExpiryForOutput(await expiryNewestFirst())
   const result: any[] = []
   const shortages: string[] = []
   for (const line of lines) {
@@ -571,7 +572,7 @@ export async function allocateRawLines(lines: any[], rawStoreId: number, branchI
     const candidates = lots
       .map((lot, index) => ({ lot, index }))
       .filter(({ lot, index }) => Number(lot.item_id) === product.id && (remaining.get(index) || 0) > 0)
-      .sort((a, b) => String(normalizeExpiry(a.lot.expiry_date) || "9999").localeCompare(String(normalizeExpiry(b.lot.expiry_date) || "9999")))
+      .sort((a, b) => byExpiry(normalizeExpiry(a.lot.expiry_date), normalizeExpiry(b.lot.expiry_date)))
     for (const { lot, index } of candidates) {
       if (needed <= 0.000001) break
       const take = Math.min(needed, remaining.get(index) || 0)

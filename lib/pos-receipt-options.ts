@@ -27,6 +27,8 @@ export type PosReceiptOptions = {
   // سطر مبلغ الضريبة في المجاميع (وعمود «السعر شامل الضريبة» يصبح «السعر») — 2026-12-10
   show_tax_amount: boolean
   show_barcode: boolean
+  // رصيد النقاط الذهبية (المكتسبة/المصروفة/الرصيد) إن كان للفاتورة عضو — 2026-12-24
+  show_loyalty: boolean
   header_text_1: string
   header_text_2: string
   footer_text_1: string
@@ -58,6 +60,7 @@ export const DEFAULT_POS_RECEIPT_OPTIONS: PosReceiptOptions = {
   show_tax_note: true,
   show_tax_amount: true,
   show_barcode: true,
+  show_loyalty: true,
   header_text_1: "",
   header_text_2: "",
   footer_text_1: "شكراً لتسوقكم معنا",

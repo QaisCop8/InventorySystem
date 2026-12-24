@@ -3,6 +3,7 @@ import sql, { withTenantTransaction } from "@/lib/database"
 import { runSchemaOnce } from "@/lib/schema-once"
 import { GuestOrderError } from "@/lib/restaurant-guest-orders"
 import { getSmsSettings, logSms, sendSmsRaw } from "@/lib/sms"
+import { sendWhatsAppCode, whatsAppOtpReady } from "@/lib/whatsapp-gateway"
 import { sendMail } from "@/lib/email"
 import { getSystemSettings } from "@/lib/system-settings"
 
@@ -120,7 +121,8 @@ const maskPhone = (phone: string) => { const digits = phone.replace(/\D/g, ""); 
 const maskEmail = (email: string) => { const [user, domain] = email.split("@"); return `${user.slice(0, 1)}•••${user.length > 1 ? user.slice(-1) : ""}@${domain}` }
 
 async function channelsFor(phone: string) {
-  const channels: { kind: "sms" | "email"; to: string }[] = []
+  const channels: { kind: "whatsapp" | "sms" | "email"; to: string }[] = []
+  if (await whatsAppOtpReady()) channels.push({ kind: "whatsapp", to: maskPhone(phone) })
   if (await smsReady()) channels.push({ kind: "sms", to: maskPhone(phone) })
   const email = await emailForPhone(phone)
   if (email) channels.push({ kind: "email", to: maskEmail(email) })
@@ -152,7 +154,13 @@ export async function sendGuestProfileOtp(device: string, phoneRaw: unknown, cha
   if (Number(recent?.by_phone) >= 3 || Number(recent?.by_device) >= 5) throw new GuestOrderError("أرسلنا رموزاً كثيرة — انتظر دقائق ثم حاول مرة أخرى", 429)
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0")
   const company = String((await getSystemSettings()).company_name ?? "").trim()
-  if (channel === "sms") {
+  if (channel === "whatsapp") {
+    const settings = await whatsAppOtpReady()
+    if (!settings) throw new GuestOrderError("الإرسال عبر واتساب غير متاح")
+    const message = `${code} رمز التحقق لبياناتك${company ? ` لدى ${company}` : ""}. صالح ${OTP_MINUTES} دقائق.`
+    const result = await sendWhatsAppCode(existing.phone, code, message, { docKey: "guest_profile_otp", partyName: existing.name, settings })
+    if (!result.sent) throw new GuestOrderError("تعذر الإرسال عبر واتساب الآن — جرّب طريقة أخرى", 503)
+  } else if (channel === "sms") {
     const settings = await smsReady()
     if (!settings) throw new GuestOrderError("الإرسال برسالة نصية غير متاح")
     const message = `${code} رمز التحقق لبياناتك${company ? ` لدى ${company}` : ""}. صالح ${OTP_MINUTES} دقائق.`
@@ -205,7 +213,26 @@ export async function verifyGuestProfileOtp(device: string, phoneRaw: unknown, c
     if ((error as any)?.commit) await sql`UPDATE guest_profile_otps_tbl SET attempts = attempts + 1 WHERE id = (SELECT id FROM guest_profile_otps_tbl WHERE profile_id = ${existing.id} AND device_key = ${device} AND used_at IS NULL ORDER BY created_at DESC LIMIT 1)`
     throw error
   })
-  return { ok: true, profile: await deviceProfile(device) }
+  return { ok: true, profile: await deviceProfile(device), loyalty_card: await deviceLoyaltyCard(device).catch(() => null) }
+}
+
+/** رقم بطاقة النقاط الذهبية لجوال السجل المربوط بهذا الجهاز — الربط لا يتم إلا بعد التحقق برمز، فلا يُكشف رقم بطاقة لجهاز غريب.
+ *  يملأ «رصيد النقاط الذهبية» تلقائياً على جهاز جديد/بعد مسح الذاكرة (2026-12-24). */
+export async function deviceLoyaltyCard(device: string) {
+  if (!DEVICE_OK.test(device)) return null
+  await ensureGuestProfileTables()
+  const id = await profileIdForDevice(device)
+  if (!id) return null
+  const [profile] = (await sql`SELECT phone FROM guest_profiles_tbl WHERE id = ${id}`) as any[]
+  const tail = phoneTail(profile?.phone)
+  if (tail.length < 9) return null
+  const ok = ((await sql`SELECT to_regclass('loyalty_members_tbl') IS NOT NULL AS ok`) as any[])[0]?.ok
+  if (!ok) return null
+  const [row] = (await sql`
+    SELECT card_number FROM loyalty_members_tbl
+    WHERE right(regexp_replace(phone, '\D', '', 'g'), 9) = ${tail} AND status = 1 AND COALESCE(card_number, '') <> ''
+    ORDER BY id DESC LIMIT 1`) as any[]
+  return row ? String(row.card_number) : null
 }
 
 const text = (value: unknown, max: number) => String(value ?? "").trim().slice(0, max)

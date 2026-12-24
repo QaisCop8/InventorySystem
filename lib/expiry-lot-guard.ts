@@ -1,5 +1,5 @@
 import sql from "@/lib/database"
-import { INCOMING_VCH_TYPES, OUTGOING_VCH_TYPES, TRANSFER_VCH_TYPE, lotAvailable, lotBalances, normalizeExpiry } from "@/lib/stock-lots"
+import { INCOMING_VCH_TYPES, OUTGOING_VCH_TYPES, TRANSFER_VCH_TYPE, compareExpiryForOutput, expiryNewestFirst, lotAvailable, lotBalances, normalizeExpiry } from "@/lib/stock-lots"
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 // حماية دفعات الأصناف ذات الصلاحية/الرقم التشغيلي في كل الحركات (lib/stock-lots.ts هو الدفتر):
@@ -163,7 +163,8 @@ export async function allocateOutgoingLots<T = any>(vchType: number, items: T[],
       remaining.set(key, [...(remaining.get(key) || []), { mainQty: lot.mainQty, expiry: lot.expiry, batch: lot.batch }])
     }
   }
-  for (const list of remaining.values()) list.sort((a, b) => (a.expiry || "9999-12-31").localeCompare(b.expiry || "9999-12-31") || a.batch.localeCompare(b.batch))
+  const byExpiry = compareExpiryForOutput(await expiryNewestFirst())
+  for (const list of remaining.values()) list.sort((a, b) => byExpiry(a.expiry, b.expiry) || a.batch.localeCompare(b.batch))
 
   const result: T[] = []
   for (const item of items as any[]) {

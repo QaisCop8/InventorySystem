@@ -21,6 +21,46 @@ export interface ExpiryLotAllocation {
   batch_number: string
   expiry_date: string
   quantity: number
+  // الاختيار التلقائي فقط: نصيب هذه الدفعة من بونص السطر (الكمية أولاً ثم البونص — مثل lib/expiry-lot-guard.ts)
+  bonus_quantity?: number
+}
+
+/**
+ * «اختيار تواريخ الصلاحية تلقائي» (expiry_auto_pick — الإعدادات العامة للسندات): يوزّع quantity على الدفعات بترتيب
+ * الإخراج (الأقدم أو الأحدث أولاً حسب expiry_newest_first — الخادم يرتّب) دون فتح النافذة.
+ * يُرجع null ⇐ افتح النافذة: الإعداد مُطفأ، أو المتاح لا يكفي quantity + extraQuantity (البونص)، أو تعذّر الجلب.
+ */
+export async function autoPickExpiryLots(params: {
+  productId: number; warehouseId: number; toMainQty: number; quantity: number; extraQuantity?: number; reservedByLot?: Record<string, number>
+}): Promise<ExpiryLotAllocation[] | null> {
+  try {
+    const toMain = params.toMainQty || 1
+    const response = await fetch(`/api/inventory/products/expiry-lots?product_id=${params.productId}&warehouse_id=${params.warehouseId}&to_main_qnty=${toMain}&with_settings=1`)
+    if (!response.ok) return null
+    const data = await response.json()
+    if (!data?.auto_pick || !Array.isArray(data.lots)) return null
+    const lots = (data.lots as ExpiryLotOption[]).map((lot) => {
+      const key = `${lot.lot_number || ""}||${lot.expiry_date ? lot.expiry_date.slice(0, 10) : ""}`
+      return { ...lot, available_quantity: Math.max(0, lot.available_quantity - (params.reservedByLot?.[key] || 0) / toMain) }
+    })
+    const total = lots.reduce((sum, lot) => sum + lot.available_quantity, 0)
+    if (total + 1e-6 < params.quantity + Number(params.extraQuantity || 0)) return null
+    const round = (value: number) => Math.round(value * 1e6) / 1e6
+    const extra = Number(params.extraQuantity || 0)
+    let quantityLeft = params.quantity, bonusLeft = extra
+    const allocations: ExpiryLotAllocation[] = []
+    for (const lot of lots) {
+      if (quantityLeft + bonusLeft <= 1e-6) break
+      let free = lot.available_quantity
+      if (free <= 1e-6) continue
+      const quantity = Math.min(free, quantityLeft); free -= quantity; quantityLeft -= quantity
+      const bonus = Math.min(free, bonusLeft); bonusLeft -= bonus
+      allocations.push({ batch_number: lot.lot_number, expiry_date: lot.expiry_date || "", quantity: round(quantity), ...(extra > 0 ? { bonus_quantity: round(bonus) } : {}) })
+    }
+    return quantityLeft + bonusLeft <= 1e-6 && allocations.length ? allocations : null
+  } catch {
+    return null
+  }
 }
 
 interface ItemExpiryDatePickerProps {
@@ -217,7 +257,7 @@ export default function ItemExpiryDatePicker({
               onCheckedChange={(checked) => handleDistributeChange(checked === true)}
             />
             <Label htmlFor="distribute_expiry_qty" className="cursor-pointer text-sm font-medium">
-              {tr("توزيع الكميات على تواريخ الصلاحية حسب الاقدم فالاحدث")}
+              {tr("توزيع الكميات على تواريخ الصلاحية تلقائياً حسب ترتيب الإخراج")}
             </Label>
           </div>
 

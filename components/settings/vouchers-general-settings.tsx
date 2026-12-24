@@ -83,6 +83,8 @@ interface VouchersGeneralSettingsState {
   generalItemCostMethod: string
   includePurchaseReturnsInCost: boolean
   allowNegativeItemBalances: boolean
+  expiryAutoPick: boolean
+  expiryNewestFirst: boolean
   vatOnItemLevel: boolean
   printOrderByWarehouse: boolean
   allowOrderConfirmationWithoutProductionMaterials: boolean
@@ -119,6 +121,8 @@ const defaultSettings: VouchersGeneralSettingsState = {
   generalItemCostMethod: "last_purchase_price",
   includePurchaseReturnsInCost: false,
   allowNegativeItemBalances: true,
+  expiryAutoPick: false,
+  expiryNewestFirst: false,
   vatOnItemLevel: false,
   printOrderByWarehouse: false,
   allowOrderConfirmationWithoutProductionMaterials: false,
@@ -222,6 +226,8 @@ export default function VouchersGeneralSettings({ embedded = false, registerSave
         allowNegativeItemBalances: Boolean(
           payload.allow_negative_item_balances ?? prev.allowNegativeItemBalances,
         ),
+        expiryAutoPick: payload.expiry_auto_pick === undefined ? prev.expiryAutoPick : payload.expiry_auto_pick === true || payload.expiry_auto_pick === "true" || payload.expiry_auto_pick === 1 || payload.expiry_auto_pick === "1",
+        expiryNewestFirst: payload.expiry_newest_first === undefined ? prev.expiryNewestFirst : payload.expiry_newest_first === true || payload.expiry_newest_first === "true" || payload.expiry_newest_first === 1 || payload.expiry_newest_first === "1",
         vatOnItemLevel: payload.vat_on_item_level === undefined
           ? prev.vatOnItemLevel
           : payload.vat_on_item_level === true || payload.vat_on_item_level === "true" || payload.vat_on_item_level === 1 || payload.vat_on_item_level === "1",
@@ -313,6 +319,8 @@ export default function VouchersGeneralSettings({ embedded = false, registerSave
           general_item_cost_method: settings.generalItemCostMethod,
           include_purchase_returns_in_cost: settings.includePurchaseReturnsInCost,
           allow_negative_item_balances: settings.allowNegativeItemBalances,
+          expiry_auto_pick: settings.expiryAutoPick,
+          expiry_newest_first: settings.expiryNewestFirst,
           vat_on_item_level: settings.vatOnItemLevel,
           print_order_by_warehouse: settings.printOrderByWarehouse,
           allow_order_confirmation_without_production_materials:
@@ -628,6 +636,26 @@ export default function VouchersGeneralSettings({ embedded = false, registerSave
                   }
                 />
                 <span>{tr("السماح بكميات سالبة في ارصدة الاصناف")}</span>
+              </label>
+
+              <label className="flex items-center gap-3 cursor-pointer" title={tr("عند إدخال كمية صنف له تاريخ صلاحية تُختار الدفعات تلقائياً دون نافذة؛ تفتح النافذة فقط إن لم تكفِ الكمية والبونص")}>
+                <Checkbox
+                  checked={settings.expiryAutoPick}
+                  onCheckedChange={(checked) =>
+                    setSettings((s) => ({ ...s, expiryAutoPick: Boolean(checked) }))
+                  }
+                />
+                <span>{tr("اختيار تواريخ الصلاحية تلقائي")}</span>
+              </label>
+
+              <label className="flex items-center gap-3 cursor-pointer" title={tr("يُخرج الدفعة الأحدث صلاحية أولاً بدل الأقدم — في النافذة والاختيار التلقائي والكاشير")}>
+                <Checkbox
+                  checked={settings.expiryNewestFirst}
+                  onCheckedChange={(checked) =>
+                    setSettings((s) => ({ ...s, expiryNewestFirst: Boolean(checked) }))
+                  }
+                />
+                <span>{tr("اخراج تواريخ الصلاحية من الاحدث فالاقدم")}</span>
               </label>
 
               <label className="flex items-center gap-3 cursor-pointer" title={tr("نسبة ضريبة كل سطر = نسبة الصنف (تصنيفه الضريبي)، وضريبة السند = مجموع ضرائب الأسطر — في الإرساليات والفواتير وطلبيات المبيعات")}>

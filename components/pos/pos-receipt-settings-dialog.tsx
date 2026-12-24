@@ -19,7 +19,7 @@ type TextKey = Exclude<keyof PosReceiptOptions, BoolKey>
 const GROUPS: { title: string; items: [BoolKey, string][] }[] = [
   { title: "الترويسة", items: [["show_logo", "شعار الشركة"], ["logo_banner", "الشعار بعرض الورقة"], ["show_company_name", "اسم الشركة"], ["show_company_address", "العنوان"], ["show_company_phone", "الهاتف"], ["show_company_email", "البريد الإلكتروني"], ["show_tax_number", "الرقم الضريبي"]] },
   { title: "بيانات الفاتورة", items: [["show_invoice_number", "رقم الفاتورة"], ["show_invoice_date", "تاريخ الفاتورة"], ["show_invoice_time", "وقت الفاتورة"], ["show_point_name", "اسم نقطة البيع / الموقع"], ["show_cashier", "اسم الكاشير"], ["show_customer", "العميل وهاتفه"]] },
-  { title: "الأصناف والمجاميع", items: [["show_item_code", "رقم الصنف"], ["show_discount_columns", "أعمدة الخصم"], ["show_payments", "تفاصيل الدفع"], ["show_notes", "ملاحظات الفاتورة"], ["show_tax_amount", "الضريبة"], ["show_tax_note", "عبارة «الأسعار تشمل الضريبة»"], ["show_barcode", "باركود رقم الفاتورة"]] },
+  { title: "الأصناف والمجاميع", items: [["show_item_code", "رقم الصنف"], ["show_discount_columns", "أعمدة الخصم"], ["show_payments", "تفاصيل الدفع"], ["show_loyalty", "رصيد النقاط الذهبية"], ["show_notes", "ملاحظات الفاتورة"], ["show_tax_amount", "الضريبة"], ["show_tax_note", "عبارة «الأسعار تشمل الضريبة»"], ["show_barcode", "باركود رقم الفاتورة"]] },
 ]
 
 const TEXTS: { title: string; items: [TextKey, string, string][] }[] = [
@@ -41,6 +41,7 @@ const SAMPLE: PosReceipt = {
   code: "POS-A1-000123", total: 47.5, pending: false, mode: "sale", date: "2026-12-06 14:20",
   customerName: "عميل نقدي", note: "", subtotal: 50, itemDiscount: 2.5, invoiceDiscount: 0, tax: 6.9,
   payments: [{ method: "cash", amount: 50 }], refundAmount: 2.5, currencyCode: "ILS", pointName: "نقطة البيع 1",
+  loyalty: { program: "النقاط الذهبية", card: "7012345678", earned: 47, redeemed: 0, balance: 1250 },
   lines: [
     { name: "عصير برتقال 1 لتر", code: "1001", unitName: "حبة", quantity: 2, price: 10, discount: 0 },
     { name: "بسكويت شوكولاتة", code: "2040", unitName: "علبة", quantity: 1, price: 30, discount: 8.33 },

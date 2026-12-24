@@ -45,7 +45,7 @@ import UnitsSearchPopup from "@/components/products/UnitsSearchPopup"
 import InvoiceFromDeliveryPopup from "@/components/sales/InvoiceFromDeliveryPopup"
 import InvoiceFromOrderPopup from "@/components/sales/InvoiceFromOrderPopup"
 import PostVoucherDialog, { type PostVoucherAction } from "@/components/common/post-voucher-dialog"
-import ItemExpiryDatePicker, { type ExpiryLotAllocation } from "@/components/common/ItemExpiryDatePicker"
+import ItemExpiryDatePicker, { autoPickExpiryLots, type ExpiryLotAllocation } from "@/components/common/ItemExpiryDatePicker"
 import MeasurementInputDialog from "@/components/common/MeasurementInputDialog"
 import { ItemSerialsDialog, requiredSerials, resolveSerialFlags, serialsSummary } from "@/components/inventory/item-serials-dialog"
 import { ConsignmentPickerDialog, type ConsignmentHeader, type ConsignmentLine as ConsignmentPickerLine } from "@/components/sales/consignment-picker-dialog"
@@ -1768,11 +1768,14 @@ export default function UnifiedSalesDelivery({
     const baseRow = itemsRef.current[index]
     if (!baseRow) return
     const [first, ...rest] = allocations
-    const buildRow = (allocation: ExpiryLotAllocation): SalesVoucherItemRow => {
+    const buildRow = (allocation: ExpiryLotAllocation, position: number): SalesVoucherItemRow => {
+      // الكمية تُقسَم على الدفعات؛ البونص: نصيب الدفعة من الاختيار التلقائي، وإلا يبقى على السطر الأول فقط
       const allocatedQuantity =
         expiryLotPickerQuantityFieldRef.current === "bonus_quantity"
           ? { bonus_quantity: allocation.quantity }
-          : { quantity: allocation.quantity }
+          : allocation.bonus_quantity !== undefined
+            ? { quantity: allocation.quantity || null, bonus_quantity: allocation.bonus_quantity || null }
+            : position > 0 ? { quantity: allocation.quantity, bonus_quantity: null } : { quantity: allocation.quantity }
       const patched: SalesVoucherItemRow = {
         ...baseRow,
         batch_number: allocation.batch_number,
@@ -1781,8 +1784,8 @@ export default function UnifiedSalesDelivery({
       }
       return { ...patched, ...recalcLineAmounts(patched) }
     }
-    const updatedFirst = buildRow(first)
-    const extraRows = rest.map(buildRow)
+    const updatedFirst = buildRow(first, 0)
+    const extraRows = rest.map((allocation, position) => buildRow(allocation, position + 1))
     const next = [...itemsRef.current]
     next.splice(index, 1, updatedFirst, ...extraRows)
     itemsRef.current = next
@@ -2097,13 +2100,31 @@ export default function UnifiedSalesDelivery({
       return false
     }
 
-    expiryLotPickerQuantityFieldRef.current = quantityField
-    lastFocusedCellRef.current = { row: rowIndex, col: quantityField }
-    popupHasCalled()
-    setExpiryLotPickerRow(rowIndex)
-    setExpiryLotPickerQuantity(requiredQuantity)
-    setExpiryLotPickerReservedByLot(computeReservedByLot(rowIndex, item.product_id, Number(item.warehouse_id)))
-    setExpiryLotPickerOpen(true)
+    const reservedByLot = computeReservedByLot(rowIndex, item.product_id, Number(item.warehouse_id))
+    const openPicker = () => {
+      expiryLotPickerQuantityFieldRef.current = quantityField
+      lastFocusedCellRef.current = { row: rowIndex, col: quantityField }
+      popupHasCalled()
+      setExpiryLotPickerRow(rowIndex)
+      setExpiryLotPickerQuantity(requiredQuantity)
+      setExpiryLotPickerReservedByLot(reservedByLot)
+      setExpiryLotPickerOpen(true)
+    }
+    // «اختيار تواريخ الصلاحية تلقائي»: توزيع بلا نافذة؛ النافذة فقط إن لم يكفِ المتاح للكمية والبونص (أو الإعداد مُطفأ)
+    const toMainQty = item.units?.find((u) => u.unit_name === item.unit)?.to_main_qnty ?? 1
+    const productId = item.product_id
+    void autoPickExpiryLots({
+      productId, warehouseId: Number(item.warehouse_id), toMainQty, reservedByLot, quantity: requiredQuantity,
+      extraQuantity: quantityField === "quantity" ? Number(item.bonus_quantity || 0) : 0,
+    }).then((allocations) => {
+      const current = itemsRef.current[rowIndex]
+      // السطر تغيّر أثناء الجلب (صنف/كمية أخرى) ⇐ النافذة تعرض الوضع الحالي
+      const unchanged = current?.product_id === productId && Number(current?.[quantityField] || 0) === requiredQuantity
+      if (allocations && unchanged) {
+        expiryLotPickerQuantityFieldRef.current = quantityField
+        applyExpiryAllocations(rowIndex, allocations)
+      } else if (unchanged) openPicker()
+    })
     return true
   }
 

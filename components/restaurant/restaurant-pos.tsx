@@ -27,7 +27,7 @@ import { loadVoucherPrintSettings, printVoucherWithSettings } from "@/lib/vouche
 import type { PrintDocument } from "@/lib/voucher-print/document"
 import { RESTAURANT_PERMISSIONS, type RestaurantPermission } from "@/lib/transaction-permission-definitions"
 import { askPermissionApproval, setApprovalScopeProvider } from "@/lib/permission-approval-client"
-import { printPosReceipt, type PosReceipt } from "@/lib/pos-receipt-print"
+import { printPosReceipt, receiptLoyaltyFrom, type PosReceipt } from "@/lib/pos-receipt-print"
 import { PosPrintPreview } from "@/components/pos/pos-print-preview"
 import { useAuth } from "@/components/auth/auth-context"
 import { PosStartSessionDialog } from "@/components/pos/pos-start-session-dialog"
@@ -1275,7 +1275,7 @@ export default function RestaurantPos() {
     // سبب الرفض الفعلي داخل نافذة الدفع (رسالة الشاشة تكون خلف النافذة)
     if (!result) { setPayError(lastActError.current ? tr(lastActError.current) : tr("تعذر الدفع")); return }
     setPayLines(null)
-    void printPosReceipt({ ...receiptSnapshot, pending: Boolean(result.offline), code: String(result.vch_code || "") }, {
+    void printPosReceipt({ ...receiptSnapshot, pending: Boolean(result.offline), code: String(result.vch_code || ""), loyalty: receiptLoyaltyFrom(result.loyalty, loyaltyConfig?.program_name) }, {
       point, receiptSettings: catalog?.receiptSettings || {}, taxRate: catalog?.taxRate || 0,
       cashierName: user?.fullName || user?.username || "", onPreview: setPrintPreview, onMessage: setMessage,
     })

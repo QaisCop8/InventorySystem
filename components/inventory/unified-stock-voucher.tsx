@@ -27,7 +27,7 @@ import StoresSearchPopup from "@/components/products/StoresSearchPopup"
 import UnitsSearchPopup from "@/components/products/UnitsSearchPopup"
 import PostVoucherDialog, { type PostVoucherAction } from "@/components/common/post-voucher-dialog"
 import DatePickerDialog from "@/components/common/date-picker-dialog"
-import ItemExpiryDatePicker, { type ExpiryLotAllocation } from "@/components/common/ItemExpiryDatePicker"
+import ItemExpiryDatePicker, { autoPickExpiryLots, type ExpiryLotAllocation } from "@/components/common/ItemExpiryDatePicker"
 import MeasurementInputDialog from "@/components/common/MeasurementInputDialog"
 import { ItemSerialsDialog, requiredSerials, resolveSerialFlags, serialsSummary } from "@/components/inventory/item-serials-dialog"
 import { CellRange, KeyAction } from "@grapecity/wijmo.grid"
@@ -1378,11 +1378,22 @@ export default function UnifiedStockVoucher({
           patchItemRow(row, { quantity: null, total_price: recalcAmount(null, currentRow?.unit_price ?? null) })
           return
         }
-        setExpiryLotPickerRow(row)
-        setExpiryLotPickerQuantity(Number(quantity))
-        setExpiryLotPickerWarehouseId(consumptionWarehouseId)
-        setExpiryLotPickerReservedByLot(computeReservedByLot(row, currentRow.product_id, consumptionWarehouseId))
-        setExpiryLotPickerOpen(true)
+        const reservedByLot = computeReservedByLot(row, currentRow.product_id, consumptionWarehouseId)
+        const productId = currentRow.product_id
+        // «اختيار تواريخ الصلاحية تلقائي»: توزيع بلا نافذة؛ النافذة فقط إن لم يكفِ المتاح (أو الإعداد مُطفأ)
+        void autoPickExpiryLots({
+          productId, warehouseId: consumptionWarehouseId, quantity: Number(quantity), reservedByLot,
+          toMainQty: currentRow.units?.find((u) => u.unit_name === currentRow.unit)?.to_main_qnty ?? 1,
+        }).then((allocations) => {
+          const latest = itemsRef.current[row]
+          if (latest?.product_id !== productId || Number(latest?.quantity || 0) !== Number(quantity)) return
+          if (allocations) { applyExpiryAllocations(row, allocations); return }
+          setExpiryLotPickerRow(row)
+          setExpiryLotPickerQuantity(Number(quantity))
+          setExpiryLotPickerWarehouseId(consumptionWarehouseId)
+          setExpiryLotPickerReservedByLot(reservedByLot)
+          setExpiryLotPickerOpen(true)
+        })
       } else if (currentRow?.has_serial && Number(quantity || 0) > 0 && (currentRow.serials?.length || 0) !== requiredSerials(currentRow)) {
         // صنف له رقم تسلسلي: نافذة الأرقام فور إدخال الكمية (كما في شامل)
         openSerialsDialog(row)

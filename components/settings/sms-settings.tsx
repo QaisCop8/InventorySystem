@@ -4,7 +4,7 @@ import { tr, appDir } from "@/lib/i18n"
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
 import { confirmYesNo } from "@/components/ui/confirm-host"
 import { useCallback, useEffect, useRef, useState } from "react"
-import { CheckCircle2, Link2, ListChecks, Loader2, MessageSquareText, Plus, RefreshCw, Save, ScrollText, Send, Settings2, Trash2, Wallet, XCircle } from "lucide-react"
+import { CheckCircle2, Link2, MessageCircle, ListChecks, Loader2, MessageSquareText, Plus, RefreshCw, Save, ScrollText, Send, Settings2, Trash2, Wallet, XCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
 import { useToast } from "@/hooks/use-toast"
+import WhatsAppGatewayTab from "@/components/settings/whatsapp-gateway-tab"
 
 // إعدادات الرسائل SMS (بنمط الشامل): الاتصال بالمزوّد، القوالب، ربط القوالب بالحركات (مع الإرسال التلقائي)، وسجل الإرسال.
 
@@ -25,6 +26,7 @@ const TABS = [
   { key: "settings", label: tr("الاتصال بالمزوّد"), icon: Settings2 },
   { key: "templates", label: tr("القوالب"), icon: MessageSquareText },
   { key: "config", label: tr("ربط القوالب بالحركات"), icon: Link2 },
+  { key: "whatsapp", label: tr("واتساب"), icon: MessageCircle },
   { key: "log", label: tr("سجل الرسائل"), icon: ScrollText },
 ] as const
 
@@ -78,6 +80,7 @@ export default function SmsSettings() {
         onSave={(template) => run(() => post({ action: "save_template", ...template }), "تم حفظ القالب")}
         onDelete={async (template) => { if (await confirmYesNo(tr("حذف القالب \"{0}\"؟", template.name))) void run(() => post({ action: "delete_template", id: template.id }), "تم حذف القالب") }} />}
       {tab === "config" && <ConfigTab data={data} busy={busy} onSave={(config) => run(() => post({ action: "save_config", ...config }), "تم الحفظ")} />}
+      {tab === "whatsapp" && <WhatsAppGatewayTab />}
       {tab === "log" && <LogTab />}
     </div>
   )
