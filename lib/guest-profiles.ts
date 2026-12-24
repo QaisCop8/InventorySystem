@@ -120,34 +120,79 @@ async function smsReady() {
 const maskPhone = (phone: string) => { const digits = phone.replace(/\D/g, ""); return `${"•".repeat(Math.max(3, digits.length - 3))}${digits.slice(-3)}` }
 const maskEmail = (email: string) => { const [user, domain] = email.split("@"); return `${user.slice(0, 1)}•••${user.length > 1 ? user.slice(-1) : ""}@${domain}` }
 
-async function channelsFor(phone: string) {
+async function channelsFor(phone: string, knownEmail?: string | null) {
   const channels: { kind: "whatsapp" | "sms" | "email"; to: string }[] = []
   if (await whatsAppOtpReady()) channels.push({ kind: "whatsapp", to: maskPhone(phone) })
   if (await smsReady()) channels.push({ kind: "sms", to: maskPhone(phone) })
-  const email = await emailForPhone(phone)
+  const email = knownEmail || (await emailForPhone(phone))
   if (email) channels.push({ kind: "email", to: maskEmail(email) })
   return channels
 }
 
-/** نافذة البيانات بعد إدخال الجوال: هل الرقم مسجّل؟ وهل هذا الجهاز مربوط به؟ وطرق إرسال الرمز (مقنّعة). */
-export async function guestProfileStatus(device: string, phoneRaw: unknown) {
-  await ensureGuestProfileTables()
-  const phone = cleanPhone(phoneRaw)
-  if (!phone) throw new GuestOrderError("أدخل رقم جوال صحيح")
-  const existing = await profileByPhone(phone)
-  if (!existing) return { exists: false, linked: false, channels: [] }
-  const linked = (await profileIdForDevice(device)) === existing.id
-    || Boolean(((await sql`SELECT 1 FROM guest_profile_devices_tbl WHERE profile_id = ${existing.id} AND device_key = ${device}`) as any[]).length)
-  return { exists: true, linked, channels: linked ? [] : await channelsFor(existing.phone) }
+// ───────── «بياناتي» بالجوال أو البريد (2026-12-24) ─────────
+// المُعرِّف = رقم جوال أو بريد. السجل = بيانات الزبون (guest_profiles_tbl)، أو عضو النقاط الذهبية بنفس الجوال/البريد
+// (عضو سُجّل في الكاشير ولم يملأ «بياناتي» بعد ⇐ يُنشأ له سجل بيانات باسمه وجواله عند إرسال الرمز).
+const EMAIL_OK = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/
+
+async function loyaltyMemberBy(kind: "phone" | "email", value: string) {
+  const ok = ((await sql`SELECT to_regclass('loyalty_members_tbl') IS NOT NULL AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'loyalty_members_tbl' AND column_name = 'email') AS ok`) as any[])[0]?.ok
+  if (!ok) return null
+  const [row] = (kind === "email"
+    ? await sql`SELECT id, name, phone, email FROM loyalty_members_tbl WHERE lower(email) = ${value.toLowerCase()} ORDER BY id DESC LIMIT 1`
+    : await sql`SELECT id, name, phone, email FROM loyalty_members_tbl WHERE right(regexp_replace(phone, '\D', '', 'g'), 9) = ${phoneTail(value)} ORDER BY id DESC LIMIT 1`) as any[]
+  return row ? { id: Number(row.id), name: String(row.name || ""), phone: String(row.phone || ""), email: row.email ? String(row.email) : null } : null
 }
 
-/** يرسل رمز تحقق (SMS أو بريد) لصاحب الجوال المسجّل — 3 رموز لكل رقم و5 لكل جهاز كل 15 دقيقة. */
-export async function sendGuestProfileOtp(device: string, phoneRaw: unknown, channel: unknown, ip: string) {
+type IdentifierTarget = { profile: { id: number; name: string; phone: string } | null; phone: string; email: string | null; name: string }
+
+/** جوال أو بريد ⇐ السجل المطابق (أو null إن لم يوجد شيء) */
+async function resolveIdentifier(raw: unknown): Promise<IdentifierTarget | null> {
+  const text = String(raw ?? "").trim()
+  if (text.includes("@")) {
+    const email = text.toLowerCase()
+    if (!EMAIL_OK.test(email)) throw new GuestOrderError("اكتب بريداً إلكترونياً صحيحاً")
+    const member = await loyaltyMemberBy("email", email)
+    if (!member || cleanPhone(member.phone).length < 7) return null
+    const profile = await profileByPhone(member.phone)
+    return { profile, phone: profile?.phone || cleanPhone(member.phone), email, name: profile?.name || member.name }
+  }
+  const phone = cleanPhone(text)
+  if (!phone) throw new GuestOrderError("أدخل رقم جوال صحيح أو بريداً إلكترونياً")
+  const profile = await profileByPhone(phone)
+  const member = await loyaltyMemberBy("phone", phone)
+  if (!profile && !member) return null
+  return { profile, phone: profile?.phone || cleanPhone(member!.phone) || phone, email: member?.email || null, name: profile?.name || member?.name || "" }
+}
+
+/** عضو نقاط بلا سجل بيانات ⇐ سجل بيانات باسمه وجواله (ليُربط الجهاز به بعد التحقق) */
+async function ensureProfileFor(target: IdentifierTarget) {
+  if (target.profile) return target.profile
+  const [row] = (await sql`
+    INSERT INTO guest_profiles_tbl (name, phone, source, source_name)
+    VALUES (${(target.name || "زبون").slice(0, 120)}, ${target.phone.slice(0, 20)}, 'loyalty', 'النقاط الذهبية')
+    ON CONFLICT (phone) DO UPDATE SET updated_at = now()
+    RETURNING id, name, phone`) as any[]
+  return { id: Number(row.id), name: String(row.name), phone: String(row.phone) }
+}
+
+/** نافذة «بياناتي»/البيانات بعد إدخال الجوال أو البريد: هل يوجد سجل؟ وهل هذا الجهاز مربوط به؟ وطرق إرسال الرمز (مقنّعة). */
+export async function guestProfileStatus(device: string, identifierRaw: unknown) {
+  await ensureGuestProfileTables()
+  const target = await resolveIdentifier(identifierRaw)
+  if (!target) return { exists: false, linked: false, channels: [] }
+  const linked = target.profile
+    ? Boolean(((await sql`SELECT 1 FROM guest_profile_devices_tbl WHERE profile_id = ${target.profile.id} AND device_key = ${device}`) as any[]).length)
+    : false
+  return { exists: true, linked, channels: linked ? [] : await channelsFor(target.phone, target.email) }
+}
+
+/** يرسل رمز تحقق (واتساب/SMS/بريد) لصاحب الجوال أو البريد المسجّل — 3 رموز لكل سجل و5 لكل جهاز كل 15 دقيقة. */
+export async function sendGuestProfileOtp(device: string, identifierRaw: unknown, channel: unknown, ip: string) {
   await ensureGuestProfileTables()
   if (!DEVICE_OK.test(device)) throw new GuestOrderError("طلب غير صالح")
-  const phone = cleanPhone(phoneRaw)
-  const existing = phone ? await profileByPhone(phone) : null
-  if (!existing) throw new GuestOrderError("رقم الجوال غير مسجّل")
+  const target = await resolveIdentifier(identifierRaw)
+  if (!target) throw new GuestOrderError("لا يوجد بيانات للرقم المدخل")
+  const existing = await ensureProfileFor(target)
   const [recent] = (await sql`
     SELECT COUNT(*) FILTER (WHERE profile_id = ${existing.id})::int AS by_phone, COUNT(*) FILTER (WHERE device_key = ${device})::int AS by_device
     FROM guest_profile_otps_tbl WHERE created_at > now() - interval '15 minutes' AND (profile_id = ${existing.id} OR device_key = ${device})`) as any[]
@@ -169,7 +214,7 @@ export async function sendGuestProfileOtp(device: string, phoneRaw: unknown, cha
     await logSms({ docKey: "guest_profile_otp", mobile: existing.phone, partyName: existing.name, message: message.replace(code, "••••••"), result, auto: true }).catch(() => null)
     if (!result.sent) throw new GuestOrderError("تعذر إرسال الرسالة الآن — حاول لاحقاً", 503)
   } else if (channel === "email") {
-    const email = await emailForPhone(existing.phone)
+    const email = target.email || (await emailForPhone(existing.phone))
     if (!email) throw new GuestOrderError("لا يوجد بريد مسجّل لهذا الرقم")
     const sent = await sendMail({
       to: email,
@@ -188,14 +233,13 @@ export async function sendGuestProfileOtp(device: string, phoneRaw: unknown, cha
 }
 
 /** يتحقق من الرمز ⇐ يربط هذا الجهاز بسجل الجوال ويعيد بياناته المحفوظة (5 محاولات لكل رمز). */
-export async function verifyGuestProfileOtp(device: string, phoneRaw: unknown, codeRaw: unknown) {
+export async function verifyGuestProfileOtp(device: string, identifierRaw: unknown, codeRaw: unknown) {
   await ensureGuestProfileTables()
   if (!DEVICE_OK.test(device)) throw new GuestOrderError("طلب غير صالح")
-  const phone = cleanPhone(phoneRaw)
   const code = String(codeRaw ?? "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/\D/g, "")
   if (code.length !== 6) throw new GuestOrderError("أدخل رمز التحقق (6 أرقام)")
-  const existing = phone ? await profileByPhone(phone) : null
-  if (!existing) throw new GuestOrderError("رقم الجوال غير مسجّل")
+  const existing = (await resolveIdentifier(identifierRaw))?.profile
+  if (!existing) throw new GuestOrderError("انتهت صلاحية الرمز — أرسل رمزاً جديداً")
   await withTenantTransaction(async () => {
     const [otp] = (await sql`
       SELECT id, code_hash, attempts FROM guest_profile_otps_tbl
@@ -214,6 +258,14 @@ export async function verifyGuestProfileOtp(device: string, phoneRaw: unknown, c
     throw error
   })
   return { ok: true, profile: await deviceProfile(device), loyalty_card: await deviceLoyaltyCard(device).catch(() => null) }
+}
+
+/** جوال تحقّق منه الزبون برمز واتساب (طلب عضوية) ⇐ يُربط هذا الجهاز بسجل بياناته إن وُجد، فلا يُطلب تحقق ثانٍ عند الحفظ */
+export async function linkDeviceToVerifiedPhone(device: string, phoneRaw: unknown) {
+  if (!DEVICE_OK.test(device)) return
+  await ensureGuestProfileTables()
+  const profile = await profileByPhone(cleanPhone(phoneRaw))
+  if (profile) await linkDevice(profile.id, device)
 }
 
 /** رقم بطاقة النقاط الذهبية لجوال السجل المربوط بهذا الجهاز — الربط لا يتم إلا بعد التحقق برمز، فلا يُكشف رقم بطاقة لجهاز غريب.
@@ -292,15 +344,14 @@ export async function saveGuestProfile(source: GuestProfileSource, input: any, i
     const [recent] = (await sql`SELECT COUNT(*)::int AS n FROM guest_profiles_tbl WHERE ip = ${ip} AND updated_at > now() - interval '1 hour'`) as any[]
     if (Number(recent?.n) >= 10) throw new GuestOrderError("محاولات كثيرة — حاول لاحقاً", 429)
   }
-  // تعديل من «بياناتي»: يُستبدل سجل هذا الجهاز كما أدخله الزبون (ويُسمح بتغيير الجوال إن لم يكن لزبون آخر)
+  // تعديل من «بياناتي»: يُستبدل سجل هذا الجهاز كما أدخله الزبون — عدا الجوال: هو هوية السجل (تحقّق منه الزبون برمز)
+  // فلا يتغيّر من هنا أبداً (2026-12-24)، والواجهة تعرضه للقراءة فقط
   const ownId = await profileIdForDevice(device)
   if (input.edit === true && device && ownId) {
     const own = { id: ownId }
     {
-      const holder = await profileByPhone(phone)
-      if (holder && holder.id !== own.id) throw new GuestOrderError("رقم الجوال مسجّل لزبون آخر")
       await sql`
-        UPDATE guest_profiles_tbl SET name = ${name}, phone = ${phone}, birth_date = ${birth}, gender = ${gender}, city = ${text(input.city, 80) || null},
+        UPDATE guest_profiles_tbl SET name = ${name}, birth_date = ${birth}, gender = ${gender}, city = ${text(input.city, 80) || null},
           address = ${text(input.address, 250) || null}, latitude = ${hasLocation ? lat : null}, longitude = ${hasLocation ? lng : null},
           favourite_product_ids = ${favouriteIds}::int[], favourite_names = ${favouriteNames}::text[],
           consent_sms = ${input.consent_sms !== false}, consent_whatsapp = ${input.consent_whatsapp !== false}, ip = ${ip || null}, updated_at = now()

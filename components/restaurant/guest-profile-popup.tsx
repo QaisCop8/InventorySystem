@@ -3,12 +3,15 @@
 // نافذة أول زيارة لصفحتي QR (المتجر /s والطاولة /t) — 3 خطوات: الاسم والجوال، الميلاد والجنس والموقع، الأصناف المفضلة والموافقة.
 // تُحفظ في guest_profiles_tbl (lib/guest-profiles.ts) لحملات SMS/واتساب وتهاني أعياد الميلاد. الزبون يستطيع «لاحقاً».
 import { useEffect, useState } from "react"
-import { Cake, Check, Crown, Gift, Heart, KeyRound, Loader2, Mail, MapPin, MessageCircle, MessageSquareText, Phone, Search, ShieldCheck, User, X } from "lucide-react"
+import { CameraBarcodeScanner } from "@/components/pos/camera-barcode-scanner"
+import { Cake, Camera, Check, Lock, Crown, Gift, Heart, KeyRound, Loader2, Mail, MapPin, MessageCircle, MessageSquareText, Search, ShieldCheck, User, X } from "lucide-react"
 
 type Item = { id: number; name: string; category: string }
 export type GuestProfileSaved = { name: string; phone: string; address: string }
 
 const toLatinDigits = (value: string) => value.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+/** أي صيغة ⇐ الرقم الدولي الكامل (أرقام فقط) — "" إن كان فارغاً */
+const fullWa = (raw: string | null | undefined) => { const text = String(raw || "").trim(); if (!text) return ""; const parts = splitWaNumber(text); return parts.local ? joinWaNumber(parts.code, parts.local) : "" }
 const normalize = (value: string) => value.toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[ً-ْ]/g, "").trim()
 
 const MONTHS = ["كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"]
@@ -23,22 +26,29 @@ export type GuestProfileInitial = {
 /** edit = «بياناتي»: نفس الخطوات معبأة بالبيانات المحفوظة، والحفظ يستبدل سجل هذا الجهاز */
 /** loyaltyEnabled: برنامج النقاط الذهبية مفعّل ⇐ خيار «تفعيل النقاط الذهبية» في الخطوة الأخيرة: عند اختياره يظهر البريد ورمز التحقق
  *  (api: action=loyalty_otp)، والحفظ يُنشئ العضو (loyalty_join — lib/store-loyalty.ts) ثم تظهر بطاقة العضوية */
-export function GuestProfilePopup({ api, device, items, initial, edit = false, loyaltyEnabled = false, whatsAppOtp = false, onDone, onLater }: {
+export function GuestProfilePopup({ api, device, items, initial, edit = false, loyaltyEnabled = false, whatsAppOtp = false, notice = "", joinPreset = null, onDone, onLater }: {
   api: string; device: string; items: Item[]; initial: GuestProfileInitial; edit?: boolean; loyaltyEnabled?: boolean; whatsAppOtp?: boolean
+  /** رسالة أعلى الخطوة الأولى (مثل «لا يوجد بيانات للرقم المدخل») */
+  notice?: string
+  /** «طلب عضوية جديد»: الرمز تم التحقق منه مسبقاً (GuestAccessDialog) ⇐ الحفظ ينشئ العضوية مباشرة، والجوال المتحقق منه ثابت */
+  joinPreset?: LoyaltyJoinPreset | null
   onDone: (saved: GuestProfileSaved) => void; onLater: () => void
 }) {
   const [step, setStep] = useState<1 | 2 | 3>(1)
-  const [joinLoyalty, setJoinLoyalty] = useState(false)
-  const [email, setEmail] = useState("")
-  const [code, setCode] = useState("")
-  const [codeSentTo, setCodeSentTo] = useState("")
+  const [joinLoyalty, setJoinLoyalty] = useState(Boolean(joinPreset))
+  const [email, setEmail] = useState(joinPreset?.email || "")
+  const [code, setCode] = useState(joinPreset?.code || "")
+  const [codeSentTo, setCodeSentTo] = useState(joinPreset ? (joinPreset.channel === "whatsapp" ? `wa:${fullWa(joinPreset.phone)}` : (joinPreset.email || "").toLowerCase()) : "")
   // رمز التفعيل: واتساب لجوال الزبون (إن فُعّل في إعدادات الرسائل) أو البريد — مع واتساب يصبح البريد اختيارياً
-  const [loyaltyChannel, setLoyaltyChannel] = useState<"whatsapp" | "email">(whatsAppOtp ? "whatsapp" : "email")
+  const [loyaltyChannel, setLoyaltyChannel] = useState<"whatsapp" | "email">(joinPreset?.channel || (whatsAppOtp ? "whatsapp" : "email"))
   const [sendingCode, setSendingCode] = useState(false)
   const [joined, setJoined] = useState<{ card_number: string; points: number; created: boolean; program_name: string; saved: GuestProfileSaved } | null>(null)
   const totalSteps = 3
   const [name, setName] = useState(initial.name)
-  const [phone, setPhone] = useState(initial.phone)
+  const [phone, setPhone] = useState(fullWa(joinPreset?.channel === "whatsapp" && joinPreset.phone ? joinPreset.phone : initial.phone))
+  // الجوال المسجّل (تعديل «بياناتي» أو بعد الاسترجاع بالرمز) أو المتحقق منه بواتساب ⇐ للقراءة فقط
+  const [restoredLock, setRestoredLock] = useState(false)
+  const phoneLocked = joinPreset?.channel === "whatsapp" || edit || restoredLock
   const [dob, setDob] = useState(() => {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(initial.birth_date || "")
     return m ? { day: String(Number(m[3])), month: String(Number(m[2])), year: m[1] } : { day: "", month: "", year: "" }
@@ -107,8 +117,8 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
   }
   /** true = يمكن المتابعة؛ false = الرقم مسجّل وهذا الجهاز غير مربوط ⇐ تظهر شاشة التحقق */
   const checkPhone = async () => {
-    if (edit || restored) return true
-    const status = await postAction({ action: "profile_status", phone: toLatinDigits(phone).replace(/\D/g, "") })
+    if (edit || restored || phoneLocked) return true
+    const status = await postAction({ action: "profile_status", phone: phone })
     if (status?.exists && !status?.linked) {
       setVerify({ channels: Array.isArray(status.channels) ? status.channels : [], sent: "", code: "", busy: false })
       return false
@@ -118,14 +128,14 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
   /** «سجّلت من قبل؟» على جهاز جديد/بعد مسح الذاكرة: الجوال فقط ⇐ رمز تحقق ⇐ استرجاع البيانات وبطاقة النقاط */
   const restoreByPhone = async () => {
     setError("")
-    const digits = toLatinDigits(phone).replace(/\D/g, "")
-    if (digits.length < 9) { setError("اكتب رقم جوالك المسجّل ثم اضغط «استرجاع بياناتي»"); return }
+    const digits = phone
+    if (waNumberError(digits)) { setError(`${waNumberError(digits)} — ثم اضغط «استرجاع بياناتي»`); return }
     if (checking) return
     setChecking(true)
     try {
       const status = await postAction({ action: "profile_status", phone: digits })
       if (!status?.exists) { setError("هذا الرقم غير مسجّل لدينا — أكمل التسجيل كزبون جديد"); return }
-      if (status?.linked) { setRestored(true); return }
+      if (status?.linked) { setRestored(true); setRestoredLock(true); return }
       setVerify({ channels: Array.isArray(status.channels) ? status.channels : [], sent: "", code: "", busy: false })
     } catch (err) {
       setError(err instanceof Error ? err.message : "تعذر التحقق من الرقم")
@@ -137,7 +147,7 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
     if (!verify || verify.busy) return
     setVerify({ ...verify, busy: true }); setError("")
     try {
-      await postAction({ action: "profile_otp", phone: toLatinDigits(phone).replace(/\D/g, ""), channel: kind })
+      await postAction({ action: "profile_otp", phone: phone, channel: kind })
       setVerify((current) => current && { ...current, sent: kind, code: "", busy: false })
     } catch (err) {
       setError(err instanceof Error ? err.message : "تعذر إرسال الرمز")
@@ -151,7 +161,7 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
     if (value.length !== 6) { setError("أدخل رمز التحقق (6 أرقام)"); return }
     setVerify({ ...verify, busy: true }); setError("")
     try {
-      const body = await postAction({ action: "profile_verify", phone: toLatinDigits(phone).replace(/\D/g, ""), code: value })
+      const body = await postAction({ action: "profile_verify", phone: phone, code: value })
       const saved = body?.profile
       // بطاقة النقاط الذهبية لنفس الجوال ⇐ «رصيد النقاط الذهبية» يعمل على هذا الجهاز دون كتابة الرقم
       if (body?.loyalty_card) { try { localStorage.setItem("store_loyalty_card", String(body.loyalty_card)) } catch { /* */ } }
@@ -167,7 +177,8 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
         if (Array.isArray(saved.favourites) && saved.favourites.length) setFavourites(saved.favourites)
         setConsent(saved.consent_sms !== false)
       }
-      setRestored(true); setVerify(null); setStep(1)
+      if (saved?.phone) setPhone(fullWa(String(saved.phone)))
+      setRestored(true); setRestoredLock(true); setVerify(null); setStep(1)
     } catch (err) {
       setError(err instanceof Error ? err.message : "تعذر التحقق")
       setVerify((current) => current && { ...current, busy: false })
@@ -177,8 +188,8 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
   const next = async () => {
     setError("")
     if (step === 1) {
-      const digits = toLatinDigits(phone).replace(/\D/g, "")
-      if (digits.length < 9) { setError(name.trim().length < 2 ? "اكتب اسمك ورقم جوالك" : "اكتب رقم جوال صحيح"); return }
+      const digits = phone
+      if (waNumberError(digits)) { setError(name.trim().length < 2 && !digits ? "اكتب اسمك ورقم الواتس اب" : waNumberError(digits)); return }
       if (checking) return
       setChecking(true)
       try {
@@ -201,9 +212,9 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
   const sendCode = async () => {
     if (sendingCode) return
     const value = email.trim()
-    const digits = toLatinDigits(phone).replace(/\D/g, "")
+    const digits = phone
     if (loyaltyChannel === "whatsapp") {
-      if (digits.length < 9) { setError("اكتب رقم جوالك أولاً — يصلك الرمز عليه عبر واتساب"); return }
+      if (waNumberError(digits)) { setError(`${waNumberError(digits)} — يصلك الرمز عليه عبر واتساب`); return }
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) { setError("اكتب بريداً إلكترونياً صحيحاً"); return }
     setSendingCode(true); setError("")
     try {
@@ -221,15 +232,15 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
 
   const save = async () => {
     if (saving) return
-    const digits = toLatinDigits(phone).replace(/\D/g, "")
+    const digits = phone
     // الحفظ ممكن من الخطوة الأولى (تفعيل النقاط الذهبية مباشرة) — نفس فحص الاسم والجوال
     if (name.trim().length < 2) { setStep(1); setError("اكتب اسمك"); return }
-    if (digits.length < 9) { setStep(1); setError("اكتب رقم جوال صحيح"); return }
+    if (waNumberError(digits)) { setStep(1); setError(waNumberError(digits)); return }
     const { problem } = birthDate()
     if (problem) { setStep(2); setError(problem); return }
     if (joinLoyalty) {
       if (!codeSentTo) { setError(loyaltyChannel === "whatsapp" ? "اضغط «إرسال الرمز» ليصلك رمز التحقق على واتساب" : "اضغط «إرسال الرمز» ليصلك رمز التحقق على بريدك"); return }
-      if (loyaltyChannel === "whatsapp" ? codeSentTo !== `wa:${digits}` : codeSentTo !== email.trim().toLowerCase()) { setError(loyaltyChannel === "whatsapp" ? "تغيّر رقم الجوال — أرسل الرمز من جديد" : "تغيّر البريد — أرسل الرمز من جديد"); return }
+      if (loyaltyChannel === "whatsapp" ? codeSentTo !== `wa:${digits}` : codeSentTo !== email.trim().toLowerCase()) { setError(loyaltyChannel === "whatsapp" ? "تغيّر رقم الواتس اب — أرسل الرمز من جديد" : "تغيّر البريد — أرسل الرمز من جديد"); return }
       if (toLatinDigits(code).replace(/\D/g, "").length !== 6) { setError("أدخل رمز التحقق (6 أرقام)"); return }
     }
     setSaving(true); setError("")
@@ -241,7 +252,7 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
           latitude: coords?.lat ?? null, longitude: coords?.lng ?? null,
           favourite_product_ids: favourites.map((item) => item.id), favourite_names: favourites.map((item) => item.name),
           consent_sms: consent, consent_whatsapp: consent,
-          ...(joinLoyalty ? { loyalty_join: true, loyalty_channel: loyaltyChannel, loyalty_email: loyaltyChannel === "whatsapp" ? email.trim() : codeSentTo, loyalty_code: toLatinDigits(code).replace(/\D/g, "") } : {}),
+          ...(joinLoyalty ? { loyalty_join: true, loyalty_new_only: Boolean(joinPreset), loyalty_channel: loyaltyChannel, loyalty_email: loyaltyChannel === "whatsapp" ? email.trim() : codeSentTo, loyalty_code: toLatinDigits(code).replace(/\D/g, "") } : {}),
         }),
       })
       const body = await response.json().catch(() => ({}))
@@ -309,21 +320,22 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
             <>
               <div className="px-2 pb-2 pt-3 text-center">
                 <div className="mx-auto mb-3 grid h-[72px] w-[72px] place-items-center rounded-3xl bg-gradient-to-br from-amber-200 to-amber-500 text-white shadow-[0_10px_24px_rgba(245,158,11,.35)]"><Gift className="h-9 w-9" /></div>
-                <h2 className="text-[22px] font-extrabold">{edit ? "تعديل بياناتي" : "أهلاً بك! عرّفنا عليك"}</h2>
+                <h2 className="text-[22px] font-extrabold">{joinPreset ? "بيانات العضوية الجديدة" : edit ? "تعديل بياناتي" : "أهلاً بك! عرّفنا عليك"}</h2>
                 <p className="mt-1 text-sm leading-7 text-[#6b7590]">{edit ? "حدّث بياناتك لتصلك العروض المناسبة لك" : "سجّل مرة واحدة لتصلك العروض الخاصة وهدية عيد ميلادك"}</p>
               </div>
               <div className="grid gap-3 pt-3">
+                {notice && <p role="status" className="rounded-2xl bg-amber-50 px-3.5 py-2.5 text-[13.5px] font-bold leading-6 text-amber-800">{notice}</p>}
+                {joinPreset && <div className="flex items-center gap-2 rounded-2xl bg-emerald-50 px-3.5 py-2.5 text-[13px] font-bold text-emerald-800"><ShieldCheck className="h-4 w-4 shrink-0" />تم التحقق — أكمل بياناتك لتفعيل عضويتك</div>}
                 <label className={field}><User className="h-5 w-5 shrink-0 text-[#9aa3b8]" />
                   <input className="h-full w-0 min-w-0 flex-1 bg-transparent text-base font-semibold outline-none placeholder:font-normal placeholder:text-[#9aa3b8]" value={name} onChange={(event) => setName(event.target.value)} placeholder="الاسم" autoComplete="name" maxLength={120} /></label>
-                <label className={field}><Phone className="h-5 w-5 shrink-0 text-[#9aa3b8]" />
-                  <input className="h-full w-0 min-w-0 flex-1 bg-transparent text-base font-semibold outline-none placeholder:font-normal placeholder:text-[#9aa3b8]" dir="ltr" style={{ textAlign: "right" }} inputMode="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="رقم الجوال" autoComplete="tel" maxLength={20} /></label>
-                {!edit && !restored && (
+                <WhatsAppNumberField value={phone} onChange={setPhone} readOnly={phoneLocked} />
+                {!edit && !restored && !joinPreset && !notice && (
                   <button type="button" onClick={() => void restoreByPhone()} disabled={checking}
                     className="flex items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/50 px-3 py-2.5 text-[13.5px] font-bold text-emerald-800 disabled:opacity-60">
-                    {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}سجّلت من قبل؟ اكتب جوالك واضغط هنا لاسترجاع بياناتي ونقاطي</button>
+                    {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}سجّلت من قبل؟ اكتب رقم الواتس اب واضغط هنا لاسترجاع بياناتي ونقاطي</button>
                 )}
                 {restored && <div className="flex items-center gap-2 rounded-2xl bg-emerald-50 px-3.5 py-2.5 text-[13px] font-bold text-emerald-800"><ShieldCheck className="h-4 w-4 shrink-0" />تم التحقق — استرجعنا بياناتك المحفوظة</div>}
-                {loyaltyEnabled && (
+                {loyaltyEnabled && !joinPreset && (
                   <div className={`grid gap-3 rounded-2xl border-2 p-3.5 transition ${joinLoyalty ? "border-amber-500 bg-amber-50/60" : "border-[#edf0f5] bg-white"}`}>
                     <label className="flex cursor-pointer items-start gap-3">
                       <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-amber-500" checked={joinLoyalty} onChange={(event) => { setJoinLoyalty(event.target.checked); setError("") }} />
@@ -514,9 +526,10 @@ export function StoreLoyaltyDialog({ api, device, currency, onClose }: { api: st
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [result, setResult] = useState<any>(null)
-  const check = async () => {
-    const value = toLatinDigits(card).trim()
-    if (value.length < 4) { setError("أدخل رقم البطاقة أو رقم الجوال"); return }
+  const [scanning, setScanning] = useState(false)
+  const check = async (raw?: string) => {
+    const value = toLatinDigits(raw ?? card).trim()
+    if (value.length < 4) { setError("أدخل رقم البطاقة أو امسح الباركود"); return }
     setBusy(true); setError(""); setResult(null)
     try {
       const response = await fetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "loyalty_balance", card: value }) })
@@ -535,16 +548,19 @@ export function StoreLoyaltyDialog({ api, device, currency, onClose }: { api: st
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="w-full max-w-md overflow-hidden rounded-t-[28px] bg-white shadow-2xl sm:rounded-[28px]" onClick={(event) => event.stopPropagation()}>
+        <CameraBarcodeScanner open={scanning} onClose={() => setScanning(false)} onDetected={(code) => { setScanning(false); const value = toLatinDigits(code).replace(/\s/g, ""); setCard(value); void check(value) }} />
         <div className="mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-stone-200 sm:hidden" />
         <div className="flex items-center gap-3 border-b border-stone-100 px-5 py-4">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-amber-50 text-amber-500"><Crown className="h-6 w-6" /></div>
-          <div className="min-w-0"><h2 className="text-lg font-extrabold text-[#1e2a4a]">{result?.program_name || "رصيد النقاط الذهبية"}</h2><p className="text-xs text-stone-500">أدخل رقم بطاقتك أو رقم جوالك لمعرفة رصيدك</p></div>
+          <div className="min-w-0"><h2 className="text-lg font-extrabold text-[#1e2a4a]">{result?.program_name || "رصيد النقاط الذهبية"}</h2><p className="text-xs text-stone-500">أدخل رقم بطاقتك أو امسح الباركود من بطاقتك الرقمية</p></div>
           <button type="button" aria-label="إغلاق" onClick={onClose} className="ms-auto grid h-9 w-9 shrink-0 place-items-center rounded-full bg-stone-100 text-stone-500"><X className="h-4 w-4" /></button>
         </div>
         <div className="grid gap-3 p-5">
           <div className="flex gap-2">
-            <input dir="ltr" inputMode="numeric" autoFocus value={card} onChange={(event) => setCard(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void check() }}
-              placeholder="رقم البطاقة أو الجوال" className="h-12 w-0 min-w-0 flex-1 rounded-2xl border-[1.5px] border-stone-200 px-4 text-center text-lg font-bold tracking-widest text-[#1e2a4a] outline-none focus:border-[#1e2a4a]" />
+            <input dir="ltr" inputMode="numeric" autoFocus value={card} onChange={(event) => setCard(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void check() }} aria-label="رقم البطاقة"
+              placeholder="رقم البطاقة" className="h-12 w-0 min-w-0 flex-1 rounded-2xl border-[1.5px] border-stone-200 px-4 text-center text-lg font-bold tracking-widest text-[#1e2a4a] outline-none focus:border-[#1e2a4a]" />
+            {/* الباركود في البطاقة الرقمية (/card) = رقم البطاقة CODE128 — كاميرا الجوال (BarcodeDetector أو zxing) */}
+            <button type="button" onClick={() => { setError(""); setScanning(true) }} aria-label="مسح الباركود" title="مسح الباركود" className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-[1.5px] border-stone-200 text-[#1e2a4a]"><Camera className="h-5 w-5" /></button>
             <button type="button" onClick={() => void check()} disabled={busy} className="flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-[#1e2a4a] px-5 font-extrabold text-white">
               {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Search className="h-5 w-5" />}استعلام
             </button>
@@ -562,6 +578,231 @@ export function StoreLoyaltyDialog({ api, device, currency, onClose }: { api: st
           )}
         </div>
       </div>
+    </div>
+  )
+}
+
+/** نتيجة نافذة التحقق: «بياناتي» (استرجاع/لا يوجد) أو «طلب عضوية جديد» (رمز تم التحقق منه) */
+export type GuestAccessResult =
+  | { kind: "restored"; profile: GuestProfileInitial | null; loyaltyCard: string | null }
+  | { kind: "linked" }
+  | { kind: "new"; identifier: string }
+  | { kind: "join"; preset: LoyaltyJoinPreset }
+export type LoyaltyJoinPreset = { channel: "whatsapp" | "email"; phone?: string; email?: string; code: string }
+
+/** «بياناتي» و«طلب عضوية جديد» (2026-12-24): الجوال (واتساب) أو البريد ⇐ رمز تحقق ⇐ النتيجة للصفحة.
+ *  profile: يوجد سجل ⇐ اختيار طريقة الإرسال ⇐ الرمز ⇐ البيانات للتعديل؛ لا يوجد ⇐ «لا يوجد بيانات للرقم المدخل» ونموذج فارغ.
+ *  join: عضوية موجودة ⇐ «الرقم المدخل مرتبط مع عضوية موجودة مسبقا»؛ وإلا رمز واتساب (جوال) أو بريد ⇐ نموذج العضوية. */
+export function GuestAccessDialog({ api, device, mode, onClose, onResult }: {
+  api: string; device: string; mode: "profile" | "join"; onClose: () => void; onResult: (result: GuestAccessResult) => void
+}) {
+  type Channel = { kind: "whatsapp" | "sms" | "email"; to: string }
+  const [identifier, setIdentifier] = useState("")
+  const [idKind, setIdKind] = useState<"whatsapp" | "email">("whatsapp")
+  const [waNumber, setWaNumber] = useState("")
+  const [step, setStep] = useState<"id" | "channel" | "code">("id")
+  const [channels, setChannels] = useState<Channel[]>([])
+  const [sent, setSent] = useState<{ kind: Channel["kind"]; to: string } | null>(null)
+  const [join, setJoin] = useState<{ channel: "whatsapp" | "email"; phone?: string; email?: string } | null>(null)
+  const [code, setCode] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+
+  const post = async (payload: Record<string, unknown>) => {
+    const response = await fetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ device, ...payload }) })
+    const body = await response.json().catch(() => ({}))
+    if (!response.ok) throw new Error(body?.error || "تعذر تنفيذ الطلب")
+    return body
+  }
+  const value = () => (idKind === "email" ? identifier.trim().toLowerCase() : waNumber)
+  const guard = async (fn: () => Promise<void>) => {
+    if (busy) return
+    setBusy(true); setError("")
+    try { await fn() } catch (err) { setError(err instanceof Error ? err.message : "تعذر تنفيذ الطلب") } finally { setBusy(false) }
+  }
+
+  const proceed = () => guard(async () => {
+    const id = value()
+    if (idKind === "whatsapp" && waNumberError(id)) throw new Error(waNumberError(id))
+    if (idKind === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(id)) throw new Error("اكتب بريداً إلكترونياً صحيحاً")
+    if (mode === "profile") {
+      const status = await post({ action: "profile_status", phone: id })
+      if (!status?.exists) { onResult({ kind: "new", identifier: id }); return }
+      if (status?.linked) { onResult({ kind: "linked" }); return }
+      const list: Channel[] = Array.isArray(status.channels) ? status.channels : []
+      if (!list.length) throw new Error("لا يمكن إرسال رمز تحقق الآن — حاول لاحقاً")
+      setChannels(list); setStep("channel")
+    } else {
+      const status = await post({ action: "loyalty_join_status", identifier: id })
+      const target = status.channel === "whatsapp" ? { channel: "whatsapp" as const, phone: id } : { channel: "email" as const, email: String(status.email) }
+      await post({ action: "loyalty_otp", new_only: true, ...target })
+      setJoin(target); setSent({ kind: target.channel, to: target.channel === "whatsapp" ? `+${id}` : String(status.email) }); setCode(""); setStep("code")
+    }
+  })
+  const sendCode = (channel: Channel) => guard(async () => {
+    await post({ action: "profile_otp", phone: value(), channel: channel.kind })
+    setSent({ kind: channel.kind, to: channel.to }); setCode(""); setStep("code")
+  })
+  const resend = () => guard(async () => {
+    if (mode === "join" && join) await post({ action: "loyalty_otp", new_only: true, ...join })
+    else if (sent) await post({ action: "profile_otp", phone: value(), channel: sent.kind })
+    setCode("")
+  })
+  const confirm = () => guard(async () => {
+    const digits = toLatinDigits(code).replace(/\D/g, "")
+    if (digits.length !== 6) throw new Error("أدخل رمز التحقق (6 أرقام)")
+    if (mode === "join" && join) {
+      await post({ action: "loyalty_otp_check", ...join, code: digits })
+      onResult({ kind: "join", preset: { ...join, code: digits } })
+    } else {
+      const body = await post({ action: "profile_verify", phone: value(), code: digits })
+      onResult({ kind: "restored", profile: body?.profile || null, loyaltyCard: body?.loyalty_card ? String(body.loyalty_card) : null })
+    }
+  })
+
+  const field = "flex h-14 items-center gap-3 rounded-2xl border-2 border-transparent bg-[#f4f6fa] px-4 transition focus-within:border-[#1e2a4a] focus-within:bg-white"
+  const icon = (kind: Channel["kind"]) => kind === "whatsapp" ? <MessageCircle className="h-5 w-5 shrink-0 text-emerald-600" /> : kind === "sms" ? <MessageSquareText className="h-5 w-5 shrink-0 text-[#9aa3b8]" /> : <Mail className="h-5 w-5 shrink-0 text-[#9aa3b8]" />
+  const via = (kind: Channel["kind"]) => kind === "whatsapp" ? "عبر واتساب" : kind === "sms" ? "برسالة نصية" : "إلى البريد"
+  return (
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-[#0f1628]/60 backdrop-blur-[3px] sm:items-center sm:p-4" role="dialog" aria-modal="true">
+      <div className="flex max-h-[94dvh] w-full max-w-[420px] flex-col overflow-hidden rounded-t-[28px] bg-white text-[#1e2a4a] shadow-2xl sm:rounded-[28px]">
+        <div className="mx-auto mt-2.5 h-1.5 w-11 shrink-0 rounded-full bg-[#d5dae5] sm:hidden" />
+        <div className="flex items-center justify-end px-5 pt-3.5">
+          <button type="button" aria-label="إغلاق" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full bg-[#f1f3f8] text-[#6b7590]"><X className="h-4 w-4" /></button>
+        </div>
+        <div className="grid gap-3 overflow-y-auto px-5 pb-2">
+          <div className="text-center">
+            <div className={`mx-auto mb-3 grid h-[64px] w-[64px] place-items-center rounded-3xl text-white ${mode === "join" ? "bg-gradient-to-br from-amber-200 to-amber-500" : "bg-gradient-to-br from-emerald-200 to-emerald-600"}`}>{mode === "join" ? <Crown className="h-8 w-8" /> : <ShieldCheck className="h-8 w-8" />}</div>
+            <h2 className="text-xl font-extrabold">{mode === "join" ? "طلب عضوية جديد" : "بياناتي"}</h2>
+            <p className="mt-1 text-sm leading-7 text-[#6b7590]">
+              {step === "id" ? (mode === "join" ? "أدخل رقم الواتس اب ليصلك رمز التحقق عليه، أو بريدك الإلكتروني" : "أدخل رقم الواتس اب أو بريدك الإلكتروني — نرسل لك رمز تحقق لحماية بياناتك")
+                : step === "channel" ? "اختر طريقة استلام رمز التحقق"
+                : <>أرسلنا رمزاً من 6 أرقام {sent ? via(sent.kind) : ""} <b dir="ltr" className="inline-block">{sent?.to}</b></>}
+            </p>
+          </div>
+          {step === "id" && (
+            <>
+              <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[#f1f3f8] p-1">
+                {([["whatsapp", "رقم الواتس اب"], ["email", "البريد الإلكتروني"]] as const).map(([kind, label]) => (
+                  <button key={kind} type="button" onClick={() => { setIdKind(kind); setError("") }}
+                    className={`flex h-10 items-center justify-center gap-1.5 rounded-xl text-[13.5px] font-bold transition ${idKind === kind ? "bg-white text-[#1e2a4a] shadow-sm" : "text-[#6b7590]"}`}>
+                    {kind === "whatsapp" ? <MessageCircle className="h-4 w-4 text-emerald-600" /> : <Mail className="h-4 w-4" />}{label}
+                  </button>
+                ))}
+              </div>
+              {idKind === "whatsapp"
+                ? <WhatsAppNumberField value={waNumber} onChange={setWaNumber} autoFocus onEnter={() => void proceed()} />
+                : (
+                  <label className={field}><Mail className="h-5 w-5 shrink-0 text-[#9aa3b8]" />
+                    <input autoFocus className="h-full w-0 min-w-0 flex-1 bg-transparent text-base font-semibold outline-none placeholder:font-normal placeholder:text-[#9aa3b8]" dir="ltr" style={{ textAlign: "right" }} type="email" inputMode="email" autoComplete="email" value={identifier} onChange={(event) => setIdentifier(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void proceed() }} placeholder="البريد الإلكتروني" maxLength={190} /></label>
+                )}
+            </>
+          )}
+          {step === "channel" && channels.map((channel) => (
+            <button key={channel.kind} type="button" disabled={busy} onClick={() => void sendCode(channel)}
+              className="flex h-[54px] items-center gap-3 rounded-2xl border-2 border-[#edf0f5] bg-white px-4 text-start text-[14px] font-bold disabled:opacity-60">
+              {icon(channel.kind)}<span className="min-w-0 flex-1">إرسال الرمز {via(channel.kind)} <b dir="ltr" className="inline-block">{channel.to}</b></span>
+            </button>
+          ))}
+          {step === "code" && (
+            <>
+              <label className={field}><KeyRound className="h-5 w-5 shrink-0 text-[#9aa3b8]" />
+                <input autoFocus className="h-full w-0 min-w-0 flex-1 bg-transparent text-center text-xl font-extrabold tracking-[0.5em] outline-none placeholder:text-base placeholder:font-normal placeholder:tracking-normal placeholder:text-[#9aa3b8]" dir="ltr" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(event) => setCode(toLatinDigits(event.target.value).replace(/\D/g, "").slice(0, 6))} onKeyDown={(event) => { if (event.key === "Enter") void confirm() }} placeholder="رمز التحقق" maxLength={6} /></label>
+              <button type="button" disabled={busy} onClick={() => void resend()} className="text-[13px] font-bold text-[#4a5578] underline underline-offset-4 disabled:opacity-60">إعادة إرسال الرمز</button>
+            </>
+          )}
+        </div>
+        <div className="shrink-0 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3">
+          {error && <p role="alert" className="mb-2.5 rounded-2xl bg-rose-50 px-4 py-2.5 text-sm font-bold text-rose-700">{error}</p>}
+          <div className="grid grid-cols-[auto_1fr] gap-2">
+            <button type="button" onClick={() => { setError(""); if (step === "id") onClose(); else { setStep("id"); setCode("") } }} className="h-[54px] rounded-2xl bg-[#f1f3f8] px-5 font-bold text-[#4a5578]">{step === "id" ? "إلغاء" : "رجوع"}</button>
+            {step !== "channel" ? (
+              <button type="button" onClick={() => void (step === "id" ? proceed() : confirm())} disabled={busy}
+                className={`flex h-[54px] items-center justify-center gap-2 rounded-2xl text-[17px] font-extrabold disabled:opacity-60 ${mode === "join" ? "bg-amber-500 text-[#1e2a4a]" : "bg-[#1e2a4a] text-white"}`}>
+                {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : step === "id" ? <>متابعة <span aria-hidden>←</span></> : <><ShieldCheck className="h-5 w-5" />تحقق</>}
+              </button>
+            ) : <span />}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ───────── «رقم الواتس اب»: مفتاح الدولة (فلسطين افتراضياً) + الرقم المحلي بطول دولته (2026-12-24) ─────────
+// القيمة المخزّنة/المرسلة = أرقام دولية بلا + (970599123456) — رموز التحقق تذهب لنفس الرقم الذي اختاره الزبون (970 أو 972).
+export const WA_COUNTRIES: { code: string; name: string; flag: string; length: number; start?: RegExp }[] = [
+  { code: "970", name: "فلسطين", flag: "🇵🇸", length: 9, start: /^5/ },
+  { code: "972", name: "الداخل", flag: "🇵🇸", length: 9, start: /^5/ },
+  { code: "962", name: "الأردن", flag: "🇯🇴", length: 9, start: /^7/ },
+  { code: "966", name: "السعودية", flag: "🇸🇦", length: 9, start: /^5/ },
+  { code: "971", name: "الإمارات", flag: "🇦🇪", length: 9, start: /^5/ },
+  { code: "20", name: "مصر", flag: "🇪🇬", length: 10, start: /^1/ },
+  { code: "961", name: "لبنان", flag: "🇱🇧", length: 8 },
+  { code: "963", name: "سوريا", flag: "🇸🇾", length: 9, start: /^9/ },
+  { code: "964", name: "العراق", flag: "🇮🇶", length: 10, start: /^7/ },
+  { code: "965", name: "الكويت", flag: "🇰🇼", length: 8 },
+  { code: "974", name: "قطر", flag: "🇶🇦", length: 8 },
+  { code: "973", name: "البحرين", flag: "🇧🇭", length: 8 },
+  { code: "968", name: "عُمان", flag: "🇴🇲", length: 8 },
+  { code: "967", name: "اليمن", flag: "🇾🇪", length: 9, start: /^7/ },
+  { code: "90", name: "تركيا", flag: "🇹🇷", length: 10, start: /^5/ },
+]
+const DEFAULT_WA_COUNTRY = WA_COUNTRIES[0]
+
+/** أي صيغة محفوظة (0599…، 970599…، 00970…، +972…) ⇐ مفتاح الدولة + الرقم المحلي */
+export function splitWaNumber(raw: string) {
+  let digits = toLatinDigits(String(raw || "")).replace(/\D/g, "")
+  if (digits.startsWith("00")) digits = digits.slice(2)
+  const country = [...WA_COUNTRIES].sort((a, b) => b.code.length - a.code.length).find((item) => digits.startsWith(item.code) && digits.length - item.code.length >= 7)
+  if (country) return { code: country.code, local: digits.slice(country.code.length) }
+  return { code: DEFAULT_WA_COUNTRY.code, local: digits.replace(/^0/, "") }
+}
+/** الرقم الكامل (أرقام دولية بلا +) — صفر البداية في الرقم المحلي يُحذف */
+export const joinWaNumber = (code: string, local: string) => `${code}${toLatinDigits(local).replace(/\D/g, "").replace(/^0/, "")}`
+/** "" = صحيح، وإلا سبب الخطأ */
+export function waNumberError(full: string) {
+  const { code, local } = splitWaNumber(full)
+  const country = WA_COUNTRIES.find((item) => item.code === code) || DEFAULT_WA_COUNTRY
+  if (!local) return "اكتب رقم الواتس اب"
+  if (local.length !== country.length) return `رقم الواتس اب في ${country.name} يتكوّن من ${country.length} أرقام بعد مفتاح الدولة +${country.code}`
+  if (country.start && !country.start.test(local)) return `رقم واتس اب غير صحيح لـ ${country.name} (+${country.code})`
+  return ""
+}
+
+/** حقل «رقم الواتس اب»: قائمة الدول + الرقم المحلي. value/onChange بالرقم الكامل. */
+export function WhatsAppNumberField({ value, onChange, readOnly = false, autoFocus = false, onEnter }: {
+  value: string; onChange: (full: string) => void; readOnly?: boolean; autoFocus?: boolean; onEnter?: () => void
+}) {
+  const parsed = splitWaNumber(value)
+  const [code, setCode] = useState(parsed.code)
+  const [local, setLocal] = useState(parsed.local)
+  // تغيّر القيمة من الخارج (استرجاع البيانات) ⇐ مزامنة الحقلين
+  useEffect(() => {
+    const next = splitWaNumber(value)
+    if (joinWaNumber(code, local) !== joinWaNumber(next.code, next.local)) { setCode(next.code); setLocal(next.local) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value])
+  const country = WA_COUNTRIES.find((item) => item.code === code) || DEFAULT_WA_COUNTRY
+  const update = (nextCode: string, nextLocal: string) => {
+    const clean = toLatinDigits(nextLocal).replace(/\D/g, "")
+    setCode(nextCode); setLocal(clean)
+    onChange(clean ? joinWaNumber(nextCode, clean) : "")
+  }
+  return (
+    <div className={`flex h-14 items-center overflow-hidden rounded-2xl border-2 border-transparent transition ${readOnly ? "bg-[#eceff5] text-[#6b7590]" : "bg-[#f4f6fa] focus-within:border-[#1e2a4a] focus-within:bg-white"}`} dir="ltr"
+      title={readOnly ? "رقم الواتس اب المسجّل لا يمكن تعديله" : undefined}>
+      <MessageCircle className="ms-4 h-5 w-5 shrink-0 text-emerald-600" />
+      <select aria-label="مفتاح الدولة" disabled={readOnly} value={code} onChange={(event) => update(event.target.value, local)}
+        className="h-full shrink-0 appearance-none bg-transparent ps-2 pe-1 text-[15px] font-bold outline-none disabled:opacity-100">
+        {WA_COUNTRIES.map((item) => <option key={item.code} value={item.code}>{item.flag} +{item.code} {item.name}</option>)}
+      </select>
+      <span className="h-6 w-px shrink-0 bg-[#d5dae5]" />
+      <input autoFocus={autoFocus} readOnly={readOnly} aria-readonly={readOnly} aria-label="رقم الواتس اب" inputMode="numeric" autoComplete="tel-national"
+        className="h-full w-0 min-w-0 flex-1 bg-transparent px-3 text-base font-semibold tracking-wide outline-none placeholder:font-normal placeholder:tracking-normal placeholder:text-[#9aa3b8]"
+        value={local} maxLength={country.length + 1} placeholder={`رقم الواتس اب (${country.length} أرقام)`}
+        onChange={(event) => { if (!readOnly) update(code, event.target.value) }} onKeyDown={(event) => { if (event.key === "Enter") onEnter?.() }} />
+      {readOnly && <Lock className="me-4 h-4 w-4 shrink-0 text-[#9aa3b8]" aria-label="لا يمكن تعديله" />}
     </div>
   )
 }

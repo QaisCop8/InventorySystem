@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { clientIp } from "@/lib/rate-limit"
-import { deviceHasProfile, deviceLoyaltyCard, deviceProfile, guestProfileStatus, saveGuestProfile, sendGuestProfileOtp, verifyGuestProfileOtp } from "@/lib/guest-profiles"
+import { deviceHasProfile, deviceLoyaltyCard, deviceProfile, linkDeviceToVerifiedPhone, guestProfileStatus, saveGuestProfile, sendGuestProfileOtp, verifyGuestProfileOtp } from "@/lib/guest-profiles"
 import { whatsAppOtpReady } from "@/lib/whatsapp-gateway"
-import { joinLoyaltyWithOtp, sendLoyaltySignupOtp, storeLoyaltyBalance, storeLoyaltyEnabled } from "@/lib/store-loyalty"
+import { checkLoyaltySignupOtp, joinLoyaltyWithOtp, loyaltyJoinStatus, sendLoyaltySignupOtp, storeLoyaltyBalance, storeLoyaltyEnabled } from "@/lib/store-loyalty"
 import { GuestOrderError, guestCompany, guestMenu, guestRequestsForDevice, submitGuestRequest, withGuestTable } from "@/lib/restaurant-guest-orders"
 
 // الطلب الذاتي عبر QR (عام — بلا جلسة؛ الرمز السري للطاولة هو الصلاحية). lib/restaurant-guest-orders.ts
@@ -51,6 +51,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return await withGuestTable(token, async () => NextResponse.json(await storeLoyaltyBalance(body.card, clientIp(request) || ""), { headers }))
     }
     // «تفعيل النقاط الذهبية» في نافذة البيانات: رمز تحقق للبريد، ثم الانضمام عند الحفظ (lib/store-loyalty.ts)
+    // «طلب عضوية جديد»: الجوال/البريد ⇐ القناة أو «مرتبط مع عضوية موجودة» ⇐ التحقق من الرمز قبل نموذج البيانات
+    if (body?.action === "loyalty_join_status") {
+      return await withGuestTable(token, async () => NextResponse.json(await loyaltyJoinStatus(body), { headers }))
+    }
+    if (body?.action === "loyalty_otp_check") {
+      return await withGuestTable(token, async () => NextResponse.json(await checkLoyaltySignupOtp(body), { headers }))
+    }
     if (body?.action === "loyalty_otp") {
       return await withGuestTable(token, async () => NextResponse.json(await sendLoyaltySignupOtp(body, clientIp(request) || ""), { headers }))
     }
@@ -66,6 +73,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
     if (body?.action === "profile") {
       return await withGuestTable(token, async (table) => {
+        // عضوية بجوال تحقّق منه برمز واتساب ⇐ الجهاز يُربط بسجل بيانات نفس الجوال (لا تحقق ثانٍ)
+        if (body?.loyalty_join === true && body?.loyalty_channel === "whatsapp") {
+          await checkLoyaltySignupOtp({ device: body.device, channel: "whatsapp", phone: body.phone, code: body.loyalty_code })
+          await linkDeviceToVerifiedPhone(String(body.device || ""), body.phone)
+        }
         // البيانات أولاً: جوال مسجّل غير متحقق منه يُرفض قبل إنشاء عضوية النقاط
         const saved = await saveGuestProfile({ kind: "table", locationId: table.location_id, tableId: table.id, name: table.location_name }, body, clientIp(request) || "")
         const loyalty = body?.loyalty_join === true ? await joinLoyaltyWithOtp(body, table.branch_id) : null

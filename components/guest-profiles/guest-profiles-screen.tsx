@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button"
 type Profile = {
   id: number; name: string; phone: string; birth_date: string | null; age: number | null; birthday_this_year: string | null; gender: "M" | "F" | null
   city: string | null; address: string | null; latitude: number | null; longitude: number | null; favourite_names: string[]; favourite_note: string | null
-  consent_sms: boolean; consent_whatsapp: boolean; source: "store" | "table"; source_name: string | null
+  consent_sms: boolean; consent_whatsapp: boolean; source: "store" | "table" | "loyalty"; source_name: string | null
   visits: number; notes: string | null; created_at: string; updated_at: string
 }
 type Filters = { q: string; birthday: "" | "today" | "week" | "month"; source: "" | "store" | "table"; consent: "" | "sms" | "whatsapp" }
@@ -166,7 +166,7 @@ export function GuestProfilesPanel() {
                     )}
                   </td>
                   <td className="max-w-[16rem] px-2 py-1.5"><span className="line-clamp-2 text-xs text-slate-600">{(row.favourite_names || []).join("، ")}</span></td>
-                  <td className="px-2 py-1.5 text-xs">{row.source === "store" ? tr("المتجر") : tr("المطعم")}<div className="text-slate-400">{row.source_name || ""}</div></td>
+                  <td className="px-2 py-1.5 text-xs">{row.source === "store" ? tr("المتجر") : row.source === "loyalty" ? tr("النقاط الذهبية") : tr("المطعم")}<div className="text-slate-400">{row.source_name || ""}</div></td>
                   <td className="px-2 py-1.5 tabular-nums">{row.visits}</td>
                   <td className="px-2 py-1.5 tabular-nums text-xs text-slate-500">{day(row.updated_at)}</td>
                   <td className="px-2 py-1.5">

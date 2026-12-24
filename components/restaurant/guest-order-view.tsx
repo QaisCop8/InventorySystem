@@ -5,8 +5,8 @@
 // variant="store": صفحة الطلب أونلاين من المتجر (app/s/[token]، lib/pos-online-orders.ts) — بلا نادل/حساب، مع اسم وجوال
 // الزبون واستلام/توصيل، والطلب يصل لكاشير نقطة البيع «طلبات الزبائن».
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
-import { GuestProfilePopup, StoreLoyaltyDialog, type GuestProfileInitial } from "@/components/restaurant/guest-profile-popup"
-import { Crown, UserRoundPen } from "lucide-react"
+import { GuestAccessDialog, GuestProfilePopup, StoreLoyaltyDialog, type GuestAccessResult, type GuestProfileInitial, type LoyaltyJoinPreset } from "@/components/restaurant/guest-profile-popup"
+import { Crown, UserRoundPen, UserRoundPlus } from "lucide-react"
 import { Bell, Bike, Check, ChefHat, ChevronLeft, ChevronRight, Clock, Eye, EyeOff, Minus, Package, Plus, Receipt, Search, ShoppingBag, Store, Trash2, Wallet, X } from "lucide-react"
 
 type AddonGroup = { name: string; values: string[]; prices: Record<string, number> }
@@ -141,15 +141,41 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
   // «بياناتي»: تعديل البيانات المحفوظة لهذا الجهاز (أو تسجيلها إن لم تُسجَّل بعد)
   const [profileEdit, setProfileEdit] = useState<GuestProfileInitial | null>(null)
   const [profileLoading, setProfileLoading] = useState(false)
+  // «بياناتي» على جهاز غير مربوط / «طلب عضوية جديد»: نافذة الجوال أو البريد ⇐ رمز تحقق (GuestAccessDialog)
+  const [access, setAccess] = useState<null | "profile" | "join">(null)
+  const [profileNotice, setProfileNotice] = useState("")
+  const [profileSeedPhone, setProfileSeedPhone] = useState("")
+  const [joinPreset, setJoinPreset] = useState<LoyaltyJoinPreset | null>(null)
+  const resetProfileFlow = () => { setProfileEdit(null); setProfileNotice(""); setProfileSeedPhone(""); setJoinPreset(null) }
+  const fetchMyProfile = async () => {
+    const response = await fetch(`${api}?profile=1&device=${device.current}`, { cache: "no-store" })
+    const body = await response.json().catch(() => ({}))
+    return (body?.profile || null) as GuestProfileInitial | null
+  }
+  const onAccessResult = async (result: GuestAccessResult) => {
+    setAccess(null)
+    resetProfileFlow()
+    if (result.kind === "restored" || result.kind === "linked") {
+      const profile = result.kind === "restored" ? result.profile : await fetchMyProfile().catch(() => null)
+      if (result.kind === "restored" && result.loyaltyCard) { try { localStorage.setItem("store_loyalty_card", result.loyaltyCard) } catch { /* */ } }
+      setProfileEdit(profile)
+    } else if (result.kind === "new") {
+      setProfileNotice("لا يوجد بيانات للرقم المدخل")
+      if (!result.identifier.includes("@")) setProfileSeedPhone(result.identifier)
+    } else {
+      setJoinPreset(result.preset)
+    }
+    setProfileOpen(true)
+  }
   const openMyProfile = async () => {
     if (profileLoading) return
     setProfileLoading(true)
     try {
-      const response = await fetch(`${api}?profile=1&device=${device.current}`, { cache: "no-store" })
-      const body = await response.json().catch(() => ({}))
-      if (body?.profile) setProfileEdit(body.profile)
-      else setProfileEdit(null)
-      setProfileOpen(true)
+      // جهاز مربوط بسجل (تحقق سابق) ⇐ التعديل مباشرة؛ وإلا التحقق أولاً بالجوال أو البريد
+      const profile = await fetchMyProfile()
+      resetProfileFlow()
+      if (profile) { setProfileEdit(profile); setProfileOpen(true) }
+      else setAccess("profile")
     } catch {
       setToast({ type: "error", text: "تعذر تحميل بياناتك" })
     } finally {
@@ -479,6 +505,11 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
               <Crown className="h-5 w-5" />{/* على الجوال كان يظهر التاج وحده بلا نص فلا يُفهم أنه زر النقاط */}<span className="whitespace-nowrap sm:hidden">نقاطي</span><span className="hidden sm:inline">رصيد النقاط الذهبية</span>
             </button>
           )}
+          {data.loyalty_enabled && (
+            <button type="button" onClick={() => { resetProfileFlow(); setAccess("join") }} aria-label="طلب عضوية جديد" className="order-2 flex h-12 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-bold text-white ring-1 ring-transparent transition hover:ring-white/70 md:order-3 md:ms-0">
+              <UserRoundPlus className="h-5 w-5 text-[#febd69]" /><span className="whitespace-nowrap sm:hidden">عضوية</span><span className="hidden sm:inline">طلب عضوية جديد</span>
+            </button>
+          )}
           <button type="button" onClick={() => setCartOpen(true)} disabled={!count} aria-label="السلة" className={`relative order-2 flex h-12 shrink-0 items-center gap-2.5 rounded-md pe-4 ps-3 text-sm font-bold text-white ring-1 ring-transparent transition hover:ring-white/70 disabled:opacity-60 md:order-3 md:ms-0`}>
             <ShoppingBag className="h-5 w-5" />
             <span className="hidden sm:inline">السلة</span>
@@ -782,11 +813,12 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
       )}
 
       {loyaltyOpen && <StoreLoyaltyDialog api={api} device={device.current} currency={data.currency} onClose={() => setLoyaltyOpen(false)} />}
+      {access && <GuestAccessDialog api={api} device={device.current} mode={access} onClose={() => setAccess(null)} onResult={(result) => void onAccessResult(result)} />}
       {profileOpen && data && (
-        <GuestProfilePopup
+        <GuestProfilePopup notice={profileNotice} joinPreset={joinPreset}
           api={api} device={device.current} items={data.items} loyaltyEnabled={data.loyalty_enabled === true} whatsAppOtp={data.whatsapp_otp === true}
-          initial={profileEdit || { name: customer.name, phone: customer.phone, address: customer.address }} edit={!!profileEdit}
-          onLater={() => { if (!profileEdit) { try { localStorage.setItem("guest_profile_later", String(Date.now())) } catch { /* */ } } setProfileOpen(false); setProfileEdit(null) }}
+          initial={profileEdit || { name: customer.name, phone: profileSeedPhone || customer.phone, address: customer.address }} edit={!!profileEdit}
+          onLater={() => { if (!profileEdit && !profileNotice && !joinPreset) { try { localStorage.setItem("guest_profile_later", String(Date.now())) } catch { /* */ } } setProfileOpen(false); resetProfileFlow() }}
           onDone={(saved) => {
             try { localStorage.setItem("guest_profile_done", "1") } catch { /* */ }
             const next = { ...customer, name: saved.name, phone: saved.phone, address: saved.address || customer.address }
@@ -794,7 +826,7 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
             try { localStorage.setItem("store_customer", JSON.stringify(next)) } catch { /* */ }
             setProfileOpen(false)
             setToast({ type: "ok", text: profileEdit ? "تم تحديث بياناتك" : "شكراً! تم حفظ بياناتك" })
-            setProfileEdit(null)
+            resetProfileFlow()
           }}
         />
       )}

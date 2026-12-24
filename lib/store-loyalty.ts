@@ -82,10 +82,70 @@ const hashCode = (code: string) => createHash("sha256").update(`loyalty-otp:${co
 const cleanEmail = (raw: unknown) => String(raw ?? "").trim().toLowerCase().slice(0, 190)
 const DEVICE_RE = /^[A-Za-z0-9_-]{8,64}$/
 
+// ───────── «طلب عضوية جديد» (2026-12-24): جوال (رمز واتساب) أو بريد (رمز بريد) ⇐ تحقق ⇐ نموذج البيانات ⇐ إنشاء العضو ─────────
+const EXISTS_MSG = "الرقم المدخل مرتبط مع عضوية موجودة مسبقا"
+
+async function memberExists(phone: string | null, email: string | null) {
+  await ensureSignupTables()
+  if (phone) {
+    const [row] = await sql`SELECT 1 FROM loyalty_members_tbl WHERE right(regexp_replace(phone, '\D', '', 'g'), 9) = ${phone.replace(/\D/g, "").slice(-9)} LIMIT 1` as any[]
+    if (row) return true
+  }
+  if (email) {
+    const [row] = await sql`SELECT 1 FROM loyalty_members_tbl WHERE lower(email) = ${email} LIMIT 1` as any[]
+    if (row) return true
+  }
+  return false
+}
+
+/** الخطوة الأولى: الجوال أو البريد ⇐ القناة (واتساب للجوال، بريد للبريد) أو رفض إن كانت العضوية موجودة */
+export async function loyaltyJoinStatus(input: any) {
+  const settings = await getLoyaltySettings()
+  if (!settings.enabled) throw new GuestOrderError("برنامج النقاط غير مفعّل")
+  const text = String(input?.identifier ?? "").trim()
+  if (text.includes("@")) {
+    const email = cleanEmail(text)
+    if (!EMAIL_RE.test(email)) throw new GuestOrderError("اكتب بريداً إلكترونياً صحيحاً")
+    if (await memberExists(null, email)) throw new GuestOrderError(EXISTS_MSG, 409)
+    return { channel: "email", email }
+  }
+  const phone = normalizePhone(text)
+  if (phone.length < 9) throw new GuestOrderError("أدخل رقم جوال صحيح أو بريداً إلكترونياً")
+  if (await memberExists(phone, null)) throw new GuestOrderError(EXISTS_MSG, 409)
+  if (!(await whatsAppOtpReady())) throw new GuestOrderError("الإرسال عبر واتساب غير متاح الآن — أدخل بريدك الإلكتروني بدلاً من الجوال")
+  return { channel: "whatsapp", phone }
+}
+
+/** يتحقق من الرمز دون استهلاكه (يُستهلك عند الحفظ في joinLoyaltyWithOtp) — الخطأ يُحسب ضمن المحاولات الخمس */
+export async function checkLoyaltySignupOtp(input: any) {
+  const device = String(input?.device || "")
+  const viaWhatsApp = input?.channel === "whatsapp"
+  const phone = viaWhatsApp ? normalizePhone(input?.phone) : ""
+  const email = viaWhatsApp ? "" : cleanEmail(input?.email)
+  const code = String(input?.code ?? "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/\D/g, "")
+  if (!DEVICE_RE.test(device)) throw new GuestOrderError("طلب غير صالح")
+  if (code.length !== 6) throw new GuestOrderError("أدخل رمز التحقق (6 أرقام)")
+  await ensureSignupTables()
+  const [otp] = (viaWhatsApp
+    ? await sql`SELECT id, code_hash, attempts FROM loyalty_signup_otps_tbl WHERE device_key = ${device} AND phone = ${phone} AND email IS NULL AND used_at IS NULL AND expires_at > NOW() ORDER BY id DESC LIMIT 1`
+    : await sql`SELECT id, code_hash, attempts FROM loyalty_signup_otps_tbl WHERE device_key = ${device} AND email = ${email} AND used_at IS NULL AND expires_at > NOW() ORDER BY id DESC LIMIT 1`) as any[]
+  if (!otp) throw new GuestOrderError("انتهت صلاحية الرمز — اطلب رمزاً جديداً")
+  if (Number(otp.attempts) >= 5) throw new GuestOrderError("محاولات خاطئة كثيرة — اطلب رمزاً جديداً", 429)
+  if (otp.code_hash !== hashCode(code)) {
+    await sql`UPDATE loyalty_signup_otps_tbl SET attempts = attempts + 1 WHERE id = ${otp.id}`
+    throw new GuestOrderError("رمز التحقق غير صحيح")
+  }
+  return { ok: true, phone: phone || null }
+}
+
 /** يرسل رمز التحقق لبريد الزبون — 3 رموز لكل جهاز أو بريد كل 15 دقيقة */
 export async function sendLoyaltySignupOtp(input: any, ip: string) {
   const settings = await getLoyaltySettings()
   if (!settings.enabled) throw new GuestOrderError("برنامج النقاط غير مفعّل")
+  if (input?.new_only === true) {
+    const text = input?.channel === "whatsapp" ? normalizePhone(input?.phone) : cleanEmail(input?.email)
+    if (await memberExists(input?.channel === "whatsapp" ? text : null, input?.channel === "whatsapp" ? null : text)) throw new GuestOrderError(EXISTS_MSG, 409)
+  }
   if (input?.channel === "whatsapp") return sendLoyaltyWhatsAppOtp(input, ip, settings.program_name || "النقاط الذهبية")
   const email = cleanEmail(input?.email)
   const device = String(input?.device || "")
@@ -130,7 +190,9 @@ async function sendLoyaltyWhatsAppOtp(input: any, ip: string, program: string) {
   if (Number(recent?.n) >= 3) throw new GuestOrderError("أرسلنا رموزاً كثيرة — انتظر دقائق ثم حاول مرة أخرى", 429)
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0")
   const company = String((await getSystemSettings()).company_name ?? "").trim()
-  const result = await sendWhatsAppCode(phone, code, `${code} رمز تفعيل ${program}${company ? ` لدى ${company}` : ""}. صالح ${OTP_MINUTES} دقائق.`, { docKey: "loyalty_signup_otp", partyName: String(input?.name || "").trim().slice(0, 150) || null, settings: wa })
+  // الرقم الدولي كما اختاره الزبون (970 أو 972…) — normalizePhone يحوّل 970/972 إلى 05… فيضيع مفتاح الدولة
+  const international = String(input?.phone ?? "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/\D/g, "").replace(/^00/, "")
+  const result = await sendWhatsAppCode(international.length >= 11 ? international : phone, code, `${code} رمز تفعيل ${program}${company ? ` لدى ${company}` : ""}. صالح ${OTP_MINUTES} دقائق.`, { docKey: "loyalty_signup_otp", partyName: String(input?.name || "").trim().slice(0, 150) || null, settings: wa })
   if (!result.sent) throw new GuestOrderError("تعذر الإرسال عبر واتساب الآن — جرّب البريد الإلكتروني", 503)
   await sql`
     INSERT INTO loyalty_signup_otps_tbl (email, phone, device_key, code_hash, ip, expires_at)
@@ -177,6 +239,7 @@ export async function joinLoyaltyWithOtp(input: any, branchId: number | null) {
     const existing = (await sql`SELECT id, status FROM loyalty_members_tbl WHERE phone = ${phone}` as any[])[0]
     let memberId: number
     let created = false
+    if (existing && input?.loyalty_new_only === true) throw new GuestOrderError(EXISTS_MSG, 409)
     if (existing) {
       if (Number(existing.status) === 3) throw new GuestOrderError("عضويتك موقوفة — راجع المتجر")
       memberId = Number(existing.id)
