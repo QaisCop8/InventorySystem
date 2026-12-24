@@ -185,6 +185,7 @@ export async function getSmsBalance(): Promise<{ ok: boolean; balance?: string; 
   try {
     const response = await fetch(fillLink(config.balance_link, config, {}), { cache: "no-store", signal: AbortSignal.timeout(15000) })
     const text = (await response.text()).trim()
+    if (text !== "" && Number(text) < 0) return { ok: false, error: "رفض المزوّد طلب الرصيد (" + text + ") — تحقق من اسم المستخدم وكلمة المرور" }
     return Number.isFinite(Number(text)) && text !== "" ? { ok: true, balance: text } : { ok: false, error: PROVIDER_ERRORS[text] || text.slice(0, 200) }
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "تعذر الاتصال بمزوّد الرسائل" }
