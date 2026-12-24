@@ -17940,5 +17940,7 @@
  "059/056 ⇐ 970، وبقية 05 ⇐ 972": "059/056 ⇒ 970, other 05 ⇒ 972",
  "اختبار واتساب": "WhatsApp test",
  "احفظ الإعدادات أولاً. مع Meta يُرسل الرمز التجريبي 123456 عبر قالب المصادقة.": "Save the settings first. With Meta, test code 123456 is sent through the authentication template.",
- "إرسال رمز تجريبي": "Send test code"
+ "إرسال رمز تجريبي": "Send test code",
+ "بوابة: اربط رقم واتساب بمسح رمز QR في لوحة WasenderAPI، ثم انسخ API Access Token من تبويب Credentials في صفحة الجلسة.": "Gateway: link a WhatsApp number by scanning the QR code in the WasenderAPI dashboard, then copy the API Access Token from the Credentials tab of the session page.",
+ "التجربة المجانية: رسالة واحدة في الدقيقة.": "Free trial: one message per minute."
 }

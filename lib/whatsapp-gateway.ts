@@ -6,11 +6,12 @@ import { logSms } from "@/lib/sms"
 // مزوّد واحد يُختار من «إعدادات الرسائل SMS ⇐ واتساب»:
 //  • meta      — WhatsApp Cloud API الرسمي: قالب مصادقة (authentication) معتمد في Meta، الرمز يُمرَّر للقالب (نص + زر نسخ).
 //  • ultramsg  — بوابة UltraMsg (رقم واتساب عادي مربوط بـ QR): نص حر.
+//  • wasender  — بوابة WasenderAPI (رقم مربوط بـ QR، مفتاح API واحد Bearer): نص حر. التجربة المجانية: طلب واحد في الدقيقة ⇐ لا فحوص إضافية قبل الإرسال.
 //  • greenapi  — بوابة Green-API: نص حر.
 // use_for_otp ⇐ رموز التحقق في صفحات الطلب أونلاين (/s و /t): «النقاط الذهبية» واسترجاع بيانات الزبون (lib/store-loyalty.ts، lib/guest-profiles.ts).
 // الرموز السرية لا تُعاد للواجهة أبداً (has_* فقط)؛ تُحفظ كما هي إن تُركت فارغة.
 
-export type WhatsAppProvider = "meta" | "ultramsg" | "greenapi"
+export type WhatsAppProvider = "meta" | "ultramsg" | "greenapi" | "wasender"
 export type WhatsAppSettings = {
   enabled: boolean
   provider: WhatsAppProvider
@@ -23,17 +24,18 @@ export type WhatsAppSettings = {
   meta_api_version: string
   ultramsg_instance_id: string
   ultramsg_token: string
+  wasender_token: string
   greenapi_url: string
   greenapi_instance_id: string
   greenapi_token: string
 }
 export type WhatsAppSendResult = { sent: boolean; response: string; error?: string; note?: string }
 
-const SECRETS = ["meta_access_token", "ultramsg_token", "greenapi_token"] as const
+const SECRETS = ["meta_access_token", "ultramsg_token", "greenapi_token", "wasender_token"] as const
 const DEFAULTS: WhatsAppSettings = {
   enabled: false, provider: "meta", use_for_otp: true, country_code: "970",
   meta_phone_number_id: "", meta_access_token: "", meta_template_name: "", meta_template_lang: "ar", meta_api_version: "v21.0",
-  ultramsg_instance_id: "", ultramsg_token: "",
+  ultramsg_instance_id: "", ultramsg_token: "", wasender_token: "",
   greenapi_url: "https://api.green-api.com", greenapi_instance_id: "", greenapi_token: "",
 }
 
@@ -56,7 +58,7 @@ export async function getWhatsAppSettings(): Promise<WhatsAppSettings> {
   const [row] = (await sql`SELECT settings FROM whatsapp_gateway_tbl WHERE id = 1`) as any[]
   const saved = (row?.settings && typeof row.settings === "object" ? row.settings : {}) as Partial<WhatsAppSettings>
   const merged = { ...DEFAULTS, ...saved }
-  return { ...merged, provider: (["meta", "ultramsg", "greenapi"] as const).includes(merged.provider) ? merged.provider : "meta", enabled: merged.enabled === true, use_for_otp: merged.use_for_otp !== false }
+  return { ...merged, provider: (["meta", "ultramsg", "greenapi", "wasender"] as const).includes(merged.provider) ? merged.provider : "meta", enabled: merged.enabled === true, use_for_otp: merged.use_for_otp !== false }
 }
 
 /** للواجهة: بلا الرموز السرية */
@@ -71,7 +73,7 @@ export async function saveWhatsAppSettings(input: any, userId: string | null) {
   const current = await getWhatsAppSettings()
   const next: WhatsAppSettings = {
     enabled: input?.enabled === true,
-    provider: (["meta", "ultramsg", "greenapi"] as const).includes(input?.provider) ? input.provider : "meta",
+    provider: (["meta", "ultramsg", "greenapi", "wasender"] as const).includes(input?.provider) ? input.provider : "meta",
     use_for_otp: input?.use_for_otp !== false,
     country_code: str(input?.country_code, 4).replace(/\D/g, "") || "970",
     meta_phone_number_id: str(input?.meta_phone_number_id, 40).replace(/\D/g, ""),
@@ -81,6 +83,7 @@ export async function saveWhatsAppSettings(input: any, userId: string | null) {
     meta_api_version: /^v\d+\.\d+$/.test(str(input?.meta_api_version, 10)) ? str(input.meta_api_version, 10) : "v21.0",
     ultramsg_instance_id: str(input?.ultramsg_instance_id, 60),
     ultramsg_token: current.ultramsg_token,
+    wasender_token: current.wasender_token,
     greenapi_url: str(input?.greenapi_url, 200).replace(/\/+$/, "") || DEFAULTS.greenapi_url,
     greenapi_instance_id: str(input?.greenapi_instance_id, 40).replace(/\D/g, ""),
     greenapi_token: current.greenapi_token,
@@ -99,6 +102,8 @@ export function whatsAppMissing(settings: WhatsAppSettings) {
   if (settings.provider === "meta") {
     if (!settings.meta_phone_number_id || !settings.meta_access_token) return "أدخل Phone number ID و Access token"
     if (!settings.meta_template_name) return "أدخل اسم قالب المصادقة المعتمد في Meta"
+  } else if (settings.provider === "wasender") {
+    if (!settings.wasender_token) return "أدخل API Access Token من WasenderAPI"
   } else if (settings.provider === "ultramsg") {
     if (!settings.ultramsg_instance_id || !settings.ultramsg_token) return "أدخل Instance ID و Token من UltraMsg"
   } else if (!settings.greenapi_instance_id || !settings.greenapi_token) return "أدخل idInstance و apiTokenInstance من Green-API"
@@ -195,6 +200,20 @@ async function greenTest(settings: WhatsAppSettings, to: string, message: string
 
 /** نص حر (UltraMsg / Green-API). Meta لا تقبل نصاً حراً لزبون لم يراسلك خلال 24 ساعة ⇐ استعمل sendWhatsAppCode. */
 async function sendText(settings: WhatsAppSettings, to: string, message: string): Promise<WhatsAppSendResult> {
+  if (settings.provider === "wasender") {
+    const result = await postJson("https://www.wasenderapi.com/api/send-message", { to: `+${to}`, text: message }, { Authorization: `Bearer ${settings.wasender_token}` })
+    const sent = result.ok && result.json?.success === true
+    let error: string | undefined
+    if (!sent) {
+      const raw = String(result.json?.message || result.text || `WasenderAPI ${result.status}`)
+      error = result.status === 401 || /unauthori[sz]ed|invalid.*(token|key)/i.test(raw) ? "WasenderAPI رفض المفتاح — انسخ API Access Token من صفحة الجلسة (Credentials)"
+        : result.status === 429 || /rate limit|per minute/i.test(raw) ? "التجربة المجانية في WasenderAPI تسمح بطلب واحد في الدقيقة — انتظر دقيقة ثم أعد المحاولة"
+        : /not connected|need_scan|logged_out/i.test(raw) ? "جلسة واتساب في WasenderAPI غير متصلة — أعد ربطها بمسح رمز QR"
+        : /subscription/i.test(raw) ? "لا يوجد اشتراك فعّال في WasenderAPI"
+        : raw
+    }
+    return { sent, response: result.text, error, note: sent ? `إلى +${to}` : undefined }
+  }
   if (settings.provider === "ultramsg") {
     const url = `https://api.ultramsg.com/${encodeURIComponent(settings.ultramsg_instance_id)}/messages/chat`
     const form = new URLSearchParams({ token: settings.ultramsg_token, to: `+${to}`, body: message })
