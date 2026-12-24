@@ -15,7 +15,7 @@ import { useToast } from "@/hooks/use-toast"
 type Provider = "meta" | "ultramsg" | "greenapi" | "wasender"
 type Settings = {
   enabled: boolean; provider: Provider; use_for_otp: boolean; country_code: string
-  meta_phone_number_id: string; meta_access_token: string; meta_template_name: string; meta_template_lang: string; meta_api_version: string
+  meta_phone_number_id: string; meta_waba_id: string; meta_access_token: string; meta_template_name: string; meta_template_lang: string; meta_api_version: string
   ultramsg_instance_id: string; ultramsg_token: string; wasender_token: string
   greenapi_url: string; greenapi_instance_id: string; greenapi_token: string
   has_meta_access_token?: boolean; has_ultramsg_token?: boolean; has_greenapi_token?: boolean; has_wasender_token?: boolean
@@ -42,6 +42,7 @@ export default function WhatsAppGatewayTab() {
   const [testMobile, setTestMobile] = useState("")
   const [testMessage, setTestMessage] = useState("")
   const [testing, setTesting] = useState(false)
+  const [templateBusy, setTemplateBusy] = useState(false)
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null)
 
   const load = async () => {
@@ -72,6 +73,19 @@ export default function WhatsAppGatewayTab() {
     finally { setTesting(false) }
   }
 
+  // إنشاء قالب المصادقة في Meta (أو قراءة حالته) — يحفظ الإعدادات أولاً
+  const makeTemplate = async () => {
+    setStatus(null); setTemplateBusy(true)
+    try {
+      await call({ method: "POST", body: JSON.stringify({ action: "save", settings: form }) })
+      const result = await call<{ created: boolean; name: string; language: string; status: string }>({ method: "POST", body: JSON.stringify({ action: "meta_template", name: form.meta_template_name || "noon_otp", language: form.meta_template_lang || "ar" }) })
+      const approved = result.status === "APPROVED"
+      setStatus({ ok: true, text: `${result.created ? tr("تم إنشاء القالب") : tr("القالب موجود")} «${result.name}» (${result.language}) — ${approved ? tr("معتمد، يمكنك إرسال رمز تجريبي") : tr("الحالة: {0} — انتظر الاعتماد ثم اضغط الزر مرة أخرى لمعرفة الحالة", result.status)}` })
+      await load()
+    } catch (error) { setStatus({ ok: false, text: error instanceof Error ? error.message : tr("تعذر إنشاء القالب") }) }
+    finally { setTemplateBusy(false) }
+  }
+
   const provider = PROVIDERS.find((item) => item.key === form.provider) || PROVIDERS[0]
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -100,6 +114,7 @@ export default function WhatsAppGatewayTab() {
           {form.provider === "meta" && (
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5"><Label>Phone number ID</Label><Input dir="ltr" autoComplete="off" value={form.meta_phone_number_id} onChange={(event) => set({ meta_phone_number_id: event.target.value })} /></div>
+              <div className="space-y-1.5"><Label>WhatsApp Business Account ID</Label><Input dir="ltr" autoComplete="off" value={form.meta_waba_id} onChange={(event) => set({ meta_waba_id: event.target.value })} /></div>
               <div className="space-y-1.5"><Label>Access token</Label><Input dir="ltr" type="password" autoComplete="new-password" value={form.meta_access_token} onChange={(event) => set({ meta_access_token: event.target.value })} placeholder={secret(form.has_meta_access_token)} /></div>
               <div className="space-y-1.5"><Label>{tr("اسم قالب المصادقة")}</Label><Input dir="ltr" autoComplete="off" value={form.meta_template_name} onChange={(event) => set({ meta_template_name: event.target.value })} /></div>
               <div className="grid grid-cols-2 gap-3">
@@ -107,6 +122,8 @@ export default function WhatsAppGatewayTab() {
                 <div className="space-y-1.5"><Label>{tr("إصدار API")}</Label><Input dir="ltr" autoComplete="off" value={form.meta_api_version} onChange={(event) => set({ meta_api_version: event.target.value })} /></div>
               </div>
               <p className="text-xs leading-6 text-muted-foreground sm:col-span-2">{tr("أنشئ في WhatsApp Manager قالباً من فئة Authentication مع زر «نسخ الرمز» وانتظر اعتماده، ثم اكتب اسمه ولغته كما هي في Meta. استعمل Access token دائماً (System User) لا المؤقت.")}</p>
+              <div className="sm:col-span-2"><Button type="button" variant="outline" onClick={() => void makeTemplate()} disabled={templateBusy}>{templateBusy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Send className="me-2 h-4 w-4" />}{tr("إنشاء قالب المصادقة في Meta / معرفة حالته")}</Button>
+                <small className="ms-2 text-xs text-muted-foreground">{tr("يُنشأ باسم الحقل أعلاه (أو noon_otp) مع زر «نسخ الرمز» — يحتاج WhatsApp Business Account ID")}</small></div>
             </div>
           )}
           {form.provider === "wasender" && (

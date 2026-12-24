@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getSessionUser } from "@/lib/tenant-auth"
-import { publicWhatsAppSettings, saveWhatsAppSettings, sendWhatsAppTest } from "@/lib/whatsapp-gateway"
+import { createMetaAuthTemplate, publicWhatsAppSettings, saveWhatsAppSettings, sendWhatsAppTest } from "@/lib/whatsapp-gateway"
 
 // واتساب لرموز التحقق (lib/whatsapp-gateway.ts) — GET: الإعدادات بلا الرموز السرية | POST {action}: save | test
 const userIdOf = (user: any) => String(user?.user_id ?? user?.id ?? "")
@@ -23,6 +23,9 @@ export async function POST(request: NextRequest) {
     if (body?.action === "save") {
       await saveWhatsAppSettings(body.settings || {}, userIdOf(user) || null)
       return NextResponse.json({ success: true })
+    }
+    if (body?.action === "meta_template") {
+      return NextResponse.json(await createMetaAuthTemplate(body.name, body.language, userIdOf(user) || null))
     }
     if (body?.action === "test") {
       const mobile = String(body.mobile || "").trim()

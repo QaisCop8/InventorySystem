@@ -18,6 +18,7 @@ export type WhatsAppSettings = {
   use_for_otp: boolean
   country_code: string
   meta_phone_number_id: string
+  meta_waba_id: string
   meta_access_token: string
   meta_template_name: string
   meta_template_lang: string
@@ -34,7 +35,7 @@ export type WhatsAppSendResult = { sent: boolean; response: string; error?: stri
 const SECRETS = ["meta_access_token", "ultramsg_token", "greenapi_token", "wasender_token"] as const
 const DEFAULTS: WhatsAppSettings = {
   enabled: false, provider: "meta", use_for_otp: true, country_code: "970",
-  meta_phone_number_id: "", meta_access_token: "", meta_template_name: "", meta_template_lang: "ar", meta_api_version: "v21.0",
+  meta_phone_number_id: "", meta_waba_id: "", meta_access_token: "", meta_template_name: "", meta_template_lang: "ar", meta_api_version: "v21.0",
   ultramsg_instance_id: "", ultramsg_token: "", wasender_token: "",
   greenapi_url: "https://api.green-api.com", greenapi_instance_id: "", greenapi_token: "",
 }
@@ -77,6 +78,7 @@ export async function saveWhatsAppSettings(input: any, userId: string | null) {
     use_for_otp: input?.use_for_otp !== false,
     country_code: str(input?.country_code, 4).replace(/\D/g, "") || "970",
     meta_phone_number_id: str(input?.meta_phone_number_id, 40).replace(/\D/g, ""),
+    meta_waba_id: str(input?.meta_waba_id, 40).replace(/\D/g, ""),
     meta_access_token: current.meta_access_token,
     meta_template_name: str(input?.meta_template_name, 120),
     meta_template_lang: str(input?.meta_template_lang, 10) || "ar",
@@ -237,6 +239,39 @@ async function sendText(settings: WhatsAppSettings, to: string, message: string)
   return { sent: false, response: "", error: "Meta Cloud API ترسل القوالب المعتمدة فقط — استعمل «إرسال رمز تجريبي»" }
 }
 
+/** ينشئ قالب Authentication في Meta بالصيغة الصحيحة (لا نص في BODY — Meta تكتبه بنفسها) مع زر «نسخ الرمز»،
+ *  أو يعيد حالة القالب إن كان موجوداً. يحفظ الاسم واللغة في الإعدادات. */
+export async function createMetaAuthTemplate(nameRaw: unknown, langRaw: unknown, userId: string | null) {
+  const settings = await getWhatsAppSettings()
+  if (!settings.meta_waba_id) throw new Error("أدخل WhatsApp Business Account ID ثم احفظ")
+  if (!settings.meta_access_token) throw new Error("أدخل Access token ثم احفظ")
+  const name = str(nameRaw, 120).toLowerCase() || "noon_otp"
+  if (!/^[a-z0-9_]{1,120}$/.test(name)) throw new Error("اسم القالب: أحرف إنجليزية صغيرة وأرقام و _ فقط")
+  const language = str(langRaw, 10) || settings.meta_template_lang || "ar"
+  const base = `https://graph.facebook.com/${settings.meta_api_version}/${settings.meta_waba_id}/message_templates`
+  const auth = { Authorization: `Bearer ${settings.meta_access_token}` }
+  const readStatus = async () => {
+    const response = await fetch(`${base}?name=${encodeURIComponent(name)}&fields=name,status,language,category`, { headers: auth, signal: AbortSignal.timeout(20_000) })
+    const json: any = await response.json().catch(() => null)
+    if (!response.ok) throw new Error(String(json?.error?.error_user_msg || json?.error?.message || `Meta ${response.status}`))
+    return (Array.isArray(json?.data) ? json.data : []).find((row: any) => row.name === name && row.language === language) || null
+  }
+  const save = async () => saveWhatsAppSettings({ ...settings, meta_template_name: name, meta_template_lang: language, meta_access_token: "", ultramsg_token: "", greenapi_token: "", wasender_token: "" }, userId)
+  const existing = await readStatus()
+  if (existing) { await save(); return { created: false, name, language, status: String(existing.status || ""), category: String(existing.category || "") } }
+  const result = await postJson(base, {
+    name, language, category: "AUTHENTICATION",
+    components: [
+      { type: "BODY", add_security_recommendation: true },
+      { type: "FOOTER", code_expiration_minutes: 10 },
+      { type: "BUTTONS", buttons: [{ type: "OTP", otp_type: "COPY_CODE" }] },
+    ],
+  }, auth)
+  if (!result.ok) throw new Error(String(result.json?.error?.error_user_msg || result.json?.error?.message || `Meta ${result.status}`))
+  await save()
+  return { created: true, name, language, status: String(result.json?.status || "PENDING"), category: String(result.json?.category || "AUTHENTICATION") }
+}
+
 async function sendMetaTemplate(settings: WhatsAppSettings, to: string, code: string): Promise<WhatsAppSendResult> {
   const url = `https://graph.facebook.com/${settings.meta_api_version}/${settings.meta_phone_number_id}/messages`
   // قالب المصادقة في Meta: متغيّر النص {{1}} = الرمز، وزر «نسخ الرمز» (url/copy_code) يأخذ الرمز أيضاً
@@ -250,7 +285,13 @@ async function sendMetaTemplate(settings: WhatsAppSettings, to: string, code: st
       ],
     },
   }
-  const result = await postJson(url, body, { Authorization: `Bearer ${settings.meta_access_token}` })
+  let result = await postJson(url, body, { Authorization: `Bearer ${settings.meta_access_token}` })
+  // قالب Utility عادي (نص {{1}} بلا زر «نسخ الرمز») ⇐ عدم تطابق المتغيرات ⇐ نعيد بدون مكوّن الزر
+  const mismatch = [132000, 132012].includes(Number(result.json?.error?.code))
+  if (!result.ok && mismatch) {
+    body.template.components = body.template.components.filter((component) => component.type === "body")
+    result = await postJson(url, body, { Authorization: `Bearer ${settings.meta_access_token}` })
+  }
   const sent = result.ok && Array.isArray(result.json?.messages) && result.json.messages.length > 0
   const metaError = result.json?.error
   // أشهر أخطاء Meta برسالة عربية واضحة (الأصل في «سجل الرسائل» ⇐ response)
