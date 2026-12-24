@@ -171,7 +171,8 @@ export async function sendSmsRaw(mobile: string, message: string, settings?: Sms
     const response = await fetch(url, { method: "GET", cache: "no-store", signal: AbortSignal.timeout(15000) })
     const text = (await response.text()).trim()
     const codes = config.success_codes.split(/[,،\s]+/).map((code) => code.trim()).filter(Boolean)
-    const sent = response.ok && codes.some((code) => text === code || text.startsWith(code) || text.includes(code))
+    // Whole-token match only: success code "1000" must not match an error reply like "10000".
+    const sent = response.ok && codes.some((code) => text === code || new RegExp(`(^|[^0-9A-Za-z])${code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^0-9A-Za-z])`).test(text))
     return sent ? { sent: true, response: text.slice(0, 500) } : { sent: false, response: text.slice(0, 500), error: PROVIDER_ERRORS[text] || text.slice(0, 200) || `HTTP ${response.status}` }
   } catch (error) {
     return { sent: false, response: "", error: error instanceof Error ? `تعذر الاتصال بمزوّد الرسائل: ${error.message}` : "تعذر الاتصال بمزوّد الرسائل" }
