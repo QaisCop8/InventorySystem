@@ -171,11 +171,9 @@ export default function GuestOrderView({ token, variant = "table" }: { token: st
     if (profileLoading) return
     setProfileLoading(true)
     try {
-      // جهاز مربوط بسجل (تحقق سابق) ⇐ التعديل مباشرة؛ وإلا التحقق أولاً بالجوال أو البريد
-      const profile = await fetchMyProfile()
+      // «بياناتي» دائماً: الواتس اب أو البريد ⇐ رمز تحقق ⇐ البيانات (حتى على جهاز تحقّق سابقاً — طلب المستخدم 2026-12-25)
       resetProfileFlow()
-      if (profile) { setProfileEdit(profile); setProfileOpen(true) }
-      else setAccess("profile")
+      setAccess("profile")
     } catch {
       setToast({ type: "error", text: "تعذر تحميل بياناتك" })
     } finally {

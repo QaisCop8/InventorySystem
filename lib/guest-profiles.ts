@@ -183,7 +183,8 @@ export async function guestProfileStatus(device: string, identifierRaw: unknown)
   const linked = target.profile
     ? Boolean(((await sql`SELECT 1 FROM guest_profile_devices_tbl WHERE profile_id = ${target.profile.id} AND device_key = ${device}`) as any[]).length)
     : false
-  return { exists: true, linked, channels: linked ? [] : await channelsFor(target.phone, target.email) }
+  // طرق الإرسال دائماً — «بياناتي» تطلب الرمز حتى لجهاز مربوط
+  return { exists: true, linked, channels: await channelsFor(target.phone, target.email) }
 }
 
 /** يرسل رمز تحقق (واتساب/SMS/بريد) لصاحب الجوال أو البريد المسجّل — 3 رموز لكل سجل و5 لكل جهاز كل 15 دقيقة. */

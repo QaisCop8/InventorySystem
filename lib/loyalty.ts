@@ -301,6 +301,15 @@ export async function memberSummary(member: LoyaltyMember, settings?: LoyaltySet
   }
 }
 
+// حذف عضو: الدفتر غير قابل للتعديل ⇐ يُحذف فقط عضو بلا أي حركة نقاط؛ غير ذلك يُوقف (status 3) بدلاً من الحذف
+export async function deleteMember(id: number) {
+  await ensureLoyaltyTables()
+  const member = (await sql`SELECT id FROM loyalty_members_tbl WHERE id = ${id} FOR UPDATE`)[0]
+  if (!member) throw new LoyaltyError("العضو غير موجود", 404)
+  if ((await sql`SELECT 1 FROM loyalty_ledger_tbl WHERE member_id = ${id} LIMIT 1`).length) throw new LoyaltyError("لا يمكن حذف عضو عليه حركات نقاط — عدّل حالته إلى موقوف بدلاً من ذلك", 409)
+  await sql`DELETE FROM loyalty_members_tbl WHERE id = ${id}`
+}
+
 export async function saveMember(input: any, userId: number | null) {
   await ensureLoyaltyTables()
   const phone = normalizePhone(input.phone)

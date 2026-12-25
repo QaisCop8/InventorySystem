@@ -16,6 +16,7 @@ import { VoucherListHero } from "@/components/common/voucher-list-shell"
 import { ReportGrid, type ReportGridColumn } from "@/components/reports/report-grid"
 import AutoCompleteAccount from "@/components/customer/auto-complete-account"
 import ProductSearchPopup from "@/components/products/ProductSearchPopup"
+import { confirmYesNo } from "@/components/ui/confirm-host"
 import { ReportMultiChoice } from "@/components/reports/account-statement-report"
 import { useTransactionPermission } from "@/components/auth/transaction-access-gate"
 import { LoyaltyCardShare } from "@/components/loyalty/loyalty-card-share"
@@ -51,6 +52,7 @@ export default function LoyaltyProgram() {
   const can = useTransactionPermission()
   const canCreate = can("loyalty", "create", true)
   const canUpdate = can("loyalty", "update", true)
+  const canDelete = can("loyalty", "delete", true)
   const [newMember, setNewMember] = useState(0)
   return (
     <div dir={appDir()} className="space-y-4 p-4">
@@ -65,7 +67,7 @@ export default function LoyaltyProgram() {
           </button>
         ))}
       </div>
-      {tab === "members" && <MembersTab canCreate={canCreate} canUpdate={canUpdate} newSignal={newMember} />}
+      {tab === "members" && <MembersTab canCreate={canCreate} canUpdate={canUpdate} canDelete={canDelete} newSignal={newMember} />}
       {tab === "settings" && <SettingsTab canUpdate={canUpdate} />}
       {tab === "reports" && <ReportsTab />}
     </div>
@@ -76,7 +78,7 @@ export default function LoyaltyProgram() {
 
 const emptyMember = (): Partial<Member> & { account_label?: string } => ({ name: "", phone: "", card_number: "", account_id: null, birth_date: "", status: 1, notes: "" })
 
-function MembersTab({ canCreate, canUpdate, newSignal }: { canCreate: boolean; canUpdate: boolean; newSignal: number }) {
+function MembersTab({ canCreate, canUpdate, canDelete, newSignal }: { canCreate: boolean; canUpdate: boolean; canDelete: boolean; newSignal: number }) {
   const { toast } = useToast()
   const [rows, setRows] = useState<Member[]>([])
   const [totals, setTotals] = useState({ members: 0, points: 0 })
@@ -100,9 +102,19 @@ function MembersTab({ canCreate, canUpdate, newSignal }: { canCreate: boolean; c
     if (!draft) return
     setSaving(true)
     try {
-      await api("/api/loyalty/members", { method: "POST", body: JSON.stringify(draft) })
-      toast({ title: tr("تم حفظ العضو") }); setDraft(null); void load(query)
+      const saved: any = await api("/api/loyalty/members", { method: "POST", body: JSON.stringify(draft) })
+      // عضو جديد ⇐ البطاقة الرقمية تُرسل لواتساب تلقائياً (إن كان واتساب مفعّلاً)
+      toast({ title: tr("تم حفظ العضو"), description: saved?.card_sent ? tr("أُرسلت البطاقة الرقمية إلى واتساب العضو") : saved?.card_error ? tr("تعذر إرسال البطاقة على واتساب: {0}", saved.card_error) : undefined })
+      setDraft(null); void load(query)
     } catch (error) { toast({ title: error instanceof Error ? error.message : String(error), variant: "destructive" }) } finally { setSaving(false) }
+  }
+
+  const remove = async (member: Member) => {
+    if (!(await confirmYesNo(tr("حذف العضو «{0}» نهائياً؟ (يُسمح فقط إن لم تُسجَّل عليه أي حركة نقاط)", member.name || member.phone)))) return false
+    try {
+      await api(`/api/loyalty/members/${member.id}`, { method: "DELETE" })
+      toast({ title: tr("تم حذف العضو") }); void load(query); return true
+    } catch (error) { toast({ title: error instanceof Error ? error.message : String(error), variant: "destructive" }); return false }
   }
 
   const columns: ReportGridColumn<Member>[] = [
@@ -113,6 +125,9 @@ function MembersTab({ canCreate, canUpdate, newSignal }: { canCreate: boolean; c
     { key: "account_name", label: tr("الحساب المرتبط"), minWidth: 180 },
     { key: "last_activity", label: tr("آخر حركة"), minWidth: 110 },
     { key: "status", label: tr("الحالة"), minWidth: 90, value: (row) => row.status === 1 ? tr("فعال") : tr("موقوف") },
+    ...(canDelete ? [{ key: "_delete", label: "", minWidth: 56, render: (row: Member) => (
+      <button type="button" title={tr("حذف")} aria-label={tr("حذف")} onClick={(event) => { event.stopPropagation(); void remove(row) }} className="grid h-7 w-7 place-items-center rounded-md text-rose-600 hover:bg-rose-50"><Trash2 className="h-4 w-4" /></button>
+    ) } as ReportGridColumn<Member>] : []),
   ]
 
   return (
@@ -123,6 +138,7 @@ function MembersTab({ canCreate, canUpdate, newSignal }: { canCreate: boolean; c
         <div className="flex items-center gap-2 rounded-2xl border bg-white p-3">
           <Input value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void load(query) }} placeholder={tr("بحث بالاسم أو الجوال أو البطاقة")} />
           <Button variant="outline" onClick={() => void load(query)} disabled={loading}>{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button>
+          <Button variant="outline" onClick={() => { setQuery(""); void load("") }} disabled={loading} title={tr("تحديث")} aria-label={tr("تحديث")}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /></Button>
           {canCreate && <Button onClick={() => setDraft(emptyMember())} className="gap-1 bg-emerald-700 text-white hover:bg-emerald-800"><UserPlus className="h-4 w-4" /></Button>}
         </div>
       </div>
@@ -165,12 +181,12 @@ function MembersTab({ canCreate, canUpdate, newSignal }: { canCreate: boolean; c
         </DialogContent>
       </Dialog>
 
-      {detailId > 0 && <MemberDetailDialog id={detailId} canUpdate={canUpdate} onClose={() => setDetailId(0)} onEdit={(member) => { setDetailId(0); setDraft({ ...member }) }} onChanged={() => void load(query)} />}
+      {detailId > 0 && <MemberDetailDialog id={detailId} canUpdate={canUpdate} onDelete={canDelete ? async (member) => { if (await remove(member)) setDetailId(0) } : undefined} onClose={() => setDetailId(0)} onEdit={(member) => { setDetailId(0); setDraft({ ...member }) }} onChanged={() => void load(query)} />}
     </div>
   )
 }
 
-function MemberDetailDialog({ id, canUpdate, onClose, onEdit, onChanged }: { id: number; canUpdate: boolean; onClose: () => void; onEdit: (member: Member) => void; onChanged: () => void }) {
+function MemberDetailDialog({ id, canUpdate, onDelete, onClose, onEdit, onChanged }: { id: number; canUpdate: boolean; onDelete?: (member: Member) => void; onClose: () => void; onEdit: (member: Member) => void; onChanged: () => void }) {
   const { toast } = useToast()
   const [data, setData] = useState<{ member: MemberDetail; ledger: LedgerRow[] } | null>(null)
   const [adjust, setAdjust] = useState({ points: "", note: "" })
@@ -223,6 +239,7 @@ function MemberDetailDialog({ id, canUpdate, onClose, onEdit, onChanged }: { id:
                 <Button variant="outline" onClick={() => onEdit(member)} className="gap-1"><Pencil className="h-4 w-4" />{tr("تعديل البيانات")}</Button>
               </div>
             )}
+            {onDelete && <div className="flex justify-end"><Button variant="outline" onClick={() => onDelete(member)} className="gap-1 border-rose-200 text-rose-700 hover:bg-rose-50"><Trash2 className="h-4 w-4" />{tr("حذف العضو")}</Button></div>}
             <ReportGrid rows={data.ledger} columns={columns} height={360} exportFileName={`${tr("كشف نقاط")} ${member.phone}`} emptyText={tr("لا توجد حركات")} />
           </>
         )}

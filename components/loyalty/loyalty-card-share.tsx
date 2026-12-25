@@ -6,7 +6,7 @@ import { tr } from "@/lib/i18n"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
-type CardLink = { path: string; member: { id: number; name: string; phone: string; card_number: string; email: string }; program_name: string; company_name: string }
+type CardLink = { path: string; member: { id: number; name: string; phone: string; card_number: string; email: string }; program_name: string; company_name: string; whatsapp_api?: boolean }
 
 /** رقم واتساب دولي من 05xxxxxxxx: 059/056 (جوال/أوريدو) ⇐ 970، غيرها ⇐ 972. */
 function whatsappNumber(phone: string) {
@@ -44,6 +44,8 @@ export function LoyaltyCardShare({ memberId, canRenew = false }: { memberId: num
 
   const whatsapp = async () => {
     if (!link) return
+    // مزوّد واتساب مفعّل ⇐ إرسال مباشر من رقم الشركة بدل فتح محادثة wa.me
+    if (link.whatsapp_api) { await send("whatsapp"); return }
     setBusy("whatsapp"); setStatus(null)
     // تُفتح النافذة فوراً (قبل await) كي لا يحجبها المتصفح كنافذة منبثقة
     const popup = window.open("about:blank", "_blank")
@@ -54,7 +56,7 @@ export function LoyaltyCardShare({ memberId, canRenew = false }: { memberId: num
     } catch (error) { popup?.close(); setStatus({ ok: false, text: error instanceof Error ? error.message : String(error) }) } finally { setBusy("") }
   }
 
-  const send = async (channel: "email" | "sms") => {
+  const send = async (channel: "email" | "sms" | "whatsapp") => {
     if (channel === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setStatus({ ok: false, text: tr("أدخل بريداً إلكترونياً صحيحاً") }); return }
     setBusy(channel); setStatus(null)
     try {
@@ -86,7 +88,7 @@ export function LoyaltyCardShare({ memberId, canRenew = false }: { memberId: num
       </div>
       <div className="grid grid-cols-2 gap-2">
         <Button type="button" onClick={() => void whatsapp()} disabled={busy !== ""} className="gap-1.5 bg-[#1f9d55] text-white hover:bg-[#178246]">
-          {busy === "whatsapp" ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageCircle className="h-4 w-4" />}{tr("واتساب")}
+          {busy === "whatsapp" ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageCircle className="h-4 w-4" />}{link.whatsapp_api ? tr("إرسال واتساب مباشر") : tr("واتساب")}
         </Button>
         <Button type="button" variant="outline" onClick={() => void send("sms")} disabled={busy !== ""} className="gap-1.5">
           {busy === "sms" ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageSquareText className="h-4 w-4" />}{tr("رسالة SMS")}

@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
+import { autoSendMemberCard } from "@/lib/loyalty-card"
+import { appOrigin } from "@/lib/company-billing"
 import sql, { withTenantTransaction } from "@/lib/database"
 import { authorizeTransaction } from "@/lib/transaction-permissions"
 import { ensureLoyaltyTables, normalizePhone, saveMember } from "@/lib/loyalty"
@@ -36,7 +38,9 @@ export async function POST(request: NextRequest) {
     if (!authorization.ok) return authorization.response
     await ensureLoyaltyTables()
     const id = await withTenantTransaction(() => saveMember({ ...body, branch_id: authorization.branchId }, Number(authorization.userId) || null))
-    return NextResponse.json({ id })
+    // عضو جديد ⇐ بطاقته الرقمية لواتساب تلقائياً (إن كان واتساب مفعّلاً في إعدادات الرسائل)
+    const card = Number(body?.id) ? null : await autoSendMemberCard(id, appOrigin(request))
+    return NextResponse.json({ id, card_sent: card?.sent === true, card_error: card && !card.sent && !(card as any).skipped ? card.error || null : null })
   } catch (error) {
     return loyaltyFailure(error, "تعذر حفظ العضو", "members POST")
   }

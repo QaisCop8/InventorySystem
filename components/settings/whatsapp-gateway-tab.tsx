@@ -15,7 +15,7 @@ import { useToast } from "@/hooks/use-toast"
 type Provider = "meta" | "ultramsg" | "greenapi" | "wasender"
 type Settings = {
   enabled: boolean; provider: Provider; use_for_otp: boolean; country_code: string
-  meta_phone_number_id: string; meta_waba_id: string; meta_doc_template_name: string; meta_doc_template_lang: string; meta_access_token: string; meta_template_name: string; meta_template_lang: string; meta_api_version: string
+  meta_phone_number_id: string; meta_waba_id: string; meta_doc_template_name: string; meta_doc_template_lang: string; meta_text_template_name: string; meta_text_template_lang: string; meta_access_token: string; meta_template_name: string; meta_template_lang: string; meta_api_version: string
   ultramsg_instance_id: string; ultramsg_token: string; wasender_token: string
   greenapi_url: string; greenapi_instance_id: string; greenapi_token: string
   has_meta_access_token?: boolean; has_ultramsg_token?: boolean; has_greenapi_token?: boolean; has_wasender_token?: boolean
@@ -123,6 +123,8 @@ export default function WhatsAppGatewayTab() {
               </div>
               <p className="text-xs leading-6 text-muted-foreground sm:col-span-2">{tr("أنشئ في WhatsApp Manager قالباً من فئة Authentication مع زر «نسخ الرمز» وانتظر اعتماده، ثم اكتب اسمه ولغته كما هي في Meta. استعمل Access token دائماً (System User) لا المؤقت.")}</p>
               <div className="space-y-1.5"><Label>{tr("قالب إرسال المستندات (اختياري)")}</Label><Input dir="ltr" autoComplete="off" value={form.meta_doc_template_name} onChange={(event) => set({ meta_doc_template_name: event.target.value })} /></div>
+              <div className="space-y-1.5"><Label>{tr("قالب الرسائل النصية (اختياري)")}</Label><Input dir="ltr" autoComplete="off" value={form.meta_text_template_name} onChange={(event) => set({ meta_text_template_name: event.target.value })} /></div>
+              <div className="space-y-1.5"><Label>{tr("لغة قالب الرسائل النصية")}</Label><Input dir="ltr" autoComplete="off" value={form.meta_text_template_lang} onChange={(event) => set({ meta_text_template_lang: event.target.value })} /></div>
               <div className="space-y-1.5"><Label>{tr("لغة قالب المستندات")}</Label><Input dir="ltr" autoComplete="off" value={form.meta_doc_template_lang} onChange={(event) => set({ meta_doc_template_lang: event.target.value })} /></div>
               <p className="text-xs leading-6 text-muted-foreground sm:col-span-2">{tr("لإرسال الفواتير والسندات PDF بزر «إرسال مباشر»: Meta تسمح بإرسال ملف حر فقط لزبون راسلك خلال 24 ساعة. لغير ذلك أنشئ قالب Utility بترويسة Document ونص فيه متغيّر واحد {{1}} واكتب اسمه هنا.")}</p>
               <div className="sm:col-span-2"><Button type="button" variant="outline" onClick={() => void makeTemplate()} disabled={templateBusy}>{templateBusy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Send className="me-2 h-4 w-4" />}{tr("إنشاء قالب المصادقة في Meta / معرفة حالته")}</Button>

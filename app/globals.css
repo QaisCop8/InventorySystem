@@ -1658,30 +1658,22 @@ td {
   }
 
   /* كان @media (min-width: 768px) — صار على عرض البطاقة نفسها (انظر بطاقات رأس السند أدناه) */
-  @container (min-width: 460px) {
+  /* رأس فاتورة المبيعات (2026-12-25): سطران × 3 حقول (الفرع/الدفتر/الرقم، التاريخ/العملة/السعر) حسب عرض البطاقة */
+  @container (min-width: 340px) {
     .sales-delivery-form .voucher-header-grid {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+  }
 
-    .sales-delivery-form .voucher-header-grid > * {
-      min-width: 0;
+  @container (min-width: 480px) {
+    .sales-delivery-form .voucher-header-grid,
+    .sales-delivery-form .sales-party-row2:has(> :nth-child(3)) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+  }
 
-    .sales-delivery-form .voucher-header-grid > :nth-child(1) {
-      grid-column: span 6;
-    }
-
-    .sales-delivery-form .voucher-header-grid > :nth-child(2) {
-      grid-column: span 6;
-    }
-
-    .sales-delivery-form .voucher-header-grid > :nth-child(3) {
-      grid-column: span 6;
-    }
-
-    .sales-delivery-form .voucher-header-grid > :nth-child(4) {
-      grid-column: span 6;
-    }
+  .sales-delivery-form .voucher-header-grid > * {
+    min-width: 0;
   }
 
   .sales-delivery-form .voucher-header-grid > * {

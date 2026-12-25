@@ -4,6 +4,7 @@ import { ensureLoyaltyTables, findMember, getLoyaltySettings, LoyaltyError, memb
 import { newPortalSecret, parsePortalToken, portalCompany, portalToken } from "@/lib/customer-portal"
 import { isMailConfigured, lastMailError, sendMail } from "@/lib/email"
 import { getSmsSettings, sendSmsRaw } from "@/lib/sms"
+import { sendWhatsAppText, whatsAppDocsReady } from "@/lib/whatsapp-gateway"
 
 // البطاقة الرقمية للنقاط الذهبية: رابط ثابت لكل عضو (/card/<db>.<secret>) يعرض باركود رقم البطاقة والرصيد.
 // السر محفوظ كما هو (لا مُجزّأً) ليُعاد إرسال الرابط نفسه دون إبطال بطاقة حفظها العميل؛ «رابط جديد» يُبطل القديم.
@@ -89,7 +90,30 @@ export async function sendMemberCard(memberId: number, input: { channel: string;
     return { sent: true, to: link.member.phone }
   }
 
+  if (input.channel === "whatsapp") {
+    const result = await sendWhatsAppText(link.member.phone, text, { docKey: "loyalty_card", partyName: link.member.name })
+    if (!result.sent) throw new LoyaltyError(result.error || "فشل الإرسال عبر واتساب", 502)
+    return { sent: true, to: link.member.phone }
+  }
+
   throw new LoyaltyError("طريقة إرسال غير معروفة")
+}
+
+/** عضو جديد ⇐ البطاقة الرقمية لواتساب العضو تلقائياً عبر مزوّد واتساب (إعدادات الرسائل ⇐ واتساب) إن كان مفعّلاً.
+ *  لا يرمي أبداً — فشل الإرسال لا يُفشل إنشاء العضو (يظهر في «سجل الرسائل»). publicBase = أصل الموقع العام. */
+export async function autoSendMemberCard(memberId: number, publicBase: string) {
+  try {
+    if (!memberId || !(await whatsAppDocsReady())) return { sent: false, skipped: true }
+    const link = await memberCardLink(memberId)
+    if (!link.member.phone) return { sent: false, skipped: true }
+    const url = `${publicBase.replace(/\/$/, "")}${link.path}`
+    const text = cardMessage({ name: link.member.name, program: link.program_name, company: link.company_name, url, card: link.member.card_number })
+    const result = await sendWhatsAppText(link.member.phone, text, { docKey: "loyalty_card", partyName: link.member.name })
+    return { sent: result.sent, error: result.error }
+  } catch (error) {
+    console.error("[loyalty] auto card send failed", error)
+    return { sent: false, error: error instanceof Error ? error.message : "" }
+  }
 }
 
 export class LoyaltyCardAccessError extends Error {}

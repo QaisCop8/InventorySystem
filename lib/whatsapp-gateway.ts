@@ -21,6 +21,8 @@ export type WhatsAppSettings = {
   meta_waba_id: string
   meta_doc_template_name: string
   meta_doc_template_lang: string
+  meta_text_template_name: string
+  meta_text_template_lang: string
   meta_access_token: string
   meta_template_name: string
   meta_template_lang: string
@@ -37,7 +39,7 @@ export type WhatsAppSendResult = { sent: boolean; response: string; error?: stri
 const SECRETS = ["meta_access_token", "ultramsg_token", "greenapi_token", "wasender_token"] as const
 const DEFAULTS: WhatsAppSettings = {
   enabled: false, provider: "meta", use_for_otp: true, country_code: "970",
-  meta_phone_number_id: "", meta_waba_id: "", meta_doc_template_name: "", meta_doc_template_lang: "ar", meta_access_token: "", meta_template_name: "", meta_template_lang: "ar", meta_api_version: "v21.0",
+  meta_phone_number_id: "", meta_waba_id: "", meta_doc_template_name: "", meta_doc_template_lang: "ar", meta_text_template_name: "", meta_text_template_lang: "ar", meta_access_token: "", meta_template_name: "", meta_template_lang: "ar", meta_api_version: "v21.0",
   ultramsg_instance_id: "", ultramsg_token: "", wasender_token: "",
   greenapi_url: "https://api.green-api.com", greenapi_instance_id: "", greenapi_token: "",
 }
@@ -83,6 +85,8 @@ export async function saveWhatsAppSettings(input: any, userId: string | null) {
     meta_waba_id: str(input?.meta_waba_id, 40).replace(/\D/g, ""),
     meta_doc_template_name: str(input?.meta_doc_template_name, 120),
     meta_doc_template_lang: str(input?.meta_doc_template_lang, 10) || "ar",
+    meta_text_template_name: str(input?.meta_text_template_name, 120),
+    meta_text_template_lang: str(input?.meta_text_template_lang, 10) || "ar",
     meta_access_token: current.meta_access_token,
     meta_template_name: str(input?.meta_template_name, 120),
     meta_template_lang: str(input?.meta_template_lang, 10) || "ar",
@@ -485,5 +489,37 @@ export async function sendWhatsAppDocument(input: { phone: string; blob: Blob; f
     result = { sent: false, response: "", error: error instanceof Error ? error.message : "تعذر الاتصال بمزوّد واتساب" }
   }
   await logSms({ docKey: "whatsapp_document", mobile: `wa:${to}`, partyName: input.recipient || null, message: `[واتساب] ${input.caption || input.filename} (${input.filename})`, result, userId: input.userId }).catch(() => null)
+  return result
+}
+
+// ───────── رسالة نصية عبر واتساب (البطاقة الرقمية للعضو الجديد...) — 2026-12-25 ─────────
+// البوابات: نص حر. Meta: قالب Utility نصّه متغيّر واحد {{1}} (meta_text_template_name) لأن النص الحر لا يصل إلا لمن راسلك
+// خلال 24 ساعة؛ بلا قالب يُجرَّب النص الحر.
+export async function sendWhatsAppText(phone: string, text: string, meta: { docKey?: string; partyName?: string | null; userId?: string | null } = {}) {
+  const settings = await getWhatsAppSettings()
+  const missing = whatsAppDocMissing(settings)
+  if (missing) return { sent: false, response: "", error: missing } as WhatsAppSendResult
+  const to = whatsAppNumber(phone, settings.country_code)
+  if (to.length < 9) return { sent: false, response: "", error: "رقم جوال غير صحيح" } as WhatsAppSendResult
+  let result: WhatsAppSendResult
+  try {
+    if (settings.provider === "meta") {
+      const url = `https://graph.facebook.com/${settings.meta_api_version}/${settings.meta_phone_number_id}/messages`
+      const payload = settings.meta_text_template_name
+        ? { messaging_product: "whatsapp", to, type: "template", template: { name: settings.meta_text_template_name, language: { code: settings.meta_text_template_lang || "ar" }, components: [{ type: "body", parameters: [{ type: "text", text: templateText(text) }] }] } }
+        : { messaging_product: "whatsapp", to, type: "text", text: { body: text, preview_url: true } }
+      const response = await postJson(url, payload, { Authorization: `Bearer ${settings.meta_access_token}` })
+      const sent = response.ok && Array.isArray(response.json?.messages) && response.json.messages.length > 0
+      const code = Number(response.json?.error?.code)
+      result = { sent, response: response.text, note: sent ? `إلى +${to}` : undefined, error: sent ? undefined
+        : code === 131047 || code === 131051 ? "الزبون لم يراسلك خلال 24 ساعة — أنشئ قالب Utility نصّه متغيّر واحد {{1}} واكتب اسمه في «قالب الرسائل النصية»"
+        : String(response.json?.error?.error_user_msg || response.json?.error?.message || `Meta ${response.status}`) }
+    } else {
+      result = await sendText(settings, to, text)
+    }
+  } catch (error) {
+    result = { sent: false, response: "", error: error instanceof Error ? error.message : "تعذر الاتصال بمزوّد واتساب" }
+  }
+  await logSms({ docKey: meta.docKey || "whatsapp_text", mobile: `wa:${to}`, partyName: meta.partyName || null, message: `[واتساب] ${text}`, result, auto: !meta.userId, userId: meta.userId }).catch(() => null)
   return result
 }

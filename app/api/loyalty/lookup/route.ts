@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
+import { autoSendMemberCard } from "@/lib/loyalty-card"
+import { appOrigin } from "@/lib/company-billing"
 import { withTenantTransaction } from "@/lib/database"
 import { getSessionUser } from "@/lib/tenant-auth"
 import { ensureLoyaltyTables, findMember, getLoyaltySettings, LoyaltyError, memberSummary, saveMember } from "@/lib/loyalty"
@@ -44,7 +46,9 @@ export async function POST(request: NextRequest) {
     const id = await withTenantTransaction(() => saveMember({ name: body?.name, phone: body?.phone, birth_date: body?.birth_date }, Number(user.user_id) || null))
     const member = await findMember({ id })
     const summary = member ? await withTenantTransaction(() => memberSummary(member, settings)) : null
-    return NextResponse.json({ member: summary, config: publicConfig(settings) })
+    // عضو جديد من الكاشير ⇐ بطاقته الرقمية لواتساب تلقائياً
+    const card = await autoSendMemberCard(id, appOrigin(request))
+    return NextResponse.json({ member: summary, config: publicConfig(settings), card_sent: card.sent === true })
   } catch (error) {
     return loyaltyFailure(error, "تعذر تسجيل العضو", "lookup POST")
   }

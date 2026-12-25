@@ -42,7 +42,7 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
   // رمز التفعيل: واتساب لجوال الزبون (إن فُعّل في إعدادات الرسائل) أو البريد — مع واتساب يصبح البريد اختيارياً
   const [loyaltyChannel, setLoyaltyChannel] = useState<"whatsapp" | "email">(joinPreset?.channel || (whatsAppOtp ? "whatsapp" : "email"))
   const [sendingCode, setSendingCode] = useState(false)
-  const [joined, setJoined] = useState<{ card_number: string; points: number; created: boolean; program_name: string; saved: GuestProfileSaved } | null>(null)
+  const [joined, setJoined] = useState<{ card_number: string; points: number; created: boolean; program_name: string; card_sent?: boolean; saved: GuestProfileSaved } | null>(null)
   const totalSteps = 3
   const [name, setName] = useState(initial.name)
   const [phone, setPhone] = useState(fullWa(joinPreset?.channel === "whatsapp" && joinPreset.phone ? joinPreset.phone : initial.phone))
@@ -125,24 +125,6 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
     }
     return true
   }
-  /** «سجّلت من قبل؟» على جهاز جديد/بعد مسح الذاكرة: الجوال فقط ⇐ رمز تحقق ⇐ استرجاع البيانات وبطاقة النقاط */
-  const restoreByPhone = async () => {
-    setError("")
-    const digits = phone
-    if (waNumberError(digits)) { setError(`${waNumberError(digits)} — ثم اضغط «استرجاع بياناتي»`); return }
-    if (checking) return
-    setChecking(true)
-    try {
-      const status = await postAction({ action: "profile_status", phone: digits })
-      if (!status?.exists) { setError("هذا الرقم غير مسجّل لدينا — أكمل التسجيل كزبون جديد"); return }
-      if (status?.linked) { setRestored(true); setRestoredLock(true); return }
-      setVerify({ channels: Array.isArray(status.channels) ? status.channels : [], sent: "", code: "", busy: false })
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "تعذر التحقق من الرقم")
-    } finally {
-      setChecking(false)
-    }
-  }
   const sendVerifyCode = async (kind: VerifyChannel["kind"]) => {
     if (!verify || verify.busy) return
     setVerify({ ...verify, busy: true }); setError("")
@@ -209,26 +191,6 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
     }
   }
 
-  const sendCode = async () => {
-    if (sendingCode) return
-    const value = email.trim()
-    const digits = phone
-    if (loyaltyChannel === "whatsapp") {
-      if (waNumberError(digits)) { setError(`${waNumberError(digits)} — يصلك الرمز عليه عبر واتساب`); return }
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) { setError("اكتب بريداً إلكترونياً صحيحاً"); return }
-    setSendingCode(true); setError("")
-    try {
-      const payload = loyaltyChannel === "whatsapp" ? { action: "loyalty_otp", device, channel: "whatsapp", phone: digits, name: name.trim() } : { action: "loyalty_otp", device, email: value }
-      const response = await fetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
-      const body = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(body?.error || "تعذر إرسال الرمز")
-      setCodeSentTo(loyaltyChannel === "whatsapp" ? `wa:${digits}` : value.toLowerCase()); setCode("")
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "تعذر إرسال الرمز")
-    } finally {
-      setSendingCode(false)
-    }
-  }
 
   const save = async () => {
     if (saving) return
@@ -329,54 +291,7 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
                 <label className={field}><User className="h-5 w-5 shrink-0 text-[#9aa3b8]" />
                   <input className="h-full w-0 min-w-0 flex-1 bg-transparent text-base font-semibold outline-none placeholder:font-normal placeholder:text-[#9aa3b8]" value={name} onChange={(event) => setName(event.target.value)} placeholder="الاسم" autoComplete="name" maxLength={120} /></label>
                 <WhatsAppNumberField value={phone} onChange={setPhone} readOnly={phoneLocked} />
-                {!edit && !restored && !joinPreset && !notice && (
-                  <button type="button" onClick={() => void restoreByPhone()} disabled={checking}
-                    className="flex items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/50 px-3 py-2.5 text-[13.5px] font-bold text-emerald-800 disabled:opacity-60">
-                    {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}سجّلت من قبل؟ اكتب رقم الواتس اب واضغط هنا لاسترجاع بياناتي ونقاطي</button>
-                )}
                 {restored && <div className="flex items-center gap-2 rounded-2xl bg-emerald-50 px-3.5 py-2.5 text-[13px] font-bold text-emerald-800"><ShieldCheck className="h-4 w-4 shrink-0" />تم التحقق — استرجعنا بياناتك المحفوظة</div>}
-                {loyaltyEnabled && !joinPreset && (
-                  <div className={`grid gap-3 rounded-2xl border-2 p-3.5 transition ${joinLoyalty ? "border-amber-500 bg-amber-50/60" : "border-[#edf0f5] bg-white"}`}>
-                    <label className="flex cursor-pointer items-start gap-3">
-                      <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-amber-500" checked={joinLoyalty} onChange={(event) => { setJoinLoyalty(event.target.checked); setError("") }} />
-                      <span className="min-w-0">
-                        <b className="flex items-center gap-1.5 text-[15px] font-extrabold"><Crown className="h-4 w-4 text-amber-500" />تفعيل النقاط الذهبية</b>
-                        <span className="block text-[12.5px] leading-6 text-[#6b7590]">اكسب نقاطاً مع كل طلب واستبدلها بخصومات</span>
-                      </span>
-                    </label>
-                    {joinLoyalty && (
-                      <>
-                    {loyaltyChannel === "whatsapp" ? (
-                      <button type="button" onClick={() => void sendCode()} disabled={sendingCode} className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-4 text-[15px] font-extrabold text-white disabled:opacity-60">
-                        {sendingCode ? <Loader2 className="h-5 w-5 animate-spin" /> : <MessageCircle className="h-5 w-5" />}{codeSentTo ? "إعادة إرسال الرمز عبر واتساب" : "إرسال الرمز عبر واتساب إلى جوالي"}</button>
-                    ) : null}
-                    {whatsAppOtp && (
-                      <button type="button" onClick={() => { setLoyaltyChannel(loyaltyChannel === "whatsapp" ? "email" : "whatsapp"); setCodeSentTo(""); setCode(""); setError("") }} className="text-[12.5px] font-bold text-[#4a5578] underline underline-offset-4">
-                        {loyaltyChannel === "whatsapp" ? "أرسل الرمز إلى بريدي الإلكتروني بدلاً من ذلك" : "أرسل الرمز عبر واتساب بدلاً من ذلك"}</button>
-                    )}
-                    {loyaltyChannel === "whatsapp" && (
-                      <label className={field}><Mail className="h-5 w-5 shrink-0 text-[#9aa3b8]" />
-                        <input className="h-full w-0 min-w-0 flex-1 bg-transparent text-base font-semibold outline-none placeholder:font-normal placeholder:text-[#9aa3b8]" dir="ltr" style={{ textAlign: "right" }} type="email" inputMode="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="البريد الإلكتروني (اختياري)" maxLength={190} /></label>
-                    )}
-                    {loyaltyChannel === "email" && <div className="grid grid-cols-[1fr_auto] gap-2">
-                      <label className={field}><Mail className="h-5 w-5 shrink-0 text-[#9aa3b8]" />
-                        <input className="h-full w-0 min-w-0 flex-1 bg-transparent text-base font-semibold outline-none placeholder:font-normal placeholder:text-[#9aa3b8]" dir="ltr" style={{ textAlign: "right" }} type="email" inputMode="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="البريد الإلكتروني" maxLength={190} /></label>
-                      <button type="button" onClick={() => void sendCode()} disabled={sendingCode} className="h-14 whitespace-nowrap rounded-2xl bg-[#1e2a4a] px-4 text-sm font-extrabold text-white disabled:opacity-60">
-                        {sendingCode ? <Loader2 className="h-5 w-5 animate-spin" /> : codeSentTo ? "إعادة الإرسال" : "إرسال الرمز"}</button>
-                    </div>}
-                    {codeSentTo && (
-                      <>
-                        <p className="rounded-2xl bg-emerald-50 px-3.5 py-2.5 text-[13px] text-emerald-800">{codeSentTo.startsWith("wa:")
-                          ? <>أرسلنا رمزاً من 6 أرقام عبر واتساب إلى <b dir="ltr">{codeSentTo.slice(3)}</b></>
-                          : <>أرسلنا رمزاً من 6 أرقام إلى <b dir="ltr">{codeSentTo}</b> — تحقق من البريد الوارد أو الرسائل غير المرغوبة</>}</p>
-                        <label className={field}><KeyRound className="h-5 w-5 shrink-0 text-[#9aa3b8]" />
-                          <input className="h-full w-0 min-w-0 flex-1 bg-transparent text-center text-xl font-extrabold tracking-[0.5em] outline-none placeholder:text-base placeholder:font-normal placeholder:tracking-normal placeholder:text-[#9aa3b8]" dir="ltr" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(event) => setCode(toLatinDigits(event.target.value).replace(/\D/g, "").slice(0, 6))} placeholder="رمز التحقق" maxLength={6} /></label>
-                      </>
-                    )}
-                          </>
-                    )}
-                  </div>
-                )}
               </div>
             </>
           )}
@@ -464,6 +379,7 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
                 <b className="mt-1 block text-2xl tracking-[0.15em]" dir="ltr">{joined.card_number}</b>
                 <span className="mt-2 block text-sm text-amber-300">رصيدك: {joined.points} نقطة</span>
               </div>
+              {joined.card_sent && <p className="mx-auto mt-3 flex max-w-[300px] items-center justify-center gap-1.5 rounded-2xl bg-emerald-50 px-3 py-2 text-[13px] font-bold text-emerald-800"><MessageCircle className="h-4 w-4 shrink-0" />أرسلنا بطاقتك الرقمية على واتساب</p>}
             </div>
           )}
         </div>
@@ -629,7 +545,6 @@ export function GuestAccessDialog({ api, device, mode, onClose, onResult }: {
     if (mode === "profile") {
       const status = await post({ action: "profile_status", phone: id })
       if (!status?.exists) { onResult({ kind: "new", identifier: id }); return }
-      if (status?.linked) { onResult({ kind: "linked" }); return }
       const list: Channel[] = Array.isArray(status.channels) ? status.channels : []
       if (!list.length) throw new Error("لا يمكن إرسال رمز تحقق الآن — حاول لاحقاً")
       setChannels(list); setStep("channel")

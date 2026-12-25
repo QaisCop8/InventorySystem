@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useState, useEffect, type ReactNode } from "react"
 import { ThemeLoader } from "@/components/theme-loader"
+import { isPublicPagePath } from "@/lib/public-pages"
 import { beginSaving, isVoucherSaveRequest } from "@/lib/saving-lock"
 import { isEnglish, translatePayload, tr } from "@/lib/i18n"
 import { POS_RESUME_KEY, shouldResumePos } from "@/lib/pos-offline"
@@ -128,6 +129,8 @@ function handleSessionEnded(response: Response): Response {
   if (!reason || sessionEndedHandled) return response
   // صفحات الإدارة (شركاتي/الدخول) هي الوجهة نفسها: طلب شركة بالجلسة المنتهية من هناك كان يعيد التوجيه إليها بلا نهاية
   if (window.location.pathname.startsWith("/management")) return response
+  // صفحات الزبائن العامة لا جلسة لها — لا تُخرج الزائر إلى «شركاتي»/الدخول
+  if (isPublicPagePath(window.location.pathname)) return response
   sessionEndedHandled = true
   try {
     for (const key of ["erp_user", "erp_token", "erp_session", "active_tenant_db", "active_company_id"]) {

@@ -253,7 +253,7 @@ export async function joinLoyaltyWithOtp(input: any, branchId: number | null) {
       created = true
     }
     const member = (await sql`SELECT card_number, points_balance::float8 AS points FROM loyalty_members_tbl WHERE id = ${memberId}` as any[])[0]
-    return { card_number: String(member.card_number), points: Number(member.points) || 0, created, program_name: settings.program_name || "النقاط الذهبية" }
+    return { member_id: memberId, card_number: String(member.card_number), points: Number(member.points) || 0, created, program_name: settings.program_name || "النقاط الذهبية" }
   }).catch(async (error) => {
     if (wrongOtpId) await sql`UPDATE loyalty_signup_otps_tbl SET attempts = attempts + 1 WHERE id = ${wrongOtpId}`.catch(() => null)
     throw error

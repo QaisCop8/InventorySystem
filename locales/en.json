@@ -17952,5 +17952,17 @@
  "يُنشأ باسم الحقل أعلاه (أو noon_otp) مع زر «نسخ الرمز» — يحتاج WhatsApp Business Account ID": "Created with the name above (or noon_otp) and a Copy code button — needs the WhatsApp Business Account ID",
  "قالب إرسال المستندات (اختياري)": "Document sending template (optional)",
  "لغة قالب المستندات": "Document template language",
- "لإرسال الفواتير والسندات PDF بزر «إرسال مباشر»: Meta تسمح بإرسال ملف حر فقط لزبون راسلك خلال 24 ساعة. لغير ذلك أنشئ قالب Utility بترويسة Document ونص فيه متغيّر واحد {{1}} واكتب اسمه هنا.": "To send invoices and vouchers as PDF with \"Direct send\": Meta allows a free file only to a customer who messaged you within 24 hours. Otherwise create a Utility template with a Document header and a body with one variable {{1}}, and enter its name here."
+ "لإرسال الفواتير والسندات PDF بزر «إرسال مباشر»: Meta تسمح بإرسال ملف حر فقط لزبون راسلك خلال 24 ساعة. لغير ذلك أنشئ قالب Utility بترويسة Document ونص فيه متغيّر واحد {{1}} واكتب اسمه هنا.": "To send invoices and vouchers as PDF with \"Direct send\": Meta allows a free file only to a customer who messaged you within 24 hours. Otherwise create a Utility template with a Document header and a body with one variable {{1}}, and enter its name here.",
+ "إرسال واتساب مباشر": "Send WhatsApp directly",
+ "أُرسلت البطاقة الرقمية إلى واتساب العضو": "The digital card was sent to the member's WhatsApp",
+ "قالب الرسائل النصية (اختياري)": "Text message template (optional)",
+ "لغة قالب الرسائل النصية": "Text template language",
+ "تعذر إرسال البطاقة على واتساب: {0}": "Could not send the card on WhatsApp: {0}",
+ "حذف العضو «{0}» نهائياً؟ (يُسمح فقط إن لم تُسجَّل عليه أي حركة نقاط)": "Delete member “{0}” permanently? (Only allowed if no points movement was recorded)",
+ "تم حذف العضو": "Member deleted",
+ "حذف العضو": "Delete member",
+ "تعذر حذف العضو": "Could not delete the member",
+ "لا يمكن حذف عضو عليه حركات نقاط — عدّل حالته إلى موقوف بدلاً من ذلك": "A member with points movements cannot be deleted — set the status to Suspended instead",
+ "حذف عضو نقاط ذهبية": "Delete Gold Points member",
+ "العضو غير موجود": "Member not found"
 }

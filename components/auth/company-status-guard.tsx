@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react"
 import { usePathname, useRouter } from "next/navigation"
+import { isPublicPagePath } from "@/lib/public-pages"
 
 // نفس فكرة isApprovedTenantDb بـlib/database.ts (يقطع وصول البيانات فقط، بصمت — يُبدِّل قاعدة
 // الشركة الموقوفة/منتهية الاشتراك للقاعدة الافتراضية دون أي إعلام) لكن بمستوى الواجهة: يتحقق دورياً
@@ -19,6 +20,8 @@ export function CompanyStatusGuard() {
     // صفحات الإدارة (اختيار/تسجيل دخول الشركات، لوحة تحكم المنصة) مُستثناة كلياً — هي نفسها الوجهة
     // عند الحظر، فتضمينها بالفحص يُنتِج حلقة تحويل لا نهائية إليها.
     if (pathname?.startsWith("/management")) return
+    // صفحات الزبائن العامة (/s /t /card ...): لا شركة مختارة ولا جلسة — كوكي شركة قديم في متصفح الزبون كان يحوّله لصفحة الدخول
+    if (isPublicPagePath(pathname)) return
 
     let cancelled = false
 

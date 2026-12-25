@@ -47,6 +47,7 @@ export function LoyaltyMemberDialog({ open, onOpenChange, member, onSelect, conf
   const [shareFor, setShareFor] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  const [cardNote, setCardNote] = useState("")
   const inputRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (!open) return
@@ -75,6 +76,7 @@ export function LoyaltyMemberDialog({ open, onOpenChange, member, onSelect, conf
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(String(data?.error || tr("تعذر التسجيل")))
       setFound(data.member); setRegister(null); setNotFound(false)
+      setCardNote(data?.card_sent ? tr("أُرسلت البطاقة الرقمية إلى واتساب العضو") : "")
     } catch (err) { setError(err instanceof Error ? err.message : String(err)) } finally { setBusy(false) }
   }
 
@@ -91,6 +93,7 @@ export function LoyaltyMemberDialog({ open, onOpenChange, member, onSelect, conf
           <Button type="submit" disabled={busy} className="gap-1">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}{tr("بحث")}</Button>
         </form>
         {error && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
+        {cardNote && found && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">{cardNote}</p>}
         {notFound && !register && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{tr("لا يوجد عضو بهذا الرقم")}</p>}
         {register && (
           <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3">

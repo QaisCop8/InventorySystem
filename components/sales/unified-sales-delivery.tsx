@@ -3583,8 +3583,15 @@ export default function UnifiedSalesDelivery({
               <FileText className="h-3.5 w-3.5" />
               {tr("تفاصيل السند")}
             </div>
-              <div className="grid gap-2">
-                <div className="voucher-header-grid grid gap-2 grid-cols-1 sm:grid-cols-2 md:grid-cols-12">
+              {/* سطر 1: الفرع · دفتر السندات · رقم السند — سطر 2: تاريخ السند · العملة · سعر الصرف (3 أعمدة حسب عرض البطاقة، globals.css) */}
+              <div className="voucher-header-grid grid gap-2 grid-cols-1">
+                  <TransactionBranchField
+                    voucherType={voucherType}
+                    action={form.id ? "update" : "create"}
+                    value={form.branch_id}
+                    onChange={(id) => onFormChange("branch_id", id)}
+                    disabled={isLocked || deliveryPartyLocked}
+                  />
                   <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                     <Label>{tr("دفتر السندات *")}</Label>
                     <PrimeDropdown
@@ -3626,47 +3633,36 @@ export default function UnifiedSalesDelivery({
                       onChange={(value) => onFormChange("vch_date", value)}
                     />
                   </div>
-                  <TransactionBranchField
-                    voucherType={voucherType}
-                    action={form.id ? "update" : "create"}
-                    value={form.branch_id}
-                    onChange={(id) => onFormChange("branch_id", id)}
-                    disabled={isLocked || deliveryPartyLocked}
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-2 grid-cols-1 sm:grid-cols-2">
-                <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
-                  <Label>{tr("العملة *")}</Label>
-                  <NativeSelect
-                    value={form.currency_id}
-                    options={currencyOptions}
-                    optionLabel="label"
-                    optionValue="value"
-                    placeholder={tr("اختر العملة")}
-                    filter
-                    disabled={isLocked}
-                    className="invoice-currency-dropdown w-full"
-                    panelClassName="invoice-currency-dropdown-panel"
-                    appendTo="self"
-                    panelStyle={{ zIndex: 10000 }}
-                    onChange={async (e: any) => {
-                      const newCurrencyId = e.value ?? null
-                      await handleCurrencyChangeSelection(newCurrencyId)
-                    }}
-                  />
-                </div>
-                <div className="grid gap-1.5">
-                  <Label htmlFor="vch-rate">{tr("سعر الصرف *")}</Label>
-                  <Input
-                    id="vch-rate"
-                    type="number"
-                    value={numberValue(form.rate)}
-                    onChange={(e) => onFormChange("rate", e.target.value ? Number(e.target.value) : 1)}
-                    disabled={isLocked || (form.currency_id != null && form.currency_id === baseCurrencyId)}
-                  />
-                </div>
+                  <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
+                    <Label>{tr("العملة *")}</Label>
+                    <NativeSelect
+                      value={form.currency_id}
+                      options={currencyOptions}
+                      optionLabel="label"
+                      optionValue="value"
+                      placeholder={tr("اختر العملة")}
+                      filter
+                      disabled={isLocked}
+                      className="invoice-currency-dropdown w-full"
+                      panelClassName="invoice-currency-dropdown-panel"
+                      appendTo="self"
+                      panelStyle={{ zIndex: 10000 }}
+                      onChange={async (e: any) => {
+                        const newCurrencyId = e.value ?? null
+                        await handleCurrencyChangeSelection(newCurrencyId)
+                      }}
+                    />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="vch-rate">{tr("سعر الصرف *")}</Label>
+                    <Input
+                      id="vch-rate"
+                      type="number"
+                      value={numberValue(form.rate)}
+                      onChange={(e) => onFormChange("rate", e.target.value ? Number(e.target.value) : 1)}
+                      disabled={isLocked || (form.currency_id != null && form.currency_id === baseCurrencyId)}
+                    />
+                  </div>
               </div>
             </div>
 
@@ -3704,27 +3700,6 @@ export default function UnifiedSalesDelivery({
                 />
               )}
               {supportsBillsPayment && <BillsPaymentDialog open={billsPaymentOpen} onOpenChange={setBillsPaymentOpen} voucherId={form.id > 0 ? form.id : null} />}
-              {(voucherType === SALES_INVOICE_VCH_TYPE || voucherType === PURCHASE_INVOICE_VCH_TYPE || voucherType === DELIVERY_SELL_VCH_TYPE || voucherType === DELIVERY_PAY_VCH_TYPE) && (
-                <div className="grid gap-1.5 invoice-currency-dropdown-wrap sm:max-w-[50%]">
-                  <Label>{tr("نوع الفاتورة")}</Label>
-                  <NativeSelect
-                    value={form.invoice_source_type || 1}
-                    options={invoiceSourceOptions}
-                    optionLabel="label"
-                    optionValue="value"
-                    placeholder={tr("اختر")}
-                    disabled={isLocked || (voucherType === SALES_INVOICE_VCH_TYPE && Boolean(salesCar))}
-                    className="invoice-currency-dropdown w-full"
-                    panelClassName="invoice-currency-dropdown-panel"
-                    appendTo="self"
-                    panelStyle={{ zIndex: 10000 }}
-                    onChange={(e: any) => {
-                      const value = Number(e.value) || 1
-                      guardedAction(() => { void handleInvoiceSourceTypeChange(value) })
-                    }}
-                  />
-                </div>
-              )}
               {(isFromConsignment || isConsignmentReturn) && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-xs">
                   <span className="flex items-center gap-1.5 font-semibold text-violet-800">
@@ -3804,7 +3779,29 @@ export default function UnifiedSalesDelivery({
                 <AccountBalanceField accountId={form.account_id} refreshKey={`${form.id}-${form.status}`} className="col-span-1 grid gap-1.5" />
               </div>}
 
-              <div className="grid gap-2 grid-cols-1 sm:grid-cols-2">
+              {/* سطر 2: نوع الفاتورة بجانب المندوب والمنطقة */}
+              <div className="sales-party-row2 grid gap-2 grid-cols-1 sm:grid-cols-2">
+                {(voucherType === SALES_INVOICE_VCH_TYPE || voucherType === PURCHASE_INVOICE_VCH_TYPE || voucherType === DELIVERY_SELL_VCH_TYPE || voucherType === DELIVERY_PAY_VCH_TYPE) && (
+                  <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
+                    <Label>{tr("نوع الفاتورة")}</Label>
+                    <NativeSelect
+                      value={form.invoice_source_type || 1}
+                      options={invoiceSourceOptions}
+                      optionLabel="label"
+                      optionValue="value"
+                      placeholder={tr("اختر")}
+                      disabled={isLocked || (voucherType === SALES_INVOICE_VCH_TYPE && Boolean(salesCar))}
+                      className="invoice-currency-dropdown w-full"
+                      panelClassName="invoice-currency-dropdown-panel"
+                      appendTo="self"
+                      panelStyle={{ zIndex: 10000 }}
+                      onChange={(e: any) => {
+                        const value = Number(e.value) || 1
+                        guardedAction(() => { void handleInvoiceSourceTypeChange(value) })
+                      }}
+                    />
+                  </div>
+                )}
                 {!isSalesmanVoucher && <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                   <Label>{tr("المندوب")}</Label>
                   <PrimeDropdown

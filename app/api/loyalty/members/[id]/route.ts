@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import sql, { withTenantTransaction } from "@/lib/database"
 import { authorizeTransaction } from "@/lib/transaction-permissions"
-import { adjustMemberPoints, ensureLoyaltyTables, findMember, LOYALTY_KIND_LABELS, memberSummary } from "@/lib/loyalty"
+import { adjustMemberPoints, deleteMember, ensureLoyaltyTables, findMember, LOYALTY_KIND_LABELS, memberSummary } from "@/lib/loyalty"
 import { loyaltyFailure } from "../../_shared"
 
 // كشف حركات عضو + ملخصه (GET)، وتعديل نقاط يدوي بسبب (POST {points, note})
@@ -24,6 +24,18 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ member: summary, ledger: ledger.map((row: any) => ({ ...row, kind_label: LOYALTY_KIND_LABELS[row.kind] || row.kind })) })
   } catch (error) {
     return loyaltyFailure(error, "تعذر تحميل العضو", "member GET")
+  }
+}
+
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const authorization = await authorizeTransaction(request, "loyalty", "delete")
+    if (!authorization.ok) return authorization.response
+    const id = Number((await params).id)
+    await withTenantTransaction(() => deleteMember(id))
+    return NextResponse.json({ ok: true })
+  } catch (error) {
+    return loyaltyFailure(error, "تعذر حذف العضو", "member DELETE")
   }
 }
 

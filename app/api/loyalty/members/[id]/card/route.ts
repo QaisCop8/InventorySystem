@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { whatsAppDocsReady } from "@/lib/whatsapp-gateway"
 import { authorizeTransaction } from "@/lib/transaction-permissions"
 import { getSessionUser } from "@/lib/tenant-auth"
 import { memberCardLink, memberCardMessage, sendMemberCard } from "@/lib/loyalty-card"
@@ -13,7 +14,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const id = Number((await params).id)
     const link = await memberCardLink(id)
     const url = String(request.nextUrl.searchParams.get("url") || "")
-    return NextResponse.json({ ...link, message: url ? await memberCardMessage(id, url) : "" })
+    // whatsapp_api: إرسال مباشر عبر مزوّد واتساب (إعدادات الرسائل ⇐ واتساب) بدل فتح wa.me
+    return NextResponse.json({ ...link, message: url ? await memberCardMessage(id, url) : "", whatsapp_api: await whatsAppDocsReady() })
   } catch (error) {
     return loyaltyFailure(error, "تعذر تجهيز البطاقة", "card GET")
   }

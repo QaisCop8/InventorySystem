@@ -1,4 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
+import { autoSendMemberCard } from "@/lib/loyalty-card"
+import { appOrigin } from "@/lib/company-billing"
 import { clientIp } from "@/lib/rate-limit"
 import { GuestOrderError } from "@/lib/restaurant-guest-orders"
 import { deviceHasProfile, deviceLoyaltyCard, deviceProfile, linkDeviceToVerifiedPhone, guestProfileStatus, saveGuestProfile, sendGuestProfileOtp, verifyGuestProfileOtp } from "@/lib/guest-profiles"
@@ -94,7 +96,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         // البيانات أولاً: جوال مسجّل غير متحقق منه يُرفض قبل إنشاء عضوية النقاط
         const saved = await saveGuestProfile({ kind: "store", posPointId: store.id, name: store.name }, body, clientIp(request) || "")
         const loyalty = body?.loyalty_join === true ? await joinLoyaltyWithOtp(body, Number(store.branch_id) || null) : null
-        return NextResponse.json({ ...(saved as object), loyalty }, { headers })
+        // عضو جديد ⇐ بطاقته الرقمية لواتساب تلقائياً؛ معرّف العضو لا يُعاد للصفحة العامة
+        let cardSent = false
+        if (loyalty?.created) cardSent = (await autoSendMemberCard(loyalty.member_id, appOrigin(request))).sent === true
+        const { member_id: _memberId, ...loyaltyPublic } = loyalty || ({} as any)
+        return NextResponse.json({ ...(saved as object), loyalty: loyalty ? { ...loyaltyPublic, card_sent: cardSent } : null }, { headers })
       })
     }
     return await withStorePoint(token, async (store) => NextResponse.json(await submitStoreOrder(store, body, clientIp(request) || ""), { headers }))
