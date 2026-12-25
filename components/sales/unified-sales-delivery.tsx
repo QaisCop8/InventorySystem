@@ -3839,8 +3839,9 @@ export default function UnifiedSalesDelivery({
               </div>
             </div>
 
-            <div className="min-w-0 space-y-1.5 rounded-xl border border-slate-200 bg-white p-2 shadow-sm col-span-full sm:p-2.5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-2 shadow-sm col-span-full sm:p-2.5">
+              {/* سطر واحد: سند يدوي · تاريخه · التصنيف الضريبي · النوع · مقاصة · كود المقاصة — يلتف على الشاشات الضيقة */}
+              <div className="flex flex-wrap items-end gap-3 [&>div]:min-w-[150px] [&>div]:flex-1">
                 <div className="grid gap-1.5">
                   <Label htmlFor="vch-manual-code">{tr("سند يدوي")}</Label>
                   <Input
@@ -3860,10 +3861,9 @@ export default function UnifiedSalesDelivery({
                     onChange={(value) => onFormChange("manual_date", value)}
                   />
                 </div>
-              </div>
 
               {/* ارسالية برسم البيع ومرتجعها: نقل بضاعة لا فاتورة ⇐ بلا تصنيف ضريبي/نوع/مقاصة */}
-              {!isConsignmentDocument && <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+              {!isConsignmentDocument && <>
                 <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                   <Label>{tr("التصنيف الضريبي")}</Label>
                   <NativeSelect
@@ -3907,7 +3907,7 @@ export default function UnifiedSalesDelivery({
                     onChange={(e: any) => onFormChange("invoice_type", Number(e.value) || 1)}
                   />
                 </div>
-                <label className="flex items-center gap-2 self-end pb-2 text-sm">
+                <label className="flex shrink-0 items-center gap-2 self-end pb-2 text-sm">
                   <input
                     type="checkbox"
                     checked={!!form.is_maqasa}
@@ -3937,7 +3937,8 @@ export default function UnifiedSalesDelivery({
                     />
                   </div>
                 )}
-              </div>}
+              </>}
+              </div>
             </div>
           </div>
 

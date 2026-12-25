@@ -125,8 +125,9 @@ function MembersTab({ canCreate, canUpdate, canDelete, newSignal }: { canCreate:
     { key: "account_name", label: tr("الحساب المرتبط"), minWidth: 180 },
     { key: "last_activity", label: tr("آخر حركة"), minWidth: 110 },
     { key: "status", label: tr("الحالة"), minWidth: 90, value: (row) => row.status === 1 ? tr("فعال") : tr("موقوف") },
-    ...(canDelete ? [{ key: "_delete", label: "", minWidth: 56, render: (row: Member) => (
-      <button type="button" title={tr("حذف")} aria-label={tr("حذف")} onClick={(event) => { event.stopPropagation(); void remove(row) }} className="grid h-7 w-7 place-items-center rounded-md text-rose-600 hover:bg-rose-50"><Trash2 className="h-4 w-4" /></button>
+    ...(canDelete ? [{ key: "_delete", label: tr("حذف"), width: 70, minWidth: 70, value: () => "", render: (row: Member) => (
+      <span role="button" tabIndex={0} title={tr("حذف العضو")} aria-label={tr("حذف العضو")} onClick={(event) => { event.stopPropagation(); void remove(row) }}
+        className="inline-flex h-full w-full cursor-pointer items-center justify-center text-rose-500 hover:text-rose-700"><Trash2 className="h-4 w-4" /></span>
     ) } as ReportGridColumn<Member>] : []),
   ]
 
