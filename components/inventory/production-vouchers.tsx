@@ -718,7 +718,7 @@ export default function ProductionVouchers() {
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
             {formError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-700">{formError}</p>}
             {notice && !formError && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-700">{notice}</p>}
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="voucher-header-fields grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <div className="space-y-1">
                 <Label htmlFor="production-code">{tr("رقم السند *")}</Label>
                 <div className="flex min-w-0 items-center gap-1.5">

@@ -1684,9 +1684,10 @@ td {
     min-width: 0;
   }
 
-  /* عناوين حقول رأس الفاتورة/الطلبية بخط عريض (2026-12-25) — !important لأن Label يحمل font-medium من طبقة utilities */
-  .sales-delivery-form .sales-delivery-details-grid label,
-  .sales-order-form .sales-delivery-details-grid label {
+  /* عناوين حقول رأس كل السندات بخط عريض (2026-12-25): الفاتورة/الطلبية/سندات المخزون/القيد/القبض والصرف/الإشعارات...
+     — لا داخل جداول الأصناف ولا محتوى التبويبات. !important لأن Label يحمل font-medium من طبقة utilities */
+  :is(.voucher-form, .stock-voucher-form, .sales-delivery-form, .sales-order-form) label:not(:is(table, [role="tabpanel"]) label),
+  .voucher-header-fields label {
     font-weight: 700 !important;
   }
 

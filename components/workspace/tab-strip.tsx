@@ -27,7 +27,7 @@ interface TabStripProps {
 //
 // التصميم (2026-11-20): بطاقات بزوايا علوية مستديرة، النشط أبيض مرتفع بخط علوي أخضر ونقطة، وأزرار التحديث/الإغلاق
 // تظهر للنشط دائماً وللبقية عند التمرير فقط. النقر الأوسط يغلق التبويب.
-// ألوان هادئة لكل تبويب (2026-12-12): ثابتة لكل صفحة (من اسم القسم) فتبقى الصفحة بنفس لونها في كل مرة
+// ألوان لكل تبويب (2026-12-12؛ أوضح 2026-12-25: غير النشط 22%، النشط تدرّج 18%⇠6% بلون صفحته): ثابتة لكل صفحة (من اسم القسم) فتبقى الصفحة بنفس لونها في كل مرة
 const TAB_COLORS = [
   { rgb: "16 185 129", text: "#047857" },  // أخضر
   { rgb: "59 130 246", text: "#1d4ed8" },  // أزرق
@@ -47,22 +47,34 @@ const displayTitle = (tab: WorkspaceTab) => {
   return otherLanguage ? menuTitle : tab.title
 }
 
-const tabColor = (key: string) => {
+const colorIndex = (key: string) => {
   let hash = 0
   for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) | 0
-  return TAB_COLORS[Math.abs(hash) % TAB_COLORS.length]
+  return Math.abs(hash) % TAB_COLORS.length
+}
+/** لون كل تبويب مفتوح: لون صفحته المعتاد، وإن كان مأخوذاً من تبويب قبله يُعطى أقرب لون غير مستعمل (2026-12-25) —
+ *  كانت عدة صفحات تقع على نفس اللون فتبدو التبويبات كلها زرقاء */
+const assignTabColors = (keys: string[]) => {
+  const used = new Set<number>()
+  return keys.map((key) => {
+    let index = colorIndex(key)
+    if (used.size < TAB_COLORS.length) while (used.has(index)) index = (index + 1) % TAB_COLORS.length
+    used.add(index)
+    return TAB_COLORS[index]
+  })
 }
 
 export function TabStrip({ tabs, activeTabId, onActivate, onClose, onRefresh, onCloseOthers, onCloseAll }: TabStripProps) {
+  const tabColors = assignTabColors(tabs.map((tab) => tab.section || tab.title || tab.id))
   return (
     <div
       className="flex min-w-0 flex-1 items-end gap-1 overflow-x-auto [scrollbar-width:thin] [&::-webkit-scrollbar]:h-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300"
       dir={appDir()}
       role="tablist"
     >
-      {tabs.map((tab) => {
+      {tabs.map((tab, tabIndex) => {
         const active = activeTabId === tab.id
-        const color = tabColor(tab.section || tab.title || tab.id)
+        const color = tabColors[tabIndex]
         return (
           <ContextMenu key={tab.id}>
           <ContextMenuTrigger asChild>
@@ -75,12 +87,12 @@ export function TabStrip({ tabs, activeTabId, onActivate, onClose, onRefresh, on
             className={cn(
               "group relative flex h-9 min-w-[7.5rem] max-w-[13rem] shrink-0 cursor-pointer select-none items-center gap-1.5 rounded-t-xl border border-b-0 px-3 text-[13px] transition-all duration-150",
               active
-                ? "z-10 border-slate-200 bg-white font-bold text-slate-800 shadow-[0_-4px_12px_-6px_rgba(15,23,42,.18)] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                ? "z-10 border-slate-200 bg-white font-bold text-slate-800 shadow-[0_-4px_12px_-6px_rgba(15,23,42,.18)] dark:border-slate-700 dark:bg-slate-900 dark:!text-slate-100"
                 : "border-transparent font-medium hover:brightness-[0.97] dark:!text-slate-300",
             )}
             style={active
-              ? { backgroundImage: `linear-gradient(rgb(${color.rgb} / .07), transparent 70%)` }
-              : { backgroundColor: `rgb(${color.rgb} / .12)`, color: color.text }}
+              ? { backgroundImage: `linear-gradient(rgb(${color.rgb} / .18), rgb(${color.rgb} / .06))`, color: color.text }
+              : { backgroundColor: `rgb(${color.rgb} / .22)`, color: color.text }}
           >
             {/* خط علوي أخضر للتبويب النشط */}
             <span aria-hidden className={cn("absolute inset-x-2 top-0 h-[3px] rounded-b-full transition-opacity", active ? "opacity-100" : "opacity-0")} style={{ backgroundColor: `rgb(${color.rgb})` }} />
