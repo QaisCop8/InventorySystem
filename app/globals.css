@@ -1659,8 +1659,15 @@ td {
 
   /* كان @media (min-width: 768px) — صار على عرض البطاقة نفسها (انظر بطاقات رأس السند أدناه) */
   /* رأس فاتورة المبيعات (2026-12-25): سطران × 3 حقول (الفرع/الدفتر/الرقم، التاريخ/العملة/السعر) حسب عرض البطاقة */
+  /* بلا grid-cols-* من Tailwind على العنصر: طبقة utilities تغلب @layer components فتُبقي عموداً واحداً */
+  .sales-delivery-form .voucher-header-grid,
+  .sales-delivery-form .sales-party-row2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   @container (min-width: 340px) {
-    .sales-delivery-form .voucher-header-grid {
+    .sales-delivery-form .voucher-header-grid,
+    .sales-delivery-form .sales-party-row2 {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
@@ -1672,7 +1679,8 @@ td {
     }
   }
 
-  .sales-delivery-form .voucher-header-grid > * {
+  .sales-delivery-form .voucher-header-grid > *,
+  .sales-delivery-form .sales-party-row2 > * {
     min-width: 0;
   }
 

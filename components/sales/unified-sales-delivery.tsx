@@ -3584,7 +3584,7 @@ export default function UnifiedSalesDelivery({
               {tr("تفاصيل السند")}
             </div>
               {/* سطر 1: الفرع · دفتر السندات · رقم السند — سطر 2: تاريخ السند · العملة · سعر الصرف (3 أعمدة حسب عرض البطاقة، globals.css) */}
-              <div className="voucher-header-grid grid gap-2 grid-cols-1">
+              <div className="voucher-header-grid grid gap-2">
                   <TransactionBranchField
                     voucherType={voucherType}
                     action={form.id ? "update" : "create"}
@@ -3780,7 +3780,7 @@ export default function UnifiedSalesDelivery({
               </div>}
 
               {/* سطر 2: نوع الفاتورة بجانب المندوب والمنطقة */}
-              <div className="sales-party-row2 grid gap-2 grid-cols-1 sm:grid-cols-2">
+              <div className="sales-party-row2 grid gap-2">
                 {(voucherType === SALES_INVOICE_VCH_TYPE || voucherType === PURCHASE_INVOICE_VCH_TYPE || voucherType === DELIVERY_SELL_VCH_TYPE || voucherType === DELIVERY_PAY_VCH_TYPE) && (
                   <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                     <Label>{tr("نوع الفاتورة")}</Label>
