@@ -4,7 +4,7 @@
 // v7 (2026-12-25): صفحات الزبائن العامة (/s /t /card /portal /survey) كانت تسقط عند فشل الشبكة (إعادة تشغيل الخادم بعد نشر)
 //   على "/" المحفوظة ⇐ ProtectedRoute ⇐ صفحة الدخول. الآن: نفس الصفحة المحفوظة أو صفحة «تعذر الاتصال» — لا "/" أبداً.
 const CACHE_NAME = "shamel-app-v7"
-const PUBLIC_PAGE = /^\/(s|t|card|portal|survey)\//
+const PUBLIC_PAGE = /^\/(?:(?:s|t|card|portal|survey)\/|ess(?:\/|$))/
 const OFFLINE_PUBLIC_HTML = '<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تعذر الاتصال</title></head>'
   + '<body style="font-family:Tahoma,Arial,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#f4f6fa;color:#1e2a4a;text-align:center">'
   + '<div style="padding:24px"><h2 style="margin:0 0 8px">تعذر الاتصال بالخادم</h2><p style="color:#6b7590;margin:0 0 18px">تحقق من الإنترنت ثم أعد المحاولة</p>'

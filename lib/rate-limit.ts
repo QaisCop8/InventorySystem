@@ -9,6 +9,8 @@ const MINUTE = 60_000
 const RULES: Rule[] = [
   { path: "/api/auth/login", limit: 10, windowMs: 5 * MINUTE },
   { path: "/api/auth/company-login", limit: 10, windowMs: 5 * MINUTE },
+  { path: "/api/ess/login", limit: 10, windowMs: 5 * MINUTE },
+  { path: "/api/ess/password", limit: 10, windowMs: 15 * MINUTE },
   { path: "/api/management/auth/login", limit: 10, windowMs: 5 * MINUTE },
   { path: "/api/auth/password-reset", limit: 10, windowMs: 15 * MINUTE },
   { path: "/api/management/auth/signup", limit: 5, windowMs: 15 * MINUTE },

@@ -12,6 +12,7 @@ const PUBLIC_API_PREFIXES = [
   "/api/auth/password-reset",
   "/api/management/",
   "/api/portal/", // بوابة العملاء: رابط برمز مُشفَّر
+  "/api/ess/", // الخدمة الذاتية للموظف: جلسة ess_token خاصة بها (lib/employee-self-service.ts)
   "/api/store-order/", // الطلب أونلاين من المتجر: رمز سري لكل نقطة بيع (lib/pos-online-orders.ts)
   "/api/table-order/", // الطلب الذاتي عبر QR الطاولة: رمز سري لكل طاولة (lib/restaurant-guest-orders.ts)
   "/api/hospital-devices/", // جسور أجهزة المختبر والأشعة: مفتاح جهاز (X-Device-Key) مُجزّأ لكل جهاز (lib/hospital-devices.ts)
