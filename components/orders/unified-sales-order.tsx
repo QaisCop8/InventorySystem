@@ -3813,8 +3813,19 @@ function UnifiedSalesOrder({
 
                 <CardContent className="space-y-3 px-3 py-0">
 
-                  {/* الصف الأول */}
+                  {/* سطر 1: الفرع · دفتر السندات · رقم الطلبية — سطر 2: تاريخ الطلبية · العملة · سعر الصرف (3 أعمدة حسب عرض البطاقة، globals.css) */}
                   <div className="voucher-header-grid grid gap-3">
+                    <div className="min-w-0">
+                      <TransactionBranchField
+                        family="sales_order"
+                        action={state.formData.id ? "update" : "create"}
+                        value={state.formData.branch_id}
+                        onChange={(branchId) => setState((prev) => ({
+                          ...prev,
+                          formData: { ...prev.formData, branch_id: branchId },
+                        }))}
+                      />
+                    </div>
                     {/* دفتر السندات */}
                     <div className="grid content-start gap-1.5 invoice-currency-dropdown-wrap">
                       <Label>{tr("دفتر السندات")}</Label>
@@ -3908,21 +3919,6 @@ function UnifiedSalesOrder({
                       />
                     </div>
 
-                    <div className="min-w-0">
-                      <TransactionBranchField
-                        family="sales_order"
-                        action={state.formData.id ? "update" : "create"}
-                        value={state.formData.branch_id}
-                        onChange={(branchId) => setState((prev) => ({
-                          ...prev,
-                          formData: { ...prev.formData, branch_id: branchId },
-                        }))}
-                      />
-                    </div>
-                  </div>
-
-                  {/* الصف الثاني */}
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     {/* العملة */}
                     <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                       <Label>{tr("العملة")}</Label>
@@ -3961,7 +3957,7 @@ function UnifiedSalesOrder({
                     </div>
 
                     {/* سعر الصرف */}
-                    <div>
+                    <div className="grid content-start gap-1.5">
                       <Label>{tr("سعر الصرف")}</Label>
                       <Input
                         value={state.formData.exchange_rate ?? 1}
@@ -3969,6 +3965,10 @@ function UnifiedSalesOrder({
                       />
                     </div>
 
+                  </div>
+
+                  {/* الحالات والقرار والسند اليدوي — 3 في السطر */}
+                  <div className="sales-order-status-grid grid gap-3">
                     {/* حالة الطلبية */}
                     <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                       <Label>{tr("حالة الطلبية")}</Label>
@@ -4032,9 +4032,6 @@ function UnifiedSalesOrder({
                       />
                     </div>
 
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                     <div>
                       <Label className="text-sm font-medium">
                         {tr("السند اليدوي")}

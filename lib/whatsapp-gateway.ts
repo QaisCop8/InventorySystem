@@ -523,3 +523,60 @@ export async function sendWhatsAppText(phone: string, text: string, meta: { docK
   await logSms({ docKey: meta.docKey || "whatsapp_text", mobile: `wa:${to}`, partyName: meta.partyName || null, message: `[واتساب] ${text}`, result, auto: !meta.userId, userId: meta.userId }).catch(() => null)
   return result
 }
+
+// ───────── صورة عبر واتساب (صورة البطاقة الرقمية...) — 2026-12-25 ─────────
+// Meta: رفع الصورة ثم رسالة image (تصل لمن راسلك خلال 24 ساعة؛ غير ذلك يعود خطأ 131047 والمستدعي يرسل النص بالقالب).
+// البوابات تجلب الصورة من رابط عام مؤقت (whatsapp_files_tbl) ⇐ لا تعمل من localhost.
+export async function sendWhatsAppImage(input: { phone: string; png: Buffer; filename: string; caption: string; publicBase: string; docKey?: string; partyName?: string | null; userId?: string | null }) {
+  const settings = await getWhatsAppSettings()
+  const missing = whatsAppDocMissing(settings)
+  if (missing) return { sent: false, response: "", error: missing } as WhatsAppSendResult
+  const to = whatsAppNumber(input.phone, settings.country_code)
+  if (to.length < 9) return { sent: false, response: "", error: "رقم جوال غير صحيح" } as WhatsAppSendResult
+  const blob = new Blob([new Uint8Array(input.png)], { type: "image/png" })
+  let result: WhatsAppSendResult
+  try {
+    if (settings.provider === "meta") {
+      const base = `https://graph.facebook.com/${settings.meta_api_version}/${settings.meta_phone_number_id}`
+      const auth = { Authorization: `Bearer ${settings.meta_access_token}` }
+      const upload = new FormData()
+      upload.append("messaging_product", "whatsapp")
+      upload.append("type", "image/png")
+      upload.append("file", blob, input.filename)
+      const uploadResponse = await fetch(`${base}/media`, { method: "POST", headers: auth, body: upload, signal: AbortSignal.timeout(60_000) })
+      const uploaded: any = await uploadResponse.json().catch(() => null)
+      if (!uploadResponse.ok || !uploaded?.id) result = { sent: false, response: JSON.stringify(uploaded ?? ""), error: String(uploaded?.error?.message || "تعذر رفع الصورة إلى واتساب") }
+      else {
+        const response = await postJson(`${base}/messages`, { messaging_product: "whatsapp", to, type: "image", image: { id: uploaded.id, caption: input.caption.slice(0, 1024) } }, auth)
+        const sent = response.ok && Array.isArray(response.json?.messages) && response.json.messages.length > 0
+        const code = Number(response.json?.error?.code)
+        result = { sent, response: response.text, note: sent ? `إلى +${to}` : undefined, error: sent ? undefined
+          : code === 131047 || code === 131051 ? "الزبون لم يراسلك خلال 24 ساعة — Meta لا تسمح بإرسال صورة حرة"
+          : String(response.json?.error?.error_user_msg || response.json?.error?.message || `Meta ${response.status}`) }
+      }
+    } else if (/^https?:\/\/(localhost|127\.|0\.0\.0\.0)/i.test(input.publicBase)) {
+      result = { sent: false, response: "", error: "البوابات تجلب الصورة من رابط عام — إرسال الصورة يعمل من النظام الحي لا من localhost" }
+    } else {
+      const url = await storeTempFile(blob, input.filename, input.publicBase)
+      if (settings.provider === "wasender") {
+        const response = await postJson("https://www.wasenderapi.com/api/send-message", { to: `+${to}`, text: input.caption, imageUrl: url }, { Authorization: `Bearer ${settings.wasender_token}` })
+        const sent = response.ok && response.json?.success === true
+        result = { sent, response: response.text, error: sent ? undefined : String(response.json?.message || `WasenderAPI ${response.status}`), note: sent ? `إلى +${to}` : undefined }
+      } else if (settings.provider === "ultramsg") {
+        const form = new URLSearchParams({ token: settings.ultramsg_token, to: `+${to}`, image: url, caption: input.caption })
+        const response = await fetch(`https://api.ultramsg.com/${encodeURIComponent(settings.ultramsg_instance_id)}/messages/image`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form, signal: AbortSignal.timeout(30_000) })
+        const text = (await response.text()).slice(0, 500)
+        let json: any = null
+        try { json = JSON.parse(text) } catch { /* */ }
+        const sent = response.ok && (json?.sent === "true" || json?.sent === true)
+        result = { sent, response: text, error: sent ? undefined : String(json?.error?.[0]?.message || json?.error || `UltraMsg ${response.status}`), note: sent ? `إلى +${to}` : undefined }
+      } else {
+        result = await sendGatewayDocument(settings, to, url, input.filename, input.caption)
+      }
+    }
+  } catch (error) {
+    result = { sent: false, response: "", error: error instanceof Error ? error.message : "تعذر الاتصال بمزوّد واتساب" }
+  }
+  await logSms({ docKey: input.docKey || "whatsapp_image", mobile: `wa:${to}`, partyName: input.partyName || null, message: `[واتساب صورة] ${input.caption}`, result, auto: !input.userId, userId: input.userId }).catch(() => null)
+  return result
+}

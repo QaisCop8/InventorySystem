@@ -30,8 +30,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       if (!authorization.ok) return authorization.response
       return NextResponse.json(await memberCardLink(id, { renew: true }))
     }
-    if (!(await getSessionUser(request))) return NextResponse.json({ error: "يجب تسجيل الدخول" }, { status: 401 })
-    return NextResponse.json(await sendMemberCard(id, { channel: String(body?.channel || ""), url: String(body?.url || ""), email: body?.email }))
+    const user: any = await getSessionUser(request)
+    if (!user) return NextResponse.json({ error: "يجب تسجيل الدخول" }, { status: 401 })
+    return NextResponse.json(await sendMemberCard(id, { channel: String(body?.channel || ""), url: String(body?.url || ""), email: body?.email, userId: user?.id != null ? String(user.id) : null }))
   } catch (error) {
     return loyaltyFailure(error, "تعذر إرسال البطاقة", "card POST")
   }

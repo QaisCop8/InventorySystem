@@ -1684,6 +1684,12 @@ td {
     min-width: 0;
   }
 
+  /* عناوين حقول رأس الفاتورة/الطلبية بخط عريض (2026-12-25) — !important لأن Label يحمل font-medium من طبقة utilities */
+  .sales-delivery-form .sales-delivery-details-grid label,
+  .sales-order-form .sales-delivery-details-grid label {
+    font-weight: 700 !important;
+  }
+
   .sales-delivery-form .voucher-header-grid > * {
     width: 100% !important;
     min-width: 0 !important;
@@ -1893,8 +1899,22 @@ td {
     }
   }
 
-  .sales-order-form .voucher-header-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* رأس الطلبية كرأس الفاتورة (2026-12-25): 3 حقول في السطر حسب عرض البطاقة. المحدِّد بـ .sales-order-details-panel
+     ليغلب قاعدة «عمود واحد تحت 768px» أدناه لهذه الشبكات فقط */
+  .sales-order-form .sales-order-details-panel :is(.voucher-header-grid, .sales-order-status-grid).grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @container (min-width: 340px) {
+    .sales-order-form .sales-order-details-panel :is(.voucher-header-grid, .sales-order-status-grid).grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @container (min-width: 480px) {
+    .sales-order-form .sales-order-details-panel :is(.voucher-header-grid, .sales-order-status-grid).grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
   }
 
   .sales-order-form .sales-order-customer-fields > * {

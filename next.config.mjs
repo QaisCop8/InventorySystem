@@ -52,6 +52,8 @@ const nextConfig = {
   outputFileTracingIncludes: {
     '/*': [
       './scripts/company-bootstrap.sql',
+      // خط صورة البطاقة الرقمية (lib/loyalty-card-image.tsx يقرؤه وقت التشغيل)
+      './assets/fonts/**/*',
       // Workers: pg loads pg-cloudflare (its "workerd" export, dist/index.js) for sockets. Next traces with
       // Node conditions so that file is never copied and the Worker bundle cannot resolve it. Both the
       // pnpm layout (sibling of pg inside .pnpm) and the flat npm layout are listed.

@@ -28,8 +28,10 @@ export function isMailConfigured() {
   return provider() !== null && Boolean(senderEmail())
 }
 
+export type MailAttachment = { filename: string; content: Buffer; contentType?: string }
+
 let smtpTransport: any = null
-async function sendSmtp(to: string, subject: string, html: string) {
+async function sendSmtp(to: string, subject: string, html: string, attachments: MailAttachment[] = []) {
   if (!smtpTransport) {
     // استيراد متأخر: nodemailer يُحمَّل فقط عند استخدام SMTP فعلاً (لا عند استخدام مزوّد HTTP)
     const nodemailer = (await import("nodemailer")).default
@@ -46,23 +48,23 @@ async function sendSmtp(to: string, subject: string, html: string) {
       socketTimeout: 15_000,
     })
   }
-  await smtpTransport.sendMail({ from: { name: senderName(), address: senderEmail() }, to, subject, html })
+  await smtpTransport.sendMail({ from: { name: senderName(), address: senderEmail() }, to, subject, html, ...(attachments.length ? { attachments: attachments.map((file) => ({ filename: file.filename, content: file.content, contentType: file.contentType })) } : {}) })
 }
 
-async function sendBrevo(to: string, subject: string, html: string) {
+async function sendBrevo(to: string, subject: string, html: string, attachments: MailAttachment[] = []) {
   const response = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": String(process.env.BREVO_API_KEY), "content-type": "application/json", accept: "application/json" },
-    body: JSON.stringify({ sender: { email: senderEmail(), name: senderName() }, to: [{ email: to }], subject, htmlContent: html }),
+    body: JSON.stringify({ sender: { email: senderEmail(), name: senderName() }, to: [{ email: to }], subject, htmlContent: html, ...(attachments.length ? { attachment: attachments.map((file) => ({ name: file.filename, content: file.content.toString("base64") })) } : {}) }),
   })
   if (!response.ok) throw new Error(`Brevo HTTP ${response.status}: ${(await response.text().catch(() => "")).slice(0, 300)}`)
 }
 
-async function sendResend(to: string, subject: string, html: string) {
+async function sendResend(to: string, subject: string, html: string, attachments: MailAttachment[] = []) {
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, "content-type": "application/json" },
-    body: JSON.stringify({ from: `${senderName()} <${senderEmail()}>`, to: [to], subject, html }),
+    body: JSON.stringify({ from: `${senderName()} <${senderEmail()}>`, to: [to], subject, html, ...(attachments.length ? { attachments: attachments.map((file) => ({ filename: file.filename, content: file.content.toString("base64") })) } : {}) }),
   })
   if (!response.ok) throw new Error(`Resend HTTP ${response.status}: ${(await response.text().catch(() => "")).slice(0, 300)}`)
 }
@@ -76,7 +78,7 @@ export function lastMailError() {
 }
 const scrub = (text: string) => text.replace(/x(?:key|smtp)sib-[A-Za-z0-9-]+/g, "xkeysib-***").replace(/re_[A-Za-z0-9_]{10,}/g, "re_***").slice(0, 300)
 
-export async function sendMail({ to, subject, html }: { to: string; subject: string; html: string }): Promise<boolean> {
+export async function sendMail({ to, subject, html, attachments = [] }: { to: string; subject: string; html: string; attachments?: MailAttachment[] }): Promise<boolean> {
   const selected = provider()
   if (!selected || !senderEmail()) {
     const missing = [!selected && "BREVO_API_KEY", !senderEmail() && "MAIL_FROM (بريد صالح)"].filter(Boolean).join("، ")
@@ -85,9 +87,9 @@ export async function sendMail({ to, subject, html }: { to: string; subject: str
     return false
   }
   try {
-    if (selected === "brevo") await sendBrevo(to, subject, html)
-    else if (selected === "resend") await sendResend(to, subject, html)
-    else await sendSmtp(to, subject, html)
+    if (selected === "brevo") await sendBrevo(to, subject, html, attachments)
+    else if (selected === "resend") await sendResend(to, subject, html, attachments)
+    else await sendSmtp(to, subject, html, attachments)
     lastError = ""
     return true
   } catch (error) {

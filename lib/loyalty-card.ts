@@ -4,7 +4,8 @@ import { ensureLoyaltyTables, findMember, getLoyaltySettings, LoyaltyError, memb
 import { newPortalSecret, parsePortalToken, portalCompany, portalToken } from "@/lib/customer-portal"
 import { isMailConfigured, lastMailError, sendMail } from "@/lib/email"
 import { getSmsSettings, sendSmsRaw } from "@/lib/sms"
-import { sendWhatsAppText, whatsAppDocsReady } from "@/lib/whatsapp-gateway"
+import { sendWhatsAppImage, sendWhatsAppText, whatsAppDocsReady } from "@/lib/whatsapp-gateway"
+import { renderLoyaltyCardPng } from "@/lib/loyalty-card-image"
 
 // البطاقة الرقمية للنقاط الذهبية: رابط ثابت لكل عضو (/card/<db>.<secret>) يعرض باركود رقم البطاقة والرصيد.
 // السر محفوظ كما هو (لا مُجزّأً) ليُعاد إرسال الرابط نفسه دون إبطال بطاقة حفظها العميل؛ «رابط جديد» يُبطل القديم.
@@ -45,6 +46,28 @@ export async function memberCardLink(memberId: number, options: { renew?: boolea
   }
 }
 
+/** صورة البطاقة (PNG) لعضو — للإرسال على واتساب/البريد */
+export async function memberCardPng(memberId: number) {
+  const member = await findMember({ id: memberId })
+  if (!member) throw new LoyaltyError("العضو غير موجود", 404)
+  const settings = await getLoyaltySettings()
+  const summary = await withTenantTransaction(() => memberSummary(member, settings))
+  const company = await portalCompany()
+  return renderLoyaltyCardPng({ company_name: company.name, program_name: settings.program_name, holder: member.name || "", card_number: member.card_number, tier: summary.tier, logo: company.logo })
+}
+
+/** واتساب: صورة البطاقة والنص (مع الرابط) تعليقاً عليها؛ إن تعذّرت الصورة (Meta خارج نافذة 24 ساعة، localhost...) يُرسل النص وحده */
+async function sendCardOnWhatsApp(link: Awaited<ReturnType<typeof memberCardLink>>, text: string, publicBase: string, userId?: string | null) {
+  let png: Buffer | null = null
+  try { png = await memberCardPng(link.member.id) } catch (error) { console.error("[loyalty] card image failed", error) }
+  if (png) {
+    const image = await sendWhatsAppImage({ phone: link.member.phone, png, filename: `card-${link.member.card_number}.png`, caption: text, publicBase, docKey: "loyalty_card", partyName: link.member.name, userId })
+    if (image.sent) return { ...image, as: "image" as const }
+  }
+  const result = await sendWhatsAppText(link.member.phone, text, { docKey: "loyalty_card", partyName: link.member.name, userId: userId || undefined })
+  return { ...result, as: "text" as const }
+}
+
 function cardMessage(input: { name: string; program: string; company: string; url: string; card: string }) {
   const hello = input.name ? `مرحباً ${input.name}،` : "مرحباً،"
   return `${hello}\nهذه بطاقتك في ${input.program}${input.company ? ` لدى ${input.company}` : ""}.\nرقم البطاقة: ${input.card}\nاعرض الباركود للكاشير عند الدفع لتكسب النقاط وتستخدمها:\n${input.url}`
@@ -56,7 +79,7 @@ export async function memberCardMessage(memberId: number, url: string) {
   return cardMessage({ name: link.member.name, program: link.program_name, company: link.company_name, url, card: link.member.card_number })
 }
 
-export async function sendMemberCard(memberId: number, input: { channel: string; url: string; email?: string }) {
+export async function sendMemberCard(memberId: number, input: { channel: string; url: string; email?: string; userId?: string | null }) {
   const url = String(input.url || "").trim()
   if (!/^https?:\/\/[^\s]+\/card\/[A-Za-z0-9_.-]+$/.test(url)) throw new LoyaltyError("رابط البطاقة غير صالح")
   const link = await memberCardLink(memberId)
@@ -71,14 +94,20 @@ export async function sendMemberCard(memberId: number, input: { channel: string;
       await sql`UPDATE loyalty_members_tbl SET email = ${email}, updated_at = NOW() WHERE id = ${memberId}`
     }
     const title = `${link.program_name}${link.company_name ? ` — ${link.company_name}` : ""}`
+    // صورة البطاقة: مرفقة دائماً، ومعروضة داخل الرسالة من رابطها العام (بريد Gmail يحجب صور data:)
+    let png: Buffer | null = null
+    try { png = await memberCardPng(memberId) } catch (error) { console.error("[loyalty] card image failed", error) }
+    const imageUrl = url.replace("/card/", "/api/portal/card-image/")
+    const localhost = /^https?:\/\/(localhost|127\.|0\.0\.0\.0)/i.test(url)
     const html = `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;max-width:520px;margin:auto;padding:24px;color:#1f2937">
       <h2 style="color:#14532d;margin:0 0 12px">${escapeHtml(title)}</h2>
       <p>${escapeHtml(link.member.name ? `مرحباً ${link.member.name}،` : "مرحباً،")}</p>
       <p>هذه بطاقتك الرقمية. اعرض الباركود للكاشير عند الدفع لتكسب النقاط وتستخدمها.</p>
+      ${png && !localhost ? `<p><img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(link.member.card_number)}" width="460" style="width:100%;max-width:460px;height:auto;border-radius:18px" /></p>` : ""}
       <p style="font-size:18px;letter-spacing:2px"><b dir="ltr">${escapeHtml(link.member.card_number)}</b></p>
       <p><a href="${escapeHtml(url)}" style="display:inline-block;background:#14532d;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">افتح بطاقتي</a></p>
       <p style="font-size:12px;color:#6b7280">احفظ الرابط أو أضفه إلى الشاشة الرئيسية في جوالك.</p></div>`
-    if (!(await sendMail({ to: email, subject: title, html }))) throw new LoyaltyError(`تعذر إرسال البريد${lastMailError() ? `: ${lastMailError()}` : ""}`, 502)
+    if (!(await sendMail({ to: email, subject: title, html, attachments: png ? [{ filename: `card-${link.member.card_number}.png`, content: png, contentType: "image/png" }] : [] }))) throw new LoyaltyError(`تعذر إرسال البريد${lastMailError() ? `: ${lastMailError()}` : ""}`, 502)
     return { sent: true, to: email }
   }
 
@@ -91,9 +120,9 @@ export async function sendMemberCard(memberId: number, input: { channel: string;
   }
 
   if (input.channel === "whatsapp") {
-    const result = await sendWhatsAppText(link.member.phone, text, { docKey: "loyalty_card", partyName: link.member.name })
+    const result = await sendCardOnWhatsApp(link, text, url.slice(0, url.indexOf("/card/")), input.userId)
     if (!result.sent) throw new LoyaltyError(result.error || "فشل الإرسال عبر واتساب", 502)
-    return { sent: true, to: link.member.phone }
+    return { sent: true, to: link.member.phone, as: result.as }
   }
 
   throw new LoyaltyError("طريقة إرسال غير معروفة")
@@ -108,8 +137,8 @@ export async function autoSendMemberCard(memberId: number, publicBase: string) {
     if (!link.member.phone) return { sent: false, skipped: true }
     const url = `${publicBase.replace(/\/$/, "")}${link.path}`
     const text = cardMessage({ name: link.member.name, program: link.program_name, company: link.company_name, url, card: link.member.card_number })
-    const result = await sendWhatsAppText(link.member.phone, text, { docKey: "loyalty_card", partyName: link.member.name })
-    return { sent: result.sent, error: result.error }
+    const result = await sendCardOnWhatsApp(link, text, publicBase)
+    return { sent: result.sent, error: result.error, as: result.as }
   } catch (error) {
     console.error("[loyalty] auto card send failed", error)
     return { sent: false, error: error instanceof Error ? error.message : "" }
