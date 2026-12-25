@@ -2,7 +2,7 @@
 
 // نافذة أول زيارة لصفحتي QR (المتجر /s والطاولة /t) — 3 خطوات: الاسم والجوال، الميلاد والجنس والموقع، الأصناف المفضلة والموافقة.
 // تُحفظ في guest_profiles_tbl (lib/guest-profiles.ts) لحملات SMS/واتساب وتهاني أعياد الميلاد. الزبون يستطيع «لاحقاً».
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { CameraBarcodeScanner } from "@/components/pos/camera-barcode-scanner"
 import { Cake, Camera, Check, Lock, Crown, Gift, Heart, KeyRound, Loader2, Mail, MapPin, MessageCircle, MessageSquareText, Search, ShieldCheck, User, X } from "lucide-react"
 
@@ -556,13 +556,14 @@ export function StoreLoyaltyDialog({ api, device, currency, onClose }: { api: st
           <button type="button" aria-label="إغلاق" onClick={onClose} className="ms-auto grid h-9 w-9 shrink-0 place-items-center rounded-full bg-stone-100 text-stone-500"><X className="h-4 w-4" /></button>
         </div>
         <div className="grid gap-3 p-5">
-          <div className="flex gap-2">
-            <input dir="ltr" inputMode="numeric" autoFocus value={card} onChange={(event) => setCard(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void check() }} aria-label="رقم البطاقة"
-              placeholder="رقم البطاقة" className="h-12 w-0 min-w-0 flex-1 rounded-2xl border-[1.5px] border-stone-200 px-4 text-center text-lg font-bold tracking-widest text-[#1e2a4a] outline-none focus:border-[#1e2a4a]" />
+          {/* الرقم بعرض كامل ثم الزرّان تحته — كان الصف الواحد يضغط الحقل على الجوال حتى لا يُرى الرقم */}
+          <input dir="ltr" inputMode="numeric" autoFocus value={card} onChange={(event) => setCard(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void check() }} aria-label="رقم البطاقة"
+            placeholder="رقم البطاقة" className="h-12 w-full min-w-0 rounded-2xl border-[1.5px] border-stone-200 px-4 text-center text-lg font-bold tracking-widest text-[#1e2a4a] outline-none placeholder:text-base placeholder:font-semibold placeholder:tracking-normal focus:border-[#1e2a4a]" />
+          <div className="grid grid-cols-2 gap-2">
             {/* الباركود في البطاقة الرقمية (/card) = رقم البطاقة CODE128 — كاميرا الجوال (BarcodeDetector أو zxing) */}
-            <button type="button" onClick={() => { setError(""); setScanning(true) }} aria-label="مسح الباركود" title="مسح الباركود" className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-[1.5px] border-stone-200 text-[#1e2a4a]"><Camera className="h-5 w-5" /></button>
-            <button type="button" onClick={() => void check()} disabled={busy} className="flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-[#1e2a4a] px-5 font-extrabold text-white">
-              {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Search className="h-5 w-5" />}استعلام
+            <button type="button" onClick={() => { setError(""); setScanning(true) }} className="flex h-12 min-w-0 items-center justify-center gap-2 rounded-2xl border-[1.5px] border-stone-200 font-bold text-[#1e2a4a]"><Camera className="h-5 w-5 shrink-0" /><span className="truncate">مسح الباركود</span></button>
+            <button type="button" onClick={() => void check()} disabled={busy} className="flex h-12 min-w-0 items-center justify-center gap-2 rounded-2xl bg-[#1e2a4a] font-extrabold text-white disabled:opacity-60">
+              {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Search className="h-5 w-5 shrink-0" />}استعلام
             </button>
           </div>
           {error && <p className="rounded-2xl bg-rose-50 px-4 py-2.5 text-sm font-bold text-rose-700">{error}</p>}
@@ -770,39 +771,50 @@ export function waNumberError(full: string) {
   return ""
 }
 
-/** حقل «رقم الواتس اب»: قائمة الدول + الرقم المحلي. value/onChange بالرقم الكامل. */
+/** حقل «رقم الواتس اب»: قائمة الدول + الرقم المحلي. value/onChange بالرقم الكامل.
+ *  الحقل هو مصدر الحقيقة لمفتاح الدولة: لا يُعاد تحليل value إلا إن تغيّرت من الخارج (استرجاع البيانات) —
+ *  كان تحليل قيمته نفسها يعيد «الداخل» إلى فلسطين عند رقم فارغ، ويقرأ رقماً جزئياً كـ 9725… كأنه مفتاح دولة.
+ *  القائمة مخفية فوق شارة صغيرة (العلم + المفتاح) فلا تأخذ عرض أطول اسم دولة على الجوال. */
 export function WhatsAppNumberField({ value, onChange, readOnly = false, autoFocus = false, onEnter }: {
   value: string; onChange: (full: string) => void; readOnly?: boolean; autoFocus?: boolean; onEnter?: () => void
 }) {
   const parsed = splitWaNumber(value)
   const [code, setCode] = useState(parsed.code)
   const [local, setLocal] = useState(parsed.local)
-  // تغيّر القيمة من الخارج (استرجاع البيانات) ⇐ مزامنة الحقلين
+  const emitted = useRef(value)
   useEffect(() => {
+    if (value === emitted.current) return
+    emitted.current = value
+    if (!value) { setLocal(""); return }
     const next = splitWaNumber(value)
-    if (joinWaNumber(code, local) !== joinWaNumber(next.code, next.local)) { setCode(next.code); setLocal(next.local) }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    setCode(next.code); setLocal(next.local)
   }, [value])
   const country = WA_COUNTRIES.find((item) => item.code === code) || DEFAULT_WA_COUNTRY
   const update = (nextCode: string, nextLocal: string) => {
-    const clean = toLatinDigits(nextLocal).replace(/\D/g, "")
+    const clean = toLatinDigits(nextLocal).replace(/\D/g, "").replace(/^0/, "")
     setCode(nextCode); setLocal(clean)
-    onChange(clean ? joinWaNumber(nextCode, clean) : "")
+    const full = clean ? joinWaNumber(nextCode, clean) : ""
+    emitted.current = full
+    onChange(full)
   }
   return (
-    <div className={`flex h-14 items-center overflow-hidden rounded-2xl border-2 border-transparent transition ${readOnly ? "bg-[#eceff5] text-[#6b7590]" : "bg-[#f4f6fa] focus-within:border-[#1e2a4a] focus-within:bg-white"}`} dir="ltr"
+    <div className={`flex h-14 w-full min-w-0 items-center overflow-hidden rounded-2xl border-2 border-transparent transition ${readOnly ? "bg-[#eceff5] text-[#6b7590]" : "bg-[#f4f6fa] focus-within:border-[#1e2a4a] focus-within:bg-white"}`} dir="ltr"
       title={readOnly ? "رقم الواتس اب المسجّل لا يمكن تعديله" : undefined}>
-      <MessageCircle className="ms-4 h-5 w-5 shrink-0 text-emerald-600" />
-      <select aria-label="مفتاح الدولة" disabled={readOnly} value={code} onChange={(event) => update(event.target.value, local)}
-        className="h-full shrink-0 appearance-none bg-transparent ps-2 pe-1 text-[15px] font-bold outline-none disabled:opacity-100">
-        {WA_COUNTRIES.map((item) => <option key={item.code} value={item.code}>{item.flag} +{item.code} {item.name}</option>)}
-      </select>
+      <label className="relative flex h-full shrink-0 items-center gap-1 ps-3 pe-2 text-[15px] font-bold" title={`${country.name} +${country.code}`}>
+        <MessageCircle className="h-4 w-4 shrink-0 text-emerald-600" />
+        <span aria-hidden className="whitespace-nowrap">{country.flag} +{country.code}</span>
+        {!readOnly && <svg aria-hidden viewBox="0 0 12 8" className="h-2 w-2.5 text-[#9aa3b8]"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" /></svg>}
+        <select aria-label="مفتاح الدولة" disabled={readOnly} value={code} onChange={(event) => update(event.target.value, local)}
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-default">
+          {WA_COUNTRIES.map((item) => <option key={item.code} value={item.code}>{item.flag} {item.name} +{item.code}</option>)}
+        </select>
+      </label>
       <span className="h-6 w-px shrink-0 bg-[#d5dae5]" />
-      <input autoFocus={autoFocus} readOnly={readOnly} aria-readonly={readOnly} aria-label="رقم الواتس اب" inputMode="numeric" autoComplete="tel-national"
-        className="h-full w-0 min-w-0 flex-1 bg-transparent px-3 text-base font-semibold tracking-wide outline-none placeholder:font-normal placeholder:tracking-normal placeholder:text-[#9aa3b8]"
-        value={local} maxLength={country.length + 1} placeholder={`رقم الواتس اب (${country.length} أرقام)`}
+      <input autoFocus={autoFocus} readOnly={readOnly} aria-readonly={readOnly} aria-label="رقم الواتس اب" inputMode="numeric" autoComplete="off"
+        className="h-full w-0 min-w-0 flex-1 bg-transparent px-3 text-base font-semibold tracking-wide outline-none placeholder:text-[13px] placeholder:font-normal placeholder:tracking-normal placeholder:text-[#9aa3b8]"
+        value={local} maxLength={country.length + 1} placeholder={`${country.length} أرقام`}
         onChange={(event) => { if (!readOnly) update(code, event.target.value) }} onKeyDown={(event) => { if (event.key === "Enter") onEnter?.() }} />
-      {readOnly && <Lock className="me-4 h-4 w-4 shrink-0 text-[#9aa3b8]" aria-label="لا يمكن تعديله" />}
+      {readOnly && <Lock className="me-3 h-4 w-4 shrink-0 text-[#9aa3b8]" aria-label="لا يمكن تعديله" />}
     </div>
   )
 }
