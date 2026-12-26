@@ -3769,7 +3769,7 @@ function UnifiedSalesOrder({
                 gridRef.current?.select(selectedIndex, 'qnty');
               }}
             />
-            <Card className="sales-order-summary sticky top-0 z-40 gap-0 py-0 border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50 shadow-md">
+            <Card className="voucher-summary-bar sales-order-summary sticky top-0 z-40 gap-0 py-0 border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50 shadow-md">
               <CardContent className="py-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-2">

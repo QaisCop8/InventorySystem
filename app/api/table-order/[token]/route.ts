@@ -68,7 +68,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return await withGuestTable(token, async () => NextResponse.json(await guestProfileStatus(String(body.device || ""), body.phone), { headers }))
     }
     if (body?.action === "profile_otp") {
-      return await withGuestTable(token, async () => NextResponse.json(await sendGuestProfileOtp(String(body.device || ""), body.phone, body.channel, clientIp(request) || ""), { headers }))
+      return await withGuestTable(token, async () => NextResponse.json(await sendGuestProfileOtp(String(body.device || ""), body.phone, body.channel, clientIp(request) || "", body.email), { headers }))
     }
     if (body?.action === "profile_verify") {
       return await withGuestTable(token, async () => NextResponse.json(await verifyGuestProfileOtp(String(body.device || ""), body.phone, body.code), { headers }))

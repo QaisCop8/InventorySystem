@@ -3528,7 +3528,7 @@ export default function UnifiedSalesDelivery({
           <ProgressSpinner loading={isSaving || isLoading} />
           <Messages innerRef={messagesRef} />
 
-          <DialogHeader className="mb-2 overflow-hidden rounded-xl bg-gradient-to-l from-emerald-600 via-emerald-600 to-teal-600 px-3 py-1.5 shadow-lg">
+          <DialogHeader className="voucher-title-bar mb-2 overflow-hidden rounded-xl bg-gradient-to-l from-emerald-600 via-emerald-600 to-teal-600 px-3 py-1.5 shadow-lg">
             <DialogTitle className="flex flex-wrap items-center gap-2 text-lg font-extrabold tracking-tight text-white sm:text-xl">
               <Package className="h-5 w-5" />
               {TITLE}
@@ -3549,7 +3549,7 @@ export default function UnifiedSalesDelivery({
             </DialogTitle>
           </DialogHeader>
 
-          <div className="sticky top-0 z-40 mb-2 rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50 shadow-md">
+          <div className="voucher-summary-bar sticky top-0 z-40 mb-2 rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50 shadow-md">
             <div className="flex flex-wrap items-center justify-between gap-3 p-2.5">
               <div className="flex items-center gap-2">
                 <TrendingUp className="h-5 w-5 text-emerald-700" />

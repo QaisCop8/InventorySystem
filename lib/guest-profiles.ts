@@ -188,7 +188,7 @@ export async function guestProfileStatus(device: string, identifierRaw: unknown)
 }
 
 /** يرسل رمز تحقق (واتساب/SMS/بريد) لصاحب الجوال أو البريد المسجّل — 3 رموز لكل سجل و5 لكل جهاز كل 15 دقيقة. */
-export async function sendGuestProfileOtp(device: string, identifierRaw: unknown, channel: unknown, ip: string) {
+export async function sendGuestProfileOtp(device: string, identifierRaw: unknown, channel: unknown, ip: string, confirmEmailRaw?: unknown) {
   await ensureGuestProfileTables()
   if (!DEVICE_OK.test(device)) throw new GuestOrderError("طلب غير صالح")
   const target = await resolveIdentifier(identifierRaw)
@@ -217,6 +217,12 @@ export async function sendGuestProfileOtp(device: string, identifierRaw: unknown
   } else if (channel === "email") {
     const email = target.email || (await emailForPhone(existing.phone))
     if (!email) throw new GuestOrderError("لا يوجد بريد مسجّل لهذا الرقم")
+    // دخل بالجوال (لم يكتب بريده) ⇐ يكتب البريد كاملاً ليُرسل إليه — من يعرف الرقم فقط لا يكفي
+    if (!String(identifierRaw ?? "").includes("@")) {
+      const confirm = String(confirmEmailRaw ?? "").trim().toLowerCase()
+      if (!confirm) throw new GuestOrderError("اكتب بريدك الإلكتروني المسجّل كاملاً")
+      if (confirm !== String(email).trim().toLowerCase()) throw new GuestOrderError("البريد الإلكتروني لا يطابق البريد المسجّل لهذا الرقم")
+    }
     const sent = await sendMail({
       to: email,
       subject: `${code} رمز التحقق${company ? ` — ${company}` : ""}`,

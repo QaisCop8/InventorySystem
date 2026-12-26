@@ -69,6 +69,8 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
   type VerifyChannel = { kind: "whatsapp" | "sms" | "email"; to: string }
   const [verify, setVerify] = useState<null | { channels: VerifyChannel[]; sent: "" | VerifyChannel["kind"]; code: string; busy: boolean }>(null)
   const [restored, setRestored] = useState(false)
+  // البريد عند التحقق: دخل بالجوال فقط ⇐ يكتب بريده المسجّل كاملاً قبل الإرسال إليه
+  const [verifyEmail, setVerifyEmail] = useState<null | string>(null)
   const [checking, setChecking] = useState(false)
 
   const categories = [...new Set(items.map((item) => item.category).filter(Boolean))].slice(0, 12)
@@ -127,9 +129,11 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
   }
   const sendVerifyCode = async (kind: VerifyChannel["kind"]) => {
     if (!verify || verify.busy) return
+    if (kind === "email" && verifyEmail === null) { setVerifyEmail(""); setError(""); return }
+    if (kind === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test((verifyEmail || "").trim())) { setError("اكتب بريدك الإلكتروني المسجّل كاملاً"); return }
     setVerify({ ...verify, busy: true }); setError("")
     try {
-      await postAction({ action: "profile_otp", phone: phone, channel: kind })
+      await postAction({ action: "profile_otp", phone: phone, channel: kind, ...(kind === "email" ? { email: (verifyEmail || "").trim().toLowerCase() } : {}) })
       setVerify((current) => current && { ...current, sent: kind, code: "", busy: false })
     } catch (err) {
       setError(err instanceof Error ? err.message : "تعذر إرسال الرمز")
@@ -264,7 +268,9 @@ export function GuestProfilePopup({ api, device, items, initial, edit = false, l
                 <p className="mt-1 text-sm leading-7 text-[#6b7590]">لحماية بياناتك نرسل رمز تحقق لصاحب الرقم، ثم نسترجع بياناتك على هذا الجهاز دون كتابتها من جديد</p>
               </div>
               {!verify.channels.length && <p className="rounded-2xl bg-amber-50 px-3.5 py-2.5 text-[13px] leading-6 text-amber-800">لا يمكن إرسال رمز تحقق الآن — اطلب من المتجر تحديث بياناتك، أو تابع الطلب بدون حفظ البيانات</p>}
-              {verify.channels.map((channel) => (
+              {verify.channels.map((channel) => channel.kind === "email" && verifyEmail !== null && verify.sent !== "email" ? (
+                <EmailConfirmField key="email" masked={channel.to} value={verifyEmail} busy={verify.busy} onChange={setVerifyEmail} onSend={() => void sendVerifyCode("email")} onCancel={() => { setVerifyEmail(null); setError("") }} />
+              ) : (
                 <button key={channel.kind} type="button" disabled={verify.busy} onClick={() => void sendVerifyCode(channel.kind)}
                   className={`flex h-[54px] items-center gap-3 rounded-2xl border-2 px-4 text-start text-[14px] font-bold transition disabled:opacity-60 ${verify.sent === channel.kind ? "border-emerald-500 bg-emerald-50 text-emerald-900" : "border-[#edf0f5] bg-white text-[#1e2a4a]"}`}>
                   {channel.kind === "whatsapp" ? <MessageCircle className="h-5 w-5 shrink-0 text-emerald-600" /> : channel.kind === "sms" ? <MessageSquareText className="h-5 w-5 shrink-0 text-[#9aa3b8]" /> : <Mail className="h-5 w-5 shrink-0 text-[#9aa3b8]" />}
@@ -524,6 +530,9 @@ export function GuestAccessDialog({ api, device, mode, onClose, onResult }: {
   const [code, setCode] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  // دخل برقم الواتس اب واختار البريد ⇐ يكتب بريده المسجّل كاملاً (الشاشة الأولى لم تطلبه)
+  const [confirmEmail, setConfirmEmail] = useState<null | string>(null)
+  const typedEmail = () => (confirmEmail || "").trim().toLowerCase()
 
   const post = async (payload: Record<string, unknown>) => {
     const response = await fetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ device, ...payload }) })
@@ -556,12 +565,15 @@ export function GuestAccessDialog({ api, device, mode, onClose, onResult }: {
     }
   })
   const sendCode = (channel: Channel) => guard(async () => {
-    await post({ action: "profile_otp", phone: value(), channel: channel.kind })
+    const needsEmail = channel.kind === "email" && idKind !== "email"
+    if (needsEmail && confirmEmail === null) { setConfirmEmail(""); return }
+    if (needsEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(typedEmail())) throw new Error("اكتب بريدك الإلكتروني المسجّل كاملاً")
+    await post({ action: "profile_otp", phone: value(), channel: channel.kind, ...(needsEmail ? { email: typedEmail() } : {}) })
     setSent({ kind: channel.kind, to: channel.to }); setCode(""); setStep("code")
   })
   const resend = () => guard(async () => {
     if (mode === "join" && join) await post({ action: "loyalty_otp", new_only: true, ...join })
-    else if (sent) await post({ action: "profile_otp", phone: value(), channel: sent.kind })
+    else if (sent) await post({ action: "profile_otp", phone: value(), channel: sent.kind, ...(sent.kind === "email" && idKind !== "email" ? { email: typedEmail() } : {}) })
     setCode("")
   })
   const confirm = () => guard(async () => {
@@ -614,7 +626,9 @@ export function GuestAccessDialog({ api, device, mode, onClose, onResult }: {
                 )}
             </>
           )}
-          {step === "channel" && channels.map((channel) => (
+          {step === "channel" && channels.map((channel) => channel.kind === "email" && idKind !== "email" && confirmEmail !== null ? (
+            <EmailConfirmField key="email" masked={channel.to} value={confirmEmail} busy={busy} onChange={setConfirmEmail} onSend={() => void sendCode(channel)} onCancel={() => { setConfirmEmail(null); setError("") }} />
+          ) : (
             <button key={channel.kind} type="button" disabled={busy} onClick={() => void sendCode(channel)}
               className="flex h-[54px] items-center gap-3 rounded-2xl border-2 border-[#edf0f5] bg-white px-4 text-start text-[14px] font-bold disabled:opacity-60">
               {icon(channel.kind)}<span className="min-w-0 flex-1">إرسال الرمز {via(channel.kind)} <b dir="ltr" className="inline-block">{channel.to}</b></span>
@@ -631,7 +645,7 @@ export function GuestAccessDialog({ api, device, mode, onClose, onResult }: {
         <div className="shrink-0 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3">
           {error && <p role="alert" className="mb-2.5 rounded-2xl bg-rose-50 px-4 py-2.5 text-sm font-bold text-rose-700">{error}</p>}
           <div className="grid grid-cols-[auto_1fr] gap-2">
-            <button type="button" onClick={() => { setError(""); if (step === "id") onClose(); else { setStep("id"); setCode("") } }} className="h-[54px] rounded-2xl bg-[#f1f3f8] px-5 font-bold text-[#4a5578]">{step === "id" ? "إلغاء" : "رجوع"}</button>
+            <button type="button" onClick={() => { setError(""); setConfirmEmail(null); if (step === "id") onClose(); else { setStep("id"); setCode("") } }} className="h-[54px] rounded-2xl bg-[#f1f3f8] px-5 font-bold text-[#4a5578]">{step === "id" ? "إلغاء" : "رجوع"}</button>
             {step !== "channel" ? (
               <button type="button" onClick={() => void (step === "id" ? proceed() : confirm())} disabled={busy}
                 className={`flex h-[54px] items-center justify-center gap-2 rounded-2xl text-[17px] font-extrabold disabled:opacity-60 ${mode === "join" ? "bg-amber-500 text-[#1e2a4a]" : "bg-[#1e2a4a] text-white"}`}>
@@ -640,6 +654,27 @@ export function GuestAccessDialog({ api, device, mode, onClose, onResult }: {
             ) : <span />}
           </div>
         </div>
+      </div>
+    </div>
+  )
+}
+
+// البريد عند التحقق لمن دخل بالجوال: يكتب البريد المسجّل كاملاً (يُعرض مقنّعاً تلميحاً) ثم «إرسال» — الخادم يطابقه قبل الإرسال
+function EmailConfirmField({ masked, value, busy, onChange, onSend, onCancel }: { masked: string; value: string; busy: boolean; onChange: (value: string) => void; onSend: () => void; onCancel: () => void }) {
+  return (
+    <div className="grid gap-2 rounded-2xl border-2 border-emerald-500 bg-emerald-50/60 p-3">
+      <div className="flex items-center gap-2 text-[13.5px] font-bold text-[#1e2a4a]">
+        <Mail className="h-5 w-5 shrink-0 text-emerald-600" />
+        <span className="min-w-0 flex-1">اكتب بريدك المسجّل كاملاً <b dir="ltr" className="inline-block font-semibold text-[#6b7590]">{masked}</b></span>
+        <button type="button" aria-label="إلغاء" onClick={onCancel} className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[#6b7590] hover:bg-white"><X className="h-4 w-4" /></button>
+      </div>
+      <div className="flex gap-2">
+        <input autoFocus type="email" inputMode="email" autoComplete="email" dir="ltr" style={{ textAlign: "right" }} value={value} maxLength={190}
+          onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); onSend() } }}
+          placeholder="البريد الإلكتروني" className="h-12 w-0 min-w-0 flex-1 rounded-xl border-2 border-transparent bg-white px-3 text-base font-semibold outline-none focus:border-[#1e2a4a] placeholder:font-normal placeholder:text-[#9aa3b8]" />
+        <button type="button" disabled={busy} onClick={onSend} className="flex h-12 shrink-0 items-center gap-1.5 rounded-xl bg-[#1e2a4a] px-4 text-[14px] font-bold text-white disabled:opacity-60">
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}إرسال الرمز
+        </button>
       </div>
     </div>
   )
