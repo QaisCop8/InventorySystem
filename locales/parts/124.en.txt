@@ -1,0 +1,223 @@
+Sales with no commission rule for: {0}
+Add a rule
+{0} invoice settlements are not linked yet, so their collection commission is not included
+Link receipts
+{0} commissions calculated — review them, then approve
+No new transactions to calculate in this period
+{0} commissions approved — ready to pay out
+Commission cancelled
+Amount it is based on
+Rate from salesman card
+Approve commission {0} for {1}?
+Cancel commission {0} for {1}? This transaction will not be calculated again.
+Calculate & approve commissions
+Calculate the month in one click, review, then approve
+Calculate commissions
+Calculate the full month: tiers and minimums are measured on the total of the selected period. Recalculating updates unapproved commissions only; approved ones never change.
+Summary per salesman for the period
+Approve all commissions shown for {0} salesmen? Approval cannot be undone.
+Approve all
+{0} transactions
+Returns
+Approve {0} {1} for {2}? Approval cannot be undone.
+Nothing awaiting approval in this period — press "Calculate commissions" to include new sales and receipts
+Transaction details
+No commissions with this status
+Cancel commission
+Approve commissions
+Enter an amount for at least one invoice
+The total is more than what remains on the receipt
+Amount exceeds the remaining balance of invoice: {0}
+Link receipt {0}
+Save link
+Available on receipt
+Left after linking
+No open invoices for this customer
+How much was paid on each invoice?
+Distribute automatically, oldest first
+Remaining {0}
+Amount for invoice {0}
+Not calculated
+Link receipts to invoices
+Collection commission is based on what the customer actually paid on the salesman's invoices
+{0} settlements recorded in "Invoice settlement" are ready to link automatically
+You will not need to enter them again
+{0} settlements linked
+Link all
+Receipts not linked yet
+All periods — posted receipts of customers with open salesman invoices. No accounting entry is created
+Search by receipt number or customer
+All receipts are linked
+Receipts linked in this period
+No linked receipts in this period
+Link saved
+Unlink receipt {0} from invoice {1}? Its unapproved commission is removed too.
+Salesmen performance
+Who sold the most, what we earned, and which commissions are due
+{0} commissions awaiting approval: {1}
+Review and approve
+Due for payout: {0}
+Pay salesmen
+{0} invoice settlements are not included in collection commission
+Link them now
+Calculated commissions
+Salesmen ranking
+Commission appears after you calculate the period in "Calculation & approval"
+No posted invoices with a salesman in this period — choose the salesman on the sales invoice to see performance here
+Net sales — last 6 months
+Commissions — last 6 months
+All targets
+No targets in this period
+Amount exceeds what is due to the salesman ({0})
+Amount exceeds the remaining balance of the payment voucher ({0})
+Paid {0} {1} to {2}
+Due for payout
+No posted payment voucher is available for this branch and currency. Create and post a payment voucher for the salesman, then come back.
+Open payment vouchers
+Posted vouchers of the same branch and currency with a remaining amount
+Applied automatically to the oldest approved commissions
+Commission
+Commission statements & payout
+What each salesman is owed now, and what they have received
+Hide log
+Salesmen balances
+Due = approved commissions after returns, less what was paid (all periods)
+Owes the company
+Due for payout
+Paid
+No commissions yet — start from "Calculation & approval"
+Statement of {0}
+Period commissions
+Returns deducted
+The statement balance includes commissions not approved yet: {0}
+No transactions for this salesman up to the end of the period
+Who approved, cancelled or paid, and when — in the selected period
+On sales
+Percent of the net invoice
+On profit
+Percent of sale less cost
+On collection
+Percent of what the customer paid
+The rate grows as they sell more
+Total sales of the period
+Sales target achievement
+Profit target achievement
+Collection target achievement
+from {0}: {1}
+{0} of profit
+{0} of collected amounts
+{0} of net sales
+Add at least one tier
+Complete the threshold and rate of every tier
+A tier rate cannot exceed 100
+Enter a commission rate between 0 and 100
+Set the rule start date
+End date is before the start date
+Rule saved. Recalculate to apply it to calculated commissions that are not approved
+Edit commission rule
+1. Who is this commission for?
+2. What is it based on?
+The tier is decided by
+Needs a salesman target covering the full period (Salesmen targets screen)
+From achievement %
+From sales of
+Threshold of tier {0}
+Rate of tier {0}
+Delete tier
+When a higher tier is reached its rate applies to all sales of the period, not just the excess
+Try it:
+Collection of
+Profit of
+Sales of
+Trial amount
+and target achievement %
+Target achievement
+→ commission
+3. When does it apply?
+Until (optional)
+More conditions and rule name (optional)
+If left empty: {0}
+Minimum collected amount
+Minimum period sales to earn commission
+Rule stopped
+Rule activated
+Set how much a salesman earns, and on what
+New rule
+Stopped rules
+Active rules
+If several rules match the same sale, the most specific one applies (salesman + customer before salesman only); if equal, the newest
+Show active rules
+Show stopped
+Minimum {0}
+From {0} to {1}
+{0} commissions
+No stopped rules
+No rules yet. Add one rule for all salesmen to get started.
+Rates from the salesman card
+Used automatically for a salesman with no rule of their own, ahead of "All salesmen" rules
+Open salesman cards
+Sales {0}
+Stop rule
+Stop rule "{0}"? Commissions already approved are not affected.
+Percent of sales
+Percent of profit
+Percent of collection
+Partially paid
+What each salesman earns
+Salesmen targets
+Link receipts
+For collection commission
+Calculation & approval
+At the end of each month
+Statements & payout
+Pay and print the statement
+Salesmen & commissions
+Commission steps
+Last month
+Choose the branch and currency
+The target period is not valid
+Enter at least one target
+Edit target
+New target
+{0} target
+One target is enough; leave the rest empty
+Target deleted
+Not started
+Ended
+Last day
+{0} days left
+Set a target for each salesman and track progress
+Repeat for next month
+No targets in this period — press "New target"
+Target saved
+Delete target
+Delete the target of {0}?
+Rule name is required
+The commission basis is not valid
+The end date is before the start date
+Commission rate must be more than zero and at most 100
+Two tiers have the same threshold
+Enter at least one target greater than zero
+Target not found
+Another target for the same salesman, branch and currency overlaps this period
+Choose a receipt and an amount for at least one invoice
+The invoice is repeated in the same link
+The receipt does not exist or is not posted
+The linked total is more than what remains on the receipt
+The invoice is not posted or has no salesman
+Invoice {0} does not match the customer, branch and currency of the receipt
+Amount exceeds the remaining balance of invoice {0}
+Cannot unlink: its commission is approved, cancelled or paid
+Select at least one commission
+Some of the selected commissions changed (recalculated or approved) — refresh the page and try again
+Choose the salesman, branch and currency
+Choose a posted payment voucher of the same branch and currency
+Amount exceeds the remaining balance of the payment voucher
+Could not apply the amount to the approved commissions
+The calculation period is not valid
+Rule "{0}" depends on the salesman target, and no target covers the full period for {1} — add it in Salesmen targets, then recalculate
+You do not have permission on this branch
+Invalid period: the start date must not be after the end date
+Unknown view requested
+Could not load salesmen commissions
+Could not complete the commission operation

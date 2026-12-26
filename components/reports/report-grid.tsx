@@ -156,6 +156,7 @@ export function ReportGrid<T extends Record<string, any>>({
           header: column.label, name, width: column.width ?? "*", minWidth: column.minWidth ?? (isNumber ? 110 : 120), isReadOnly: true,
           dataType: isNumber ? "Number" : undefined,
           format: isNumber ? `n${column.decimals ?? 2}` : undefined,
+          withoutFractions: isNumber && column.decimals === 0, // أعداد (فواتير، عملاء): بلا «4.00»
           ...(customTotal ? { isFooterCustomValue: true, footerCustomValue: footerValue } : {}),
           body: column.render ? (cell: any) => column.render!(cell.item ?? cell.row?.dataItem)
             : links[column.key] ? (cell: any) => {

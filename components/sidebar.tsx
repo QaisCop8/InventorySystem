@@ -182,11 +182,24 @@ export const menuItems: MenuItem[] = [
           { title: tr("المشتركين"), section: "subscribers", icon: UserCheck },
           { title: tr("بوابة العملاء"), section: "customer-portal", icon: Globe },
           { title: tr("المندوبين"), section: "salesmen", icon: UserCheck },
-          { title: tr("عمولات المندوبين"), section: "salesman-commissions", icon: WalletCards },
           { title: tr("نماذج العملاء والأصناف"), section: "customer-product-templates", icon: Grid3x3 },
           { title: tr("العروض والأسعار الخاصة"), section: "promotions", icon: Megaphone },
           { title: tr("السيارات"), section: "cars", icon: Car },
           { title: tr("السائقين"), section: "drivers", icon: IdCard },
+        ],
+      },
+      {
+        // شاشات العمولات مرتبة حسب خطوات العمل (COMMISSION_STEPS في components/salesmen/commissions/commission-shared.tsx)
+        title: tr("عمولات وأداء المندوبين"),
+        section: "salesman-commission-files",
+        icon: WalletCards,
+        submenu: [
+          { title: tr("لوحة أداء المندوبين"), section: "salesman-commissions", icon: LayoutDashboard },
+          { title: tr("قواعد العمولات"), section: "commission-rules", icon: DollarSign },
+          { title: tr("أهداف المندوبين"), section: "salesman-targets", icon: TrendingUp },
+          { title: tr("ربط المقبوضات بالفواتير"), section: "commission-collections", icon: ListChecks },
+          { title: tr("احتساب واعتماد العمولات"), section: "commission-approval", icon: ClipboardCheck },
+          { title: tr("كشوف وصرف العمولات"), section: "commission-payouts", icon: WalletCards },
         ],
       },
       {

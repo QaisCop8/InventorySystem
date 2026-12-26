@@ -60,7 +60,6 @@ const CashVan = lazyDefault(() => import("@/components/sales/cash-van"))
 const QuickSalesOrderPage = lazyDefault(() => import("@/components/sales/quick-sales-order-page"))
 const Drivers = lazyDefault(() => import("@/components/products/drivers"))
 const SalesmenPage = lazyDefault(() => import("@/components/salesmen/salesmen-pages"))
-const SalesmanCommissionPage = lazyDefault(() => import("@/components/salesmen/salesman-commission-page"))
 const ExchangeRates = lazyNamed(() => import("@/components/data/exchange-rates"), "ExchangeRates")
 const ExchangeRatesReport = lazyNamed(() => import("@/components/reports/exchange-rates-report"), "ExchangeRatesReport")
 const BatchMovements = lazyNamed(() => import("@/components/inventory/batch-movements"), "BatchMovements")
@@ -377,7 +376,12 @@ const componentMap: Record<string, React.ComponentType<any>> = {
   suppliers: (props: any) => <Customers {...props} isSupplier={true} />,
   subscribers: (props: any) => <Customers {...props} isSubscriber={true} />,
   salesmen: SalesmenPage,
-  "salesman-commissions": SalesmanCommissionPage,
+  "salesman-commissions": lazyDefault(() => import("@/components/salesmen/commissions/commission-dashboard")),
+  "commission-rules": lazyDefault(() => import("@/components/salesmen/commissions/commission-rules")),
+  "salesman-targets": lazyDefault(() => import("@/components/salesmen/commissions/salesman-targets")),
+  "commission-collections": lazyDefault(() => import("@/components/salesmen/commissions/commission-collections")),
+  "commission-approval": lazyDefault(() => import("@/components/salesmen/commissions/commission-approval")),
+  "commission-payouts": lazyDefault(() => import("@/components/salesmen/commissions/commission-payouts")),
   cars: Cars,
   "cash-van": CashVan,
   "bill-notes-in": lazyNamed(() => import("@/components/bill-notes/bill-notes-issue"), "BillNotesInIssue"),

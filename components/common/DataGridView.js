@@ -1190,7 +1190,7 @@ createButtonTemplate = (col) => (ctx) => {
             const _customFooter = this.props.scheme.columns.filter((c) => c.name === col.name);
             const customFooter = _customFooter && _customFooter.length > 0 ? _customFooter[0] : null;
             if (customFooter && customFooter.isFooterCustomValue) {
-              if (col._hdr.trim() !== '') e.cell.textContent = Util.formatNumber(customFooter.footerCustomValue, Util.getSystemSetting(17));
+              if (col._hdr.trim() !== '') e.cell.textContent = Util.formatNumber(customFooter.footerCustomValue, customFooter.withoutFractions ? 0 : Util.getSystemSetting(17));
               else e.cell.textContent = customFooter.footerCustomValue;
             }
           }

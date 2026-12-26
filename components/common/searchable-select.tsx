@@ -63,7 +63,8 @@ export function SearchableSelect<T extends Record<string, any>>({
         dir={appDir()}
         align="start"
         collisionPadding={12}
-        className="z-[3100] w-[var(--radix-popover-trigger-width)] min-w-[220px] rounded-xl p-0 shadow-xl"
+        // pointer-events-auto: نافذة Radix المانعة (modal) توقف النقر على body، والقائمة مرسومة فيه فكانت تظهر ولا تُنقر
+        className="pointer-events-auto z-[3100] w-[var(--radix-popover-trigger-width)] min-w-[220px] rounded-xl p-0 shadow-xl"
       >
         <Command shouldFilter={false}>
           <CommandInput placeholder={searchPlaceholder} className="text-start" value={search} onValueChange={setSearch} />

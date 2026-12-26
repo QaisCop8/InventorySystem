@@ -184,7 +184,7 @@ Remember me on this device
 Verifying…
 Fine-grained sessions and permissions
 Sign in
-Sign in to continue to the management portal
+Sign in to continue to company management
 Multiple companies
 Don't have an account?
 Track the status of every company

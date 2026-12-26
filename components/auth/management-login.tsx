@@ -89,7 +89,7 @@ export function ManagementLogin({ onLogin, footer }: Props) {
       { icon: Database, title: tr("اشتراكات وتراخيص"), text: tr("متابعة حالة كل شركة") },
       { icon: ShieldCheck, title: tr("أمان وصلاحيات"), text: tr("جلسات وصلاحيات دقيقة") },
     ]}>
-    <AuthHeading title={tr("تسجيل الدخول")} text={tr("سجّل الدخول للمتابعة إلى بوابة الإدارة")} />
+    <AuthHeading title={tr("تسجيل الدخول")} text={tr("سجّل الدخول للمتابعة إلى إدارة الشركات")} />
 
     <form onSubmit={submit} className="space-y-4">
       <div role="tablist" className="au-seg">
