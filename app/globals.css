@@ -1984,8 +1984,14 @@ td {
     background: color-mix(in srgb, var(--datagrid-header-color, #059669) 12%, #ffffff) !important;
     border-color: color-mix(in srgb, var(--datagrid-header-color, #059669) 40%, #ffffff) !important;
   }
-  .voucher-summary-bar :is(.text-emerald-700, .text-emerald-600) {
+  .voucher-summary-bar :is(.text-emerald-700, .text-emerald-600, .text-primary) {
     color: color-mix(in srgb, var(--datagrid-header-color, #059669) 65%, #0f172a) !important;
+  }
+  .voucher-summary-bar .border-emerald-200 {
+    border-color: color-mix(in srgb, var(--datagrid-header-color, #059669) 40%, #ffffff) !important;
+  }
+  .voucher-summary-bar .bg-gradient-to-br.from-emerald-500 {
+    background: color-mix(in srgb, var(--datagrid-header-color, #059669) 80%, #0f172a) !important;
   }
   .dark .voucher-summary-bar,
   .dark .sales-order-form-body > div > .voucher-summary-bar {

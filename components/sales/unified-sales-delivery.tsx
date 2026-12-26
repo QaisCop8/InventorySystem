@@ -4255,7 +4255,7 @@ export default function UnifiedSalesDelivery({
               </div>
             </fieldset>
 
-            <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50 p-4 shadow-sm sm:p-5">
+            <div className="voucher-summary-bar rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50 p-4 shadow-sm sm:p-5">
               <div className="mb-4 flex items-center gap-2 text-sm font-bold text-emerald-700">
                 <Calculator className="h-3.5 w-3.5" />
                 {tr("ملخص المبالغ")}

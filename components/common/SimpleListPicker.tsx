@@ -2,10 +2,10 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Plus } from "lucide-react"
+import { Coins, Layers, Package, Plus, Search, Tags } from "lucide-react"
 import { openLookupAdd, watchReturn, type LookupAddTarget } from "@/lib/lookup-add"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { SoftPopupHeader, softPopup } from "@/components/ui/soft-popup"
 
 export interface SimpleListPickerItem {
   id: number | string
@@ -60,32 +60,40 @@ export default function SimpleListPicker({ open, onOpenChange, title, items, onS
     return items.filter((item) => item.label.toLowerCase().includes(normalized))
   }, [items, query])
 
+  // أيقونة النافذة من نوع القائمة (وحدة/عملة/فئة سعر) — تصميم النوافذ الصغيرة الموحّد (components/ui/soft-popup.tsx)
+  const icon = /وحد/.test(title) ? <Package /> : /عمل/.test(title) ? <Coins /> : /فئ|سعر/.test(title) ? <Tags /> : <Layers />
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-w-md"
+        hideCloseButton
+        data-ui-free=""
+        className={`max-w-[440px] ${softPopup.dialog}`}
         dir={appDir()}
         onPointerDownOutside={(event) => event.preventDefault()}
         onInteractOutside={(event) => event.preventDefault()}
       >
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-        </DialogHeader>
+        <DialogTitle className="sr-only">{title}</DialogTitle>
+        <DialogDescription className="sr-only">{tr("ابحث بالاسم ثم اضغط على العنصر لاختياره")}</DialogDescription>
+        <SoftPopupHeader icon={icon} title={title} subtitle={tr("ابحث بالاسم ثم اضغط على العنصر لاختياره")} onClose={() => onOpenChange(false)} />
         <div className="flex gap-2">
-          <Input autoFocus placeholder={tr("بحث...")} value={query} onChange={(e) => setQuery(e.target.value)} />
-          {addTarget && <button type="button" onClick={startAdd} title={tr("إضافة {0} — يفتح في تبويب جديد", tr(addTarget.title))}
-            className="flex shrink-0 items-center gap-1 rounded-md border border-input px-3 text-sm text-slate-600 hover:border-primary hover:text-primary">
+          <label className={`${softPopup.field} flex-1`}>
+            <Search className="h-[18px] w-[18px] shrink-0 text-slate-400" />
+            <input autoFocus className={softPopup.input} placeholder={tr("بحث...")} value={query} onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && filtered.length === 1) { e.preventDefault(); onSelect(filtered[0]); onOpenChange(false) } }} />
+          </label>
+          {addTarget && <button type="button" onClick={startAdd} title={tr("إضافة {0} — يفتح في تبويب جديد", tr(addTarget.title))} className={softPopup.softButton}>
             <Plus className="h-4 w-4" />{tr("إضافة")}</button>}
         </div>
-        <div className="max-h-80 overflow-y-auto rounded-md border border-slate-200">
+        <div className="-mx-1 flex max-h-[min(320px,45dvh)] flex-col gap-1.5 overflow-y-auto px-1">
           {filtered.length === 0 ? (
-            <div className="p-4 text-center text-sm text-slate-400">{tr("لا توجد نتائج")}</div>
+            <div className="rounded-2xl border-2 border-dashed border-slate-200 p-5 text-center text-sm text-slate-400">{tr("لا توجد نتائج")}</div>
           ) : (
             filtered.map((item) => (
               <button
                 key={item.id}
                 type="button"
-                className="block w-full border-b border-slate-100 px-3 py-2 text-start text-sm last:border-b-0 hover:bg-slate-50"
+                className={softPopup.item}
                 onClick={() => {
                   onSelect(item)
                   onOpenChange(false)
@@ -96,6 +104,7 @@ export default function SimpleListPicker({ open, onOpenChange, title, items, onS
             ))
           )}
         </div>
+        <button type="button" className={`${softPopup.secondary} w-full`} onClick={() => onOpenChange(false)}>{tr("إلغاء")}</button>
       </DialogContent>
     </Dialog>
   )

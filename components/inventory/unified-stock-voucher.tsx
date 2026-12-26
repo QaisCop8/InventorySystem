@@ -2814,7 +2814,7 @@ export default function UnifiedStockVoucher({
           </Tabs>
 
           {/* ملخص المبالغ */}
-          <div className="mt-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_10px_30px_-18px_rgba(15,23,42,.25)] sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+          <div className="voucher-summary-bar mt-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_10px_30px_-18px_rgba(15,23,42,.25)] sm:p-5 dark:border-slate-800 dark:bg-slate-900">
             <div className="mb-3 flex items-center gap-2.5 text-sm font-bold text-slate-800 dark:text-slate-100">
               <span className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-sm">
                 <Calculator className="h-3.5 w-3.5" />
