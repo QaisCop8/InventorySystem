@@ -87,7 +87,7 @@ export default function ManagementSignupPage() {
         <div className="py-2 text-center">
           <span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-[#e3f3ea] text-[#1a6a43]"><CheckCircle2 className="h-8 w-8" /></span>
           <h2 className="mt-5 text-2xl font-extrabold">{tr("تم إنشاء الحساب بنجاح")}</h2>
-          <p className="mx-auto mt-2 max-w-sm text-sm leading-7 text-[#66746c]">{tr("يمكنك الآن تسجيل الدخول إلى بوابة الإدارة وإضافة شركتك الأولى.")}</p>
+          <p className="mx-auto mt-2 max-w-sm text-sm leading-7 text-[#66746c]">{tr("يمكنك الآن تسجيل الدخول إلى إدارة الشركات وإضافة شركتك الأولى.")}</p>
           <Link href="/management/login" className="au-btn group mt-7">
             {tr("الذهاب لتسجيل الدخول")}<ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
           </Link>

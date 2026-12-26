@@ -2030,6 +2030,29 @@ td {
     background-color: #0f2227 !important;
   }
 
+  /* بطاقات رأس السندات المالية (قبض/صرف/شيكات/إشعار/قيد) بنفس خلفية إرسالية المبيعات */
+  .voucher-soft-card {
+    border-radius: 0.75rem !important;
+    border-color: #cfe7dd !important;
+    background: linear-gradient(180deg, #eef8f3 0%, #f5fbf8 100%) !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05) !important;
+  }
+
+  .voucher-soft-card
+    :is(input:not([type="checkbox"], [type="radio"], :disabled, [readonly]), textarea:not(:disabled, [readonly]), select:not(:disabled), button[role="combobox"]:not(:disabled), .p-dropdown:not(.p-disabled), .date-time-control) {
+    background-color: #ffffff !important;
+  }
+
+  .dark .voucher-soft-card {
+    border-color: #2d474b !important;
+    background: #183137 !important;
+  }
+
+  .dark .voucher-soft-card
+    :is(input:not([type="checkbox"], [type="radio"], :disabled, [readonly]), textarea:not(:disabled, [readonly]), select:not(:disabled), button[role="combobox"]:not(:disabled), .p-dropdown:not(.p-disabled), .date-time-control) {
+    background-color: #0f2227 !important;
+  }
+
   .sales-order-form-body > div > .grid {
     align-items: start;
   }

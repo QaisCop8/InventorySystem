@@ -161,7 +161,7 @@ The passwords do not match
 The passwords match
 Already have an account?
 from one account
-You can now sign in to the management portal and add your first company.
+You can now sign in to company management and add your first company.
 Unable to confirm the email
 Email confirmed successfully
 Confirming your email...

@@ -534,7 +534,7 @@ export default function UnifiedCreditNote({
             <fieldset disabled={isLocked} className="contents">
               <div className="grid gap-4 lg:grid-cols-2">
                 {/* تفاصيل السند */}
-                <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                <div className="space-y-3 voucher-soft-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                   <div className="flex items-center gap-2 text-sm font-bold text-emerald-700">
                     <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 ring-1 ring-emerald-100">
                       <FileText className="h-3.5 w-3.5" />
@@ -654,7 +654,7 @@ export default function UnifiedCreditNote({
                 </div>
 
                 {/* تفاصيل العميل */}
-                <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                <div className="space-y-3 voucher-soft-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-sm font-bold text-blue-700">
                       <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 ring-1 ring-blue-100">
@@ -737,7 +737,7 @@ export default function UnifiedCreditNote({
 
               {/* الضريبة والمبالغ */}
               <div className="mt-4 grid gap-4 lg:grid-cols-2">
-                <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                <div className="space-y-3 voucher-soft-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                   <div className="flex items-center gap-2 text-sm font-bold text-amber-700">
                     <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-50 ring-1 ring-amber-100">
                       <Percent className="h-3.5 w-3.5" />
@@ -799,7 +799,7 @@ export default function UnifiedCreditNote({
                   </div>
                 </div>
 
-                <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                <div className="space-y-3 voucher-soft-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                   <div className="flex items-center gap-2 text-sm font-bold text-amber-700">
                     <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-50 ring-1 ring-amber-100">
                       <Wallet className="h-3.5 w-3.5" />

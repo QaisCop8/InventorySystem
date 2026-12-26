@@ -2222,7 +2222,7 @@ export default function UnifiedReceiptVoucher({
             <fieldset disabled={isLocked} className="contents">
             {/* تفاصيل السند + تفاصيل العميل */}
             <div className="grid gap-4 lg:grid-cols-2">
-              <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+              <div className="space-y-3 voucher-soft-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                 <div className="flex items-center gap-2 text-sm font-bold text-emerald-700">
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 ring-1 ring-emerald-100">
                     <FileText className="h-3.5 w-3.5" />
@@ -2330,7 +2330,7 @@ export default function UnifiedReceiptVoucher({
                 </div>
               </div>
 
-              <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+              <div className="space-y-3 voucher-soft-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-sm font-bold text-blue-700">
                     <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 ring-1 ring-blue-100">
@@ -2515,7 +2515,7 @@ export default function UnifiedReceiptVoucher({
               </div>
             </div>
 
-            <div className="mt-4 grid gap-1.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <div className="mt-4 grid gap-1.5 voucher-soft-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
               <div className="flex items-center gap-2 text-sm font-bold text-slate-600">
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 ring-1 ring-slate-200">
                   <MessageSquare className="h-3.5 w-3.5" />

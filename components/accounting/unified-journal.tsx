@@ -1096,7 +1096,7 @@ export default function UnifiedJournal({
             <Messages innerRef={messagesRef} />
 
             <fieldset className="contents min-w-0">
-            <div className="grid shrink-0 gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+            <div className="grid shrink-0 gap-2 voucher-soft-card rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
               <div className="flex items-center gap-2 text-sm font-bold text-emerald-700">
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 ring-1 ring-emerald-100">
                   <FileText className="h-3.5 w-3.5" />

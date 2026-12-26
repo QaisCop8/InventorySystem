@@ -260,7 +260,7 @@ export default function UnifiedChequePaymentVoucher() {
                     <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3 sm:p-5">
                         <Messages innerRef={messagesRef} />
                         {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-                        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                        <section className="voucher-soft-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                             <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-slate-800"><BookOpen className="h-4 w-4 text-emerald-600" />{tr("بيانات السند")}</h3>
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                                 <div className="min-w-0 space-y-2"><Label htmlFor="cheque-payment-book">{tr("دفتر السندات *")}</Label><FocusDropdown inputId="cheque-payment-book" value={form.vch_book_id} options={voucherBooks} optionLabel="name" optionValue="id" filter disabled={!!form.id || saving} placeholder={tr("اختر دفتر السندات")} className="invoice-currency-dropdown w-full" panelClassName="invoice-currency-dropdown-panel" appendTo="self" onChange={event => handleBookChange(event.value ?? null)} /></div>
