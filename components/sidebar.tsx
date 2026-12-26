@@ -189,20 +189,6 @@ export const menuItems: MenuItem[] = [
         ],
       },
       {
-        // شاشات العمولات مرتبة حسب خطوات العمل (COMMISSION_STEPS في components/salesmen/commissions/commission-shared.tsx)
-        title: tr("عمولات وأداء المندوبين"),
-        section: "salesman-commission-files",
-        icon: WalletCards,
-        submenu: [
-          { title: tr("لوحة أداء المندوبين"), section: "salesman-commissions", icon: LayoutDashboard },
-          { title: tr("قواعد العمولات"), section: "commission-rules", icon: DollarSign },
-          { title: tr("أهداف المندوبين"), section: "salesman-targets", icon: TrendingUp },
-          { title: tr("ربط المقبوضات بالفواتير"), section: "commission-collections", icon: ListChecks },
-          { title: tr("احتساب واعتماد العمولات"), section: "commission-approval", icon: ClipboardCheck },
-          { title: tr("كشوف وصرف العمولات"), section: "commission-payouts", icon: WalletCards },
-        ],
-      },
-      {
         title: tr("ملفات الاصناف"),
         section: "item-management-files",
         icon: Users,
@@ -463,6 +449,20 @@ export const menuItems: MenuItem[] = [
       { title: tr("مرتجع إرسالية برسم البيع"), section: "return-delivery-consignment-sale", icon: ArrowDownCircle },
       { title: tr("مرتجع مبيعات"), section: "return-sell", icon: FileMinus2 },
       { title: tr("البيع المتجول"), section: "cash-van", icon: Truck },
+    ],
+  },
+  {
+    // شاشات العمولات مرتبة حسب خطوات العمل (COMMISSION_STEPS في components/salesmen/commissions/commission-shared.tsx)
+    title: tr("عمولات وأداء المندوبين"),
+    id: "salesman-commissions-menu",
+    icon: WalletCards,
+    submenu: [
+      { title: tr("لوحة أداء المندوبين"), section: "salesman-commissions", icon: LayoutDashboard },
+      { title: tr("قواعد العمولات"), section: "commission-rules", icon: DollarSign },
+      { title: tr("أهداف المندوبين"), section: "salesman-targets", icon: TrendingUp },
+      { title: tr("ربط المقبوضات بالفواتير"), section: "commission-collections", icon: ListChecks },
+      { title: tr("احتساب واعتماد العمولات"), section: "commission-approval", icon: ClipboardCheck },
+      { title: tr("كشوف وصرف العمولات"), section: "commission-payouts", icon: WalletCards },
     ],
   },
   {
