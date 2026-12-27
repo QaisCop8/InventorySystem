@@ -317,7 +317,7 @@ export default function VoucherBookPermissions() {
       </div>
 
       <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
-        <DialogContent className="max-w-sm p-0 overflow-hidden" dir={appDir()}>
+        <DialogContent data-search-popup="" className="max-w-sm p-0 overflow-hidden" dir={appDir()}>
           <DialogHeader className="border-b px-4 py-3">
             <DialogTitle className="text-base">{tr("بحث دفاتر السندات")}</DialogTitle>
           </DialogHeader>

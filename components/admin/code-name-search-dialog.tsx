@@ -76,7 +76,7 @@ export default function CodeNameSearchDialog<T>({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
+      <DialogContent data-search-popup=""
         hideCloseButton
         dir={appDir()}
         className="flex h-[min(620px,calc(100dvh-2rem))] w-[min(720px,calc(100vw-1.5rem))] max-w-[calc(100vw-1.5rem)] flex-col gap-0 overflow-hidden rounded-2xl border-0 bg-slate-50 p-0 shadow-2xl ring-1 ring-slate-900/10"

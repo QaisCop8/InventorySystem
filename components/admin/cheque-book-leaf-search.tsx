@@ -169,7 +169,7 @@ export default function ChequeBookLeafSearch({ open, onOpenChange, bankAccountId
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
+      <DialogContent data-search-popup=""
         hideCloseButton
         className="w-[90vw] max-w-2xl h-auto max-h-[76vh] overflow-hidden rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-2xl backdrop-blur sm:p-4"
         dir={appDir()}

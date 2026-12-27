@@ -65,7 +65,7 @@ export default function SimpleListPicker({ open, onOpenChange, title, items, onS
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
+      <DialogContent data-search-popup=""
         hideCloseButton
         data-ui-free=""
         className={`max-w-[440px] ${softPopup.dialog}`}

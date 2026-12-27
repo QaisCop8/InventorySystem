@@ -2506,7 +2506,7 @@ export default function UnifiedStockVoucher({
               disabled صريح على الحقل نفسه. لذا كل حقل هنا يحمل disabled={isLocked} صراحة عدا رقم السند. */}
           <>
             {/* تفاصيل السند (يضم أيضاً العميل/المستودعات ضمن نفس البطاقة) */}
-            <div className="stock-voucher-details-fields relative min-w-0 shrink-0 space-y-3 overflow-hidden rounded-xl border border-slate-200/80 bg-white p-3 shadow-[0_10px_30px_-18px_rgba(15,23,42,.25)] sm:rounded-2xl sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+            <div className="stock-voucher-details-fields voucher-soft-card relative min-w-0 shrink-0 space-y-3 overflow-hidden rounded-xl border border-slate-200/80 bg-white p-3 shadow-[0_10px_30px_-18px_rgba(15,23,42,.25)] sm:rounded-2xl sm:p-5 dark:border-slate-800 dark:bg-slate-900">
               <span aria-hidden className="absolute inset-y-0 start-0 w-1 bg-gradient-to-b from-emerald-500 to-teal-400" />
               <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3 text-sm font-bold text-slate-800 dark:border-slate-800 dark:text-slate-100">
                 <span className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-sm">

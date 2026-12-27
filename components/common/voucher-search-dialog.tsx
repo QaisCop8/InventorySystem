@@ -145,7 +145,7 @@ export function VoucherSearchDialog({ open, onOpenChange, vchType, title, accoun
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
+      <DialogContent data-search-popup=""
         hideCloseButton
         dir={appDir()}
         className="flex h-[100dvh] max-h-[100dvh] w-full max-w-full flex-col gap-0 overflow-hidden rounded-none border-0 bg-slate-50 p-0 shadow-2xl sm:h-[min(88dvh,780px)] sm:w-[calc(100vw-2rem)] sm:max-w-6xl sm:rounded-2xl sm:ring-1 sm:ring-slate-900/10"

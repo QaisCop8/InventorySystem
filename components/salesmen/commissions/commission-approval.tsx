@@ -87,7 +87,7 @@ export default function CommissionApproval() {
       </article>)}</div> : <Empty>{tr("لا شيء بانتظار الاعتماد في هذه الفترة — اضغط «احتساب العمولات» لحساب المبيعات والمقبوضات الجديدة")}</Empty>}
     </Panel>
     <Panel title={tr("تفاصيل الحركات")} actions={<div role="group" className="flex flex-wrap gap-1">{TABS.map((key) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} className={`rounded-full px-3 py-1.5 text-sm font-semibold ${tab === key ? "bg-emerald-700 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>{statusLabel(key)} ({all.filter((row) => row.view_status === key).length})</button>)}</div>}>
-      <ReportGrid key={tab} rows={rows} columns={columns} height="55vh" exportFileName="commissions" emptyText={tr("لا توجد عمولات بهذه الحالة")} />
+      <ReportGrid fillWidth key={tab} rows={rows} columns={columns} height="55vh" exportFileName="commissions" emptyText={tr("لا توجد عمولات بهذه الحالة")} />
     </Panel>
     <ConfirmDialogYesNo useAppDialog visible={decision !== null} title={decision?.action === "cancel" ? tr("إلغاء العمولة") : tr("اعتماد العمولات")} message={decision?.message} onConfirm={decide} onCancel={() => setDecision(null)} onDismiss={() => setDecision(null)} />
   </CommissionPage>

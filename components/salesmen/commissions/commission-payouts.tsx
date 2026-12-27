@@ -1,57 +1,68 @@
 "use client"
 
 import { tr } from "@/lib/i18n"
-import { arabicIncludes } from "@/lib/arabic-search"
+import { useAuth } from "@/components/auth/auth-context"
+import AutoCompleteAccount from "@/components/customer/auto-complete-account"
+import { Input } from "@/components/ui/input"
 import { useEffect, useMemo, useState } from "react"
 import { Banknote, FileText, History, Wallet } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ReportGrid, type ReportGridColumn } from "@/components/reports/report-grid"
 import { printReportFrom } from "@/lib/voucher-print/report-print"
-import { CommissionPage, commissionGet, commissionPost, Empty, errorText, Field, FilterBar, FormDialog, money, NumberInput, openSection, Panel, Pick, SOURCE_LABELS, useCommissionMeta, useCommissionView, useFilters, type Row } from "./commission-shared"
+import { CommissionPage, commissionGet, commissionPost, Empty, errorText, Field, FilterBar, FormDialog, money, NumberInput, openSection, Panel, SOURCE_LABELS, today, useCommissionMeta, useCommissionView, useFilters, type Row } from "./commission-shared"
 
-// كشوف وصرف العمولات: رصيد كل مندوب (كل الفترات)، صرف مبلغ واحد من سند صرف يُوزَّع تلقائياً على أقدم العمولات، وكشف حساب للطباعة.
+// كشوف وصرف العمولات: رصيد كل مندوب (كل الفترات)، صرف ينشئ سند صرف جديداً لحساب المندوب ومبلغه يُوزَّع تلقائياً على أقدم العمولات، وكشف حساب للطباعة.
 const ACTIONS: Record<string, string> = { approve: "اعتماد", post: "ترحيل", pay: "صرف", cancel: "إلغاء" }
 
 function PayDialog({ row, onClose, onPaid }: { row: Row; onClose: () => void; onPaid: (notice: string) => void }) {
+  const { user } = useAuth()
   const payable = Math.round(Number(row.payable) * 100) / 100
-  const [vouchers, setVouchers] = useState<Row[] | null>(null)
-  const [voucherId, setVoucherId] = useState("")
-  const [amount, setAmount] = useState("")
+  const [form, setForm] = useState({ amount: String(payable), vch_date: today(), cash_account_id: "", account_id: "", note: "" })
+  const [accountSaved, setAccountSaved] = useState(true)
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
-  const amountFor = (voucher?: Row) => String(Math.min(payable, voucher ? Math.round(Number(voucher.remaining) * 100) / 100 : payable))
+  const patch = (values: Partial<typeof form>) => { setForm((current) => ({ ...current, ...values })); setDirty(true); setError("") }
   useEffect(() => {
     let alive = true
-    commissionGet<{ rows: Row[] }>("vouchers", { branch_id: row.branch_id, currency_id: row.currency_id }).then(({ rows }) => {
+    // «الى حساب» = حساب المندوب، و«من حساب» = صندوق المستخدم الافتراضي لهذا الفرع والعملة (كما في سند الصرف)
+    commissionGet<{ account: Row | null }>("payout_account", { salesman_id: row.salesman_id }).then(({ account }) => {
       if (!alive) return
-      // اختيار تلقائي فقط لسند باسم المندوب نفسه (الأكبر رصيداً) — سند لحساب آخر يختاره المستخدم بنفسه
-      const pick = rows.filter((voucher) => arabicIncludes(voucher.account_name, row.salesman_name)).sort((a, b) => b.remaining - a.remaining)[0]
-      setVouchers(rows); setVoucherId(pick ? String(pick.id) : ""); setAmount(amountFor(pick))
-    }).catch((cause) => { if (alive) { setVouchers([]); setError(errorText(cause)) } })
+      setAccountSaved(Boolean(account?.saved))
+      if (account) setForm((current) => (current.account_id ? current : { ...current, account_id: String(account.id) }))
+    }).catch((cause) => { if (alive) setError(errorText(cause)) })
+    if (user?.id) fetch(`/api/settings/users-currencies-default?user_id=${encodeURIComponent(user.id)}&branch_id=${row.branch_id}`, { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null)).then((body) => {
+        const cash = Number(body?.rows?.find((item: Row) => Number(item.currency_id) === Number(row.currency_id))?.cash_account_id)
+        if (alive && cash > 0) setForm((current) => (current.cash_account_id ? current : { ...current, cash_account_id: String(cash) }))
+      }).catch(() => undefined)
     return () => { alive = false }
-  }, [row.key]) // eslint-disable-line react-hooks/exhaustive-deps
-  const voucher = vouchers?.find((item) => String(item.id) === voucherId)
+  }, [row.key, user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const save = async () => {
-    const value = Number(amount), problems: string[] = []
-    if (!voucher) problems.push(tr("اختر سند الصرف"))
+    const value = Number(form.amount), problems: string[] = []
     if (!(value > 0)) problems.push(tr("أدخل المبلغ المراد صرفه"))
     else if (value > payable + 0.009) problems.push(tr("المبلغ أكبر من المستحق للمندوب ({0})", money(payable)))
-    else if (voucher && value > Number(voucher.remaining) + 0.009) problems.push(tr("المبلغ أكبر من المتبقي في سند الصرف ({0})", money(voucher.remaining)))
+    if (!form.vch_date) problems.push(tr("أدخل تاريخ السند"))
+    if (!Number(form.cash_account_id)) problems.push(tr("اختر حساب الصندوق أو البنك"))
+    if (!Number(form.account_id)) problems.push(tr("اختر حساب المندوب"))
     if (problems.length) { setError(problems.join(" · ")); return false }
     setSaving(true); setError("")
     try {
-      await commissionPost("pay", { salesman_id: row.salesman_id, branch_id: row.branch_id, currency_id: row.currency_id, payment_voucher_id: Number(voucherId), amount: value })
-      onPaid(tr("تم صرف {0} {1} للمندوب {2}", money(value), row.currency_code, row.salesman_name)); return true
+      const result = await commissionPost<{ voucher_code: string }>("pay", { ...form, salesman_id: row.salesman_id, branch_id: row.branch_id, currency_id: row.currency_id, amount: value })
+      onPaid(tr("تم صرف {0} {1} للمندوب {2} بسند الصرف {3}", money(value), row.currency_code, row.salesman_name, result.voucher_code)); return true
     } catch (cause) { setError(errorText(cause)); return false } finally { setSaving(false) }
   }
-  return <FormDialog open icon={<Banknote />} title={tr("صرف عمولة")} subtitle={`${row.salesman_name}${row.branch_name ? ` · ${row.branch_name}` : ""}`} dirty={dirty} saving={saving} error={error} saveLabel={tr("صرف")} onSave={save} onClose={onClose} width="max-w-lg">
+  return <FormDialog open icon={<Banknote />} title={tr("صرف عمولة")} subtitle={`${row.salesman_name}${row.branch_name ? ` · ${row.branch_name}` : ""}`} dirty={dirty} saving={saving} error={error} saveLabel={tr("إنشاء سند الصرف")} onSave={save} onClose={onClose} width="max-w-lg">
     <div className="rounded-2xl bg-emerald-50 p-4 text-center text-slate-900"><span className="text-sm text-slate-600">{tr("المستحق للصرف")}</span><b dir="ltr" className="block text-3xl tabular-nums">{money(payable)} <small className="text-base">{row.currency_code}</small></b></div>
-    {vouchers && !vouchers.length ? <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-900">{tr("لا يوجد سند صرف معتمد متاح لهذا الفرع والعملة. أنشئ سند صرف للمندوب واعتمده، ثم عد إلى هنا.")}<br /><button type="button" className="font-bold underline" onClick={() => { onClose(); openSection("payment-vouchers") }}>{tr("فتح سندات الصرف")}</button></div>
-      : <Field label={tr("سند الصرف")} hint={tr("السندات المعتمدة من نفس الفرع والعملة التي بقي فيها مبلغ")}>
-        <Pick disabled={!vouchers} value={voucherId} onChange={(value) => { setVoucherId(value); setAmount(amountFor(vouchers?.find((item) => String(item.id) === value))); setDirty(true); setError("") }}
-          rows={(vouchers || []).map((item) => ({ id: item.id, name: `${item.vch_code} · ${item.vch_date} · ${item.account_name || "—"} · ${tr("المتبقي {0}", money(item.remaining))}` }))} /></Field>}
-    <Field label={tr("المبلغ")} hint={tr("يُوزَّع تلقائياً على أقدم العمولات المعتمدة")}><NumberInput value={amount} onChange={(value) => { setAmount(value); setDirty(true); setError("") }} /></Field>
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Field label={tr("المبلغ")} hint={tr("يُوزَّع تلقائياً على أقدم العمولات المعتمدة")}><NumberInput label={tr("المبلغ")} value={form.amount} onChange={(amount) => patch({ amount })} /></Field>
+      <Field label={tr("تاريخ السند")}><Input type="date" className="h-10" value={form.vch_date} onChange={(event) => patch({ vch_date: event.target.value })} /></Field>
+    </div>
+    <Field label={tr("من حساب (الصندوق / البنك)")}><AutoCompleteAccount label="" valueMode="id" value={form.cash_account_id} showCostCenterButton={false} placeholder={tr("ابحث عن حساب الصندوق")}
+      onValueChange={(value) => { if (!value) patch({ cash_account_id: "" }) }} onAccountSelect={(account) => patch({ cash_account_id: account ? String(account.id) : "" })} /></Field>
+    <Field label={tr("الى حساب (حساب المندوب)")} hint={accountSaved ? undefined : tr("لم يُحدَّد حساب في بطاقة المندوب — الحساب الذي تختاره هنا يُحفظ له للمرات القادمة")}><AutoCompleteAccount label="" valueMode="id" value={form.account_id} showCostCenterButton={false} placeholder={tr("ابحث عن حساب المندوب")}
+      onValueChange={(value) => { if (!value) patch({ account_id: "" }) }} onAccountSelect={(account) => patch({ account_id: account ? String(account.id) : "" })} /></Field>
+    <Field label={tr("ملاحظات")}><Input className="h-10" maxLength={480} value={form.note} onChange={(event) => patch({ note: event.target.value })} /></Field>
   </FormDialog>
 }
 
@@ -101,11 +112,11 @@ export default function CommissionPayouts() {
     <FilterBar filters={filters} patch={patch} meta={meta} />
     {selected && <Panel title={tr("كشف حساب {0}", selected.salesman_name)} hint={`${selected.branch_name || ""} · ${selected.currency_code || ""} · ${filters.from} – ${filters.to}`} actions={<Button variant="outline" onClick={(event) => void printReportFrom(event.currentTarget)}>{tr("طباعة")}</Button>}>
       {statement ? <><dl className="mb-3 grid grid-cols-2 gap-2 text-center text-sm md:grid-cols-5">{[[tr("رصيد سابق"), statement.opening], [tr("عمولات الفترة"), statement.earned], [tr("خصم مرتجعات"), statement.adjustments], [tr("المدفوع"), statement.paid], [tr("الرصيد"), statement.balance]].map(([label, value]) => <div key={label} className="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-900"><dt className="text-xs text-slate-500">{label}</dt><dd dir="ltr" className="mt-0.5 font-bold tabular-nums">{money(value)}</dd></div>)}</dl>
-        <ReportGrid rows={lines} columns={statementColumns} height="50vh" exportFileName="commission-statement" rowClassName={(row) => (row.__kind === "opening" ? "report-row-opening" : undefined)} />
+        <ReportGrid fillWidth rows={lines} columns={statementColumns} height="50vh" exportFileName="commission-statement" rowClassName={(row) => (row.__kind === "opening" ? "report-row-opening" : undefined)} />
         <p className="mt-2 text-xs text-slate-500">{tr("رصيد الكشف يشمل العمولات غير المعتمدة بعد: {0}", money(Number(statement.balance) - Number(statement.payable)))}</p></>
         : <Empty>{statementView.loading ? tr("جاري التحميل...") : tr("لا حركات لهذا المندوب حتى نهاية الفترة")}</Empty>}
     </Panel>}
-    {showLog && <Panel title={tr("سجل الإجراءات")} hint={tr("من اعتمد أو ألغى أو صرف، ومتى — خلال الفترة المختارة")}><ReportGrid rows={log.data?.rows || []} columns={logColumns} height="45vh" exportFileName="commission-log" emptyText={tr("لا توجد إجراءات في الفترة المحددة")} /></Panel>}
+    {showLog && <Panel title={tr("سجل الإجراءات")} hint={tr("من اعتمد أو ألغى أو صرف، ومتى — خلال الفترة المختارة")}><ReportGrid fillWidth rows={log.data?.rows || []} columns={logColumns} height="45vh" exportFileName="commission-log" emptyText={tr("لا توجد إجراءات في الفترة المحددة")} /></Panel>}
     {paying && <PayDialog row={paying} onClose={() => setPaying(null)} onPaid={(text) => { setPaying(null); setNotice(text); void reload(); void statementView.reload(); if (showLog) void log.reload() }} />}
   </CommissionPage>
 }

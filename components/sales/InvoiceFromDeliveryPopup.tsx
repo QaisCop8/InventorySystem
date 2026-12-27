@@ -337,7 +337,7 @@ export default function InvoiceFromDeliveryPopup({
 
   return (
     <Dialog open={open} onOpenChange={handleDialogOpenChange}>
-      <DialogContent
+      <DialogContent data-search-popup=""
         hideCloseButton
         className="flex h-[min(calc(100dvh-0.5rem),calc(100%-1rem))] max-h-[min(calc(100dvh-0.5rem),calc(100%-1rem))] w-[calc(100vw-0.5rem)] max-w-[1400px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-0 shadow-2xl sm:h-[min(92dvh,calc(100%-1.5rem))] sm:max-h-[min(92dvh,calc(100%-1.5rem))] sm:w-[96vw] sm:rounded-2xl"
         onInteractOutside={(event) => {

@@ -105,7 +105,7 @@ export default function SearchCostCenterDialog({ open, onOpenChange, type, costC
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent dir={appDir()} className="flex max-h-[85vh] w-[calc(100vw-1rem)] max-w-2xl flex-col gap-0 overflow-hidden p-0">
+      <DialogContent data-search-popup="" dir={appDir()} className="flex max-h-[85vh] w-[calc(100vw-1rem)] max-w-2xl flex-col gap-0 overflow-hidden p-0">
         <div className="border-b bg-gradient-to-l from-emerald-600 to-teal-600 px-5 py-4 text-white">
           <div className="flex items-center gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/15 ring-1 ring-white/25"><Target className="h-5 w-5" /></span>

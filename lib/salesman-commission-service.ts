@@ -79,9 +79,14 @@ export async function ensureCommissionTables() { return runSchemaOnce("lib/sales
     payment_voucher_id INTEGER NOT NULL, amount NUMERIC(18,4) NOT NULL CHECK(amount > 0), payment_date DATE NOT NULL DEFAULT CURRENT_DATE,
     created_by INTEGER, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`
+  // حساب المندوب (الى حساب في سند صرف العمولة) — غير حساب الأب
+  await sql`ALTER TABLE salesmen ADD COLUMN IF NOT EXISTS account_id INTEGER`
 }) }
 
 // ───── القراءات ─────
+
+/** الدفعات الفعلية فقط: إلغاء سند الصرف أو حذفه يعيد عمولاته مستحقة */
+const LIVE_PAYMENTS = "(SELECT p0.* FROM salesman_commission_payments p0 JOIN voucher_header_tbl pv ON pv.id = p0.payment_voucher_id AND pv.status <> 3)"
 
 // صافي كل فاتورة/مرتجع: أسطرها بعد خصم السطر والحملة ثم خصم الفاتورة. المرتجع بإشارة سالبة (sign).
 const NET_INVOICES = `
@@ -179,7 +184,7 @@ export async function commissionPayables(branchIds: number[], salesmanId: number
       (SUM(CASE WHEN t.status IN ('approved', 'posted', 'paid') THEN t.final_commission ELSE 0 END) - SUM(COALESCE(p.paid, 0)))::float AS payable,
       MAX(p.last_payment)::text AS last_payment
     FROM salesman_commission_transactions t JOIN salesmen s ON s.id = t.salesman_id
-    LEFT JOIN (SELECT transaction_id, SUM(amount) AS paid, MAX(payment_date) AS last_payment FROM salesman_commission_payments GROUP BY transaction_id) p ON p.transaction_id = t.id
+    LEFT JOIN (SELECT transaction_id, SUM(amount) AS paid, MAX(payment_date) AS last_payment FROM ${sql.unsafe(LIVE_PAYMENTS)} lp GROUP BY transaction_id) p ON p.transaction_id = t.id
     LEFT JOIN branches b ON b.id = t.branch_id LEFT JOIN currency cu ON cu.id = t.currency_id
     WHERE t.status <> 'cancelled' AND t.branch_id = ANY(${branchIds}::int[]) AND (${salesmanId}::int = 0 OR t.salesman_id = ${salesmanId}::int)
     GROUP BY t.salesman_id, s.name, t.branch_id, b.branch_name, t.currency_id, cu.currency_code
@@ -190,8 +195,9 @@ export async function commissionTransactions(f: CommissionFilters, branchIds: nu
   return sql`SELECT t.id, t.salesman_id, s.name AS salesman_name, t.source_type, t.invoice_date::text AS invoice_date, t.invoice_id, v.vch_code AS invoice_code,
       t.customer_id, c.name AS customer_name, t.item_id, p.product_name AS item_name, t.branch_id, t.currency_id, cu.currency_code, t.commission_basis,
       t.net_sales::float AS net_sales, t.cost_amount::float AS cost_amount, t.gross_profit::float AS gross_profit, t.collected_amount::float AS collected_amount,
-      t.commission_rate::float AS commission_rate, t.final_commission::float AS final_commission, t.status, r.name AS rule_name, t.rule_id::int AS rule_id,
-      COALESCE((SELECT SUM(pm.amount) FROM salesman_commission_payments pm WHERE pm.transaction_id = t.id), 0)::float AS paid_amount
+      t.commission_rate::float AS commission_rate, t.final_commission::float AS final_commission,
+      CASE WHEN t.status = 'paid' AND NOT EXISTS (SELECT 1 FROM ${sql.unsafe(LIVE_PAYMENTS)} px WHERE px.transaction_id = t.id) THEN 'approved' ELSE t.status END AS status, r.name AS rule_name, t.rule_id::int AS rule_id,
+      COALESCE((SELECT SUM(pm.amount) FROM ${sql.unsafe(LIVE_PAYMENTS)} pm WHERE pm.transaction_id = t.id), 0)::float AS paid_amount
     FROM salesman_commission_transactions t JOIN salesmen s ON s.id = t.salesman_id
     LEFT JOIN voucher_header_tbl v ON v.id = t.invoice_id LEFT JOIN account_tbl c ON c.id = t.customer_id LEFT JOIN products p ON p.id = t.item_id
     LEFT JOIN currency cu ON cu.id = t.currency_id LEFT JOIN salesman_commission_rules r ON r.id = t.rule_id
@@ -207,21 +213,11 @@ export async function commissionStatement(f: CommissionFilters, branchIds: numbe
       FROM salesman_commission_transactions t JOIN salesmen s ON s.id = t.salesman_id LEFT JOIN currency cu ON cu.id = t.currency_id
       LEFT JOIN voucher_header_tbl v ON v.id = t.invoice_id LEFT JOIN account_tbl c ON c.id = t.customer_id
       WHERE t.invoice_date <= ${f.to}::date AND t.branch_id = ANY(${branchIds}::int[]) AND t.salesman_id = ${f.salesmanId}::int AND t.currency_id = ${f.currencyId}::int`,
-    sql`SELECT p.*, v.vch_code AS voucher_code FROM salesman_commission_payments p
+    sql`SELECT p.*, v.vch_code AS voucher_code FROM ${sql.unsafe(LIVE_PAYMENTS)} p
       JOIN salesman_commission_transactions t ON t.id = p.transaction_id LEFT JOIN voucher_header_tbl v ON v.id = p.payment_voucher_id
       WHERE p.payment_date <= ${f.to}::date AND t.branch_id = ANY(${branchIds}::int[]) AND t.salesman_id = ${f.salesmanId}::int AND t.currency_id = ${f.currencyId}::int`,
   ])
   return buildCommissionStatements(transactions, payments, f.from, f.to)[0] || null
-}
-
-/** سندات الصرف المعتمدة من نفس الفرع والعملة التي بقي فيها مبلغ غير مخصّص لعمولة */
-export async function payableVouchers(branchId: number, currencyId: number) {
-  return sql`SELECT * FROM (
-      SELECT v.id, v.vch_code, v.vch_date::date::text AS vch_date, v.amount::float AS amount, COALESCE(ta.name, a.name) AS account_name,
-        (v.amount::numeric - COALESCE((SELECT SUM(p.amount) FROM salesman_commission_payments p WHERE p.payment_voucher_id = v.id), 0))::float AS remaining
-      FROM voucher_header_tbl v LEFT JOIN account_tbl a ON a.id = v.account_id LEFT JOIN account_tbl ta ON ta.id = v.to_account_id
-      WHERE v.vch_type = 5 AND v.status = 2 AND v.branch_id = ${branchId}::int AND v.currency_id = ${currencyId}::int
-    ) x WHERE x.remaining > ${EPSILON}::float ORDER BY x.vch_date DESC, x.id DESC LIMIT 200`
 }
 
 export async function commissionAudit(f: CommissionFilters, branchIds: number[]) {
@@ -465,7 +461,7 @@ export async function paySalesman(data: Row, userId: number, check: BranchCheck)
   if (Number(allocated.amount) + amount > Number(voucher.amount) + EPSILON) throw new CommissionError("المبلغ أكبر من المتبقي في سند الصرف")
   const rows = await sql`SELECT id, status, final_commission::float AS final_commission FROM salesman_commission_transactions
     WHERE salesman_id = ${salesmanId} AND branch_id = ${branchId} AND currency_id = ${currencyId} AND status IN ('approved', 'posted', 'paid') ORDER BY invoice_date, id FOR UPDATE` as Row[]
-  const paid = new Map((await sql`SELECT transaction_id, SUM(amount)::float AS amount FROM salesman_commission_payments WHERE transaction_id = ANY(${rows.map((row) => Number(row.id))}::bigint[]) GROUP BY transaction_id` as Row[]).map((row) => [Number(row.transaction_id), Number(row.amount)]))
+  const paid = new Map((await sql`SELECT transaction_id, SUM(amount)::float AS amount FROM ${sql.unsafe(LIVE_PAYMENTS)} lp WHERE transaction_id = ANY(${rows.map((row) => Number(row.id))}::bigint[]) GROUP BY transaction_id` as Row[]).map((row) => [Number(row.transaction_id), Number(row.amount)]))
   const payable = rows.reduce((sum, row) => sum + Number(row.final_commission) - (paid.get(Number(row.id)) || 0), 0)
   if (amount > payable + EPSILON) throw new CommissionError(`المبلغ أكبر من المستحق للمندوب (${money(Math.max(0, payable))})`)
   let left = amount
@@ -474,7 +470,7 @@ export async function paySalesman(data: Row, userId: number, check: BranchCheck)
     const before = paid.get(Number(row.id)) || 0
     const part = Math.round(Math.min(left, Number(row.final_commission) - before) * 100) / 100
     if (part <= 0) continue
-    await sql`INSERT INTO salesman_commission_payments (transaction_id, payment_voucher_id, amount, created_by) VALUES (${row.id}, ${voucherId}, ${part}, ${userId || null})`
+    await sql`INSERT INTO salesman_commission_payments (transaction_id, payment_voucher_id, amount, payment_date, created_by) VALUES (${row.id}, ${voucherId}, ${part}, COALESCE(${data.payment_date || null}::date, CURRENT_DATE), ${userId || null})`
     await sql`INSERT INTO salesman_commission_audit (transaction_id, action, user_id, details) VALUES (${row.id}, 'pay', ${userId || null}, ${JSON.stringify({ voucherId, amount: part })}::jsonb)`
     await sql`UPDATE salesman_commission_transactions SET status = ${before + part + EPSILON >= Number(row.final_commission) ? "paid" : "posted"}, payment_voucher_id = ${voucherId} WHERE id = ${row.id}`
     left = Math.round((left - part) * 100) / 100

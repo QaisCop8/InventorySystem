@@ -1058,7 +1058,7 @@ function ProductionCodeSearch({ branchId, onClose, onPick }: { branchId: number 
   useEffect(() => { void run("") }, [run])
   return (
     <Dialog open onOpenChange={(value) => { if (!value) onClose() }}>
-      <DialogContent dir={appDir()} className="max-h-[calc(100%-1.5rem)] w-[calc(100vw-1.5rem)] max-w-3xl overflow-hidden" onPointerDownOutside={(event) => event.preventDefault()}>
+      <DialogContent data-search-popup="" dir={appDir()} className="max-h-[calc(100%-1.5rem)] w-[calc(100vw-1.5rem)] max-w-3xl overflow-hidden" onPointerDownOutside={(event) => event.preventDefault()}>
         <DialogHeader className="text-start"><DialogTitle>{tr("بحث سندات الانتاج")}</DialogTitle></DialogHeader>
         <div className="flex gap-2">
           <Input autoFocus value={q} onChange={(event) => setQ(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void run(q) } }} placeholder={tr("رقم السند، الصنف، الملاحظات")} />

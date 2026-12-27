@@ -53,7 +53,7 @@ export default function ItemGroupSearch({ open, onOpenChange, onSelect }: ItemGr
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent dir={appDir()} className="max-w-md">
+      <DialogContent data-search-popup="" dir={appDir()} className="max-w-md">
         <DialogHeader>
           <DialogTitle>{tr("بحث مجموعات الأصناف")}</DialogTitle>
         </DialogHeader>

@@ -70,7 +70,7 @@ export function GlobalSearchProvider({ children }: GlobalSearchProviderProps) {
 
       {/* نافذة البحث عن الأصناف */}
       <Dialog open={searchType === "products"} onOpenChange={(open) => !open && closeSearch()}>
-        <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden">
+        <DialogContent data-search-popup="" className="max-w-6xl max-h-[90vh] overflow-hidden">
           <DialogHeader>
             <DialogTitle className="text-start">{tr("البحث عن الأصناف")}</DialogTitle>
           </DialogHeader>
@@ -82,7 +82,7 @@ export function GlobalSearchProvider({ children }: GlobalSearchProviderProps) {
 
       {/* نافذة البحث عن العملاء والموردين */}
       <Dialog open={searchType === "customers-suppliers"} onOpenChange={(open) => !open && closeSearch()}>
-        <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden">
+        <DialogContent data-search-popup="" className="max-w-6xl max-h-[90vh] overflow-hidden">
           <DialogHeader>
             <DialogTitle className="text-start">{tr("البحث عن العملاء والموردين")}</DialogTitle>
           </DialogHeader>

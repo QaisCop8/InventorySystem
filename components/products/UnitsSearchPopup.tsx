@@ -128,7 +128,7 @@ const UnitsSearchPopup: React.FC<UnitsSearchPopupProps> = ({
 
   // تصميم النوافذ الصغيرة الموحّد (components/ui/soft-popup.tsx)
   return (
-    <div data-ui-free="" className={`z-[100] ${softPopup.overlay}`} dir={appDir()} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div data-search-popup="" data-ui-free="" className={`z-[100] ${softPopup.overlay}`} dir={appDir()} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div role="dialog" aria-modal="true" aria-label={tr("وحدات الصنف")} className={`max-h-[90dvh] max-w-[480px] rounded-b-none sm:rounded-b-[28px] ${softPopup.card}`}>
         <SoftPopupHeader icon={<Package />} title={tr("وحدات الصنف")} subtitle={<>{product.name ? <b className="font-semibold text-slate-700">{product.name}</b> : null}{product.name ? " · " : ""}{tr("اختر الوحدة أو انقر عليها مرتين")}</>} onClose={onClose} />
 

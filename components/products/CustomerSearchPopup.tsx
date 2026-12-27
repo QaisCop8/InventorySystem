@@ -250,7 +250,7 @@ const CustomerSearchPopup: React.FC<CustomerSearchPopupProps> = ({ visible, onCl
     if (!visible) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+        <div data-search-popup="" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
             <div
                 className="bg-white rounded-lg shadow-2xl border p-6 flex flex-col w-full max-w-4xl"
                 dir={appDir()}

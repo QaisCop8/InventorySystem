@@ -7,6 +7,7 @@ import { ThemeSettingsProvider } from "@/contexts/theme-context"
 import { WindowManagerProvider } from "@/contexts/window-manager-context"
 import { WorkspaceProvider } from "@/contexts/workspace-context"
 import { GlobalSearchProvider } from "@/components/global-search-provider"
+import { MovablePopups } from "@/components/common/movable-popups"
 import { GlobalShortcuts } from "@/components/global-shortcuts"
 import { Toaster } from "@/components/ui/toaster"
 import { ConfirmHost } from "@/components/ui/confirm-host"
@@ -73,6 +74,8 @@ export default function ClientProviders({ children }: { children: React.ReactNod
             <WorkspaceProvider>
               <GlobalSearchProvider>
                 <GlobalShortcuts />
+                {/* سحب نوافذ البحث من رأسها (data-search-popup) */}
+                <MovablePopups />
                 <CompanyStatusGuard />
                 <ProductVariantProvider />
                 {/* زر الرجوع في تطبيق أندرويد: يغلق النافذة المفتوحة بدل مغادرة الصفحة */}

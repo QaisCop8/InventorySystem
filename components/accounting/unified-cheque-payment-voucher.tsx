@@ -91,7 +91,7 @@ function ChequeSearch({ open, onOpenChange, currencyId, excluded, onSelect }: { 
     // تُفتح فوق نافذة المتصفح كاملة (ثابتة ومتوسطة) لا داخل منطقة التبويب — نفس نمط نافذة عنوان الشحن.
     // داخل التبويب كانت تتموضع خطأً (تبدأ من منتصفه وتخرج يميناً) وتزيح صفحة السند جانبياً.
     return <WorkspaceDialogProvider container={null} confined={false}><Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent dir={appDir()} onPointerDownOutside={event => event.preventDefault()} onInteractOutside={event => event.preventDefault()} className="cheque-search-dialog z-[3001] flex max-h-[88dvh] w-[min(1024px,calc(100vw-1.5rem))] max-w-none flex-col gap-0 overflow-hidden rounded-2xl p-0">
+        <DialogContent data-search-popup="" dir={appDir()} onPointerDownOutside={event => event.preventDefault()} onInteractOutside={event => event.preventDefault()} className="cheque-search-dialog z-[3001] flex max-h-[88dvh] w-[min(1024px,calc(100vw-1.5rem))] max-w-none flex-col gap-0 overflow-hidden rounded-2xl p-0">
             <DialogHeader className="cheque-page-header bg-gradient-to-l from-emerald-700 to-teal-600 p-5 text-white"><DialogTitle>{tr("بحث الشيكات الواردة")}</DialogTitle><DialogDescription className="text-emerald-50">{tr("اختر شيكًا واحدًا أو عدة شيكات من نفس العملة.")}</DialogDescription></DialogHeader>
             <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
                 {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}

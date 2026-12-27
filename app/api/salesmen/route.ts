@@ -23,6 +23,8 @@ async function ensureSalesmenSchema() { return runSchemaOnce("app/api/salesmen/r
   await sql`ALTER TABLE salesmen ADD COLUMN IF NOT EXISTS login_code VARCHAR(100)`
   await sql`ALTER TABLE salesmen ADD COLUMN IF NOT EXISTS portal_password VARCHAR(255)`
   await sql`ALTER TABLE salesmen ADD COLUMN IF NOT EXISTS notes TEXT`
+  // حساب المندوب نفسه (غير الأب): «الى حساب» في سند صرف العمولة
+  await sql`ALTER TABLE salesmen ADD COLUMN IF NOT EXISTS account_id INTEGER`
   // الموظف المرتبط بالمندوب (2026-11-18): راتبه يدخل في تقرير ربح/خسارة سيارة البيع المتجول
   await sql`ALTER TABLE salesmen ADD COLUMN IF NOT EXISTS employee_id INTEGER`
   // المستخدم المرتبط بالمندوب (البيع المتجول: تعبئة مندوبه ومستودع وصندوق سيارته عند دخوله — lib/van-car.ts)
@@ -39,7 +41,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url)
     const requestedCode = searchParams.get("code")?.trim().toUpperCase()
     if (requestedCode) {
-      const found = await sql`SELECT s.*, supervisor.name AS supervisor_name, account.code AS parent_account_code, account.name AS parent_account_name FROM salesmen s LEFT JOIN salesmen supervisor ON supervisor.id=s.supervisor_id LEFT JOIN account_tbl account ON account.id=s.parent_account_id WHERE UPPER(s.code)=${requestedCode} LIMIT 1`
+      const found = await sql`SELECT s.*, supervisor.name AS supervisor_name, account.code AS parent_account_code, account.name AS parent_account_name, own.code AS account_code, own.name AS account_name FROM salesmen s LEFT JOIN salesmen supervisor ON supervisor.id=s.supervisor_id LEFT JOIN account_tbl account ON account.id=s.parent_account_id LEFT JOIN account_tbl own ON own.id=s.account_id WHERE UPPER(s.code)=${requestedCode} LIMIT 1`
       return NextResponse.json({ success: true, data: found[0] || null })
     }
     if (searchParams.get("users") === "1") {
@@ -61,8 +63,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: true, code })
     }
     const rows = await sql`
-      SELECT s.*, supervisor.name AS supervisor_name, account.code AS parent_account_code, account.name AS parent_account_name
-      FROM salesmen s LEFT JOIN salesmen supervisor ON supervisor.id = s.supervisor_id LEFT JOIN account_tbl account ON account.id=s.parent_account_id
+      SELECT s.*, supervisor.name AS supervisor_name, account.code AS parent_account_code, account.name AS parent_account_name, own.code AS account_code, own.name AS account_name
+      FROM salesmen s LEFT JOIN salesmen supervisor ON supervisor.id = s.supervisor_id LEFT JOIN account_tbl account ON account.id=s.parent_account_id LEFT JOIN account_tbl own ON own.id=s.account_id
       ORDER BY s.code ASC NULLS LAST, s.id ASC
     `;
 
@@ -111,7 +113,7 @@ async function POSTUnaudited(request: NextRequest) {
       RETURNING *
     `;
 
-    if (inserted[0]?.id) await sql`UPDATE salesmen SET employee_id = ${Number(data.employee_id) || null}, user_id = ${String(data.user_id || "").trim() || null} WHERE id = ${inserted[0].id}`
+    if (inserted[0]?.id) await sql`UPDATE salesmen SET account_id = ${Number(data.account_id) || null}, employee_id = ${Number(data.employee_id) || null}, user_id = ${String(data.user_id || "").trim() || null} WHERE id = ${inserted[0].id}`
     return NextResponse.json({ success: true, data: { ...inserted[0], employee_id: Number(data.employee_id) || null } });
   } catch (error: any) {
     console.error("POST /salesmen error:", error);
@@ -140,6 +142,7 @@ async function PUTUnaudited(request: NextRequest) {
         other_name = ${data.other_name || null}, job_title = ${data.job_title || null}, classification = ${data.classification || null},
         region = ${data.region || null}, address = ${data.address || null}, mobile = ${data.mobile || null}, email = ${data.email || null},
         parent_account_id = ${data.parent_account_id || null},
+        account_id = CASE WHEN ${"account_id" in data}::boolean THEN ${Number(data.account_id) || null}::int ELSE account_id END,
         is_supervisor = ${!!data.is_supervisor}, supervisor_id = ${data.supervisor_id || null},
         sales_commission_percent = ${Number(data.sales_commission_percent) || 0}, collection_commission_percent = ${Number(data.collection_commission_percent) || 0},
         portal_active = ${!!data.portal_active}, login_code = ${data.login_code || null}, portal_password = ${data.portal_password || null}, notes = ${data.notes || null},

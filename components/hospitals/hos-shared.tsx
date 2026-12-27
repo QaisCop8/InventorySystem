@@ -296,7 +296,7 @@ export function PatientSearchDialog({ open, initial, onClose, onPick, onNew }: {
   const choose = (p: Row | undefined) => { if (p) onPick(p) }
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
-      <DialogContent blockParent className={cn(HOS_MID_DIALOG_CLASS, "w-[min(980px,calc(100%-1.5rem))] max-w-none")} dir={appDir()}
+      <DialogContent data-search-popup="" blockParent className={cn(HOS_MID_DIALOG_CLASS, "w-[min(980px,calc(100%-1.5rem))] max-w-none")} dir={appDir()}
         onKeyDown={(e) => {
           // F5 = إضافة ملف جديد (الاختصار العام F5 «جديد» متوقف ما دامت نافذة البحث مفتوحة)
           if (e.key === "F5") { e.preventDefault(); e.stopPropagation(); if (onNew && !e.repeat) onNew() }

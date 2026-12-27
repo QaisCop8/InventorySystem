@@ -156,7 +156,7 @@ export function GlobalSearch() {
 
       {/* نافذة البحث */}
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-2xl p-0">
+        <DialogContent data-search-popup="" className="max-w-2xl p-0">
           <DialogHeader className="px-6 py-4 border-b">
             <DialogTitle className="flex items-center gap-2">
               <Search className="h-5 w-5" />

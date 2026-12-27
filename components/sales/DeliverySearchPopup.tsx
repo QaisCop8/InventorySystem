@@ -103,7 +103,7 @@ export default function DeliverySearchPopup({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[92vw] max-h-[92vh] p-0">
+      <DialogContent data-search-popup="" className="max-w-[92vw] max-h-[92vh] p-0">
         <div className="flex h-full min-h-[480px] flex-col bg-white" dir={appDir()}>
           <div className="border-b border-slate-200 p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

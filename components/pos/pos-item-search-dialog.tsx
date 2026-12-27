@@ -145,7 +145,7 @@ export function PosItemSearchDialog<T extends SearchableProduct>({
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose() }}>
-      <DialogContent dir={appDir()} className="flex max-h-[85dvh] w-[96vw] max-w-3xl flex-col gap-0 overflow-hidden p-0" onKeyDown={onKeyDown}
+      <DialogContent data-search-popup="" dir={appDir()} className="flex max-h-[85dvh] w-[96vw] max-w-3xl flex-col gap-0 overflow-hidden p-0" onKeyDown={onKeyDown}
         // Esc بخطوة اختيار الوحدة يرجع لقائمة الأصناف بدل إغلاق النافذة
         onEscapeKeyDown={(event) => {
           if (!unitProduct) return

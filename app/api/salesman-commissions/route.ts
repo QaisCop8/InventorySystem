@@ -5,8 +5,9 @@ import { authorizeTransaction, type TransactionAction } from "@/lib/transaction-
 import {
   allocateCollections, calculatePeriod, CommissionError, commissionAudit, commissionCollections, commissionDashboard, commissionMeta, commissionPayables, commissionRules,
   commissionStatement, commissionTargets, commissionTodo, commissionTransactions, decideCommissions, deleteCollection, deleteTarget, ensureCommissionTables, importSettlements,
-  openInvoices, openReceipts, payableVouchers, paySalesman, saveRule, saveTarget, setRuleActive, validDate, type CommissionFilters,
+  openInvoices, openReceipts, saveRule, saveTarget, setRuleActive, validDate, type CommissionFilters,
 } from "@/lib/salesman-commission-service"
+import { payCommission, payoutAccount } from "@/lib/salesman-commission-payout"
 
 // عمولات المندوبين — GET ?view=... (كل شاشة تطلب ما تعرضه فقط) و POST { action } داخل معاملة. المنطق في lib/salesman-commission-service.ts.
 
@@ -49,7 +50,7 @@ export async function GET(request: NextRequest) {
       case "transactions": return NextResponse.json({ rows: await commissionTransactions(filters, branchIds) })
       case "payables": return NextResponse.json({ rows: await commissionPayables(branchIds, filters.salesmanId) })
       case "statement": return NextResponse.json({ statement: await commissionStatement(filters, branchIds) })
-      case "vouchers": return NextResponse.json({ rows: await payableVouchers(branchIds[0], filters.currencyId) })
+      case "payout_account": return NextResponse.json({ account: await payoutAccount(filters.salesmanId) })
       case "audit": return NextResponse.json({ rows: await commissionAudit(filters, branchIds) })
       case "rules": return NextResponse.json({ rows: await commissionRules(branchIds) })
       case "targets": return NextResponse.json({ rows: await commissionTargets(filters, branchIds) })
@@ -102,7 +103,7 @@ export async function POST(request: NextRequest) {
         case "delete_collection": return deleteCollection(id, checker("delete"))
         case "calculate": return calculatePeriod(data, userId, await permittedBranches("create"))
         case "approve": case "cancel": return decideCommissions(data.action, data.ids, userId, checker("post"))
-        case "pay": return paySalesman(data, userId, checker("post"))
+        case "pay": return payCommission(request, data, userId, checker("post"))
         default: throw new CommissionError("الإجراء غير معروف")
       }
     })

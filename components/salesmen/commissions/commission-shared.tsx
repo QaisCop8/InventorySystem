@@ -200,12 +200,13 @@ export function FormDialog({ open, icon, title, subtitle, dirty, saving, error, 
   useNavigationGuard(() => open && dirty, (continueNavigation) => guarded(() => { onClose(); continueNavigation() }))
   return <Dialog open={open} onOpenChange={(next) => { if (!next) guarded(onClose) }}>
     <DialogContent data-ui-free dir={appDir()} aria-describedby={undefined} onInteractOutside={(event) => event.preventDefault()}
-      className={`${softPopup.dialog} ${width} max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] overflow-y-auto [&>button.absolute:last-child]:hidden`}>
+      className={`${softPopup.dialog} ${width} flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] flex-col overflow-y-auto [&>button.absolute:last-child]:hidden`}>
       <DialogTitle className="sr-only">{title}</DialogTitle>
       <SoftPopupHeader icon={icon} title={title} subtitle={subtitle} onClose={() => guarded(onClose)} />
       <FormErrorMessages error={error} />
-      <div data-enter-tab-root="true" className="grid gap-4">{children}</div>
-      <div className="flex gap-2 pt-1">
+      {/* المحتوى وحده يتمرّر، وأزرار الحفظ والإغلاق ظاهرة دائماً مهما قصرت الشاشة */}
+      <div data-enter-tab-root="true" className="-mx-2 grid min-h-32 flex-auto content-start gap-4 overflow-y-auto px-2 py-1">{children}</div>
+      <div className="flex shrink-0 gap-2 pt-1">
         <button type="button" className={softPopup.primary} disabled={saving} onClick={() => void onSave()}>{saving && <Loader2 className="h-5 w-5 animate-spin" />}{saveLabel || tr("حفظ")}</button>
         <button type="button" className={softPopup.secondary} disabled={saving} onClick={() => guarded(onClose)}>{tr("إغلاق")}</button>
       </div>

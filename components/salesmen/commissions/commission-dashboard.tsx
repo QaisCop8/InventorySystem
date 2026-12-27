@@ -72,7 +72,7 @@ export default function CommissionDashboard() {
       { label: tr("العمولات المحسوبة"), value: money(total("commission")) },
     ]} />
     <Panel title={tr("ترتيب المندوبين")} hint={tr("العمولة تظهر بعد احتساب الفترة من شاشة «الاحتساب والاعتماد»")}>
-      {rows.length ? <ReportGrid rows={rows} columns={columns} height={Math.min(460, 130 + rows.length * 36)} exportFileName="salesmen-performance" />
+      {rows.length ? <ReportGrid fillWidth rows={rows} columns={columns} height={Math.min(460, 130 + rows.length * 36)} exportFileName="salesmen-performance" />
         : <Empty>{loading ? tr("جاري التحميل...") : tr("لا توجد فواتير معتمدة بمندوب في هذه الفترة — اختر المندوب داخل فاتورة المبيعات ليظهر أداؤه هنا")}</Empty>}
     </Panel>
     <div className="grid gap-3 lg:grid-cols-3">

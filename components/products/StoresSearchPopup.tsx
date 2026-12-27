@@ -96,7 +96,7 @@ const StoresSearchPopup: React.FC<StoresSearchPopupProps> = ({
 
     if (!visible) return null;
     return (
-        <div data-ui-free="" className={`z-[100] ${softPopup.overlay}`} dir={appDir()} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+        <div data-search-popup="" data-ui-free="" className={`z-[100] ${softPopup.overlay}`} dir={appDir()} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
             <div role="dialog" aria-modal="true" aria-label={tr("اختيار المستودع")} className={`max-h-[90dvh] max-w-[460px] rounded-b-none sm:rounded-b-[28px] ${softPopup.card}`}>
                 <SoftPopupHeader icon={<WarehouseIcon />} title={tr("اختيار المستودع")} subtitle={tr("حدد المستودع ثم اضغط موافق أو انقر مرتين")} onClose={onClose} />
 

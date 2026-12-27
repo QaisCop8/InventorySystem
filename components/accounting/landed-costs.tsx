@@ -364,7 +364,7 @@ function PurchasePicker({ open, onOpenChange, onPick }: { open: boolean; onOpenC
   useEffect(() => { if (open) void run(search) }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[min(760px,calc(100vw-1.5rem))] max-w-none gap-3" dir={appDir()}>
+      <DialogContent data-search-popup="" className="w-[min(760px,calc(100vw-1.5rem))] max-w-none gap-3" dir={appDir()}>
         <DialogTitle>{tr("اختيار فاتورة مشتريات")}</DialogTitle>
         <DialogDescription>{tr("ابحث برقم الفاتورة أو اسم المورد أو السند اليدوي")}</DialogDescription>
         <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void run(search) }}>

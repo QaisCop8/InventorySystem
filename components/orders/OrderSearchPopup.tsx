@@ -166,7 +166,7 @@ const OrderSearchPopup: React.FC<OrderSearchPopupProps> = ({ visible, onClose, o
         // الجوال (بلا ارتفاع ثابت يفيض عن الشاشات القصيرة)، وبطاقة مركزية عادية بارتفاع أقصى 92dvh
         // من sm فما فوق. الأزرار sticky بأسفل البطاقة على الجوال (بدل تعويمها خارج الحدود المرئية
         // عند فيض المحتوى) وتعود لوضعها الطبيعي الثابت على الشاشات الأوسع.
-        <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/40 p-0 sm:items-center sm:px-4 sm:py-6">
+        <div data-search-popup="" className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/40 p-0 sm:items-center sm:px-4 sm:py-6">
             <div
                 className="flex h-[100dvh] max-h-[100dvh] w-full max-w-6xl flex-col overflow-y-auto rounded-none border-0 bg-white p-3 shadow-2xl overscroll-contain sm:h-auto sm:max-h-[92dvh] sm:overflow-hidden sm:rounded-lg sm:border sm:p-6"
                 dir={appDir()}

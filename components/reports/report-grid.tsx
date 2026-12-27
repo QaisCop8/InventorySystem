@@ -43,6 +43,8 @@ type Props<T> = {
   /** نص خلية المجموع بالعمود الأول */
   totalLabel?: string
   showSerial?: boolean
+  /** توزيع الأعمدة على كامل عرض الشبكة بنسبة عروضها (والعرض المحدد يبقى حداً أدنى فيظهر تمرير أفقي على الشاشات الضيقة) */
+  fillWidth?: boolean
   emptyText?: string
   className?: string
 }
@@ -93,7 +95,7 @@ function gridPrintTable(grid: any, footers: Record<string, unknown>, totalLabel:
 
 export function ReportGrid<T extends Record<string, any>>({
   rows, columns, height, onRowDoubleClick, onRowEnter, exportFileName, rowClassName,
-  totalLabel = tr("الإجمالي"), showSerial = true, emptyText, className,
+  totalLabel = tr("الإجمالي"), showSerial = true, fillWidth = false, emptyText, className,
 }: Props<T>) {
   const gridRef = useRef<any>(null)
   const wrapperRef = useRef<HTMLDivElement>(null)
@@ -145,7 +147,8 @@ export function ReportGrid<T extends Record<string, any>>({
       ...(hasTotals ? { isFooterCustomValue: true, footerCustomValue: totalLabel } : {}),
     }] : []
     return {
-      name: "ReportGrid",
+      // العرض المحفوظ (localStorage باسم المخطط) مشترك بين كل التقارير — شبكة fillWidth لها اسمها فلا يثبّت عرضُ تقرير آخر أعمدتَها
+      name: fillWidth ? `ReportGrid:${exportFileName || "fill"}` : "ReportGrid",
       showFooter: hasTotals,
       columns: [...serial, ...visibleColumns.map((column) => {
         const name = column.value ? `__${column.key}` : column.key
@@ -153,7 +156,9 @@ export function ReportGrid<T extends Record<string, any>>({
         const customTotal = column.total !== undefined && column.total !== false
         const footerValue = column.total === true ? sums[column.key] ?? 0 : column.total
         return {
-          header: column.label, name, width: column.width ?? "*", minWidth: column.minWidth ?? (isNumber ? 110 : 120), isReadOnly: true,
+          header: column.label, name, isReadOnly: true,
+          width: fillWidth && typeof column.width === "number" ? `${column.width}*` : column.width ?? (fillWidth ? "120*" : "*"),
+          minWidth: column.minWidth ?? (fillWidth && typeof column.width === "number" ? column.width : isNumber ? 110 : 120),
           dataType: isNumber ? "Number" : undefined,
           format: isNumber ? `n${column.decimals ?? 2}` : undefined,
           withoutFractions: isNumber && column.decimals === 0, // أعداد (فواتير، عملاء): بلا «4.00»
@@ -169,7 +174,7 @@ export function ReportGrid<T extends Record<string, any>>({
       })],
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [columns, showSerial, hasTotals, totalLabel, sums, links])
+  }, [columns, showSerial, hasTotals, totalLabel, sums, links, fillWidth, exportFileName])
 
   // الطباعة: report-print يستدعي هذه الدالة من عنصر الشبكة (الجدول الكامل بدل المرسوم على الشاشة فقط)
   useEffect(() => {

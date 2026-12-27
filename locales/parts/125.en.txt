@@ -1,0 +1,16 @@
+Enter the voucher date
+Select the cash or bank account
+Select the salesman's account
+Paid {0} {1} to {2} with payment voucher {3}
+Create payment voucher
+From account (cash / bank)
+To account (salesman's account)
+No account is set on the salesman card — the account you choose here is saved for next time
+Search for the salesman's account
+Salesman's account (for commission payouts)
+The salesman's account must differ from the cash account
+Invalid voucher date
+Salesman not found
+A payment voucher book must be assigned to the user
+There is no exchange rate for the commission currency on the voucher date
+Could not create the payment voucher
