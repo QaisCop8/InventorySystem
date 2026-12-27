@@ -3,11 +3,12 @@ import { tr, appDir } from "@/lib/i18n"
 import { amountFractionOptions } from "@/lib/decimals"
 
 import "@/components/accounting/cheque-theme.css"
+import { VoucherPaperHead } from "@/components/common/voucher-paper"
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
 import { SalesVoucherBoard } from "@/components/sales/sales-voucher-board"
 import { voucherStatusLabel } from "@/components/common/voucher-list-table"
 import { useEffect, useRef, useState } from "react"
-import { BookOpen, CheckCheck, FileCheck2, Plus, Search, Wallet, X } from "lucide-react"
+import { CheckCheck, FileCheck2, Search, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import Messages from "@/components/common/Messages"
 import { useAnnounceTransactionSaved, useTransactionSuccessMessages } from "@/lib/transaction-success"
@@ -189,7 +190,6 @@ export default function UnifiedChequePaymentVoucher() {
     const messagesRef = useRef<any>(null)
     useTransactionSuccessMessages(messagesRef)
     const announceSaved = useAnnounceTransactionSaved()
-    const statusLabel = !form.id ? tr("سند جديد") : Number(form.status) === 2 ? tr("معتمد") : Number(form.status) === 3 ? tr("ملغي") : tr("محفوظ")
     const chequeScheme = {
         ...gridScheme,
         columns: [...gridScheme.columns, ...(!form.id ? [{
@@ -241,34 +241,25 @@ export default function UnifiedChequePaymentVoucher() {
                     onInteractOutside={event => event.preventDefault()}
                     onEscapeKeyDown={event => { keepDialogOpenOnEscape(event, [closeConfirm, deleteConfirm, postDialogOpen, searchOpen, voucherSearchOpen, saving]) }}
                     dir={appDir()}
-                    className={`cheque-payment-editor flex h-[94dvh] max-h-[calc(100%-1rem)] w-[calc(100%-1rem)] max-w-[1360px] flex-col gap-0 overflow-hidden rounded-2xl border-slate-200 bg-slate-50 p-0 ${fullscreenEnabled ? "rounded-none" : ""}`}
+                    className={`cheque-payment-editor voucher-form voucher-paper flex h-[94dvh] max-h-[calc(100%-1rem)] w-[calc(100%-1rem)] max-w-[1360px] flex-col gap-0 overflow-hidden p-0 ${fullscreenEnabled ? "rounded-none" : ""}`}
                 >
                     {/* شريط الأدوات أعلى النافذة كبقية شاشات الحركات، وزر الإغلاق عائم أعلى اليسار */}
                     <Button type="button" size="icon" variant="ghost" disabled={saving} onClick={requestClose} aria-label={tr("إغلاق سند صرف الشيكات")} className="universal-dialog-close absolute end-[14px] top-[10px] z-[100] h-10 w-10 rounded-full bg-white/95 text-slate-900 shadow-lg ring-1 ring-slate-200 hover:opacity-80"><X className="h-5 w-5" /></Button>
-                    <div className="shrink-0">
-                        <UniversalToolbar showUtilityLabels currentRecord={form.id ? rows.length - Math.max(0, rows.findIndex(row => Number(row.id) === Number(form.id))) : rows.length + 1} totalRecords={rows.length} isFirstRecord={!!form.id && !rows.some(row => Number(row.id) < Number(form.id))} isLastRecord={!!form.id && !rows.some(row => Number(row.id) > Number(form.id))} onNew={newRecord} onSave={requestSave} onDelete={form.id ? remove : undefined} onFirst={() => navigate("first")} onPrevious={() => navigate("previous")} onNext={() => navigate("next")} onLast={() => navigate("last")} isLoading={loading} isSaving={saving} canSave={form.status === 1} canDelete={!!form.id} isNewRecord={!form.id} hotkeys={{ new: !form.id && !saving && !loading ? () => setSearchOpen(true) : null }} labels={{ new: "جديد", save: "حفظ", previous: "السابق", next: "التالي", first: "الأول", last: "الأخير", delete: "حذف", report: "استعلام", exportExcel: "تصدير إكسل", print: "طباعة", clone: "نسخ" }} />
-                    </div>
-                    <div className="shrink-0 px-2 pt-3 sm:px-6">
-                        <DialogHeader className="voucher-title-bar overflow-hidden rounded-2xl bg-gradient-to-l from-emerald-600 via-emerald-600 to-teal-600 px-5 py-3 text-start shadow-lg">
-                            <DialogTitle className="flex flex-wrap items-center gap-2 text-lg font-extrabold tracking-tight text-white sm:text-xl">
-                                <FileCheck2 className="h-5 w-5" />{tr("سند صرف شيكات")}
-                                <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold ring-1 ring-white/30">{form.id ? form.vch_code : tr("مسودة")}</span>
-                                <span className={Number(form.status) === 3 ? "rounded-full bg-red-600 px-4 py-1 text-base font-extrabold text-white shadow-lg ring-2 ring-white/70" : "rounded-full bg-amber-400/20 px-2.5 py-0.5 text-xs font-semibold text-amber-50 ring-1 ring-amber-200/40"}>{Number(form.status) === 3 ? tr("ملغي منطقياً") : statusLabel}</span>
-                            </DialogTitle>
-                        </DialogHeader>
-                    </div>
-                    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3 sm:p-5">
+                    <UniversalToolbar showUtilityLabels currentRecord={form.id ? rows.length - Math.max(0, rows.findIndex(row => Number(row.id) === Number(form.id))) : rows.length + 1} totalRecords={rows.length} isFirstRecord={!!form.id && !rows.some(row => Number(row.id) < Number(form.id))} isLastRecord={!!form.id && !rows.some(row => Number(row.id) > Number(form.id))} onNew={newRecord} onSave={requestSave} onDelete={form.id ? remove : undefined} onFirst={() => navigate("first")} onPrevious={() => navigate("previous")} onNext={() => navigate("next")} onLast={() => navigate("last")} isLoading={loading} isSaving={saving} canSave={form.status === 1} canDelete={!!form.id} isNewRecord={!form.id} hotkeys={{ new: !form.id && !saving && !loading ? () => setSearchOpen(true) : null }} labels={{ new: "جديد", save: "حفظ", previous: "السابق", next: "التالي", first: "الأول", last: "الأخير", delete: "حذف", report: "استعلام", exportExcel: "تصدير إكسل", print: "طباعة", clone: "نسخ" }} />
+                    <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6 sm:px-6">
+                        <VoucherPaperHead title={tr("سند صرف شيكات")} id={form.id} code={form.vch_code} status={Number(form.status)}
+                            totals={[{ label: tr("الشيكات"), value: form.cheques.length }, { label: tr("الإجمالي"), value: `${money(total)}${currency ? ` ${currency.currency_code}` : ""}` }]} />
                         <Messages innerRef={messagesRef} />
-                        {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-                        <section className="voucher-soft-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-                            <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-slate-800"><BookOpen className="h-4 w-4 text-emerald-600" />{tr("بيانات السند")}</h3>
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                                <div className="min-w-0 space-y-2"><Label htmlFor="cheque-payment-book">{tr("دفتر السندات *")}</Label><FocusDropdown inputId="cheque-payment-book" value={form.vch_book_id} options={voucherBooks} optionLabel="name" optionValue="id" filter disabled={!!form.id || saving} placeholder={tr("اختر دفتر السندات")} className="invoice-currency-dropdown w-full" panelClassName="invoice-currency-dropdown-panel" appendTo="self" onChange={event => handleBookChange(event.value ?? null)} /></div>
-                                <div className="min-w-0 space-y-2"><Label htmlFor="cheque-payment-code">{tr("رقم السند")}</Label><div className="flex min-w-0 items-center gap-1.5"><Input id="cheque-payment-code" dir="ltr" className="h-11 rounded-xl text-start font-mono" value={form.vch_code} disabled={saving} onChange={event => setForm({ ...form, vch_code: event.target.value.toUpperCase() })} onBlur={handleCodeBlur} /><VoucherSearchButton onClick={() => setVoucherSearchOpen(true)} /></div></div>
-                                <div className="min-w-0 space-y-2"><Label htmlFor="cheque-payment-date">{tr("تاريخ السند")}</Label><Input id="cheque-payment-date" className="h-11 rounded-xl" type="date" value={String(form.vch_date).slice(0, 10)} disabled={!!form.id || saving} onChange={event => setForm({ ...form, vch_date: event.target.value })} /></div>
-                                <div className="min-w-0 space-y-2"><Label htmlFor="cheque-payment-branch">{tr("الفرع")}</Label><Select value={form.branch_id ? String(form.branch_id) : "none"} disabled={!!form.id || saving} onValueChange={value => { const branchId = Number(value); setForm({ ...form, branch_id: branchId }); if (!form.id && form.vch_book_id) void generateCode(form.vch_book_id, branchId) }}><SelectTrigger id="cheque-payment-branch" className="h-11 rounded-xl"><SelectValue placeholder={tr("اختر الفرع")} /></SelectTrigger><SelectContent>{meta.branches.map(branch => <SelectItem key={branch.id} value={String(branch.id)}>{branch.branch_code} - {branch.branch_name}</SelectItem>)}</SelectContent></Select></div>
+                        {error && <p role="alert" className="mb-3 border-s-[3px] border-rose-600 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">{error}</p>}
+                        <section>
+                            <h3 className="vp-heading mb-3">{tr("بيانات السند")}</h3>
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                                <div className="grid min-w-0 content-start gap-1.5"><Label htmlFor="cheque-payment-book">{tr("دفتر السندات *")}</Label><FocusDropdown inputId="cheque-payment-book" value={form.vch_book_id} options={voucherBooks} optionLabel="name" optionValue="id" filter disabled={!!form.id || saving} placeholder={tr("اختر دفتر السندات")} className="invoice-currency-dropdown w-full" panelClassName="invoice-currency-dropdown-panel" appendTo="self" onChange={event => handleBookChange(event.value ?? null)} /></div>
+                                <div className="grid min-w-0 content-start gap-1.5"><Label htmlFor="cheque-payment-code">{tr("رقم السند")}</Label><div className="flex min-w-0 items-center gap-1.5"><Input id="cheque-payment-code" dir="ltr" className="text-start font-mono" value={form.vch_code} disabled={saving} onChange={event => setForm({ ...form, vch_code: event.target.value.toUpperCase() })} onBlur={handleCodeBlur} /><VoucherSearchButton onClick={() => setVoucherSearchOpen(true)} /></div></div>
+                                <div className="grid min-w-0 content-start gap-1.5"><Label htmlFor="cheque-payment-date">{tr("تاريخ السند")}</Label><Input id="cheque-payment-date" type="date" value={String(form.vch_date).slice(0, 10)} disabled={!!form.id || saving} onChange={event => setForm({ ...form, vch_date: event.target.value })} /></div>
+                                <div className="grid min-w-0 content-start gap-1.5"><Label htmlFor="cheque-payment-branch">{tr("الفرع")}</Label><Select value={form.branch_id ? String(form.branch_id) : "none"} disabled={!!form.id || saving} onValueChange={value => { const branchId = Number(value); setForm({ ...form, branch_id: branchId }); if (!form.id && form.vch_book_id) void generateCode(form.vch_book_id, branchId) }}><SelectTrigger id="cheque-payment-branch"><SelectValue placeholder={tr("اختر الفرع")} /></SelectTrigger><SelectContent>{meta.branches.map(branch => <SelectItem key={branch.id} value={String(branch.id)}>{branch.branch_code} - {branch.branch_name}</SelectItem>)}</SelectContent></Select></div>
                             </div>
-                            <div className="mt-5 grid grid-cols-1 gap-4 border-t border-slate-100 pt-5 lg:grid-cols-[2fr_1fr_2fr]">
+                            <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-[2fr_1fr_2fr]">
                                 <AutoCompleteAccount voucherCurrencyId={Number(form.currency_id) || null}
                                     label={tr("حساب المستفيد *")}
                                     value={form.account_code || ""}
@@ -279,25 +270,20 @@ export default function UnifiedChequePaymentVoucher() {
                                     showCostCenterDialog={false}
                                     notFoundMessage={tr("الحساب غير موجود أو أنه حساب محاسبي — اختر عميلاً أو مورداً أو مشتركاً")}
                                     disabled={!!form.id || saving}
-                                    inputClassName="h-11 rounded-xl"
                                     requiredTypeValues={[2, 3, 5, 6]}
                                 />
-                                <AccountBalanceField accountId={form.account_id} refreshKey={`${form.id}-${(form as any).status ?? ""}`} className="min-w-0 space-y-2" inputClassName="h-11 rounded-xl bg-slate-50" />
-                                <div className="min-w-0 space-y-2"><Label htmlFor="cheque-payment-note">{tr("الملاحظة")}</Label><Input id="cheque-payment-note" className="h-11 rounded-xl" placeholder={tr("ملاحظة على السند (اختياري)")} value={form.note || ""} disabled={!!form.id || saving} onChange={event => setForm({ ...form, note: event.target.value })} /></div>
+                                <AccountBalanceField accountId={form.account_id} refreshKey={`${form.id}-${(form as any).status ?? ""}`} className="grid min-w-0 content-start gap-1.5" />
+                                <div className="grid min-w-0 content-start gap-1.5"><Label htmlFor="cheque-payment-note">{tr("الملاحظة")}</Label><Input id="cheque-payment-note" value={form.note || ""} disabled={!!form.id || saving} onChange={event => setForm({ ...form, note: event.target.value })} /></div>
                             </div>
                         </section>
-                        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
-                                <div><div className="flex items-center gap-2"><h3 className="font-bold text-slate-800">{tr("الشيكات")}</h3><span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">{form.cheques.length}</span></div><p className="mt-1 text-xs text-slate-500">{tr("اختر شيكًا أو عدة شيكات من نفس العملة.")}</p></div>
-                                {!form.id && <Button disabled={saving || loading} onClick={() => setSearchOpen(true)} className="gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800"><Search className="h-4 w-4" />{tr("بحث وإضافة شيكات")}<kbd className="rounded bg-white/20 px-1.5 text-[10px] font-semibold">F5</kbd></Button>}
+                        <section className="mt-5">
+                            <div className="vp-heading mb-3 flex flex-wrap items-center justify-between gap-2">
+                                <h3>{tr("الشيكات")}</h3>
+                                {!form.id && <Button disabled={saving || loading} onClick={() => setSearchOpen(true)} title={tr("اختر شيكًا أو عدة شيكات من نفس العملة.")} size="sm" className="!h-7 gap-2"><Search className="h-4 w-4" />{tr("بحث وإضافة شيكات")}<kbd className="rounded bg-white/20 px-1.5 text-[10px] font-semibold">F5</kbd></Button>}
                             </div>
                             <div className="voucher-lines-grid h-[320px] min-w-0 overflow-hidden sm:h-[360px]"><DataGridView dataSource={gridRows} scheme={chequeScheme} defaultRowHeight={44} containerStyle={{ height: "100%" }} style={{ height: "100%" }} /></div>
                         </section>
                     </div>
-                    <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-emerald-100 bg-white px-4 py-3 sm:px-6">
-                        <div className="flex items-center gap-2 text-sm text-slate-500"><Wallet className="h-5 w-5 text-emerald-600" /><span>{form.cheques.length}{tr(" شيك")}{currency ? ` · ${currency.currency_name}` : ""}</span></div>
-                        <div className="flex items-baseline gap-3"><span className="text-sm text-slate-500">{tr("الإجمالي")}</span><strong className="text-2xl font-black tabular-nums text-emerald-800">{money(total)}</strong>{currency && <span className="text-sm font-semibold text-emerald-700">{currency.currency_code}</span>}</div>
-                    </footer>
                 </DialogContent>
             </Dialog>
             <VoucherSearchDialog open={voucherSearchOpen} onOpenChange={setVoucherSearchOpen} vchType={21} title={tr("سندات صرف الشيكات")} accountLabel={tr("حساب المستفيد")} onSelect={(voucherId) => void openRecord(voucherId)} />

@@ -2007,24 +2007,6 @@ td {
     border-radius: 1rem !important;
   }
 
-  /* بطاقات رأس الطلبية بخلفية نعناعية هادئة (2026-12-25) والحقول بيضاء فوقها لتبرز. (الفاتورة: voucher-paper.css) */
-  .sales-order-form-body > div > .grid > .sales-order-details-panel {
-    border-radius: 0.75rem !important;
-    border-color: #cfe7dd !important;
-    background: linear-gradient(180deg, #eef8f3 0%, #f5fbf8 100%) !important;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05) !important;
-  }
-
-  .sales-order-form-body > div > .grid > .sales-order-details-panel
-    :is(input:not([type="checkbox"], [type="radio"], :disabled, [readonly]), textarea:not(:disabled, [readonly]), .p-dropdown:not(.p-disabled), .date-time-control) {
-    background-color: #ffffff !important;
-  }
-
-  .dark .sales-order-form-body > div > .grid > .sales-order-details-panel
-    :is(input:not([type="checkbox"], [type="radio"], :disabled, [readonly]), textarea:not(:disabled, [readonly]), .p-dropdown:not(.p-disabled), .date-time-control) {
-    background-color: #0f2227 !important;
-  }
-
   /* بطاقات رأس السندات المالية (قبض/صرف/شيكات/إشعار/قيد) بنفس خلفية إرسالية المبيعات */
   .voucher-soft-card {
     border-radius: 0.75rem !important;
@@ -2052,10 +2034,6 @@ td {
     align-items: start;
   }
 
-  .sales-order-form .sales-order-details-panel [data-slot="card-title"] {
-    color: var(--color-emerald-700) !important;
-  }
-
   .sales-order-form .sales-order-summary [data-slot="card-content"] {
     padding-top: 0.7rem !important;
     padding-bottom: 0.7rem !important;
@@ -2067,11 +2045,6 @@ td {
     }
   }
 
-
-  .dark .sales-order-form-body > div > .grid > .sales-order-details-panel {
-    border-color: #2d474b !important;
-    background: #183137 !important;
-  }
 
   .quick-start-step > section:first-of-type {
     grid-template-columns: minmax(0, 1fr);
@@ -3203,7 +3176,6 @@ td {
   .dark .invoice-currency-dropdown-panel .p-multiselect-item:hover,
   .dark .invoice-currency-dropdown-panel .p-multiselect-item.p-highlight { background: #1e293b !important; }
 
-  .dark .sales-order-form-body > div > .grid > .sales-order-details-panel { background: #111827 !important; }
 
   /* Wijmo: صفوف بديلة/خلايا بخلفيات بيضاء مفروضة في ملفات الشبكات */
   .dark .wj-flexgrid .wj-cell:not(.wj-header):not(.wj-state-selected):not(.wj-state-multi-selected) { background-color: #0f172a !important; color: #e5e7eb !important; }

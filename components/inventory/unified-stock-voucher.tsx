@@ -4,7 +4,8 @@ import { tr, appDir } from "@/lib/i18n"
 import NativeSelect from "@/components/common/native-select"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { armVoucherWhatsApp } from "@/lib/voucher-print/whatsapp-share"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent } from "@/components/ui/dialog"
+import { VoucherPaperHead, paperMoney } from "@/components/common/voucher-paper"
 import { useWorkspace } from "@/contexts/workspace-context"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -36,7 +37,7 @@ import PrimeDropdown from "@/components/common/FocusDropdown"
 import DateTimeControl from "@/components/common/date-time-control"
 import Util from "@/components/common/Util"
 import { useToast } from "@/hooks/use-toast"
-import { FileText, Package, Calculator, MessageSquare, RefreshCw } from "lucide-react"
+import { RefreshCw } from "lucide-react"
 import { VoucherTabTrigger, voucherTabListClass } from "@/components/common/voucher-tabs"
 import { readVoucherClipboard, writeVoucherClipboard, type VoucherClipboardPayload } from "@/lib/voucher-clipboard"
 import TransactionBranchField from "@/components/common/transaction-branch-field"
@@ -211,7 +212,7 @@ const TYPE_LABELS: Record<StockVoucherType, { title: string }> = {
 
 // شكل التبويبات الحديث المشترك — components/common/voucher-tabs.tsx
 const voucherTabPanelClass =
-  "mt-3 min-h-[360px] rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_10px_30px_-18px_rgba(15,23,42,.25)] sm:p-5 dark:border-slate-800 dark:bg-slate-900"
+  "mt-3 min-h-[360px]"
 
 // فئات سعر خاصة (معرّفات سالبة) تُعرَض دائماً في أعلى قائمة "فئة السعر" قبل صفوف جدول pricecategory
 // الحقيقية — نفس فكرة prices_class_list.splice في StockInVoucher.js القديم. "سعر الإنتاج" مُعطَّلة
@@ -487,12 +488,7 @@ export default function UnifiedStockVoucher({
   const { toast } = useToast()
   const isInternalDelivery = voucherType === INTERNAL_DELIVERY_VCH_TYPE
   const isUseVoucher = voucherType === USE_VOUCHER_VCH_TYPE
-  // شارة الحالة في عنوان النافذة: ملغي منطقياً (status=3) تطغى على أي شيء آخر؛ خلاف ذلك "مرحل"
-  // وحدها إن لم تُطبع بعد، أو "مرحل - مطبوع" إن طُبعت (is_printed=1) بعد الترحيل — مطابق لِـ
-  // unified-receipt-voucher.tsx.
   const isLocked = form.status === 2 || form.status === 3
-  const statusBadge =
-    form.status === 3 ? "ملغي منطقياً" : form.status === 2 ? (form.is_printed === 1 ? "معتمد - مطبوع" : "معتمد") : ""
   // ترتيب التنقل بـ Tab/Enter بين أعمدة شبكة الأصناف — يطابق ترتيب الأعمدة الفعلي المرئي في scheme.
   // warehouse_name مرئي بالسطر لسند الاستعمال وسند ادخال بضاعة وسند اخراج بضاعة (showRowWarehouseColumn)
   // — أصناف هذه الأنواع قد تدخل/تُصرف من مستودعات مختلفة لكل سطر؛ الإرسالية الداخلية وحدها تبقى
@@ -2430,7 +2426,7 @@ export default function UnifiedStockVoucher({
       <Dialog open={dialogOpen} onOpenChange={(open) => (open ? onOpenChange(true) : guardedAction(() => onOpenChange(false)))}>
       <DialogContent
         inline={fullscreenEnabled && dialogOpen}
-        className="stock-voucher-form flex h-[calc(100dvh-1rem)] max-h-[92vh] w-[calc(100vw-1rem)] max-w-[1500px] flex-col overflow-hidden p-0 sm:h-[92vh] sm:w-[96vw]"
+        className="stock-voucher-form voucher-paper flex h-[calc(100dvh-1rem)] max-h-[92vh] w-[calc(100vw-1rem)] max-w-[1500px] flex-col overflow-hidden p-0 sm:h-[92vh] sm:w-[96vw]"
         dir={appDir()}
         onPointerDownOutside={(event) => event.preventDefault()}
         onInteractOutside={(event) => event.preventDefault()}
@@ -2466,39 +2462,15 @@ export default function UnifiedStockVoucher({
         />
 
         <div
-          className="relative flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden rounded-b-3xl bg-slate-50/60 px-3 py-2 sm:px-4 sm:py-3 [scrollbar-color:#94a3b8_transparent] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-400 [&::-webkit-scrollbar-track]:bg-transparent"
+          className="relative flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-3 pb-6 sm:px-6 [scrollbar-color:#94a3b8_transparent] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-400 [&::-webkit-scrollbar-track]:bg-transparent"
           style={{ scrollbarWidth: "thin" }}
           onKeyDown={handleFormEnterAsTab}
         >
           <ProgressSpinner loading={isSaving} />
           <Messages innerRef={messagesRef} />
 
-          <DialogHeader className="relative mb-3 shrink-0 overflow-hidden rounded-xl bg-gradient-to-l from-emerald-700 via-emerald-600 to-teal-500 px-3 py-2 shadow-[0_14px_30px_-16px_rgba(5,150,105,.8)] sm:rounded-2xl sm:px-5 sm:py-3.5">
-            {/* زخرفة خلفية خفيفة: دوائر شفافة + نقاط */}
-            <span aria-hidden className="pointer-events-none absolute -top-10 end-10 h-32 w-32 rounded-full bg-white/10 blur-2xl" />
-            <span aria-hidden className="pointer-events-none absolute -bottom-12 start-1/3 h-28 w-28 rounded-full bg-teal-300/20 blur-2xl" />
-            <span aria-hidden className="pointer-events-none absolute inset-0 opacity-[.12] [background-image:radial-gradient(#fff_1px,transparent_1.2px)] [background-size:16px_16px]" />
-            <DialogTitle className="relative flex flex-wrap items-center gap-2.5 text-lg font-extrabold tracking-tight text-white sm:text-xl">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-white/15 shadow-inner ring-1 ring-white/30 backdrop-blur">
-                <Package className="h-5 w-5" />
-              </span>
-              {labels.title}
-              {form.id > 0 ? (
-                <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold ring-1 ring-white/30">{form.vch_code}</span>
-              ) : (
-                <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold ring-1 ring-white/30">{tr("مسودة")}</span>
-              )}
-              {statusBadge && (
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${
-                    form.status === 3 ? "!px-4 !py-1 !text-base !font-extrabold bg-red-600 text-white ring-2 ring-white/70 shadow-lg" : "bg-amber-400/20 text-amber-50 ring-amber-200/40"
-                  }`}
-                >
-                  {statusBadge}
-                </span>
-              )}
-            </DialogTitle>
-          </DialogHeader>
+          <VoucherPaperHead title={labels.title} id={form.id} code={form.vch_code} status={form.status} printed={form.is_printed === 1}
+            totals={[{ label: tr("مجموع الكميات"), value: paperMoney(chequesTotal) }, { label: tr("المجموع"), value: paperMoney(amountTotal) }]} />
 
           {/* لا يُستخدَم <fieldset disabled={isLocked}> هنا (كما في تبويبات الأصناف) عمداً: يحتاج
               حقل "رقم السند" البقاء قابلاً للتعديل حتى لسند مُقفَل (مُرحَّل/ملغى) للتنقل إلى سند آخر
@@ -2506,14 +2478,8 @@ export default function UnifiedStockVoucher({
               disabled صريح على الحقل نفسه. لذا كل حقل هنا يحمل disabled={isLocked} صراحة عدا رقم السند. */}
           <>
             {/* تفاصيل السند (يضم أيضاً العميل/المستودعات ضمن نفس البطاقة) */}
-            <div className="stock-voucher-details-fields voucher-soft-card relative min-w-0 shrink-0 space-y-3 overflow-hidden rounded-xl border border-slate-200/80 bg-white p-3 shadow-[0_10px_30px_-18px_rgba(15,23,42,.25)] sm:rounded-2xl sm:p-5 dark:border-slate-800 dark:bg-slate-900">
-              <span aria-hidden className="absolute inset-y-0 start-0 w-1 bg-gradient-to-b from-emerald-500 to-teal-400" />
-              <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3 text-sm font-bold text-slate-800 dark:border-slate-800 dark:text-slate-100">
-                <span className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-sm">
-                  <FileText className="h-3.5 w-3.5" />
-                </span>
-                {tr("تفاصيل السند")}
-              </div>
+            <div className="stock-voucher-details-fields relative min-w-0 shrink-0 space-y-3">
+              <h3 className="vp-heading">{tr("تفاصيل السند")}</h3>
               <div className="grid gap-3">
                 {/* دفتر السندات ← رقم السند ← تاريخ السند ← العملة ← سعر الصرف: بصف واحد بالسطر
                     الأول من البطاقة (كانا سابقاً بصفَّين منفصلين: 3 حقول ثم 2) بناءً على طلب صريح. */}
@@ -2742,22 +2708,22 @@ export default function UnifiedStockVoucher({
 
               <TabsContent value="quantities" className={voucherTabPanelClass}>
                 <div className="overflow-x-auto">
-                  <table className="w-full border-collapse text-sm">
+                  <table className="vp-table w-full border-collapse text-sm">
                     <thead>
-                      <tr className="bg-slate-50">
-                        <th className="border border-slate-200 px-3 py-2 text-start">{tr("رقم الصنف")}</th>
-                        <th className="border border-slate-200 px-3 py-2 text-start">{tr("اسم الصنف")}</th>
-                        <th className="border border-slate-200 px-3 py-2 text-start">{tr("الكمية المطلوبة")}</th>
-                        <th className="border border-slate-200 px-3 py-2 text-start">{tr("الرصيد الحالي")}</th>
+                      <tr>
+                        <th>{tr("رقم الصنف")}</th>
+                        <th>{tr("اسم الصنف")}</th>
+                        <th>{tr("الكمية المطلوبة")}</th>
+                        <th>{tr("الرصيد الحالي")}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {items.filter((r) => r.product_id).map((row, i) => (
                         <tr key={i}>
-                          <td className="border border-slate-200 px-3 py-2">{row.product_code}</td>
-                          <td className="border border-slate-200 px-3 py-2">{row.product_name}</td>
-                          <td className="border border-slate-200 px-3 py-2">{row.quantity ?? 0}</td>
-                          <td className="border border-slate-200 px-3 py-2">{row.current_stock ?? "-"}</td>
+                          <td>{row.product_code}</td>
+                          <td>{row.product_name}</td>
+                          <td>{row.quantity ?? 0}</td>
+                          <td>{row.current_stock ?? "-"}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -2785,10 +2751,7 @@ export default function UnifiedStockVoucher({
 
               <TabsContent value="notes" className={voucherTabPanelClass}>
                 <div className="grid gap-1.5">
-                  <Label className="flex items-center gap-2">
-                    <MessageSquare className="h-3.5 w-3.5" />
-                    {tr("ملاحظة")}
-                  </Label>
+                  <Label>{tr("ملاحظة")}</Label>
                   <Textarea value={form.note} onChange={(e) => onFormChange("note", e.target.value)} rows={6} disabled={isLocked} />
                 </div>
               </TabsContent>
@@ -2796,22 +2759,12 @@ export default function UnifiedStockVoucher({
           </Tabs>
 
           {/* ملخص المبالغ */}
-          <div className="voucher-summary-bar mt-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_10px_30px_-18px_rgba(15,23,42,.25)] sm:p-5 dark:border-slate-800 dark:bg-slate-900">
-            <div className="mb-3 flex items-center gap-2.5 text-sm font-bold text-slate-800 dark:text-slate-100">
-              <span className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-sm">
-                <Calculator className="h-3.5 w-3.5" />
-              </span>
-              {tr("ملخص المبالغ")}
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-              <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-gradient-to-l from-slate-50 to-white px-4 py-3 dark:border-slate-800 dark:from-slate-900 dark:to-slate-900">
-                <span className="text-sm font-medium text-muted-foreground">{tr("مجموع الكميات")}</span>
-                <span className="text-xl font-extrabold tabular-nums text-slate-800 dark:text-slate-100">{Util.formatNumber(chequesTotal, Util.getSystemSetting(17))}</span>
-              </div>
-              <div className="flex items-center justify-between rounded-xl bg-gradient-to-l from-emerald-600 to-teal-500 px-4 py-3 text-white shadow-[0_10px_24px_-14px_rgba(5,150,105,.9)]">
-                <span className="text-sm font-medium text-emerald-50">{tr("المجموع")}</span>
-                <span className="text-xl font-extrabold tabular-nums">{Util.formatNumber(amountTotal, Util.getSystemSetting(17))}</span>
-              </div>
+          <div className="vp-foot shrink-0">
+            <div>
+              <h3 className="vp-heading">{tr("ملخص المبالغ")}</h3>
+              <div className="vp-line"><span>{tr("عدد الأصناف")}</span><span dir="ltr">{items.filter((row) => row.product_id).length}</span></div>
+              <div className="vp-line"><span>{tr("مجموع الكميات")}</span><span dir="ltr">{paperMoney(chequesTotal)}</span></div>
+              <div className="vp-total"><span>{tr("المجموع")}</span><span dir="ltr">{paperMoney(amountTotal)}</span></div>
             </div>
           </div>
         </div>

@@ -4,9 +4,9 @@ import { tr, appDir } from "@/lib/i18n"
 import NativeSelect from "@/components/common/native-select"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { armVoucherWhatsApp } from "@/lib/voucher-print/whatsapp-share"
-import { Plus, ListPlus, Paperclip, FileText, BookOpen, ClipboardList, MessageSquare } from "lucide-react"
+import { Plus, ListPlus, Paperclip, BookOpen, ClipboardList, MessageSquare } from "lucide-react"
 import { VoucherTabTrigger, voucherTabListClass } from "@/components/common/voucher-tabs"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { useWorkspace } from "@/contexts/workspace-context"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -32,6 +32,7 @@ import { useNavigationGuard } from "@/lib/navigation-guard"
 import { keepDialogOpenOnEscape } from "@/lib/dialog-escape"
 import { VoucherSearchButton, VoucherSearchDialog } from "@/components/common/voucher-search-dialog"
 import { useTransactionSuccessMessages } from "@/lib/transaction-success"
+import { VoucherPaperHead, paperMoney } from "@/components/common/voucher-paper"
 
 // شكل التبويبات الحديث المشترك مع بقية السندات — components/common/voucher-tabs.tsx
 
@@ -341,10 +342,6 @@ export default function UnifiedJournal({
   // مقفل بالكامل (نموذج + شبكة الحسابات للقراءة فقط) لكلا الحالتين: مُرحَّل (2) أو ملغي منطقياً
   // (3) — لا فرق بينهما من ناحية إمكانية التعديل، الفرق فقط في نص رسالة تأكيد الحذف أدناه.
   const isLocked = form.status === 2 || form.status === 3
-  // شارة الحالة في عنوان النافذة: ملغي منطقياً (status=3) تطغى على أي شيء آخر؛ خلاف ذلك
-  // "مرحل" وحدها إن لم تُطبع بعد، أو "مرحل - مطبوع" إن طُبعت (is_printed=1) بعد الترحيل.
-  const statusBadge =
-    form.status === 3 ? "ملغي منطقياً" : form.status === 2 ? (form.is_printed === 1 ? "معتمد - مطبوع" : "معتمد") : ""
 
   useEffect(() => {
     setVoucherCodeDraft(form.vch_code || "")
@@ -1032,7 +1029,7 @@ export default function UnifiedJournal({
       <Dialog open={dialogOpen} onOpenChange={(open) => (open ? onOpenChange(true) : guardedAction(() => onOpenChange(false)))}>
         <DialogContent
           inline={fullscreenEnabled && dialogOpen}
-          className="journal-voucher-form voucher-form flex h-[calc(100dvh-1rem)] max-h-[96vh] w-[calc(100vw-0.5rem)] max-w-[1700px] min-w-0 flex-col overflow-hidden p-0 text-[13px] transition-shadow sm:w-[98vw] [&_label]:text-xs [&_input:not([type=checkbox])]:h-8 [&_input:not([type=checkbox])]:px-2.5 [&_select]:h-8 [&_select]:rounded-md [&_.p-dropdown]:min-h-8 [&_.p-dropdown-label]:py-1.5 [&_.p-calendar]:h-8 [&_.p-calendar_input]:h-8"
+          className="journal-voucher-form voucher-form voucher-paper flex h-[calc(100dvh-1rem)] max-h-[96vh] w-[calc(100vw-0.5rem)] max-w-[1700px] min-w-0 flex-col overflow-hidden p-0 text-[13px] transition-shadow sm:w-[98vw] [&_label]:text-xs [&_input:not([type=checkbox])]:h-8 [&_input:not([type=checkbox])]:px-2.5 [&_select]:h-8 [&_select]:rounded-md [&_.p-dropdown]:min-h-8 [&_.p-dropdown-label]:py-1.5 [&_.p-calendar]:h-8 [&_.p-calendar_input]:h-8"
           dir={appDir()}
           onPointerDownOutside={(event) => event.preventDefault()}
           onInteractOutside={(event) => event.preventDefault()}
@@ -1065,45 +1062,26 @@ export default function UnifiedJournal({
           />
 
           <div
-            className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto rounded-b-3xl bg-slate-50/60 px-2 py-2 sm:px-4 sm:py-3 [&::-webkit-scrollbar]:w-0"
+            className="relative min-h-0 min-w-0 flex-1 overflow-y-auto px-3 pb-6 sm:px-6 [&::-webkit-scrollbar]:w-0"
             style={{ scrollbarWidth: "none", msOverflowStyle: "none" as any }}
             onKeyDown={handleFormEnterAsTab}
             data-enter-tab-root="true"
           >
             <ProgressSpinner loading={isSaving || navLoading} />
 
-            <DialogHeader className="voucher-title-bar mb-3 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-l from-emerald-600 via-emerald-600 to-teal-600 px-5 py-3 shadow-lg">
-              <DialogTitle className="flex flex-wrap items-center gap-2 text-lg font-extrabold tracking-tight text-white sm:text-xl">
-                <FileText className="h-5 w-5" />
-                {tr("سند قيد")}
-                {form.id > 0 ? (
-                  <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold ring-1 ring-white/30">{form.vch_code}</span>
-                ) : (
-                  <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold ring-1 ring-white/30">{tr("مسودة")}</span>
-                )}
-                {statusBadge && (
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${
-                      form.status === 3 ? "!px-4 !py-1 !text-base !font-extrabold bg-red-600 text-white ring-2 ring-white/70 shadow-lg" : "bg-amber-400/20 text-amber-50 ring-amber-200/40"
-                    }`}
-                  >
-                    {statusBadge}
-                  </span>
-                )}
-              </DialogTitle>
-            </DialogHeader>
+            <VoucherPaperHead title={tr("سند قيد")} id={form.id} code={form.vch_code} status={form.status} printed={form.is_printed === 1}
+              totals={[
+                { label: tr("المدين"), value: paperMoney(totalDebit) },
+                { label: tr("الدائن"), value: paperMoney(totalCredit) },
+                { label: tr("الفرق"), value: paperMoney(journalDiff), over: journalDiff !== 0 },
+              ]} />
 
             <Messages innerRef={messagesRef} />
 
             <fieldset className="contents min-w-0">
-            <div className="grid shrink-0 gap-2 voucher-soft-card rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
-              <div className="flex items-center gap-2 text-sm font-bold text-emerald-700">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 ring-1 ring-emerald-100">
-                  <FileText className="h-3.5 w-3.5" />
-                </span>
-                {tr("تفاصيل السند")}
-              </div>
-              <div className="journal-voucher-field-grid grid gap-4 md:grid-cols-4">
+            <div className="grid shrink-0 gap-3">
+              <h3 className="vp-heading">{tr("تفاصيل السند")}</h3>
+              <div className="journal-voucher-field-grid grid gap-3 md:grid-cols-4">
                 <div
                   className="grid gap-1.5"
                   onKeyDownCapture={createDropdownKeyHandler(voucherBooks, "id", form.vch_book_id, (value) =>
@@ -1156,7 +1134,7 @@ export default function UnifiedJournal({
                 <TransactionBranchField voucherType={1} action={form.id ? "update" : "create"} value={form.branch_id} onChange={(id) => onFormChange("branch_id", id)} disabled={isLocked} />
               </div>
 
-              <div className="journal-voucher-field-grid grid gap-4 md:grid-cols-3">
+              <div className="journal-voucher-field-grid grid gap-3 md:grid-cols-3">
                 <div
                   className="grid gap-1.5 invoice-currency-dropdown-wrap"
                   onKeyDownCapture={createDropdownKeyHandler(currencyOptions, "value", form.currency_id, (value) =>
@@ -1202,7 +1180,7 @@ export default function UnifiedJournal({
                 </div>
               </div>
 
-              <div className="journal-voucher-field-grid grid gap-4 md:grid-cols-3">
+              <div className="journal-voucher-field-grid grid gap-3 md:grid-cols-3">
                 <div className="grid gap-1.5">
                   <Label htmlFor="manual-date">{tr("تاريخ السند اليدوي")}</Label>
                   <DateTimeControl
@@ -1232,7 +1210,7 @@ export default function UnifiedJournal({
               </div>
             </div>
 
-            <Tabs dir={appDir()} value={activeTab} onValueChange={setActiveTab} className="flex min-h-0 min-w-0 flex-1 flex-col pt-3">
+            <Tabs dir={appDir()} value={activeTab} onValueChange={setActiveTab} className="flex min-w-0 flex-none flex-col pt-3">
               <TabsList dir={appDir()} className={voucherTabListClass}>
                 <VoucherTabTrigger value="journal" icon={BookOpen}>{tr("الحسابات")}</VoucherTabTrigger>
                 <VoucherTabTrigger value="extra-data" icon={ClipboardList}>{tr("بيانات اضافية")}</VoucherTabTrigger>
@@ -1240,14 +1218,8 @@ export default function UnifiedJournal({
                 <VoucherTabTrigger value="attachments" icon={Paperclip}>{tr("المرفقات")}</VoucherTabTrigger>
               </TabsList>
 
-              <TabsContent value="journal" className="mt-3 flex flex-none flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
-                <div className="journal-voucher-summary flex flex-wrap items-center justify-between gap-2">
-                  <div
-                    className={`text-sm font-semibold ${journalDiff === 0 ? "text-emerald-700" : "text-rose-600"}`}
-                  >
-                    {tr("إجمالي المدين: ")}{totalDebit.toLocaleString("en-US")}{tr(" — إجمالي الدائن: ")}{totalCredit.toLocaleString("en-US")}
-                    {journalDiff !== 0 && tr(" — الفرق: {0}", journalDiff.toLocaleString("en-US"))}
-                  </div>
+              <TabsContent value="journal" className="mt-3 flex flex-none flex-col gap-3">
+                <div className="flex justify-end">
                   <Button type="button" variant="outline" size="sm" disabled={isLocked} onClick={() => addJournalRow()}>
                     <Plus className="me-1 h-4 w-4" />
                     {tr("إضافة سطر")}
@@ -1275,7 +1247,7 @@ export default function UnifiedJournal({
                 </div>
               </TabsContent>
 
-              <TabsContent value="extra-data" className="mt-3 min-h-0 flex-1 space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+              <TabsContent value="extra-data" className="mt-3 min-h-[240px] flex-none space-y-4">
                 <div className="grid gap-4 md:grid-cols-2">
                   <div
                     className="grid gap-1.5 invoice-currency-dropdown-wrap"
@@ -1329,7 +1301,7 @@ export default function UnifiedJournal({
                 </div>
               </TabsContent>
 
-              <TabsContent value="notes" className="mt-3 min-h-0 flex-1 space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+              <TabsContent value="notes" className="mt-3 min-h-[240px] flex-none space-y-4">
                 <div className="flex items-center justify-end">
                   <Button type="button" variant="outline" size="sm" onClick={addNoteRow}>
                     <ListPlus className="me-1 h-4 w-4" />
@@ -1355,13 +1327,21 @@ export default function UnifiedJournal({
                 </div>
               </TabsContent>
 
-              <TabsContent value="attachments" className="mt-3 min-h-0 flex-1 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-                <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 py-10 text-slate-400">
+              <TabsContent value="attachments" className="mt-3 min-h-[240px] flex-none">
+                <div className="flex flex-col items-center justify-center gap-2 py-10 text-muted-foreground">
                   <Paperclip className="h-6 w-6" />
                   <p className="text-sm">{tr("رفع المرفقات غير متاح بعد في هذا الإصدار")}</p>
                 </div>
               </TabsContent>
             </Tabs>
+            <div className="vp-foot shrink-0">
+              <div>
+                <h3 className="vp-heading">{tr("توازن القيد")}</h3>
+                <div className="vp-line"><span>{tr("إجمالي المدين")}</span><span dir="ltr">{paperMoney(totalDebit)}</span></div>
+                <div className="vp-line"><span>{tr("إجمالي الدائن")}</span><span dir="ltr">{paperMoney(totalCredit)}</span></div>
+                <div className={`vp-total ${journalDiff !== 0 ? "is-over" : ""}`}><span>{tr("الفرق")}</span><span dir="ltr">{paperMoney(journalDiff)}</span></div>
+              </div>
+            </div>
             </fieldset>
           </div>
         </DialogContent>

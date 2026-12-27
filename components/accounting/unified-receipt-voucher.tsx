@@ -7,7 +7,7 @@ import { armVoucherWhatsApp } from "@/lib/voucher-print/whatsapp-share"
 import { useCustomerDefaultSalesman } from "@/lib/use-customer-default-salesman"
 import { useMyVan, useVanCar } from "@/lib/use-van-car"
 import { BillsPaymentDialog } from "@/components/sales/bills-payment-dialog"
-import { Plus, Trash2, ListPlus, FileText, User, Wallet, MessageSquare, Landmark, CreditCard, BookOpen, X, ScanLine, Loader2, Info, Paperclip } from "lucide-react"
+import { Plus, Trash2, ListPlus, Wallet, MessageSquare, Landmark, CreditCard, BookOpen, X, ScanLine, Loader2, Info, Paperclip } from "lucide-react"
 import { VoucherTabTrigger, voucherTabListClass } from "@/components/common/voucher-tabs"
 import { cancelChequeReader, readReceivedCheques, sameCode, type ChequeReaderPhase } from "@/lib/cheque-reader"
 import { PinpadPayButton } from "@/components/pinpad/pinpad-pay-button"
@@ -23,7 +23,8 @@ import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
 import Messages from "@/components/common/Messages"
 import ProgressSpinner from "@/components/ProgressSpinner/ProgressSpinner"
 import AutoCompleteAccount from "@/components/customer/auto-complete-account"
-import AccountBalanceField from "@/components/common/account-balance-field"
+import AccountBalanceField, { type BalanceResult } from "@/components/common/account-balance-field"
+import { VoucherAccountStanding, VoucherPaperHead, paperMoney as money } from "@/components/common/voucher-paper"
 import AccountSearchDialog, { type AccountItem, isParentAccount, PARENT_ACCOUNT_MESSAGE } from "@/components/customer/account-search-dialog"
 import AccountCostCenters, { type JournalCostCenterSelection } from "@/components/customer/account-cost-centers"
 import BanksSearch, { type BankSearchRecord } from "@/components/admin/banks-search"
@@ -538,19 +539,18 @@ export default function UnifiedReceiptVoucher({
   }, [isReceipt, discountBranches])
   const canDiscount = Boolean(discountBranches && (form.branch_id ? discountBranches.includes(Number(form.branch_id)) : discountBranches.length > 0))
   // «جلب الرصيد المتبقي»: رصيد العميل بعد هذا السند — موجب ⇐ يُوضع في الخصم (حتى مبلغ السند)، وإلا 0.
-  // السند المعتمد المحفوظ داخل الرصيد أصلاً (ومعه إشعار خصمه)، فلا يُطرح مبلغه ويُعاد خصمه المحفوظ.
+  // السند المحفوظ (معتمداً أو لا) داخل الرصيد مع إشعار خصمه، فيُستثنى الاثنان في الخادم ثم يُطرح المبلغ الحالي في الشاشة.
   const [loadingRemaining, setLoadingRemaining] = useState(false)
   const fillRemainingBalance = async () => {
     const partyId = Number(form.to_account_id || form.account_id) || 0
     if (!partyId) { toast({ variant: "destructive", title: tr("اختر العميل أولاً") }); return }
     setLoadingRemaining(true)
     try {
-      const response = await fetch(`/api/accounts/${partyId}/balance`, { cache: "no-store" })
+      const response = await fetch(`/api/accounts/${partyId}/balance${form.id > 0 ? `?exclude_receipt=${form.id}` : ""}`, { cache: "no-store" })
       const data = await response.json()
       if (!response.ok || data?.allowed === false) throw new Error(data?.error || tr("لا تملك صلاحية «السماح بمشاهدة رصيد الحساب في الحركات»"))
-      const savedPosted = Number(form.id) > 0 && Number(form.status) === 2
       const amount = Number(form.amount || 0)
-      const remaining = Number(data.balance || 0) - (savedPosted ? 0 : amount) + (savedPosted ? Number(form.receipt_discount || 0) : 0)
+      const remaining = Number(data.balance || 0) - amount
       const rounded = Math.round(remaining * 1000) / 1000
       if (rounded <= 0) { onFormChange("receipt_discount" as any, 0); return }
       if (rounded > amount) toast({ title: tr("المتبقي ({0}) أكبر من مبلغ السند — الخصم يُحدَّد بمبلغ السند", rounded) })
@@ -596,10 +596,7 @@ export default function UnifiedReceiptVoucher({
   }, [vanCar, isLocked, form.cash_account_id])
   // مندوب الحساب (العميل) المقبوض منه/المدفوع له يُعبّأ تلقائياً عند اختياره (إن كان له مندوب)
   useCustomerDefaultSalesman({ recordId: form.id, accountId: form.to_account_id, locked: isLocked, onSalesman: (salesmanId) => onFormChange("salesman_id", salesmanId) })
-  // شارة الحالة في عنوان النافذة: ملغي منطقياً (status=3) تطغى على أي شيء آخر؛ خلاف ذلك
-  // "مرحل" وحدها إن لم تُطبع بعد، أو "مرحل - مطبوع" إن طُبعت (is_printed=1) بعد الترحيل.
-  const statusBadge =
-    form.status === 3 ? "ملغي منطقياً" : form.status === 2 ? (form.is_printed === 1 ? "معتمد - مطبوع" : "معتمد") : ""
+  const [partyBalance, setPartyBalance] = useState<BalanceResult | null>(null)
 
   useEffect(() => {
     if (!dialogOpen || accountsList.length > 0) return
@@ -868,6 +865,18 @@ export default function UnifiedReceiptVoucher({
   const journal = form.journal || []
   const journalTotal = journal.reduce((sum, row) => sum + Number(row.amount || 0), 0)
   const journalDiff = Math.round((totalAmount - journalTotal) * 100) / 100
+
+  // ---- توزيع المبلغ على طرق الدفع + وضع الحساب (رأس السند وذيله) ----
+  const payParts = [
+    { label: tr("نقدي"), value: Number(form.cash_amount || 0) },
+    { label: tr("شيكات"), value: Number(form.check_amount || 0) },
+    ...(isPayment ? [] : [{ label: tr("بطاقات"), value: Number(form.credit_card_amount || 0) }]),
+  ]
+  const undistributed = Math.round((totalAmount - payParts.reduce((sum, part) => sum + part.value, 0)) * 1000) / 1000
+  // حصة «على حساب» من شبكة الحسابات حين يُوزَّع المبلغ على أكثر من حساب
+  const toAccountId = Number(form.to_account_id)
+  const isSplit = journal.some((row) => row.account_id && Number(row.account_id) !== toAccountId && Number(row.amount || 0) !== 0)
+  const toAccountShare = isSplit ? journal.reduce((sum, row) => sum + (Number(row.account_id) === toAccountId ? Number(row.amount || 0) : 0), 0) : totalAmount
 
   // Wijmo commits a cell edit and our onKeyDown-driven navigation can both fire in the same
   // tick, before React re-renders — patching off the `journal` prop directly would let a
@@ -2141,7 +2150,7 @@ export default function UnifiedReceiptVoucher({
       >
         <DialogContent
           inline={fullscreenEnabled && dialogOpen}
-          className="voucher-form flex h-[90dvh] min-h-0 w-full max-w-[1850px] flex-col overflow-hidden p-0"
+          className="voucher-form voucher-paper flex h-[90dvh] min-h-0 w-full max-w-[1850px] flex-col overflow-hidden p-0"
           hideCloseButton
           dir={appDir()}
           onPointerDownOutside={(event) => event.preventDefault()}
@@ -2190,45 +2199,23 @@ export default function UnifiedReceiptVoucher({
           />
 
           <div
-            className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto rounded-b-3xl bg-gradient-to-br from-emerald-50/80 via-slate-50 to-teal-50/70 px-2 py-4 sm:px-6 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900"
+            className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pb-6 sm:px-6"
             onKeyDown={handleFormEnterAsTab}
           >
             <ProgressSpinner loading={isSaving || navLoading} />
 
-            <DialogHeader className="voucher-title-bar mb-3 overflow-hidden rounded-2xl bg-gradient-to-l from-emerald-600 via-emerald-600 to-teal-600 px-5 py-3 shadow-lg">
-              <DialogTitle className="flex flex-wrap items-center gap-2 text-lg font-extrabold tracking-tight text-white sm:text-xl">
-                <FileText className="h-5 w-5" />
-                {title}
-                {form.id > 0 ? (
-                  <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold ring-1 ring-white/30">{form.vch_code}</span>
-                ) : (
-                  <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold ring-1 ring-white/30">{tr("مسودة")}</span>
-                )}
-                {statusBadge && (
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${
-                      form.status === 3 ? "!px-4 !py-1 !text-base !font-extrabold bg-red-600 text-white ring-2 ring-white/70 shadow-lg" : "bg-amber-400/20 text-amber-50 ring-amber-200/40"
-                    }`}
-                  >
-                    {statusBadge}
-                  </span>
-                )}
-              </DialogTitle>
-            </DialogHeader>
+            {/* رأس الورقة: العنوان والرقم والحالة وتوزيع المبلغ في سطر واحد يبقى ظاهراً أثناء الإدخال */}
+            <VoucherPaperHead title={title} id={form.id} code={form.vch_code} status={form.status} printed={form.is_printed === 1}
+              totals={[...payParts, { label: tr("المبلغ"), value: totalAmount }].map((row) => ({ ...row, value: money(row.value) }))} />
             {isReceipt && <BillsPaymentDialog open={billsPaymentOpen} onOpenChange={setBillsPaymentOpen} voucherId={form.id > 0 ? form.id : null} />}
 
             <Messages innerRef={messagesRef} />
 
             <fieldset disabled={isLocked} className="contents">
             {/* تفاصيل السند + تفاصيل العميل */}
-            <div className="grid gap-4 lg:grid-cols-2">
-              <div className="space-y-3 voucher-soft-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-                <div className="flex items-center gap-2 text-sm font-bold text-emerald-700">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 ring-1 ring-emerald-100">
-                    <FileText className="h-3.5 w-3.5" />
-                  </span>
-                  {tr("تفاصيل السند")}
-                </div>
+            <div className="grid items-start gap-x-9 gap-y-5 lg:grid-cols-2">
+              <div className="min-w-0 space-y-3">
+                <h3 className="vp-heading">{tr("تفاصيل السند")}</h3>
                 <div className="grid gap-3">
                   {/* دفتر/رقم/تاريخ/فرع السند بشبكة 2×2 داخل "تفاصيل السند" — نفس ترتيب إرسالية المبيعات. */}
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -2330,18 +2317,13 @@ export default function UnifiedReceiptVoucher({
                 </div>
               </div>
 
-              <div className="space-y-3 voucher-soft-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-sm font-bold text-blue-700">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 ring-1 ring-blue-100">
-                      <User className="h-3.5 w-3.5" />
-                    </span>
-                    {tr("تفاصيل العميل")}
-                  </div>
+              <div className="min-w-0 space-y-3">
+                <div className="vp-heading flex flex-wrap items-center justify-between gap-2">
+                  <h3>{tr("تفاصيل العميل")}</h3>
                   {isReceipt && (
                     // نفس زر "تسديد الفواتير" في فاتورة المبيعات (unified-sales-delivery.tsx). span بدور زر لا <button>:
                     // البطاقة داخل <fieldset disabled> الذي يُعطّل أزرار السند المرحّل، والتسديد مطلوب للسند المرحّل تحديداً.
-                    <Button asChild size="sm" variant="outline" className="h-7 cursor-pointer gap-1 px-2 text-xs aria-disabled:cursor-not-allowed aria-disabled:opacity-50">
+                    <Button asChild size="sm" variant="outline" className="!h-6 cursor-pointer gap-1 px-2 text-xs shadow-none aria-disabled:cursor-not-allowed aria-disabled:opacity-50">
                       <span
                         role="button"
                         tabIndex={form.id > 0 ? 0 : -1}
@@ -2407,7 +2389,7 @@ export default function UnifiedReceiptVoucher({
                       onCostCentersChange={(selection) => patchJournalRow(0, { cost_centers: selection })}
                       disabled={isLocked}
                     />
-                    <AccountBalanceField accountId={form.to_account_id} refreshKey={`${form.id}-${form.status}`} />
+                    <AccountBalanceField accountId={form.to_account_id} refreshKey={`${form.id}-${form.status}`} onResult={setPartyBalance} />
                   </div>
                   <div className={isPayment ? "grid gap-2 sm:grid-cols-3" : "grid gap-2 sm:grid-cols-4"}>
                     <div className="grid gap-1.5">
@@ -2468,7 +2450,7 @@ export default function UnifiedReceiptVoucher({
                     )}
                     {/* الخصم آخر الحقول (بعد البطاقات) — يُنشئ إشعار دائن على العميل عند الحفظ */}
                     {isReceipt && (
-                      <div className="grid gap-1.5">
+                      <div className="grid gap-1.5 sm:col-span-2">
                         <TooltipProvider delayDuration={150}>
                           <Tooltip>
                             <TooltipTrigger asChild>
@@ -2502,7 +2484,7 @@ export default function UnifiedReceiptVoucher({
                             }
                           }}
                         />
-                        <Button type="button" variant="outline" size="sm" className="h-10 shrink-0 whitespace-nowrap px-2 text-xs"
+                        <Button type="button" variant="outline" size="sm" className="!h-[34px] shrink-0 whitespace-nowrap px-2 text-xs"
                           disabled={isLocked || !canDiscount || loadingRemaining} onClick={() => void fillRemainingBalance()}
                           title={tr("رصيد العميل المتبقي بعد هذا السند — إن كان موجباً يوضع في الخصم وإلا 0")}>
                           {loadingRemaining ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : tr("جلب الرصيد المتبقي")}
@@ -2515,13 +2497,8 @@ export default function UnifiedReceiptVoucher({
               </div>
             </div>
 
-            <div className="mt-4 grid gap-1.5 voucher-soft-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-              <div className="flex items-center gap-2 text-sm font-bold text-slate-600">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 ring-1 ring-slate-200">
-                  <MessageSquare className="h-3.5 w-3.5" />
-                </span>
-                {tr("الملاحظة")}
-              </div>
+            <div className="mt-3 grid gap-1.5">
+              <Label htmlFor="vch-note">{tr("الملاحظة")}</Label>
               <Input
                 id="vch-note"
                 value={form.note}
@@ -2557,16 +2534,11 @@ export default function UnifiedReceiptVoucher({
               </TabsList>
 
               {/* الرئيسية */}
-              <TabsContent value="main" className="min-h-[260px] space-y-4 pt-4 sm:min-h-[360px]">
+              <TabsContent value="main" className="mt-4 min-h-[260px] space-y-4">
                 <fieldset disabled={isLocked} className="contents">
-                <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-                  <div className="flex items-center gap-2 text-sm font-bold text-amber-700">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-50 ring-1 ring-amber-100">
-                      <Wallet className="h-3.5 w-3.5" />
-                    </span>
-                    {tr("الحسابات الافتراضية")}
-                  </div>
-                {vanCar && <div className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">{tr("حساب الصندوق مقفل على صندوق السيارة «{0}»", vanCar.name)}</div>}
+                <div className="space-y-4">
+                  <h3 className="vp-heading">{tr("الحسابات الافتراضية")}</h3>
+                {vanCar && <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">{tr("حساب الصندوق مقفل على صندوق السيارة «{0}»", vanCar.name)}</p>}
                 <div className={isPayment ? "grid gap-4 md:grid-cols-2" : "grid gap-4 md:grid-cols-3"}>
                   <AutoCompleteAccount voucherCurrencyId={Number(form.currency_id) || null}
                     label={tr("حساب الصندوق")}
@@ -2644,8 +2616,8 @@ export default function UnifiedReceiptVoucher({
               </TabsContent>
 
               {/* الشيكات */}
-              <TabsContent value="cheques" className="mt-4 min-h-[260px] space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-                <fieldset disabled={isLocked} className="contents">
+              <TabsContent value="cheques" className="mt-4 min-h-[260px]">
+                <fieldset disabled={isLocked} className="min-w-0 space-y-3">
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   {isReceipt && (
                     <Button type="button" variant="outline" size="sm" onClick={() => void readChequesFromReader()}
@@ -2678,10 +2650,10 @@ export default function UnifiedReceiptVoucher({
                       dontConvertToCards={true}
                     />
                   ) : (
-                    <div className="h-[240px] rounded-xl border border-slate-200 bg-slate-50/50" aria-hidden="true" />
+                    <div className="h-[240px] border border-border" aria-hidden="true" />
                   )}
                 </div>
-                <div className={`text-sm font-semibold ${chequesTotal === Number(form.check_amount || 0) ? "text-emerald-700" : "text-rose-600"}`}>
+                <div className={`text-sm font-semibold tabular-nums ${chequesTotal === Number(form.check_amount || 0) ? "" : "text-rose-600 dark:text-rose-400"}`}>
                   {tr("إجمالي الشيكات: ")}{chequesTotal.toLocaleString("en-US")}
                 </div>
               </fieldset>
@@ -2689,8 +2661,8 @@ export default function UnifiedReceiptVoucher({
 
               {/* تفاصيل البطاقة — غير متاحة إطلاقاً في سند الصرف */}
               {!isPayment && (
-              <TabsContent value="card" className="mt-4 min-h-[260px] space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-                <fieldset disabled={isLocked} className="contents">
+              <TabsContent value="card" className="mt-4 min-h-[260px]">
+                <fieldset disabled={isLocked} className="min-w-0 space-y-4">
                 <div className="grid gap-3 md:grid-cols-3">
                   <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                     <Label>{tr("نوع البطاقة")}</Label>
@@ -2743,7 +2715,7 @@ export default function UnifiedReceiptVoucher({
                   </div>
                 </div>
                 {cardPinpadMachine > 0 && (
-                  <div className="space-y-2 rounded-xl border border-sky-200 bg-sky-50/60 p-3">
+                  <div className="space-y-2 border-t border-border pt-3">
                     {card.card_entry === "pinpad" ? (
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
                         <span className="font-bold text-emerald-700">{tr("✓ تمت العملية على جهاز الدفع")}</span>
@@ -2781,8 +2753,8 @@ export default function UnifiedReceiptVoucher({
               )}
 
               {/* الحسابات */}
-              <TabsContent value="journal" className="mt-4 min-h-[260px] space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-                <fieldset disabled={isLocked} className="contents">
+              <TabsContent value="journal" className="mt-4 min-h-[260px]">
+                <fieldset disabled={isLocked} className="min-w-0 space-y-3">
                 <div className="flex items-center justify-between">
                   <p className="text-xs text-slate-500">
                     {tr("تُستخدم عند توزيع مبلغ السند على أكثر من حساب مقابل بدلاً من حقل \"على حساب\" وحده. اختيار حساب يفعّل زر مراكز التكلفة الخاص به.")}
@@ -2808,7 +2780,7 @@ export default function UnifiedReceiptVoucher({
                     dontConvertToCards={true}
                   />
                 </div>
-                <div className={`text-sm font-semibold ${journalDiff === 0 ? "text-emerald-700" : "text-rose-600"}`}>
+                <div className={`text-sm font-semibold tabular-nums ${journalDiff === 0 ? "" : "text-rose-600 dark:text-rose-400"}`}>
                   {tr("إجمالي الحسابات: ")}{journalTotal.toLocaleString("en-US")}
                   {journalDiff !== 0 && journalTotal > 0 && tr(" — الفرق عن المبلغ الإجمالي: {0}", journalDiff.toLocaleString("en-US"))}
                 </div>
@@ -2816,8 +2788,8 @@ export default function UnifiedReceiptVoucher({
               </TabsContent>
 
               {/* ملاحظات */}
-              <TabsContent value="notes" className="mt-4 min-h-[260px] space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-                <fieldset disabled={isLocked} className="contents">
+              <TabsContent value="notes" className="mt-4 min-h-[260px]">
+                <fieldset disabled={isLocked} className="min-w-0 space-y-4">
                 <div className="flex items-center justify-end">
                   <Button type="button" variant="outline" size="sm" onClick={addNoteRow}>
                     <ListPlus className="me-1 h-4 w-4" />
@@ -2852,13 +2824,27 @@ export default function UnifiedReceiptVoucher({
               </TabsContent>
 
               {/* المرفقات */}
-              <TabsContent value="attachments" className="mt-4 min-h-[260px] rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-                <fieldset disabled={isLocked} className="contents">
+              <TabsContent value="attachments" className="mt-4 min-h-[260px]">
+                <fieldset disabled={isLocked} className="min-w-0">
                 <AttachmentManager modelName="voucher" recordId={form.id > 0 ? form.id : null} disabled={isLocked} />
               </fieldset>
               </TabsContent>
 
             </Tabs>
+
+            {/* ذيل الورقة: وضع الحساب ثم توزيع المبلغ حتى المجموع بخط مزدوج */}
+            <div className="vp-foot">
+              {form.to_account_id && form.status !== 3 && (
+                <VoucherAccountStanding balance={partyBalance} isNew={!(form.id > 0)} delta={isPayment ? toAccountShare : -toAccountShare} discount={isReceipt ? Number(form.receipt_discount || 0) : 0}
+                  currencyId={form.currency_id} baseCurrencyId={baseCurrencyId} rate={form.rate} />
+              )}
+              <div>
+                <h3 className="vp-heading">{tr("توزيع المبلغ")}</h3>
+                {payParts.map((part) => <div key={part.label} className="vp-line"><span>{part.label}</span><span dir="ltr">{money(part.value)}</span></div>)}
+                {undistributed !== 0 && <div className="vp-line is-strong is-over"><span>{tr("فرق غير موزّع")}</span><span dir="ltr">{money(undistributed)}</span></div>}
+                <div className="vp-total"><span>{tr("المبلغ")}</span><span dir="ltr">{money(totalAmount)}</span></div>
+              </div>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

@@ -1,10 +1,13 @@
-/* الفاتورة كورقة (unified-sales-delivery.tsx — كل أنواع فواتير وإرساليات المبيعات/المشتريات) — 2026-12-27.
+/* السند كورقة — 2026-12-27: الفواتير والإرساليات (unified-sales-delivery.tsx)، سند القبض والصرف (unified-receipt-voucher.tsx)،
+   سند صرف شيكات (unified-cheque-payment-voucher.tsx)، سند القيد (unified-journal.tsx)، الإشعارات (unified-credit-note.tsx)،
+   سندات المخزون (unified-stock-voucher.tsx)، طلبيات البيع والشراء (unified-sales-order.tsx).
    سطح واحد بلا بطاقات: عناوين فوق خط داكن، حقول رمادية ناعمة، ومجموع نهائي بخط مزدوج. */
 .voucher-paper {
   --vp-ground: var(--card, #fff);
   --vp-rule: var(--foreground);
   --vp-wait: #8a5a00;
   --vp-late: #b42318;
+  container-type: inline-size;
   gap: 0;
   background: var(--vp-ground);
 }
@@ -26,6 +29,8 @@
 .voucher-paper .vp-head-totals dd { margin: 0; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .voucher-paper .vp-head-totals .is-total dd { font-size: 21px; font-weight: 700; }
 
+.voucher-paper :is(.vp-head-totals .is-over dd, .vp-total.is-over) { color: var(--vp-late); }
+
 .voucher-paper .vp-heading { min-height: 30px; padding-bottom: 5px; border-bottom: 1.5px solid var(--vp-rule); font-size: 15px; font-weight: 700; line-height: 1.5; color: var(--foreground); }
 .voucher-paper .vp-heading h3 { font: inherit; }
 .voucher-paper .vp-heading button { height: 24px; margin-block: -1px; box-shadow: none; }
@@ -38,6 +43,7 @@
 @container (min-width: 1080px) {
   .voucher-paper .vp-foot:has(> :nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+.voucher-paper .vp-foot > :only-child { grid-column: -2 / -1; }
 .voucher-paper .vp-line { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
 .voucher-paper :is(.vp-line, .vp-total) > span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .voucher-paper .vp-line.is-strong { font-weight: 700; }
@@ -52,10 +58,13 @@
    :not(#_) يرفع الخصوصية فوق قواعد الوضع الداكن في الطبقة نفسها. */
 @layer base {
   .voucher-paper:not(#_) .vp-tax-row > div { min-width: 150px !important; }
+  .voucher-paper:not(#_) button[role="combobox"] { height: 34px !important; border-radius: 8px !important; }
+  .voucher-paper:not(#_) .p-dropdown .p-dropdown-label { background: transparent !important; }
   .voucher-paper:not(#_) select:disabled { opacity: .6; }
+  .voucher-paper:not(#_) .date-time-control-input { border: 0 !important; background: transparent !important; box-shadow: none !important; }
   .voucher-paper:not(#_) .date-time-control-icon { color: var(--color-emerald-700) !important; }
   .dark .voucher-paper:not(#_) .date-time-control-icon { color: var(--color-emerald-300) !important; }
-  .voucher-paper:not(#_) :is(input:not([type="checkbox"], [type="radio"], .date-time-control-input), select, textarea, .p-dropdown, .date-time-control):not(.wj-control *, [role="dialog"] [role="dialog"] *) {
+  .voucher-paper:not(#_) :is(input:not([type="checkbox"], [type="radio"], .date-time-control-input), select, textarea, button[role="combobox"], .p-dropdown, .date-time-control):not(.wj-control *, [role="dialog"] [role="dialog"] *) {
     border: 1px solid var(--soft-field-border) !important;
     background: var(--soft-field-bg) !important;
     box-shadow: none !important;

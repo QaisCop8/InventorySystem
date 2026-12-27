@@ -6,10 +6,10 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { armVoucherWhatsApp } from "@/lib/voucher-print/whatsapp-share"
 import { useCustomerDefaultSalesman } from "@/lib/use-customer-default-salesman"
 import { BillsPaymentDialog } from "@/components/sales/bills-payment-dialog"
-import { FileText, User, Percent, Users2, MessageSquare, Wallet, X } from "lucide-react"
+import { Users2, MessageSquare, Wallet, X } from "lucide-react"
 import { Tabs, TabsContent, TabsList } from "@/components/ui/tabs"
 import { VoucherTabTrigger, voucherTabListClass } from "@/components/common/voucher-tabs"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { useWorkspace } from "@/contexts/workspace-context"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -19,7 +19,8 @@ import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
 import Messages from "@/components/common/Messages"
 import ProgressSpinner from "@/components/ProgressSpinner/ProgressSpinner"
 import AutoCompleteAccount from "@/components/customer/auto-complete-account"
-import AccountBalanceField from "@/components/common/account-balance-field"
+import AccountBalanceField, { type BalanceResult } from "@/components/common/account-balance-field"
+import { VoucherAccountStanding, VoucherPaperHead, paperMoney } from "@/components/common/voucher-paper"
 import type { JournalCostCenterSelection } from "@/components/customer/account-cost-centers"
 import DateTimeControl from "@/components/common/date-time-control"
 import PostVoucherDialog, { type PostVoucherAction } from "@/components/common/post-voucher-dialog"
@@ -177,8 +178,7 @@ export default function UnifiedCreditNote({
   const isLocked = form.status === 2 || form.status === 3
   // مندوب العميل يُعبّأ تلقائياً عند اختياره (إن كان له مندوب)
   useCustomerDefaultSalesman({ recordId: form.id, accountId: form.account_id, locked: isLocked, onSalesman: (salesmanId) => onFormChange("salesman_id", salesmanId) })
-  const statusBadge =
-    form.status === 3 ? "ملغي منطقياً" : form.status === 2 ? (form.is_printed === 1 ? "معتمد - مطبوع" : "معتمد") : ""
+  const [partyBalance, setPartyBalance] = useState<BalanceResult | null>(null)
 
   useEffect(() => {
     if (errorMessages.length > 0) {
@@ -464,7 +464,7 @@ export default function UnifiedCreditNote({
       <Dialog open={dialogOpen} modal={showUnsavedConfirm || showDeleteConfirm || postDialogOpen ? false : undefined} onOpenChange={(open) => (open ? onOpenChange(true) : guardedAction(() => onOpenChange(false)))}>
         <DialogContent
           inline={fullscreenEnabled && dialogOpen}
-          className="voucher-form w-[97vw] max-w-[1400px] p-0 overflow-hidden max-h-[92vh] overflow-y-auto"
+          className="voucher-form voucher-paper flex max-h-[92vh] w-[97vw] max-w-[1400px] flex-col overflow-hidden p-0"
           hideCloseButton
           dir={appDir()}
           onPointerDownOutside={(event) => event.preventDefault()}
@@ -504,43 +504,24 @@ export default function UnifiedCreditNote({
             isLastRecord={isLastRecord}
           />
 
-          <div className="relative rounded-b-3xl bg-slate-50/60 px-6 py-6" onKeyDown={handleFormEnterAsTab}>
+          <div className="relative min-h-0 flex-1 overflow-y-auto px-3 pb-6 sm:px-6" onKeyDown={handleFormEnterAsTab}>
             <ProgressSpinner loading={isSaving || navLoading} />
 
-            <DialogHeader className="voucher-title-bar mb-5 overflow-hidden rounded-2xl bg-gradient-to-l from-emerald-600 via-emerald-600 to-teal-600 px-5 py-4 shadow-lg">
-              <DialogTitle className="flex flex-wrap items-center gap-2 text-lg font-extrabold tracking-tight text-white sm:text-xl">
-                <FileText className="h-5 w-5" />
-                {title}
-                {form.id > 0 ? (
-                  <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold ring-1 ring-white/30">{form.vch_code}</span>
-                ) : (
-                  <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold ring-1 ring-white/30">{tr("مسودة")}</span>
-                )}
-                {statusBadge && (
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${
-                      form.status === 3 ? "!px-4 !py-1 !text-base !font-extrabold bg-red-600 text-white ring-2 ring-white/70 shadow-lg" : "bg-amber-400/20 text-amber-50 ring-amber-200/40"
-                    }`}
-                  >
-                    {statusBadge}
-                  </span>
-                )}
-              </DialogTitle>
-            </DialogHeader>
+            <VoucherPaperHead title={title} id={form.id} code={form.vch_code} status={form.status} printed={form.is_printed === 1}
+              totals={[
+                { label: tr("المبلغ"), value: paperMoney(Number(form.amount_journal_type_8 || 0)) },
+                { label: tr("الضريبة"), value: paperMoney(Number(form.vat || 0)) },
+                { label: tr("المجموع"), value: paperMoney(Number(form.amount || 0)) },
+              ]} />
             {isCreditNote && <BillsPaymentDialog open={billsPaymentOpen} onOpenChange={setBillsPaymentOpen} voucherId={form.id > 0 ? form.id : null} />}
 
             <Messages innerRef={messagesRef} />
 
             <fieldset disabled={isLocked} className="contents">
-              <div className="grid gap-4 lg:grid-cols-2">
+              <div className="grid items-start gap-x-9 gap-y-5 lg:grid-cols-2">
                 {/* تفاصيل السند */}
-                <div className="space-y-3 voucher-soft-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-                  <div className="flex items-center gap-2 text-sm font-bold text-emerald-700">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 ring-1 ring-emerald-100">
-                      <FileText className="h-3.5 w-3.5" />
-                    </span>
-                    {tr("تفاصيل السند")}
-                  </div>
+                <div className="min-w-0 space-y-3">
+                  <h3 className="vp-heading">{tr("تفاصيل السند")}</h3>
                   <div className="grid gap-3">
                     {/* دفتر/رقم/تاريخ/فرع السند بشبكة 2×2 داخل "تفاصيل السند" — نفس ترتيب سند القبض. */}
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -579,7 +560,6 @@ export default function UnifiedCreditNote({
                             }}
                             onBlur={handleCodeBlur}
                             maxLength={10}
-                            className="focus-visible:border-emerald-400 focus-visible:ring-emerald-100"
                           />
                           <VoucherSearchButton onClick={() => setVoucherSearchOpen(true)} />
                         </div>
@@ -599,7 +579,7 @@ export default function UnifiedCreditNote({
                       </div>
                       <TransactionBranchField voucherType={form.vch_type} action={form.id ? "update" : "create"} value={form.branch_id} onChange={(id) => onFormChange("branch_id", id)} disabled={isLocked} />
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                         <Label>{tr("العملة *")}</Label>
                         <NativeSelect
@@ -625,11 +605,10 @@ export default function UnifiedCreditNote({
                           value={numberValue(form.rate)}
                           onChange={(e) => onFormChange("rate", e.target.value ? Number(e.target.value) : 1)}
                           disabled={form.currency_id != null && form.currency_id === baseCurrencyId}
-                          className="focus-visible:border-emerald-400 focus-visible:ring-emerald-100"
                         />
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div className="grid gap-1.5">
                         <Label htmlFor="vch-manual-code">{tr("سند يدوي")}</Label>
                         <Input
@@ -637,7 +616,6 @@ export default function UnifiedCreditNote({
                           value={form.manual_voucher}
                           onChange={(e) => onFormChange("manual_voucher", e.target.value)}
                           maxLength={30}
-                          className="focus-visible:border-emerald-400 focus-visible:ring-emerald-100"
                         />
                       </div>
                       <div className="grid gap-1.5">
@@ -654,18 +632,13 @@ export default function UnifiedCreditNote({
                 </div>
 
                 {/* تفاصيل العميل */}
-                <div className="space-y-3 voucher-soft-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-sm font-bold text-blue-700">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 ring-1 ring-blue-100">
-                        <User className="h-3.5 w-3.5" />
-                      </span>
-                      {tr("تفاصيل العميل")}
-                    </div>
+                <div className="min-w-0 space-y-3">
+                  <div className="vp-heading flex flex-wrap items-center justify-between gap-2">
+                    <h3>{tr("تفاصيل العميل")}</h3>
                     {isCreditNote && (
                       // نفس زر "تسديد الفواتير" في فاتورة المبيعات وسند القبض. span بدور زر لا <button>: البطاقة داخل
                       // <fieldset disabled> الذي يُعطّل أزرار السند المرحّل، والتسديد مطلوب للسند المرحّل تحديداً.
-                      <Button asChild size="sm" variant="outline" className="h-7 cursor-pointer gap-1 px-2 text-xs aria-disabled:cursor-not-allowed aria-disabled:opacity-50">
+                      <Button asChild size="sm" variant="outline" className="!h-6 cursor-pointer gap-1 px-2 text-xs shadow-none aria-disabled:cursor-not-allowed aria-disabled:opacity-50">
                         <span
                           role="button"
                           tabIndex={form.id > 0 ? 0 : -1}
@@ -687,7 +660,7 @@ export default function UnifiedCreditNote({
                     )}
                   </div>
                   <div className="grid gap-3">
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <AutoCompleteAccount voucherCurrencyId={Number(form.currency_id) || null}
                         label={tr("العميل *")}
                         valueMode="id"
@@ -700,7 +673,7 @@ export default function UnifiedCreditNote({
                         notFoundMessage={tr("العميل المحدد غير موجود")}
                         disabled={isLocked}
                       />
-                      <AccountBalanceField accountId={form.account_id} refreshKey={`${form.id}-${form.status}`} />
+                      <AccountBalanceField accountId={form.account_id} refreshKey={`${form.id}-${form.status}`} onResult={setPartyBalance} />
                     </div>
                     <div className="grid gap-3">
                       <AutoCompleteAccount voucherCurrencyId={Number(form.currency_id) || null}
@@ -727,7 +700,6 @@ export default function UnifiedCreditNote({
                             e.target.select()
                           }}
                           onBlur={() => doCalculation("amount", "vat_percent")}
-                          className="focus-visible:border-blue-400 focus-visible:ring-blue-100"
                         />
                       </div>
                     </div>
@@ -736,14 +708,9 @@ export default function UnifiedCreditNote({
               </div>
 
               {/* الضريبة والمبالغ */}
-              <div className="mt-4 grid gap-4 lg:grid-cols-2">
-                <div className="space-y-3 voucher-soft-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-                  <div className="flex items-center gap-2 text-sm font-bold text-amber-700">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-50 ring-1 ring-amber-100">
-                      <Percent className="h-3.5 w-3.5" />
-                    </span>
-                    {tr("المبالغ والضريبة")}
-                  </div>
+              <div className="mt-5 grid items-start gap-x-9 gap-y-5 lg:grid-cols-2">
+                <div className="min-w-0 space-y-3">
+                  <h3 className="vp-heading">{tr("المبالغ والضريبة")}</h3>
                   <div className="grid grid-cols-3 gap-3">
                     <div className="grid gap-1.5">
                       <Label htmlFor="vch-amount-net">{tr("المبلغ *")}</Label>
@@ -758,7 +725,6 @@ export default function UnifiedCreditNote({
                           e.target.select()
                         }}
                         onBlur={() => doCalculation("amount_journal_type_8")}
-                        className="focus-visible:border-amber-400 focus-visible:ring-amber-100"
                       />
                     </div>
                     <div className="grid gap-1.5">
@@ -775,7 +741,6 @@ export default function UnifiedCreditNote({
                         }}
                         onBlur={() => doCalculation("vat")}
                         disabled={!form.vat_percent}
-                        className="focus-visible:border-amber-400 focus-visible:ring-amber-100"
                       />
                     </div>
                     <div className="grid gap-1.5">
@@ -793,19 +758,14 @@ export default function UnifiedCreditNote({
                           e.target.select()
                         }}
                         onBlur={() => doCalculation("amount")}
-                        className="border-emerald-200 bg-emerald-50/60 font-bold text-emerald-800 focus-visible:border-emerald-400 focus-visible:ring-emerald-100"
+                        className="font-bold"
                       />
                     </div>
                   </div>
                 </div>
 
-                <div className="space-y-3 voucher-soft-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-                  <div className="flex items-center gap-2 text-sm font-bold text-amber-700">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-50 ring-1 ring-amber-100">
-                      <Wallet className="h-3.5 w-3.5" />
-                    </span>
-                    {tr("حساب الضريبة")}
-                  </div>
+                <div className="min-w-0 space-y-3">
+                  <h3 className="vp-heading">{tr("حساب الضريبة")}</h3>
                   <AutoCompleteAccount voucherCurrencyId={Number(form.currency_id) || null}
                     label={Number(form.vat_percent) > 0 || Number(form.vat) > 0 ? tr("حساب الضريبة *") : tr("حساب الضريبة")}
                     valueMode="id"
@@ -827,7 +787,7 @@ export default function UnifiedCreditNote({
                   <VoucherTabTrigger value="extra" icon={Users2}>{tr("بيانات إضافية")}</VoucherTabTrigger>
                   <VoucherTabTrigger value="notes" icon={MessageSquare} dot={!!String(form.note || "").trim()}>{tr("ملاحظة عامة للسند")}</VoucherTabTrigger>
                 </TabsList>
-              <TabsContent forceMount value="extra" className="mt-3 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm data-[state=inactive]:hidden sm:p-5">
+              <TabsContent forceMount value="extra" className="mt-3 space-y-3 data-[state=inactive]:hidden">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                     <Label>{tr("مندوب المبيعات")}</Label>
@@ -868,17 +828,29 @@ export default function UnifiedCreditNote({
                 </div>
               </TabsContent>
 
-              <TabsContent forceMount value="notes" className="mt-3 space-y-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm data-[state=inactive]:hidden sm:p-5">
+              <TabsContent forceMount value="notes" className="mt-3 space-y-2 data-[state=inactive]:hidden">
                 <Textarea
                   id="vch-note"
                   value={form.note}
                   onChange={(e) => onFormChange("note", e.target.value)}
                   maxLength={200}
                   rows={3}
-                  className="focus-visible:border-slate-400 focus-visible:ring-slate-100"
                 />
               </TabsContent>
               </Tabs>
+
+              <div className="vp-foot">
+                {form.account_id && form.status !== 3 && (
+                  <VoucherAccountStanding balance={partyBalance} isNew={!(form.id > 0)} delta={Number(form.amount || 0) * (isCreditNote ? -1 : 1)}
+                    currencyId={form.currency_id} baseCurrencyId={baseCurrencyId} rate={form.rate} />
+                )}
+                <div>
+                  <h3 className="vp-heading">{tr("ملخص المبالغ")}</h3>
+                  <div className="vp-line"><span>{tr("المبلغ")}</span><span dir="ltr">{paperMoney(Number(form.amount_journal_type_8 || 0))}</span></div>
+                  <div className="vp-line"><span>{tr("الضريبة")}</span><span dir="ltr">{paperMoney(Number(form.vat || 0))}</span></div>
+                  <div className="vp-total"><span>{tr("المجموع")}</span><span dir="ltr">{paperMoney(Number(form.amount || 0))}</span></div>
+                </div>
+              </div>
             </fieldset>
           </div>
         </DialogContent>

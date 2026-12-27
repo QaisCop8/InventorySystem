@@ -22,9 +22,8 @@ import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { VoucherPaperHead, paperMoney } from "@/components/common/voucher-paper"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Separator } from "@/components/ui/separator"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { UniversalToolbar } from "@/components/ui/universal-toolbar"
 import { ReportGenerator } from "@/components/ui/report-generator"
@@ -39,13 +38,6 @@ import {
   Plus,
   Trash2,
   Search,
-  Calculator,
-  User,
-  Package,
-  FileText,
-  Percent,
-  MessageSquare,
-  TrendingUp,
   Currency,
   Printer,
   CheckCircle2,
@@ -3445,12 +3437,22 @@ function UnifiedSalesOrder({
 
 
 
+  // حالة الطلبية بجانب رقمها: المرسلة كلياً والمغلقة منجزة، والملغاة (القديمة) مختومة، وغيرها بالانتظار
+  const statusCode = Number(state.formData?.order_status) || 1
+  const orderBadges: { text: string; tone: "wait" | "done" | "void" }[] = !(Number(state.formData?.id) > 0)
+    ? [{ text: tr("مسودة"), tone: "wait" }]
+    : [
+        { text: ORDER_ITEM_STATUS_DISPLAY.find((option) => option.value === statusCode)?.label || "", tone: statusCode === 5 ? "void" : statusCode === 4 || statusCode === 6 ? "done" : "wait" },
+        ...(state.formData?.is_exported === 1 ? [{ text: tr("معتمدة"), tone: "done" as const }] : []),
+        ...(state.formData?.printed === 1 ? [{ text: tr("تمت الطباعة"), tone: "done" as const }] : []),
+      ]
+
   return (
     // الإغلاق (ESC أو زر X) يمر بالتحقق من التغييرات
     <Dialog open={open} onOpenChange={(next) => { if (next) return; guardToolbarAction(() => (onOpenChange ? onOpenChange(false) : handleCancel())) }}>
       <DialogContent
         inline={fullscreenEnabled && open}
-        className={`sales-order-form
+        className={`sales-order-form voucher-paper
           h-[calc(100dvh-1rem)]
           max-h-[92vh]
           w-[calc(100vw-1rem)]
@@ -3532,7 +3534,7 @@ function UnifiedSalesOrder({
 
         <div className="sales-order-form-body min-h-0 min-w-0 flex-1 overflow-y-auto">
 
-          <div className="min-w-0 space-y-3 rounded-b-3xl bg-slate-50/60 px-3 py-2 sm:px-4 sm:py-3">
+          <div className="min-w-0 space-y-3 px-3 pb-6 sm:px-6">
             <Toast ref={toast} position={'top-left'} className="erp-toast-host" style={{ top: 100, whiteSpace: 'pre-line' }} />
             <VoucherLinesImportDialog<Product> open={excelLinesOpen} onOpenChange={setExcelLinesOpen} priceCategoryId={priceCategoryIdRef.current} resolveProduct={fetchProductByCodeOrBarcode} onLines={importExcelLines} />
             <ProgressSpinner loading={loading} />
@@ -3769,49 +3771,25 @@ function UnifiedSalesOrder({
                 gridRef.current?.select(selectedIndex, 'qnty');
               }}
             />
-            <Card className="voucher-summary-bar sales-order-summary sticky top-0 z-40 gap-0 py-0 border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50 shadow-md">
-              <CardContent className="py-4">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex items-center gap-2">
-                    <TrendingUp className="h-5 w-5 text-emerald-700" />
-                    <span className="text-sm font-medium">{tr("ملخص الطلبية")}</span>
-                  </div>
-                  <div className="sales-order-summary-values flex flex-wrap items-center gap-6 text-sm">
-                    <div className="flex flex-col items-end">
-                      <span className="text-xs text-muted-foreground">{tr("المجموع الفرعي")}</span>
-                      <span className="font-semibold">{Util.formatNumber(totals.subtotal, Util.getSystemSetting(17))} </span>
-                    </div>
-                    <div className="flex flex-col items-end">
-                      <span className="text-xs text-muted-foreground">{tr("الخصم")}</span>
-                      <span className="font-semibold text-red-600">-{Util.formatNumber(totals.discount, Util.getSystemSetting(17))} </span>
-                    </div>
-                    <div className="flex flex-col items-end">
-                      <span className="text-xs text-muted-foreground">{tr("الضريبة")}</span>
-                      <span className="font-semibold">{Util.formatNumber(totals.tax, Util.getSystemSetting(17))} </span>
-                    </div>
-                    <Separator orientation="vertical" className="h-10 hidden md:block" />
-                    <div className="flex flex-col items-end">
-                      <span className="text-xs text-muted-foreground">{tr("الإجمالي")}</span>
-                      <span className="text-lg font-bold text-emerald-700">{Util.formatNumber(totals.total, Util.getSystemSetting(17))}</span>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+            <VoucherPaperHead
+              title={Number(vch_type) === 2 ? tr("طلبية شراء") : tr("طلبية مبيعات")}
+              id={Number(state.formData.id) || 0}
+              code={state.formData.order_number ?? ""}
+              badges={orderBadges}
+              totals={[
+                { label: tr("المجموع الفرعي"), value: paperMoney(totals.subtotal) },
+                { label: tr("الخصم"), value: paperMoney(-totals.discount) },
+                { label: tr("الضريبة"), value: paperMoney(totals.tax) },
+                { label: tr("الإجمالي"), value: paperMoney(totals.total) },
+              ]}
+            />
             <div className="sales-delivery-details-grid grid min-w-0 items-start gap-2" dir={appDir()}>
 
               {/* ===================== */}
               {/* معلومات الطلبية (يمين) */}
               {/* ===================== */}
-              <Card className="sales-order-details-panel min-w-0 gap-3 py-3 rounded-xl border-slate-200 shadow-sm">
-                <CardHeader className="px-3 pb-0 pt-0">
-                  <CardTitle className="flex items-center gap-2 text-sm font-bold text-emerald-700">
-                    <FileText className="h-4 w-4" />
-                    {tr("معلومات الطلبية الأساسية")}
-                  </CardTitle>
-                </CardHeader>
-
-                <CardContent className="space-y-3 px-3 py-0">
+              <div className="sales-order-details-panel min-w-0 space-y-3">
+                <h3 className="vp-heading">{tr("معلومات الطلبية الأساسية")}</h3>
 
                   {/* سطر 1: الفرع · دفتر السندات · رقم الطلبية — سطر 2: تاريخ الطلبية · العملة · سعر الصرف (3 أعمدة حسب عرض البطاقة، globals.css) */}
                   <div className="voucher-header-grid grid gap-3">
@@ -3886,7 +3864,7 @@ function UnifiedSalesOrder({
                           title={tr("بحث عن طلبية")}
                           aria-label={tr("بحث عن طلبية")}
                           onClick={() => { popupHasCalled(); setShowOrderSearch(true) }}
-                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
+                          className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
                         >
                           <Search className="h-4 w-4" />
                         </button>
@@ -4032,8 +4010,8 @@ function UnifiedSalesOrder({
                       />
                     </div>
 
-                    <div>
-                      <Label className="text-sm font-medium">
+                    <div className="grid content-start gap-1.5">
+                      <Label>
                         {tr("السند اليدوي")}
                       </Label>
                       <Input
@@ -4053,8 +4031,8 @@ function UnifiedSalesOrder({
                         maxLength={7}
                       />
                     </div>
-                    <div>
-                      <Label className="text-sm font-medium">
+                    <div className="grid content-start gap-1.5">
+                      <Label>
                         {tr("تاريخ التسليم")}
                       </Label>
                       <Input
@@ -4101,21 +4079,13 @@ function UnifiedSalesOrder({
                     </div>
                   </div>
 
-                </CardContent>
-              </Card>
+              </div>
 
               {/* ===================== */}
               {/* معلومات العميل (يسار) */}
               {/* ===================== */}
-              <Card className="sales-order-details-panel min-w-0 gap-3 py-3 rounded-xl border-slate-200 shadow-sm">
-                <CardHeader className="px-3 pb-0 pt-0">
-                  <CardTitle className="flex items-center gap-2 text-sm font-bold text-emerald-700">
-                    <User className="h-4 w-4" />
-                    {tr("معلومات العميل")}
-                  </CardTitle>
-                </CardHeader>
-
-                <CardContent className="space-y-3 px-3 py-0">
+              <div className="sales-order-details-panel min-w-0 space-y-3">
+                <h3 className="vp-heading">{tr("معلومات العميل")}</h3>
 
                   <div className="sales-order-customer-fields grid grid-cols-12 gap-3">
 
@@ -4153,7 +4123,7 @@ function UnifiedSalesOrder({
                           title={tr("بحث عن عميل")}
                           aria-label={tr("بحث عن عميل")}
                           onClick={() => setShowCustomerSearch(true)}
-                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
+                          className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
                         >
                           <Search className="h-4 w-4" />
                         </button>
@@ -4259,33 +4229,11 @@ function UnifiedSalesOrder({
                     </div>
                   </div>
 
-                </CardContent>
-              </Card>
+              </div>
 
             </div>
-            {state.formData?.id > 0 && state.formData?.printed === 1 && (
-              <div className="px-6 py-2 bg-green-100 text-green-800 font-semibold rounded-b-lg text-center text-xl">
-                {tr("تمت الطباعة")}
-              </div>
-
-            )}
-            {state.formData?.is_exported === 1 && (
-              <div className="px-6 py-2 bg-green-100 text-blue-800 font-semibold rounded-b-lg text-center text-xl">
-                {tr("معتمدة")}
-              </div>
-
-            )}
-            <Card>
-              <CardHeader className="pb-4">
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <Package className="h-5 w-5 text-primary" />
-                    {tr("أصناف الطلبية")}
-                  </CardTitle>
-
-                </div>
-              </CardHeader>
-              <CardContent className="min-w-0 px-3 pb-3 sm:px-4 sm:pb-4">
+            <div className="min-w-0 space-y-3 pt-2">
+              <h3 className="vp-heading">{tr("أصناف الطلبية")}</h3>
                 <div className="voucher-lines-grid w-full max-w-full overflow-x-auto">
                 <DataGridView
                   style={{ height: '300px' }}
@@ -4305,21 +4253,13 @@ function UnifiedSalesOrder({
                   keyActionEnter="None"
                 />
                 </div>
-
-              </CardContent>
-            </Card>
+            </div>
 
             <Accordion type="single" collapsible className="w-full">
-              <AccordionItem value="notes" className="border rounded-lg">
-                <Card className="border-0">
-                  <AccordionTrigger className="px-6 py-4 hover:no-underline">
-                    <CardTitle className="text-lg flex items-center gap-2">
-                      <MessageSquare className="h-5 w-5 text-primary" />
-                      {tr("الملاحظات")}
-                    </CardTitle>
-                  </AccordionTrigger>
+              <AccordionItem value="notes" className="border-b">
+                  <AccordionTrigger className="py-2 text-[15px] font-bold hover:no-underline">{tr("الملاحظات")}</AccordionTrigger>
                   <AccordionContent>
-                    <CardContent className="space-y-6 pt-0">
+                    <div className="grid gap-3 md:grid-cols-2">
 
                       <div className="space-y-2">
                         <Label className="text-sm font-medium">{tr("ملاحظات داخلية")}</Label>
@@ -4353,22 +4293,16 @@ function UnifiedSalesOrder({
                           dir={appDir()}
                         />
                       </div>
-                    </CardContent>
+                    </div>
                   </AccordionContent>
-                </Card>
               </AccordionItem>
             </Accordion>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Card>
-                <CardHeader className="pb-4">
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <Percent className="h-5 w-5 text-primary" />
-                    {tr("الخصومات والضرائب")}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
+            <div className="vp-foot">
+              <div>
+                <h3 className="vp-heading">{tr("الخصومات والضرائب")}</h3>
+                <div className="mt-3 space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="grid gap-1.5">
                       <Label className="text-sm font-medium">{tr("نوع الخصم")}</Label>
                       <Dropdown
                         value={state.formData.discount_type || "percentage"}
@@ -4392,7 +4326,7 @@ function UnifiedSalesOrder({
                         }
                       />
                     </div>
-                    <div className="space-y-2">
+                    <div className="grid gap-1.5">
                       <Label className="text-sm font-medium">{tr("قيمة الخصم")}</Label>
                       <Input
                         type="number"
@@ -4425,7 +4359,7 @@ function UnifiedSalesOrder({
                     </div>
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="grid gap-1.5">
                     <Label className="text-sm font-medium">{tr("نسبة الضريبة (%)")}</Label>
                     <Input
                       type="number"
@@ -4449,8 +4383,8 @@ function UnifiedSalesOrder({
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="grid gap-1.5">
                       <Label className="text-sm font-medium">{tr("تكلفة الشحن")}</Label>
                       <Input
                         type="number"
@@ -4466,7 +4400,7 @@ function UnifiedSalesOrder({
                         dir={appDir()}
                       />
                     </div>
-                    <div className="space-y-2">
+                    <div className="grid gap-1.5">
                       <Label className="text-sm font-medium">{tr("رسوم أخرى")}</Label>
                       <Input
                         type="number"
@@ -4483,46 +4417,18 @@ function UnifiedSalesOrder({
                       />
                     </div>
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
 
-              <Card className="voucher-summary-bar bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
-                <CardHeader className="pb-4">
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <Calculator className="h-5 w-5 text-primary" />
-                    {tr("ملخص المبالغ")}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    <div className="flex justify-between items-center text-base py-2">
-                      <span className="text-muted-foreground">{tr("المجموع الفرعي:")}</span>
-                      <span className="font-semibold text-lg">{Util.formatNumber(totals.subtotal, Util.getSystemSetting(17))} </span>
-                    </div>
-                    <div className="flex justify-between items-center text-base py-2">
-                      <span className="text-muted-foreground">{tr("الخصم:")}</span>
-                      <span className="font-semibold text-lg text-red-600">-{Util.formatNumber(totals.discount, Util.getSystemSetting(17))} </span>
-                    </div>
-                    <div className="flex justify-between items-center text-base py-2">
-                      <span className="text-muted-foreground">{tr("الضريبة:")}</span>
-                      <span className="font-semibold text-lg">{Util.formatNumber(totals.tax, Util.getSystemSetting(17))} </span>
-                    </div>
-                    <div className="flex justify-between items-center text-base py-2">
-                      <span className="text-muted-foreground">{tr("الشحن:")}</span>
-                      <span className="font-semibold text-lg">{Util.formatNumber(Number(state.formData.shipping_cost) || 0, Util.getSystemSetting(17))} </span>
-                    </div>
-                    <div className="flex justify-between items-center text-base py-2">
-                      <span className="text-muted-foreground">{tr("رسوم أخرى:")}</span>
-                      <span className="font-semibold text-lg">{Util.formatNumber(Number(state.formData.other_charges) || 0, Util.getSystemSetting(17))} </span>
-                    </div>
-                    <Separator className="my-4" />
-                    <div className="flex justify-between items-center bg-primary/10 p-4 rounded-lg border border-primary/20">
-                      <span className="text-lg font-bold">{tr("المجموع الكلي:")}</span>
-                      <span className="text-2xl font-bold text-primary">{Util.formatNumber(Number(totals.total) || 0, Util.getSystemSetting(17))} </span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+              <div>
+                <h3 className="vp-heading">{tr("ملخص المبالغ")}</h3>
+                <div className="vp-line"><span>{tr("المجموع الفرعي")}</span><span dir="ltr">{paperMoney(totals.subtotal)}</span></div>
+                <div className="vp-line"><span>{tr("الخصم")}</span><span dir="ltr">{paperMoney(-totals.discount)}</span></div>
+                <div className="vp-line"><span>{tr("الضريبة")}</span><span dir="ltr">{paperMoney(totals.tax)}</span></div>
+                <div className="vp-line"><span>{tr("الشحن")}</span><span dir="ltr">{paperMoney(Number(state.formData.shipping_cost) || 0)}</span></div>
+                <div className="vp-line"><span>{tr("رسوم أخرى")}</span><span dir="ltr">{paperMoney(Number(state.formData.other_charges) || 0)}</span></div>
+                <div className="vp-total"><span>{tr("المجموع الكلي")}</span><span dir="ltr">{paperMoney(Number(totals.total) || 0)}</span></div>
+              </div>
             </div>
 
 

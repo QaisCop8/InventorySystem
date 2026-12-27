@@ -1,0 +1,6 @@
+Amount breakdown
+Unallocated difference
+Account standing
+In the account currency {0}, positive is debit
+Discount (credit note)
+Balance after voucher
