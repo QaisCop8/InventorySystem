@@ -851,62 +851,109 @@ td {
   }
 }
 
+/* إشعارات الزاوية: نفس شكل شريط الرسائل (components/common/Messages.module.scss) — إطار رفيع بلون الحالة ونص عادي.
+   .p-toast = إشعارات PrimeReact، و.app-toast = الإشعار العام (components/ui/toast.tsx). خارج الطبقات لتغلب أنماط المكتبات. */
+.p-toast {
+  width: 26rem;
+  max-width: calc(100vw - 40px);
+  opacity: 1;
+}
+
+.p-toast-message,
+.app-toast {
+  --msg: var(--primary);
+  border: 1px solid var(--msg);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--msg) 5%, var(--card, #fff));
+  color: var(--foreground);
+  box-shadow: 0 4px 14px rgb(15 23 42 / 12%);
+}
+
+.p-toast-message {
+  margin: 0 0 0.6rem;
+}
+
+.p-toast-message-error,
+.app-toast.destructive {
+  --msg: #b42318;
+}
+
+.p-toast-message-warn {
+  --msg: #8a5a00;
+}
+
+.dark :is(.p-toast-message, .app-toast) {
+  --msg: #6ea76c;
+}
+
+.dark :is(.p-toast-message-error, .app-toast.destructive) {
+  --msg: #f08a7e;
+}
+
+.dark .p-toast-message-warn {
+  --msg: #e3b04b;
+}
+
+.p-toast-message-content {
+  gap: 0.7rem;
+  padding: 0.75rem 0.9rem;
+}
+
+.p-toast-message-icon {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-top: 0.2rem;
+  color: var(--msg);
+}
+
+.p-toast-message-text {
+  min-width: 0;
+  margin: 0;
+}
+
+.p-toast-summary,
+.app-toast-title {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.p-toast-detail,
+.app-toast-text {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 500;
+  white-space: pre-line;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.p-toast-icon-close,
+.app-toast-close {
+  display: flex;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  margin: -0.2rem 0;
+  margin-inline-end: -0.4rem;
+  border-radius: 6px;
+  color: var(--muted-foreground);
+}
+
+:is(.p-toast-icon-close, .app-toast-close):hover {
+  background: color-mix(in srgb, var(--msg) 12%, transparent);
+  color: var(--foreground);
+}
+
+:is(.p-toast-icon-close, .app-toast-close):focus-visible {
+  outline: 2px solid var(--msg);
+  outline-offset: -2px;
+}
+
 @layer components {
-  .erp-toast-host {
-    width: 30rem !important;
-  }
-
-  .erp-toast-host .p-toast-message {
-    width: 100% !important;
-    min-width: 30rem !important;
-    border-radius: 18px !important;
-    border: 0 !important;
-    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22) !important;
-    overflow: hidden !important;
-  }
-
-  .erp-toast-host .p-toast-message-content {
-    padding: 1.15rem 1.35rem !important;
-    gap: 1rem !important;
-    align-items: flex-start !important;
-  }
-
-  .erp-toast-host .p-toast-summary {
-    font-size: 1.2rem !important;
-    font-weight: 800 !important;
-    line-height: 1.45 !important;
-  }
-
-  .erp-toast-host .p-toast-detail {
-    font-size: 1.05rem !important;
-    font-weight: 600 !important;
-    line-height: 1.7 !important;
-    margin-top: 0.2rem !important;
-  }
-
-  .erp-toast-host .p-toast-message-icon,
-  .erp-toast-host .p-toast-icon-close {
-    font-size: 1.15rem !important;
-    width: 1.15rem !important;
-    height: 1.15rem !important;
-  }
-
-  .erp-toast-host .p-toast-message.p-toast-message-info,
-  .erp-toast-host .p-toast-message.p-toast-message-success {
-    background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%) !important;
-    color: #14532d !important;
-  }
-
-  .erp-toast-host .p-toast-message.p-toast-message-error {
-    background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%) !important;
-    color: #7f1d1d !important;
-  }
-
-  .erp-toast-host .p-toast-message.p-toast-message-warn {
-    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%) !important;
-    color: #78350f !important;
-  }
-
   /* نمط أساسي عام مسطّح/حديث لكل PrimeDropdown بالتطبيق — لا ثيم بصري لـPrimeReact محمَّل بهذا
      المشروع (لا primereact/resources/themes مستورَد)، فتظهر القوائم المنسدلة بلا أي تنسيق افتراضياً
      خارج .invoice-currency-dropdown (تُطبَّق بأماكن محدودة فقط). !important هنا لضمان الأولوية على

@@ -4,7 +4,7 @@ import { tr, appDir } from "@/lib/i18n"
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog"
-import { Loader2, Minus, Plus } from "lucide-react"
+import { Gift, Loader2, Minus, Plus } from "lucide-react"
 import { ONLINE_COMPANY_PAYMENT_VISIBLE, priceFor, type Pricing } from "@/lib/company-pricing"
 import { SubscriptionDialog } from "@/components/management/subscription-dialog"
 import { ChangePasswordDialog } from "@/components/management/change-password-dialog"
@@ -13,6 +13,7 @@ import Messages from "@/components/common/Messages"
 import { deviceLabel, formatSessionTime } from "@/lib/device-label"
 import { useToast } from "@/hooks/use-toast"
 import { PoweredBy } from "@/components/brand/powered-by"
+import { NoonLogo } from "@/components/brand/noon-logo"
 import { appModeSection } from "@/lib/app-mode"
 import "@/components/management/companies.css"
 
@@ -350,14 +351,13 @@ export default function ManagementCompaniesPage() {
   return (
     <div dir={appDir()} className="cp-root">
       <header className="cp-bar">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/noonerp-logo-dark.png?v=6" alt="noon ERP" style={{ width: 140, height: "auto", filter: "brightness(0) invert(1)" }} />
+        <div className="cp-wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
+          <NoonLogo size="md" />
           <div className="flex flex-wrap items-center gap-1">
             {account && (
               <div className="hidden min-w-0 max-w-64 px-3 text-end sm:block">
                 <div className="truncate text-sm font-bold">{account.name || account.email}</div>
-                {account.name && <div className="truncate text-xs text-white/75" dir="ltr">{account.email}</div>}
+                {account.name && <div className="cp-muted truncate text-xs" dir="ltr">{account.email}</div>}
               </div>
             )}
             {isPlatformAdmin && <a href="/management/admin">{tr(" لوحة الإدارة")}</a>}
@@ -369,28 +369,27 @@ export default function ManagementCompaniesPage() {
 
       <ChangePasswordDialog open={changePasswordOpen} onOpenChange={setChangePasswordOpen} />
 
-      <main className="mx-auto max-w-5xl px-4 py-9 sm:px-6">
-        <h1 className="cp-title">{tr("شركاتي ")}</h1>
-        <p className="cp-muted mb-7 text-[15px]">{tr("اختر شركة للمتابعة إلى نظامها، أو أضف شركة جديدة أو تجريبية.")}</p>
+      <main className="cp-wrap px-4 py-8 sm:px-6 sm:py-10">
+        <section className="mb-8 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h1 className="cp-title">{tr("شركاتي ")}</h1>
+            <p className="cp-muted mt-1 text-[15px] leading-7">{tr("اختر شركة للمتابعة إلى نظامها، أو أضف شركة جديدة أو تجريبية.")}</p>
+          </div>
+          {companies.length > 0 && (
+            <dl className="cp-stats">
+              <div><dt>{tr("كل الشركات")}</dt><dd>{companies.length}</dd></div>
+              <div><dt>{tr("جاهزة للدخول")}</dt><dd className="is-ready">{readyCount}</dd></div>
+              <div><dt>{tr("بانتظار الموافقة")}</dt><dd className={pendingCount > 0 ? "is-wait" : undefined}>{pendingCount}</dd></div>
+            </dl>
+          )}
+        </section>
 
         <div className="cp-messages mb-6"><Messages innerRef={sessionMessagesRef} /></div>
         {error && <div role="alert" className="cp-alert is-error mb-6">{error}</div>}
         {notice && <div role="status" className="cp-alert mb-6">{notice}</div>}
+        {companies.length === 0 && <p className="mb-5 text-[15px] font-semibold">{tr("لا توجد شركات بعد — أضف أول شركة لك للبدء باستخدام النظام")}</p>}
 
-        <div className="cp-heading flex flex-wrap items-baseline justify-between gap-x-6">
-          <h2>{tr("الشركات")}</h2>
-          {companies.length > 0 && (
-            <p className="cp-muted flex flex-wrap gap-x-5 text-sm font-normal">
-              <span>{tr("كل الشركات")} <b className="tabular-nums">{companies.length}</b></span>
-              <span>{tr("جاهزة للدخول")} <b className="tabular-nums">{readyCount}</b></span>
-              {pendingCount > 0 && <span>{tr("بانتظار الموافقة")} <b className="tabular-nums">{pendingCount}</b></span>}
-            </p>
-          )}
-        </div>
-
-        {companies.length === 0 ? (
-          <p className="cp-muted border-b py-8 text-center text-[15px]">{tr("لا توجد شركات بعد — أضف أول شركة لك للبدء باستخدام النظام")}</p>
-        ) : <ul>
+        <ul className="cp-grid">
           {companies.map((company) => {
             const status = STATUS_CONFIG[company.status]
             const isSelecting = selecting === company.id
@@ -400,30 +399,52 @@ export default function ManagementCompaniesPage() {
             const provisioningStuck = company.status === "provisioning_failed" || (company.status === "provisioning" && company.provisioning_stale)
 
             return (
-              // النقر على السطر كله يفتح الشركة (راحة للفأرة)، والزر هو طريق لوحة المفاتيح
-              <li key={company.id} className={`cp-row ${canOpenCompany ? "is-open" : ""}`} onClick={() => { if (canOpenCompany) void handleSelectCompany(company) }}>
-                <div className="min-w-0">
-                  <h3 className="cp-name">{company.name}</h3>
-                  <p className="flex flex-wrap gap-x-4">
-                    {isExpired && company.status === "approved"
-                      ? <span className="cp-status is-late">{tr("الاشتراك منتهي")}</span>
-                      : <span className={`cp-status ${status.tone}`}>{status.label}</span>}
-                    {company.is_trial && <span className="cp-status is-muted">{tr("نسخة تجريبية")}</span>}
-                  </p>
+              // النقر على البطاقة كلها يفتح الشركة (راحة للفأرة)، والزر هو طريق لوحة المفاتيح
+              <li key={company.id} className={`cp-card ${canOpenCompany ? "is-open" : ""}`} onClick={() => { if (canOpenCompany) void handleSelectCompany(company) }}>
+                <div className="cp-head">
+                  <span className={`cp-initial ${isReady ? `tone-${company.id % 3}` : "is-off"}`} aria-hidden="true">{company.name.trim().charAt(0).toUpperCase()}</span>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="cp-name">{company.name}</h2>
+                    <p className="mt-1.5 flex flex-wrap gap-1.5">
+                      {isExpired && company.status === "approved"
+                        ? <span className="cp-status is-late">{tr("الاشتراك منتهي")}</span>
+                        : <span className={`cp-status ${status.tone}`}>{status.label}</span>}
+                      {company.is_trial && <span className="cp-status is-muted">{tr("نسخة تجريبية")}</span>}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="cp-facts">
-                  <span>{tr("أُنشئت ")}{formatArabicDate(new Date(company.created_at))}</span>
-                  {company.expiry_date && <span className={isExpired ? "cp-status is-late" : undefined}>{tr("ينتهي الاشتراك ")}{formatArabicDate(new Date(company.expiry_date))}</span>}
+                <dl className="cp-facts">
+                  <div><dt>{tr("أُنشئت ")}</dt><dd>{formatArabicDate(new Date(company.created_at))}</dd></div>
+                  {company.expiry_date && <div className={isExpired ? "is-late" : undefined}><dt>{tr("ينتهي الاشتراك ")}</dt><dd>{formatArabicDate(new Date(company.expiry_date))}</dd></div>}
                   {company.status === "approved" && company.login_code && (
-                    <span>
-                      {tr("رمز الشركة للدخول باسم المستخدم: ")}<b dir="ltr" className="text-foreground">{company.login_code}</b>
-                      {(company.member_role === "owner" || isPlatformAdmin) && (
-                        <button type="button" onClick={(event) => { event.stopPropagation(); setCodeEdit({ company, code: company.login_code || "", error: "", saving: false }) }} className="cp-link ms-2">{tr("تغيير")}</button>
-                      )}
-                    </span>
+                    <div title={tr("رمز الشركة للدخول باسم المستخدم: ") + company.login_code}>
+                      <dt>{tr("رمز الشركة")}</dt>
+                      <dd className="flex flex-wrap items-baseline justify-end gap-x-2">
+                        <b dir="ltr" className="break-all">{company.login_code}</b>
+                        {(company.member_role === "owner" || isPlatformAdmin) && (
+                          <button type="button" onClick={(event) => { event.stopPropagation(); setCodeEdit({ company, code: company.login_code || "", error: "", saving: false }) }} className="cp-link">{tr("تغيير")}</button>
+                        )}
+                      </dd>
+                    </div>
                   )}
-                </div>
+                </dl>
+
+                {company.status === "provisioning" && !company.provisioning_stale && (
+                  <div className="space-y-2">
+                    <div className="cp-progress" />
+                    <p className="cp-muted text-sm leading-6">{tr("تم استلام الدفع — يتم الآن تجهيز قاعدة بيانات الشركة واعتمادها تلقائياً، لحظات وتصبح جاهزة.")}</p>
+                  </div>
+                )}
+                {provisioningStuck && (
+                  <p className="cp-alert is-error">
+                    {company.status === "provisioning_failed" ? tr("تعذّر اعتماد الشركة") : tr("تأخر اعتماد الشركة")}{tr(" — الدفع محفوظ ولن يُطلب منك الدفع مرة أخرى.")}
+                    {company.provisioning_error ? <span className="mt-1 block font-normal" dir="auto">{company.provisioning_error}</span> : null}
+                  </p>
+                )}
+                {company.status === "approved" && (company.is_trial || company.renewal_due) && !(paymentPopup && pricing) && (
+                  <p className="cp-muted text-sm">{company.is_trial ? tr("للتحويل إلى نسخة حقيقية") : tr("لتمديد الاشتراك")}{tr(" تواصل مع إدارة النظام.")}</p>
+                )}
 
                 <div className="cp-actions" onClick={(event) => event.stopPropagation()}>
                   {isReady && (
@@ -447,43 +468,26 @@ export default function ManagementCompaniesPage() {
                     </button>
                   )}
                 </div>
-
-                {company.status === "provisioning" && !company.provisioning_stale && (
-                  <div className="cp-wide space-y-2">
-                    <div className="cp-progress" />
-                    <p className="cp-muted text-sm">{tr("تم استلام الدفع — يتم الآن تجهيز قاعدة بيانات الشركة واعتمادها تلقائياً، لحظات وتصبح جاهزة.")}</p>
-                  </div>
-                )}
-                {provisioningStuck && (
-                  <p className="cp-alert is-error cp-wide">
-                    {company.status === "provisioning_failed" ? tr("تعذّر اعتماد الشركة") : tr("تأخر اعتماد الشركة")}{tr(" — الدفع محفوظ ولن يُطلب منك الدفع مرة أخرى.")}
-                    {company.provisioning_error ? <span className="mt-1 block font-normal" dir="auto">{company.provisioning_error}</span> : null}
-                  </p>
-                )}
-                {company.status === "approved" && (company.is_trial || company.renewal_due) && !(paymentPopup && pricing) && (
-                  <p className="cp-muted cp-wide text-sm">{company.is_trial ? tr("للتحويل إلى نسخة حقيقية") : tr("لتمديد الاشتراك")}{tr(" تواصل مع إدارة النظام.")}</p>
-                )}
               </li>
             )
           })}
-        </ul>}
 
-        <h2 className="cp-heading mt-10">{tr("إضافة شركة")}</h2>
-        <div className="cp-row is-add">
-          <div>
-            <h3 className="text-[16px] font-bold">{tr("اضافة شركة جديدة")}</h3>
-            <p className="cp-muted text-sm">{paymentEnabled ? (ONLINE_COMPANY_PAYMENT_VISIBLE ? tr("ادفع إلكترونياً وتُفعَّل فوراً") : tr("أرسل طلبك للمبيعات وتُفعَّل بعد الاعتماد")) : tr("تُفعَّل بعد موافقة إدارة النظام")}</p>
-          </div>
-          <div className="cp-actions"><button type="button" onClick={() => setShowAddDialog(true)} className="cp-btn-ghost">{tr("اضافة شركة جديدة")}</button></div>
-        </div>
-        <div className="cp-row is-add">
-          <div>
-            <h3 className="text-[16px] font-bold">{tr("شركة تجريبية")}</h3>
-            {/* معلومة الانتهاء ظاهرة بلا حاجة لفتح الحوار؛ التاريخ الفعلي (اليوم + المدة) يُحسب داخل الحوار. */}
-            <p className="cp-muted text-sm">{trialLimitReached ? tr("استخدمت الحد الأقصى: شركتان تجريبيتان") : <>{tr("مجانية لمدة ")}{TRIAL_EXPIRY_DAYS}{tr(" أيام — اعتماد فوري بلا انتظار")}</>}</p>
-          </div>
-          <div className="cp-actions"><button type="button" disabled={trialLimitReached} onClick={() => setShowTrialDialog(true)} className="cp-btn-ghost">{tr("إنشاء شركة تجريبية")}</button></div>
-        </div>
+          <li>
+            <button type="button" onClick={() => setShowAddDialog(true)} className="cp-add">
+              <Plus className="h-8 w-8" aria-hidden="true" />
+              <span className="text-[17px] font-bold">{tr("اضافة شركة جديدة")}</span>
+              <span className="cp-muted text-sm">{paymentEnabled ? (ONLINE_COMPANY_PAYMENT_VISIBLE ? tr("ادفع إلكترونياً وتُفعَّل فوراً") : tr("أرسل طلبك للمبيعات وتُفعَّل بعد الاعتماد")) : tr("تُفعَّل بعد موافقة إدارة النظام")}</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" disabled={trialLimitReached} onClick={() => setShowTrialDialog(true)} className="cp-add">
+              <Gift className="h-8 w-8" aria-hidden="true" />
+              <span className="text-[17px] font-bold">{tr("شركة تجريبية")}</span>
+              {/* معلومة الانتهاء ظاهرة بلا حاجة لفتح الحوار؛ التاريخ الفعلي (اليوم + المدة) يُحسب داخل الحوار. */}
+              <span className="cp-muted text-sm">{trialLimitReached ? tr("استخدمت الحد الأقصى: شركتان تجريبيتان") : <>{tr("مجانية لمدة ")}{TRIAL_EXPIRY_DAYS}{tr(" أيام — اعتماد فوري بلا انتظار")}</>}</span>
+            </button>
+          </li>
+        </ul>
 
         <div className="mt-12 flex justify-center"><PoweredBy /></div>
       </main>
