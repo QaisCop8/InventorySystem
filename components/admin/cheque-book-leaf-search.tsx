@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { SearchDialogHeader } from "@/components/common/search-dialog-kit"
 import DataGridView from "@/components/common/DataGridView"
 import { CellRange } from "@grapecity/wijmo.grid"
 
@@ -171,25 +172,11 @@ export default function ChequeBookLeafSearch({ open, onOpenChange, bankAccountId
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent data-search-popup=""
         hideCloseButton
-        className="w-[90vw] max-w-2xl h-auto max-h-[76vh] overflow-hidden rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-2xl backdrop-blur sm:p-4"
+        className="flex h-[min(600px,85%)] w-[calc(100vw-1.5rem)] max-w-2xl flex-col gap-0 overflow-hidden rounded-2xl border border-border bg-card p-0 shadow-2xl"
         dir={appDir()}
       >
-        <div className="flex flex-col gap-3 sm:gap-4">
-          <div className="flex flex-col gap-2 rounded-xl bg-gradient-to-r from-slate-50 via-white to-blue-50/60 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
-            <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 text-center sm:text-start">
-              {tr("بحث دفاتر الشيكات")}
-            </h2>
-            <Button
-              variant="ghost"
-              onClick={() => onOpenChange(false)}
-              className="mx-auto h-8 w-8 rounded-full border border-slate-200 bg-white p-0 text-slate-500 shadow-sm hover:bg-slate-100 sm:mx-0"
-              aria-label={tr("إغلاق")}
-              title={tr("إغلاق")}
-            >
-              ✕
-            </Button>
-          </div>
-
+        <SearchDialogHeader title={tr("بحث دفاتر الشيكات")} count={filteredLeaves.length} onClose={() => onOpenChange(false)} />
+        <div className="flex min-h-0 flex-1 flex-col gap-3 p-3 sm:p-4">
           <div className="grid gap-2 grid-cols-1 border-b border-slate-200 pb-3 sm:pb-4" ref={filterContainerRef}>
             <div>
               <Label className="mb-2 block text-sm font-medium">{tr("رقم الشيك")}</Label>
@@ -198,14 +185,14 @@ export default function ChequeBookLeafSearch({ open, onOpenChange, bankAccountId
                 value={codeFilter}
                 onChange={(e) => setCodeFilter(e.target.value)}
                 placeholder={tr("ابحث برقم الشيك")}
-                className="h-10 rounded-xl border border-slate-200 bg-white text-start shadow-sm focus:border-blue-300 focus:bg-white"
+                className="h-10 text-start shadow-none"
               />
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 overflow-hidden bg-white shadow-sm" style={{ height: "380px" }}>
+          <div className="min-h-0 flex-1 overflow-hidden rounded-xl border">
             {loading ? (
-              <div className="flex h-full items-center justify-center bg-gradient-to-b from-slate-50 to-white text-slate-500 text-sm">
+              <div className="flex h-full items-center justify-center text-muted-foreground text-sm">
                 {tr("جارٍ التحميل...")}
               </div>
             ) : filteredLeaves.length > 0 ? (
@@ -225,17 +212,17 @@ export default function ChequeBookLeafSearch({ open, onOpenChange, bankAccountId
                 onKeyDown={handleGridKeyDown}
               />
             ) : (
-              <div className="flex h-full items-center justify-center bg-gradient-to-b from-slate-50 to-white text-slate-500 text-sm">
+              <div className="flex h-full items-center justify-center text-muted-foreground text-sm">
                 {tr("لا توجد شيكات متوفرة لهذا الحساب البنكي")}
               </div>
             )}
           </div>
 
           <div className="flex justify-center gap-2 border-t border-slate-200 pt-4">
-            <Button onClick={handleConfirm} disabled={!selected} className="search-button shadow-sm">
+            <Button onClick={handleConfirm} disabled={!selected} className="min-w-24">
               {tr("موافق")}
             </Button>
-            <Button variant="outline" onClick={() => onOpenChange(false)} className="search-button shadow-sm">
+            <Button variant="outline" onClick={() => onOpenChange(false)} className="min-w-24">
               {tr("إغلاق")}
             </Button>
           </div>

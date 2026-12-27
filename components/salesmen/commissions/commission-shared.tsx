@@ -37,17 +37,17 @@ export const openSection = (section: string) => window.dispatchEvent(new CustomE
 export const SOURCE_LABELS: Record<string, string> = { invoice: "بيع", return: "مرتجع", collection: "تحصيل", payment: "صرف" }
 export const BASIS_LABELS: Record<string, string> = { sales: "نسبة من المبيعات", gross_profit: "نسبة من الربح", collection: "نسبة من التحصيل", tiered: "شرائح" }
 const STATUS: Record<string, { label: string; cls: string }> = {
-  pending: { label: "بانتظار الاعتماد", cls: "bg-amber-100 text-amber-800" },
-  approved: { label: "معتمدة", cls: "bg-sky-100 text-sky-800" },
-  partial: { label: "مصروفة جزئياً", cls: "bg-violet-100 text-violet-800" },
-  paid: { label: "مصروفة", cls: "bg-emerald-100 text-emerald-800" },
-  cancelled: { label: "ملغاة", cls: "bg-slate-100 text-slate-600" },
+  pending: { label: "بانتظار الاعتماد", cls: "is-wait" },
+  approved: { label: "معتمدة", cls: "" },
+  partial: { label: "مصروفة جزئياً", cls: "is-wait" },
+  paid: { label: "مصروفة", cls: "" },
+  cancelled: { label: "ملغاة", cls: "is-muted" },
 }
 /** حالة العرض من المبلغ المصروف فعلاً (posted بلا دفعات = معتمدة فقط) */
 export const statusOf = (row: Row) => row.status === "calculated" ? "pending" : row.status === "cancelled" || row.status === "paid" ? row.status : Number(row.paid_amount) > 0.009 ? "partial" : "approved"
 export const statusLabel = (status: string) => tr(STATUS[status]?.label || status)
 export function StatusBadge({ status }: { status: string }) {
-  return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ${STATUS[status]?.cls || "bg-slate-100 text-slate-600"}`}>{statusLabel(status)}</span>
+  return <span className={`file-state ${STATUS[status]?.cls ?? "is-muted"}`}>{statusLabel(status)}</span>
 }
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
@@ -116,15 +116,15 @@ export function CommissionPage({ section, title, subtitle, icon, addLabel, onNew
       actions={<>{actions}<Button data-report-apply={onNew ? undefined : true} variant="outline" onClick={onRefresh} disabled={loading}>{loading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <RefreshCw className="me-2 h-4 w-4" />}{tr("تحديث")}</Button></>} />
     <nav aria-label={tr("خطوات العمولات")} className="flex items-stretch gap-1.5 overflow-x-auto pb-1">
       <button type="button" onClick={() => openSection("salesman-commissions")} aria-current={section === "salesman-commissions" ? "page" : undefined} title={tr("لوحة أداء المندوبين")}
-        className={`grid w-12 shrink-0 place-items-center rounded-xl border transition ${section === "salesman-commissions" ? "border-emerald-600 bg-emerald-50 text-emerald-800" : "bg-white text-slate-500 hover:border-emerald-300 dark:bg-slate-950"}`}><LayoutDashboard className="h-5 w-5" /></button>
+        className={`grid w-12 shrink-0 place-items-center rounded-xl border transition ${section === "salesman-commissions" ? "border-emerald-600 bg-emerald-50 text-emerald-800" : "bg-card text-muted-foreground hover:border-emerald-300"}`}><LayoutDashboard className="h-5 w-5" /></button>
       {COMMISSION_STEPS.map((step, index) => {
         const current = step.section === section
         return <div key={step.section} className="flex min-w-[165px] flex-1 items-center gap-1.5">
-          {index > 0 && <ChevronLeft className="h-4 w-4 shrink-0 text-slate-300" />}
+          {index > 0 && <ChevronLeft className="h-4 w-4 shrink-0 text-muted-foreground" />}
           <button type="button" onClick={() => openSection(step.section)} aria-current={current ? "page" : undefined}
-            className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-xl border px-3 py-2 text-start transition ${current ? "border-emerald-600 bg-emerald-50" : "bg-white hover:border-emerald-300 dark:bg-slate-950"}`}>
-            <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-bold ${current ? "bg-emerald-700 text-white" : "bg-slate-100 text-slate-600"}`}>{index + 1}</span>
-            <span className="min-w-0"><b className={`block truncate text-sm ${current ? "text-emerald-900" : ""}`}>{tr(step.title)}</b><small className="block truncate text-xs text-slate-500">{tr(step.hint)}</small></span>
+            className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-xl border px-3 py-2 text-start transition ${current ? "border-emerald-600 bg-emerald-50" : "bg-card hover:border-emerald-300"}`}>
+            <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-bold ${current ? "bg-emerald-700 text-white" : "bg-muted text-muted-foreground"}`}>{index + 1}</span>
+            <span className="min-w-0"><b className={`block truncate text-sm ${current ? "text-primary" : ""}`}>{tr(step.title)}</b><small className="block truncate text-xs text-muted-foreground">{tr(step.hint)}</small></span>
           </button>
         </div>
       })}
@@ -136,16 +136,16 @@ export function CommissionPage({ section, title, subtitle, icon, addLabel, onNew
 }
 
 export function Panel({ title, hint, actions, children }: { title?: ReactNode; hint?: ReactNode; actions?: ReactNode; children: ReactNode }) {
-  return <section className="rounded-2xl border bg-white p-3 md:p-4 dark:bg-slate-950">
+  return <section className="rounded-2xl border bg-card p-3 md:p-4">
     {(title || actions) && <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-      <div>{title && <h2 className="text-base font-bold">{title}</h2>}{hint && <p className="mt-0.5 text-xs leading-5 text-slate-500">{hint}</p>}</div>{actions}</div>}
+      <div>{title && <h2 className="text-base font-bold">{title}</h2>}{hint && <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{hint}</p>}</div>{actions}</div>}
     {children}
   </section>
 }
-export const Empty = ({ children }: { children: ReactNode }) => <div className="rounded-xl border border-dashed p-8 text-center text-sm leading-7 text-slate-500">{children}</div>
+export const Empty = ({ children }: { children: ReactNode }) => <div className="rounded-xl border border-dashed p-8 text-center text-sm leading-7 text-muted-foreground">{children}</div>
 
 export function Field({ label, hint, children, wide }: { label: ReactNode; hint?: ReactNode; children: ReactNode; wide?: boolean }) {
-  return <div className={`grid min-w-0 content-start gap-1.5 ${wide ? "col-span-full" : ""}`}><span className="text-sm font-semibold text-slate-600 dark:text-slate-300">{label}</span>{children}{hint && <small className="text-xs leading-5 text-slate-500">{hint}</small>}</div>
+  return <div className={`grid min-w-0 content-start gap-1.5 ${wide ? "col-span-full" : ""}`}><span className="text-sm font-semibold text-foreground">{label}</span>{children}{hint && <small className="text-xs leading-5 text-muted-foreground">{hint}</small>}</div>
 }
 /** قائمة بحث مع خيار «الكل» اختياري؛ القيمة نص المعرّف أو "" */
 export function Pick({ value, onChange, rows, all, disabled }: { value: string; onChange: (value: string) => void; rows: Row[]; all?: string; disabled?: boolean }) {
@@ -166,13 +166,13 @@ export function useFilters() {
   return { filters, patch: (values: Partial<Filters>) => setFilters((current) => ({ ...current, ...values })) }
 }
 export function FilterBar({ filters, patch, meta, children }: { filters: Filters; patch: (values: Partial<Filters>) => void; meta: CommissionMeta; children?: ReactNode }) {
-  return <div className="flex flex-wrap items-end gap-3 rounded-2xl border bg-white p-3 dark:bg-slate-950">
+  return <div className="flex flex-wrap items-end gap-3 rounded-2xl border bg-card p-3">
     <div className="flex flex-wrap gap-1">{PRESETS.map((preset) => {
       const [from, to] = preset.range(), on = filters.from === from && filters.to === to
-      return <button key={preset.label} type="button" aria-pressed={on} onClick={() => patch({ from, to })} className={`h-10 rounded-xl px-3 text-sm font-semibold transition ${on ? "bg-emerald-700 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>{tr(preset.label)}</button>
+      return <button key={preset.label} type="button" aria-pressed={on} onClick={() => patch({ from, to })} className={`h-10 rounded-xl px-3 text-sm font-semibold transition ${on ? "bg-emerald-700 text-white" : "bg-muted text-foreground hover:bg-accent"}`}>{tr(preset.label)}</button>
     })}</div>
-    <Field label={tr("من تاريخ")}><Input type="date" className="h-10 w-40" value={filters.from} onChange={(event) => event.target.value && patch({ from: event.target.value })} /></Field>
-    <Field label={tr("إلى تاريخ")}><Input type="date" className="h-10 w-40" value={filters.to} onChange={(event) => event.target.value && patch({ to: event.target.value })} /></Field>
+    <Field label={tr("من تاريخ")}><Input type="date" className="h-10 w-48" value={filters.from} onChange={(event) => event.target.value && patch({ from: event.target.value })} /></Field>
+    <Field label={tr("إلى تاريخ")}><Input type="date" className="h-10 w-48" value={filters.to} onChange={(event) => event.target.value && patch({ to: event.target.value })} /></Field>
     <div className="w-52"><Field label={tr("المندوب")}><Pick value={filters.salesman_id} onChange={(salesman_id) => patch({ salesman_id })} rows={meta.salesmen} all={tr("كل المندوبين")} /></Field></div>
     {meta.branches.length > 1 && <div className="w-44"><Field label={tr("الفرع")}><Pick value={filters.branch_id} onChange={(branch_id) => patch({ branch_id })} rows={meta.branches} all={tr("كل الفروع")} /></Field></div>}
     {children}
@@ -185,7 +185,7 @@ export function useCurrencyChoice(ids: number[], meta: CommissionMeta) {
   const unique = [...new Set(ids.map(Number).filter(Boolean))]
   const currency = unique.includes(chosen) ? chosen : unique[0] || Number(meta.currencies[0]?.id) || 0
   const label = (id: number) => String(meta.currencies.find((row) => Number(row.id) === id)?.name || "")
-  const picker = unique.length > 1 ? <div role="group" aria-label={tr("العملة")} className="flex flex-wrap gap-1">{unique.map((id) => <button key={id} type="button" aria-pressed={id === currency} onClick={() => setChosen(id)} className={`h-9 rounded-full border px-4 text-sm font-bold ${id === currency ? "border-emerald-700 bg-emerald-50 text-emerald-800" : "bg-white text-slate-600"}`}>{label(id)}</button>)}</div> : null
+  const picker = unique.length > 1 ? <div role="group" aria-label={tr("العملة")} className="flex flex-wrap gap-1">{unique.map((id) => <button key={id} type="button" aria-pressed={id === currency} onClick={() => setChosen(id)} className={`h-9 rounded-full border px-4 text-sm font-bold ${id === currency ? "border-emerald-700 bg-emerald-50 text-emerald-800" : "bg-card text-muted-foreground"}`}>{label(id)}</button>)}</div> : null
   return { currency, currencyName: label(currency), picker }
 }
 
@@ -221,8 +221,8 @@ export function FormDialog({ open, icon, title, subtitle, dirty, saving, error, 
 export function Progress({ value, target, label }: { value: number; target: number; label: string }) {
   const ratio = target > 0 ? (value / target) * 100 : 0
   return <div>
-    <div className="flex items-baseline justify-between gap-2 text-sm"><span className="text-slate-500">{label}</span><b className="tabular-nums">{Math.round(ratio)}%</b></div>
-    <div role="progressbar" aria-label={label} aria-valuenow={Math.round(ratio)} aria-valuemin={0} aria-valuemax={100} className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"><div className="h-full rounded-full bg-emerald-600" style={{ inlineSize: `${Math.min(100, Math.max(0, ratio))}%` }} /></div>
-    <div dir="ltr" className="mt-1 text-end text-xs tabular-nums text-slate-500">{money(value)} / {money(target)}</div>
+    <div className="flex items-baseline justify-between gap-2 text-sm"><span className="text-muted-foreground">{label}</span><b className="tabular-nums">{Math.round(ratio)}%</b></div>
+    <div role="progressbar" aria-label={label} aria-valuenow={Math.round(ratio)} aria-valuemin={0} aria-valuemax={100} className="mt-1 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-emerald-600" style={{ inlineSize: `${Math.min(100, Math.max(0, ratio))}%` }} /></div>
+    <div dir="ltr" className="mt-1 text-end text-xs tabular-nums text-muted-foreground">{money(value)} / {money(target)}</div>
   </div>
 }

@@ -37,11 +37,11 @@
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-emerald-500) 14%, transparent);
 }
 
-.dark .voucher-list-page > [data-slot="card"] { background: #0b1220; border-color: #1e293b; box-shadow: none; }
-.dark .voucher-list-page > [data-slot="card"] > [data-slot="card-header"] { background: transparent; border-bottom-color: #1e293b; }
+.dark .voucher-list-page > [data-slot="card"] { background: var(--card); border-color: var(--dk-raise); box-shadow: none; }
+.dark .voucher-list-page > [data-slot="card"] > [data-slot="card-header"] { background: transparent; border-bottom-color: var(--dk-raise); }
 .dark .voucher-list-page > [data-slot="card"] [data-slot="card-title"] { color: var(--color-emerald-200); }
 .dark .voucher-list-page > [data-slot="card"] [data-slot="card-title"] > svg { background: var(--color-emerald-900); color: var(--color-emerald-300); }
-.dark .voucher-list-page > [data-slot="card"] [data-slot="card-content"] input:not([type="checkbox"]):not([type="radio"]) { background-color: #0f172a; }
+.dark .voucher-list-page > [data-slot="card"] [data-slot="card-content"] input:not([type="checkbox"]):not([type="radio"]) { background-color: var(--dk-field); }
 
 /* ===== رأس الصفحة (VoucherListHero + لوحة المعلومات) — 2026-12-27 =====
    عنوان وسطر ثانوي وأزرار بزوايا بسيطة؛ بلا أيقونة ولا تدرّج ولا حركة (حلّ محل «خط الأفق» المتحرك). */
@@ -84,3 +84,15 @@
   .stat-strip[data-count="3"], .stat-strip[data-count="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .stat-strip[data-count="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
+
+/* جدول شاشات الملفات (الأصناف، العملاء، الموردون…): خط واحد بين الأسطر بلا شبكة، والحالة مستطيل فاتح بلونها */
+.file-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.file-table th { height: auto; padding: 9px 12px; border-bottom: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border)); background: color-mix(in srgb, var(--primary) 7%, var(--card, #fff)); text-align: start; font-weight: 700; white-space: nowrap; color: var(--foreground); }
+.file-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.file-table tbody tr:hover { background: color-mix(in srgb, var(--primary) 5%, transparent); }
+.file-state { display: inline-block; padding: 2px 9px; border-radius: 6px; background: color-mix(in srgb, currentColor 10%, transparent); font-size: 13px; font-weight: 700; line-height: 1.6; white-space: nowrap; color: var(--primary); }
+.file-state.is-wait { color: #8a5a00; }
+.file-state.is-late { color: #b42318; }
+.file-state.is-muted { color: var(--muted-foreground); }
+.dark .file-state.is-wait { color: #e3b04b; }
+.dark .file-state.is-late { color: #f08a7e; }

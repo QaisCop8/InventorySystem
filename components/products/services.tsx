@@ -12,8 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { useWorkspace } from "@/contexts/workspace-context"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
-import { Plus, Search, Edit, CheckCircle, X, Package, AlertTriangle, Warehouse } from "lucide-react"
+import { Plus, Search, Edit, CheckCircle, X, Package, AlertTriangle, Snowflake } from "lucide-react"
 import { Toast } from "primereact/toast"
 import { CompactServiceForm } from "./compact-service-form"
 import { ImageThumbnail } from "@/components/common/ImageUploadField"
@@ -412,9 +411,9 @@ export function Services() {
       )}
       <Toast ref={toast} position="top-left" className="custom-toast" />
       {state.successMessage && (
-        <Alert className="border-green-200 bg-green-50">
-          <CheckCircle className="h-4 w-4 text-green-600" />
-          <AlertDescription className="text-green-800">{state.successMessage}</AlertDescription>
+        <Alert className="border-emerald-200 bg-emerald-50">
+          <CheckCircle className="h-4 w-4 text-emerald-700" />
+          <AlertDescription className="text-emerald-800">{state.successMessage}</AlertDescription>
           <Button variant="ghost" size="sm" className="ms-auto" onClick={() => setState((prev) => ({ ...prev, successMessage: null }))}>
             <X className="h-4 w-4" />
           </Button>
@@ -483,7 +482,7 @@ export function Services() {
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle>{tr("الخدمات")}</CardTitle>
-          <Badge variant="secondary">{filteredProducts.length.toLocaleString("ar-u-nu-latn")}{tr(" خدمة")}</Badge>
+          <span className="text-sm text-muted-foreground">{filteredProducts.length.toLocaleString("ar-u-nu-latn")}{tr(" خدمة")}</span>
         </CardHeader>
         <CardContent className="space-y-3 px-3 sm:px-6">
           <div className="grid gap-3 sm:grid-cols-2 xl:hidden">
@@ -491,15 +490,13 @@ export function Services() {
               const status = normalizedServiceStatus(product.status)
               const active = status === "نشط"
               return (
-                <article key={product.id} className="min-w-0 rounded-xl border bg-card p-3 shadow-sm sm:p-4">
+                <article key={product.id} className="min-w-0 rounded-xl border bg-card p-3 sm:p-4">
                   <div className="flex min-w-0 items-start gap-3">
                     <ImageThumbnail value={(product as any).product_image || product.image_url} size={44} alt={product.product_name} />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="min-w-0 flex-1 break-words text-sm font-bold leading-6">{product.product_name}</h3>
-                        <Badge className={active ? "shrink-0 bg-green-100 text-green-800" : "shrink-0 bg-slate-100 text-slate-700"}>
-                          {status}
-                        </Badge>
+                        <span className={`file-state shrink-0 ${active ? "" : "is-muted"}`}>{tr(status)}</span>
                       </div>
                       <p className="mt-0.5 text-xs font-medium text-muted-foreground" dir="ltr">{product.product_code}</p>
                     </div>
@@ -511,7 +508,7 @@ export function Services() {
                   {canUpdate && (
                     <div className="mt-3 flex justify-end gap-2 border-t pt-3">
                       {canUpdate && <Button variant="outline" size="sm" className="min-h-9 gap-2" onClick={() => handleEditProduct(product)}><Edit className="h-4 w-4" />{tr("تعديل")}</Button>}
-                      {canUpdate && <Button variant="outline" size="sm" className="min-h-9 gap-2" onClick={() => handleToggleFreeze(product)} aria-label={active ? tr("تجميد الخدمة") : tr("إلغاء تجميد الخدمة")}><Warehouse className="h-4 w-4" />{active ? tr("تجميد") : tr("تفعيل")}</Button>}
+                      {canUpdate && <Button variant="outline" size="sm" className="min-h-9 gap-2" onClick={() => handleToggleFreeze(product)} aria-label={active ? tr("تجميد الخدمة") : tr("إلغاء تجميد الخدمة")}><Snowflake className="h-4 w-4" />{active ? tr("تجميد") : tr("تفعيل")}</Button>}
                     </div>
                   )}
                 </article>
@@ -520,37 +517,32 @@ export function Services() {
           </div>
 
           <div className="hidden overflow-x-auto xl:block">
-            <table className="w-full min-w-[900px] text-start text-sm">
+            <table className="file-table min-w-[900px]">
               <thead>
                 <tr>
-                  <th className="py-3 px-2 w-12"></th>
-                  <th className="py-3 px-2">{tr("رمز الخدمة")}</th>
-                  <th className="py-3 px-2">{tr("اسم الخدمة")}</th>
-                  <th className="py-3 px-2">{tr("التصنيف")}</th>
-                  <th className="py-3 px-2">{tr("أخر سعر شراء")}</th>
-                  <th className="py-3 px-2">{tr("الحالة")}</th>
-                  <th className="py-3 px-2">{tr("إجراءات")}</th>
+                  <th className="w-12"></th>
+                  <th>{tr("رمز الخدمة")}</th>
+                  <th>{tr("اسم الخدمة")}</th>
+                  <th>{tr("التصنيف")}</th>
+                  <th>{tr("أخر سعر شراء")}</th>
+                  <th>{tr("الحالة")}</th>
+                  <th>{tr("إجراءات")}</th>
                 </tr>
               </thead>
               <tbody>
                 {paginatedProducts.map((product) => (
-                  <tr key={product.id} className="cursor-pointer border-t border-slate-200 hover:bg-slate-50" title={tr("نقرتان للفتح")} onDoubleClick={(event) => { if ((event.target as HTMLElement).closest("button, a, input")) return; handleEditProduct(product) }}>
-                    <td className="py-3 px-2">
+                  <tr key={product.id} className="cursor-pointer" title={tr("نقرتان للفتح")} onDoubleClick={(event) => { if ((event.target as HTMLElement).closest("button, a, input")) return; handleEditProduct(product) }}>
+                    <td>
                       <ImageThumbnail value={(product as any).product_image || product.image_url} size={32} alt={product.product_name} />
                     </td>
-                    <td className="py-3 px-2">{product.product_code}</td>
-                    <td className="py-3 px-2 font-medium">{product.product_name}</td>
-                    <td className="py-3 px-2">{product.category}</td>
-                    <td className="py-3 px-2">{product.last_purchase_price?.toLocaleString("en-US")}</td>
-                    <td className="py-3 px-2">
-                      <div className="flex items-center gap-2">
-                        <span className={`h-2.5 w-2.5 rounded-full ${normalizedServiceStatus(product.status) === "نشط" ? "bg-green-500" : "bg-gray-400"}`} />
-                        <Badge className={normalizedServiceStatus(product.status) === "نشط" ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>
-                          {normalizedServiceStatus(product.status)}
-                        </Badge>
-                      </div>
+                    <td className="font-semibold tabular-nums">{product.product_code}</td>
+                    <td className="font-semibold">{product.product_name}</td>
+                    <td>{product.category}</td>
+                    <td className="tabular-nums">{product.last_purchase_price?.toLocaleString("en-US")}</td>
+                    <td>
+                      <span className={`file-state ${normalizedServiceStatus(product.status) === "نشط" ? "" : "is-muted"}`}>{tr(normalizedServiceStatus(product.status))}</span>
                     </td>
-                    <td className="py-3 px-2">
+                    <td>
                       <div className="flex gap-2">
                         {canUpdate && <Button variant="outline" size="sm" onClick={() => handleEditProduct(product)} aria-label={tr("تعديل {0}", product.product_name)}>
                           <Edit className="h-4 w-4" />
@@ -562,7 +554,7 @@ export function Services() {
                           title={product.status === "غير نشط" ? tr("إلغاء التجميد") : tr("تجميد")}
                           aria-label={tr("{0} {1}", product.status === "غير نشط" ? "إلغاء تجميد" : "تجميد", product.product_name)}
                         >
-                          <Warehouse className="h-4 w-4" />
+                          <Snowflake className="h-4 w-4" />
                         </Button>}
                       </div>
                     </td>
@@ -584,9 +576,9 @@ export function Services() {
                 {tr("عرض ")}{((state.currentPage - 1) * state.itemsPerPage + 1).toLocaleString("ar-u-nu-latn")}–{Math.min(state.currentPage * state.itemsPerPage, filteredProducts.length).toLocaleString("ar-u-nu-latn")}{tr(" من ")}{filteredProducts.length.toLocaleString("ar-u-nu-latn")}{tr(" خدمة")}
               </p>
               <div className="flex items-center justify-center gap-2">
-                <Button variant="outline" size="sm" className="min-h-9" disabled={state.currentPage <= 1} onClick={() => setState((prev) => ({ ...prev, currentPage: Math.max(1, prev.currentPage - 1) }))}>{tr("السابق")}</Button>
+                <Button variant="outline" size="sm" disabled={state.currentPage <= 1} onClick={() => setState((prev) => ({ ...prev, currentPage: Math.max(1, prev.currentPage - 1) }))}>{tr("السابق")}</Button>
                 <span className="min-w-16 text-center text-xs font-semibold tabular-nums">{state.currentPage.toLocaleString("ar-u-nu-latn")} / {totalPages.toLocaleString("ar-u-nu-latn")}</span>
-                <Button variant="outline" size="sm" className="min-h-9" disabled={state.currentPage >= totalPages} onClick={() => setState((prev) => ({ ...prev, currentPage: Math.min(totalPages, prev.currentPage + 1) }))}>{tr("التالي")}</Button>
+                <Button variant="outline" size="sm" disabled={state.currentPage >= totalPages} onClick={() => setState((prev) => ({ ...prev, currentPage: Math.min(totalPages, prev.currentPage + 1) }))}>{tr("التالي")}</Button>
               </div>
             </div>
           )}

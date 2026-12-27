@@ -3,9 +3,10 @@
 import { tr, appDir } from "@/lib/i18n"
 import { useEffect, useRef, useState } from "react"
 import { Loader2, Search } from "lucide-react"
+import { SearchDialogHeader } from "@/components/common/search-dialog-kit"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { WorkspaceDialogProvider } from "@/contexts/workspace-dialog-context"
 
 type VoucherRow = { id: number; vch_code: string; vch_date: string; vch_type: number; status: number; customer_code: string | null; customer_name: string | null; branch_name: string | null; amount: number; lines: number }
@@ -56,30 +57,28 @@ export function InvoicePickerDialog({ open, onOpenChange, onSelect, initialSearc
   return (
     <WorkspaceDialogProvider container={null} confined={false}>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent data-search-popup="" className="z-[3001] flex h-[min(640px,90vh)] w-[min(900px,calc(100vw-2rem))] max-w-none flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()} onKeyDown={onKeyDown}>
-          <div className="border-b bg-gradient-to-l from-indigo-700 to-violet-700 px-5 py-3 text-white">
-            <DialogTitle className="flex items-center gap-2 text-base font-bold"><Search className="h-4 w-4" />{tr("بحث فاتورة مبيعات / مرتجع")}</DialogTitle>
-            <DialogDescription className="text-xs text-indigo-100">{tr("ابحث برقم السند أو اسم/رقم العميل — Enter أو نقر مزدوج للاختيار")}</DialogDescription>
-          </div>
-          <div className="grid gap-2 border-b bg-slate-50 p-3 sm:grid-cols-[1fr_150px_150px_160px]">
+        <DialogContent data-search-popup="" hideCloseButton aria-describedby={undefined} className="z-[3001] flex h-[min(640px,90vh)] w-[min(900px,calc(100vw-2rem))] max-w-none flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()} onKeyDown={onKeyDown}>
+          <DialogTitle className="sr-only">{tr("بحث فاتورة مبيعات / مرتجع")}</DialogTitle>
+          <SearchDialogHeader title={tr("بحث فاتورة مبيعات / مرتجع")} subtitle={tr("ابحث برقم السند أو اسم/رقم العميل — Enter أو نقر مزدوج للاختيار")} onClose={() => onOpenChange(false)} />
+          <div className="grid gap-2 border-b bg-muted/40 p-3 sm:grid-cols-[1fr_150px_150px_160px]">
             <div className="relative"><Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input ref={searchRef} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={tr("رقم السند أو العميل...")} className="ps-9" /></div>
             <Input type="date" lang="en" dir="ltr" value={fromDate} onChange={(event) => setFromDate(event.target.value)} aria-label={tr("من تاريخ")} title={tr("من تاريخ")} />
             <Input type="date" lang="en" dir="ltr" value={toDate} onChange={(event) => setToDate(event.target.value)} aria-label={tr("إلى تاريخ")} title={tr("إلى تاريخ")} />
-            <select value={types} onChange={(event) => setTypes(event.target.value)} className="h-10 rounded-md border bg-white px-2 text-sm" aria-label={tr("نوع السند")}>
+            <select value={types} onChange={(event) => setTypes(event.target.value)} className="h-10 rounded-md border px-2 text-sm" aria-label={tr("نوع السند")}>
               <option value="12,16">{tr("المبيعات والمرتجعات")}</option>
               <option value="12">{tr("فواتير المبيعات")}</option>
               <option value="16">{tr("مرتجعات المبيعات")}</option>
             </select>
           </div>
           <div className="min-h-0 flex-1 overflow-auto">
-            <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-slate-100 text-xs text-slate-600"><tr>{["رقم السند", "التاريخ", "النوع", "العميل", "الفرع", "الأصناف", "المبلغ", "الحالة"].map((label) => <th key={label} className="whitespace-nowrap px-3 py-2 text-start font-semibold">{label}</th>)}</tr></thead>
+            <table className="file-table">
+              <thead className="sticky top-0"><tr>{["رقم السند", "التاريخ", "النوع", "العميل", "الفرع", "الأصناف", "المبلغ", "الحالة"].map((label) => <th key={label} >{label}</th>)}</tr></thead>
               <tbody>
                 {rows.map((row, index) => (
-                  <tr key={row.id} id={`invoice-picker-row-${index}`} onClick={() => setActive(index)} onDoubleClick={() => choose(row)} className={`cursor-pointer border-b ${index === active ? "bg-indigo-100" : "hover:bg-slate-50"}`}>
-                    <td className="px-3 py-2 font-mono font-bold text-indigo-700">{row.vch_code}</td>
+                  <tr key={row.id} id={`invoice-picker-row-${index}`} onClick={() => setActive(index)} onDoubleClick={() => choose(row)} className={`cursor-pointer ${index === active ? "bg-primary/12" : ""}`}>
+                    <td className="px-3 py-2 font-bold tabular-nums text-primary">{row.vch_code}</td>
                     <td className="px-3 py-2 rtl:text-right" dir="ltr">{row.vch_date}</td>
-                    <td className="px-3 py-2"><span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${Number(row.vch_type) === SALES_RETURN ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"}`}>{Number(row.vch_type) === SALES_RETURN ? tr("مرتجع") : tr("مبيعات")}</span></td>
+                    <td className="px-3 py-2"><span className={`file-state ${Number(row.vch_type) === SALES_RETURN ? "is-late" : ""}`}>{Number(row.vch_type) === SALES_RETURN ? tr("مرتجع") : tr("مبيعات")}</span></td>
                     <td className="px-3 py-2">{row.customer_name ? `${row.customer_code ? `${row.customer_code} - ` : ""}${row.customer_name}` : "-"}</td>
                     <td className="px-3 py-2">{row.branch_name || "-"}</td>
                     <td className="px-3 py-2 text-center">{row.lines}</td>
@@ -91,7 +90,7 @@ export function InvoicePickerDialog({ open, onOpenChange, onSelect, initialSearc
               </tbody>
             </table>
           </div>
-          <div className="flex items-center justify-between border-t bg-slate-50 px-4 py-2.5 text-xs text-slate-500">
+          <div className="flex items-center justify-between border-t bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground">
             <span className="flex items-center gap-2">{loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}{rows.length}{tr(" سند")}{rows.length === 200 ? tr(" (أول 200 — ضيّق البحث)") : ""}</span>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>{tr("إغلاق")}</Button>

@@ -3,7 +3,7 @@ import { tr, appDir } from "@/lib/i18n"
 import { amountFractionOptions } from "@/lib/decimals"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { AlertTriangle, CheckCircle2, ExternalLink, Loader2, Minus, PackageSearch, Plus, Save, Settings2, Trash2, Zap } from "lucide-react"
+import { AlertTriangle, CheckCircle2, ExternalLink, Loader2, Minus, PackageSearch, Plus, Save, Trash2, Zap } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -139,15 +139,15 @@ export function QuickProductionDialog({ branchId, warehouses, defaults, onClose,
       <DialogContent dir={appDir()} className="max-h-[calc(100%-1rem)] w-[calc(100vw-1rem)] max-w-2xl overflow-y-auto p-0"
         onPointerDownOutside={(event) => event.preventDefault()} onInteractOutside={(event) => event.preventDefault()} onFocusOutside={(event) => event.preventDefault()}
         onEscapeKeyDown={(event) => { if (searchOpen || busy) event.preventDefault() }}>
-        <DialogHeader className="rounded-t-lg bg-gradient-to-l from-amber-500 to-orange-600 px-5 py-4 text-start text-white">
-          <DialogTitle className="flex items-center gap-2 text-lg"><Zap className="h-5 w-5" />{tr("انتاج سريع")}</DialogTitle>
-          <p className="text-xs text-white/80">{tr("اختر الصنف والكمية — المواد الخام والتكاليف والصلاحية تُحسب تلقائياً")}</p>
+        <DialogHeader className="border-b px-5 py-4 text-start">
+          <DialogTitle className="text-lg font-bold">{tr("انتاج سريع")}</DialogTitle>
+          <p className="text-xs text-muted-foreground">{tr("اختر الصنف والكمية — المواد الخام والتكاليف والصلاحية تُحسب تلقائياً")}</p>
         </DialogHeader>
 
         <div className="space-y-4 p-4">
           {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-700">{error}</p>}
           {result && (
-            <div className={`space-y-2 rounded-xl border p-3 text-sm font-semibold ${result.posted ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
+            <div className={`space-y-2 rounded-xl border p-3 text-sm font-semibold ${result.posted ? "border-primary/30 bg-primary/5 text-primary" : "border-[#8a5a00]/30 bg-[#8a5a00]/5 text-[#8a5a00] dark:border-[#e3b04b]/40 dark:text-[#e3b04b]"}`}>
               <p className="flex items-center gap-2"><CheckCircle2 className="h-5 w-5" />{result.message}</p>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" className="gap-1" onClick={() => onOpenVoucher(result.id)}><ExternalLink className="h-3.5 w-3.5" />{tr("فتح السند")}</Button>
@@ -161,10 +161,10 @@ export function QuickProductionDialog({ branchId, warehouses, defaults, onClose,
             <div className="flex gap-2">
               <Input className="h-12 font-mono text-base" dir="ltr" placeholder={tr("رقم الصنف أو الباركود")} value={code} onChange={(event) => setCode(event.target.value)}
                 onKeyDown={(event) => { if (event.key === "Enter" && code.trim()) { event.preventDefault(); void loadProduct(`product_code=${encodeURIComponent(code.trim())}`) } }} autoFocus />
-              <Button type="button" variant="outline" className="h-12 gap-1.5 px-4" onClick={() => setSearchOpen(true)}><PackageSearch className="h-5 w-5" />{tr("بحث")}</Button>
+              <Button type="button" variant="outline" className="h-[var(--soft-field-h,48px)] gap-1.5 px-4" onClick={() => setSearchOpen(true)}><PackageSearch className="h-4 w-4" />{tr("بحث")}</Button>
             </div>
-            {info && <p className="text-base font-bold text-slate-800">{info.product.product_name} <span className="text-xs font-normal text-slate-500">({info.product.unit_name})</span></p>}
-            {info && !usable.length && <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-800">{tr("لا توجد مكونات تصنيع على هذا الصنف — عرّفها في بطاقة الصنف (مكونات التصنيع)")}</p>}
+            {info && <p className="text-base font-bold">{info.product.product_name} <span className="text-xs font-normal text-slate-500">({info.product.unit_name})</span></p>}
+            {info && !usable.length && <p className="border-s-2 border-[#8a5a00] ps-2 text-xs text-[#8a5a00] dark:border-[#e3b04b] dark:text-[#e3b04b]">{tr("لا توجد مكونات تصنيع على هذا الصنف — عرّفها في بطاقة الصنف (مكونات التصنيع)")}</p>}
           </div>
 
           <div className="space-y-1">
@@ -196,8 +196,8 @@ export function QuickProductionDialog({ branchId, warehouses, defaults, onClose,
           </div>
 
           {info && usable.length > 0 && amount > 0 && (
-            <div className="space-y-2 rounded-xl border bg-slate-50 p-3">
-              <div className="flex items-center justify-between text-sm font-semibold text-slate-700">
+            <div className="space-y-2 rounded-xl border bg-muted/40 p-3">
+              <div className="flex items-center justify-between text-sm font-semibold">
                 <span>{tr("المواد الخام")}</span>
                 {checking ? <Loader2 className="h-4 w-4 animate-spin text-slate-400" /> : requirements && requirements.store_checked && (
                   requirements.shortage_count > 0
@@ -207,7 +207,7 @@ export function QuickProductionDialog({ branchId, warehouses, defaults, onClose,
               </div>
               <ul className="space-y-1 text-sm">
                 {(requirements?.rows || usable.map((component) => ({ item_id: component.product.id, product_name: component.product.product_name, unit_name: "", required: component.per_unit * amount, available: 0, shortage: 0, unit_cost: component.product.price }))).map((row) => (
-                  <li key={row.item_id} className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 ${row.shortage > 0 ? "bg-rose-100/70" : "bg-white"}`}>
+                  <li key={row.item_id} className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 ${row.shortage > 0 ? "bg-[#b42318]/10" : "bg-card"}`}>
                     <span className="min-w-0 truncate">{row.product_name}</span>
                     <span className="shrink-0 font-mono text-xs" dir="ltr">
                       {qty(row.required)}{requirements?.store_checked ? <span className="text-slate-400"> / {qty(row.available)}</span> : null}
@@ -225,8 +225,8 @@ export function QuickProductionDialog({ branchId, warehouses, defaults, onClose,
           )}
         </div>
 
-        <DialogFooter className="sticky bottom-0 flex-col gap-2 border-t bg-white p-3 sm:flex-row">
-          <Button disabled={busy || !info} onClick={() => void submit(true)} className="h-12 flex-1 gap-2 bg-emerald-600 text-base hover:bg-emerald-700">
+        <DialogFooter className="sticky bottom-0 flex-col gap-2 border-t bg-card p-3 sm:flex-row">
+          <Button disabled={busy || !info} onClick={() => void submit(true)} className="h-12 flex-1 gap-2 text-base">
             {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Zap className="h-5 w-5" />}{tr("انتاج واعتماد")}
           </Button>
           <Button variant="outline" disabled={busy || !info} onClick={() => void submit(false)} className="h-12 gap-1.5"><Save className="h-4 w-4" />{tr("حفظ بدون اعتماد")}</Button>
@@ -273,7 +273,7 @@ export function WorkCentersDialog({ centers, onClose, onSaved }: {
   return (
     <Dialog open onOpenChange={(value) => { if (!value && !busy) onClose() }}>
       <DialogContent dir={appDir()} className="max-h-[calc(100%-1.5rem)] w-[calc(100vw-1.5rem)] max-w-xl overflow-y-auto" onPointerDownOutside={(event) => event.preventDefault()}>
-        <DialogHeader className="text-start"><DialogTitle className="flex items-center gap-2"><Settings2 className="h-5 w-5 text-violet-600" />{tr("مراكز العمل وخطوط الانتاج")}</DialogTitle></DialogHeader>
+        <DialogHeader className="text-start"><DialogTitle className="text-lg font-bold">{tr("مراكز العمل وخطوط الانتاج")}</DialogTitle></DialogHeader>
         <p className="text-xs text-slate-500">{tr("كلفة ساعة التشغيل (كهرباء، استهلاك الآلة، صيانة...) × ساعات التشغيل في السند = مصاريف تشغيل تُضاف لكلفة المنتَج")}</p>
         {error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-2 text-sm text-rose-700">{error}</p>}
         <div className="space-y-1.5">
@@ -281,7 +281,7 @@ export function WorkCentersDialog({ centers, onClose, onSaved }: {
             <div key={row.key} className={`grid grid-cols-[minmax(0,1fr)_110px_auto_auto] items-center gap-1.5 ${row.active ? "" : "opacity-50"}`}>
               <Input placeholder={tr("اسم المركز / الخط")} value={row.name} onChange={(event) => setRows((list) => list.map((item) => (item.key === row.key ? { ...item, name: event.target.value } : item)))} />
               <Input type="number" min={0} step="any" dir="ltr" className="font-mono" placeholder={tr("كلفة الساعة")} value={row.rate} onChange={(event) => setRows((list) => list.map((item) => (item.key === row.key ? { ...item, rate: event.target.value } : item)))} />
-              <label className="flex items-center gap-1 text-xs"><input type="checkbox" className="accent-emerald-600" checked={row.active} onChange={(event) => setRows((list) => list.map((item) => (item.key === row.key ? { ...item, active: event.target.checked } : item)))} />{tr("فعّال")}</label>
+              <label className="flex items-center gap-1 text-xs"><input type="checkbox" className="accent-primary" checked={row.active} onChange={(event) => setRows((list) => list.map((item) => (item.key === row.key ? { ...item, active: event.target.checked } : item)))} />{tr("فعّال")}</label>
               <Button type="button" size="sm" variant="ghost" className="px-2 text-rose-600" onClick={() => setRows((list) => list.filter((item) => item.key !== row.key))} aria-label={tr("حذف")}><Trash2 className="h-4 w-4" /></Button>
             </div>
           ))}

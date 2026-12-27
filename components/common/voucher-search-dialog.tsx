@@ -3,7 +3,7 @@ import { tr, appDir } from "@/lib/i18n"
 import { amountFractionOptions } from "@/lib/decimals"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { FileSearch, Loader2, Search } from "lucide-react"
+import { Loader2, Search } from "lucide-react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -40,9 +40,9 @@ type VoucherSearchRow = {
 }
 
 const STATUS_OPTIONS = [
-  { value: 1, label: tr("مسودة"), className: "bg-amber-100 text-amber-800 ring-amber-200" },
-  { value: 2, label: tr("معتمد"), className: "bg-emerald-100 text-emerald-800 ring-emerald-200" },
-  { value: 3, label: tr("ملغي"), className: "bg-rose-100 text-rose-700 ring-rose-200" },
+  { value: 1, label: tr("مسودة"), className: "file-state is-wait ring-transparent" },
+  { value: 2, label: tr("معتمد"), className: "file-state ring-transparent" },
+  { value: 3, label: tr("ملغي"), className: "file-state is-late ring-transparent" },
 ] as const
 const STOCK_TYPES = new Set([8, 9, 10, 11])
 
@@ -138,7 +138,7 @@ export function VoucherSearchDialog({ open, onOpenChange, vchType, title, accoun
 
   const rangeChip = (label: string, from: string) => (
     <button type="button" tabIndex={-1} onClick={() => patch({ fromDate: from, toDate: today() })}
-      className={cn("rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 transition", filters.fromDate === from && filters.toDate === today() ? "bg-emerald-600 text-white ring-emerald-600" : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50")}>
+      className={cn("rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 transition", filters.fromDate === from && filters.toDate === today() ? "bg-primary text-primary-foreground ring-primary" : "bg-card text-foreground ring-border hover:bg-muted")}>
       {label}
     </button>
   )
@@ -155,7 +155,6 @@ export function VoucherSearchDialog({ open, onOpenChange, vchType, title, accoun
       >
         <DialogTitle className="sr-only">{tr("بحث {0}", title)}</DialogTitle>
         <SearchDialogHeader
-          icon={<FileSearch className="h-4 w-4" />}
           title={tr("بحث {0}", title)}
           subtitle={tr("Enter للتنقل بين الفلاتر ثم للنتائج • ↑↓ للتنقل • Enter لعرض السند")}
           count={rows.length}
@@ -231,7 +230,7 @@ export function VoucherSearchDialog({ open, onOpenChange, vchType, title, accoun
               <Button type="button" variant="outline" size="sm" tabIndex={-1} className="h-8 rounded-lg" onClick={() => { const next = emptyFilters(); setFilters(next); filtersRef.current = next; void search() }}>
                 {tr("تفريغ الفلاتر")}
               </Button>
-              <Button type="button" size="sm" className="h-8 gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700" onClick={() => void search(true)} disabled={loading}>
+              <Button type="button" size="sm" className="h-8 gap-1.5 rounded-lg" onClick={() => void search(true)} disabled={loading}>
                 {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />}
                 {tr("بحث")}
               </Button>
@@ -272,7 +271,7 @@ export function VoucherSearchDialog({ open, onOpenChange, vchType, title, accoun
           <span className="text-[11px] text-slate-500">{rows.length >= 500 ? tr("تُعرض أول 500 نتيجة — ضيّق الفلاتر") : tr("{0} سند", rows.length)}</span>
           <div className="flex gap-2">
             <Button variant="outline" className="h-9 rounded-lg" onClick={() => onOpenChange(false)}>{tr("إغلاق")}</Button>
-            <Button className="h-9 rounded-lg bg-emerald-600 hover:bg-emerald-700" disabled={!active} onClick={() => active && pick(active)}>{tr("عرض السند")}</Button>
+            <Button className="h-9 rounded-lg" disabled={!active} onClick={() => active && pick(active)}>{tr("عرض السند")}</Button>
           </div>
         </div>
       </DialogContent>

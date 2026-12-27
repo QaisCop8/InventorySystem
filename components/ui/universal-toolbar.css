@@ -96,3 +96,8 @@
 .universal-toolbar[data-toolbar-narrow="true"] .universal-toolbar-primary > button {
   min-width: 40px;
 }
+
+/* الهاتف والنوافذ الضيقة: أزرار التنقل تنكمش داخل الشريط بدل أن تخرج عن حافته. */
+.universal-toolbar[data-toolbar-narrow="true"] .universal-toolbar-navigation { max-width: 100%; min-width: 0; }
+.universal-toolbar[data-toolbar-narrow="true"] .universal-toolbar-navigation > button { flex-shrink: 1; min-width: 26px; padding-inline: 0; }
+.universal-toolbar[data-toolbar-narrow="true"] .universal-toolbar-record { flex: 0 0 auto; min-width: 68px; padding-inline: 8px; white-space: nowrap; }

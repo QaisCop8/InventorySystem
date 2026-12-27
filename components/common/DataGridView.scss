@@ -848,7 +848,7 @@ html[dir="rtl"] .wj-flexgrid .wj-header {
 /* Selected grid rows: keep the buttons readable on the highlighted background. */
 .wj-flexgrid .wj-state-selected > button.wj-cell-maker-btn.dgv-action,
 .wj-flexgrid .wj-state-multi-selected > button.wj-cell-maker-btn.dgv-action { background:#fff !important; }
-.dark .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action { --dgv-fill:#1e293b; --dgv-tone:#cbd5e1; --dgv-ring:#334155; box-shadow:none !important; }
+.dark .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action { --dgv-fill:var(--dk-raise); --dgv-tone:#cbd5e1; --dgv-ring:var(--dk-line); box-shadow:none !important; }
 .dark .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action-delete,
 .dark .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action.btn-danger { --dgv-fill:#3b1720; --dgv-tone:#fda4af; --dgv-ring:#5f1f2e; }
 .dark .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action-edit { --dgv-fill:var(--color-emerald-950); --dgv-tone:var(--color-emerald-300); --dgv-ring:var(--color-emerald-800); }
@@ -862,5 +862,5 @@ html[dir="rtl"] .wj-flexgrid .wj-header {
 .dark .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action.btn-warning { --dgv-fill:#3b2a0a; --dgv-tone:#fcd34d; --dgv-ring:#78350f; }
 .dark .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action:hover:not(:disabled) { color:#0f172a !important; }
 .dark .wj-flexgrid .wj-state-selected > button.wj-cell-maker-btn.dgv-action,
-.dark .wj-flexgrid .wj-state-multi-selected > button.wj-cell-maker-btn.dgv-action { background:#0f172a !important; }
+.dark .wj-flexgrid .wj-state-multi-selected > button.wj-cell-maker-btn.dgv-action { background:var(--dk-field) !important; }
 @media(prefers-reduced-motion:reduce) { .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action { transition:none; } }

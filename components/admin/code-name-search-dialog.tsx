@@ -30,7 +30,6 @@ interface CodeNameSearchDialogProps<T> {
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
-  icon: ReactNode
   codeLabel: string
   nameLabel: string
   records: T[]
@@ -40,7 +39,7 @@ interface CodeNameSearchDialogProps<T> {
 }
 
 export default function CodeNameSearchDialog<T>({
-  open, onOpenChange, title, icon, codeLabel, nameLabel, records, toRecord, onSelect, notice,
+  open, onOpenChange, title, codeLabel, nameLabel, records, toRecord, onSelect, notice,
 }: CodeNameSearchDialogProps<T>) {
   const [nameFilter, setNameFilter] = useState("")
   const [codeFilter, setCodeFilter] = useState("")
@@ -88,7 +87,6 @@ export default function CodeNameSearchDialog<T>({
         onCloseAutoFocus={(event) => event.preventDefault()}
       >
         <SearchDialogHeader
-          icon={icon}
           title={title}
           subtitle={tr("Enter للتنقل بين الفلاتر ثم للنتائج • ↑↓ للتنقل • Enter للاختيار")}
           count={rows.length}
@@ -101,7 +99,7 @@ export default function CodeNameSearchDialog<T>({
           <SearchFilterField label={codeLabel}>
             <Input value={codeFilter} onChange={(event) => setCodeFilter(event.target.value)} placeholder={tr("ابحث ب{0}", codeLabel)} className={searchInputClassName} />
           </SearchFilterField>
-          {notice && <div className="text-xs text-amber-600 sm:col-span-2">{notice}</div>}
+          {notice && <div className="text-xs text-amber-800 sm:col-span-2">{notice}</div>}
         </div>
         <div className="min-h-0 flex-1 p-3">
           <SearchResultsTable<T>
@@ -119,7 +117,7 @@ export default function CodeNameSearchDialog<T>({
         </div>
         <div className="flex shrink-0 justify-end gap-2 border-t bg-white px-4 py-3">
           <Button variant="outline" onClick={() => onOpenChange(false)} className="h-9 rounded-lg">{tr("إغلاق")}</Button>
-          <Button onClick={() => active && pick(active)} disabled={!active} className="h-9 rounded-lg bg-emerald-600 hover:bg-emerald-700">{tr("اختيار")}</Button>
+          <Button onClick={() => active && pick(active)} disabled={!active} className="h-9 rounded-lg">{tr("اختيار")}</Button>
         </div>
       </DialogContent>
     </Dialog>

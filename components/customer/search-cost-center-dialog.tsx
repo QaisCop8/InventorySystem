@@ -3,7 +3,7 @@
 import { normalizeArabicSearch } from "@/lib/arabic-search"
 import { tr, appDir } from "@/lib/i18n"
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
-import { CheckCircle2, CornerDownLeft, FolderTree, Search, Target } from "lucide-react"
+import { CheckCircle2, CornerDownLeft, FolderTree, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -106,15 +106,12 @@ export default function SearchCostCenterDialog({ open, onOpenChange, type, costC
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent data-search-popup="" dir={appDir()} className="flex max-h-[85vh] w-[calc(100vw-1rem)] max-w-2xl flex-col gap-0 overflow-hidden p-0">
-        <div className="border-b bg-gradient-to-l from-emerald-600 to-teal-600 px-5 py-4 text-white">
-          <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/15 ring-1 ring-white/25"><Target className="h-5 w-5" /></span>
-            <div className="min-w-0 flex-1 text-start">
-              <DialogTitle className="text-lg font-bold text-white">{tr("بحث مراكز التكلفة")}</DialogTitle>
-              <DialogDescription className="text-xs text-emerald-50/90">{tr("اختر مركز تكلفة من النوع المحدد")}</DialogDescription>
-            </div>
-            <span className="me-8 shrink-0 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold ring-1 ring-white/25">{tr("النوع: ")}{type?.name || "—"}</span>
-          </div>
+        <div className="border-b px-5 py-3.5 pe-14 text-start">
+          <DialogTitle className="flex flex-wrap items-baseline gap-x-3 text-lg font-bold">
+            {tr("بحث مراكز التكلفة")}
+            <span className="text-sm font-semibold text-primary">{tr("النوع: ")}{type?.name || "—"}</span>
+          </DialogTitle>
+          <DialogDescription className="text-[13px]">{tr("اختر مركز تكلفة من النوع المحدد")}</DialogDescription>
         </div>
 
         <div className="border-b bg-muted/30 p-3">
@@ -129,7 +126,7 @@ export default function SearchCostCenterDialog({ open, onOpenChange, type, costC
               className="h-11 ps-9 text-start"
             />
           </div>
-          <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
+          <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
             <span>{filteredCenters.length}{tr(" مركز")}</span>
             <span className="flex items-center gap-1"><kbd className="rounded border bg-background px-1">Enter</kbd>{tr(" للانتقال/الاختيار · ")}<kbd className="rounded border bg-background px-1">↑↓</kbd>{tr(" للتنقل · ")}<kbd className="rounded border bg-background px-1">Esc</kbd>{tr(" للإغلاق")}</span>
           </div>
@@ -138,7 +135,7 @@ export default function SearchCostCenterDialog({ open, onOpenChange, type, costC
         <div ref={listRef} className="min-h-[220px] flex-1 overflow-y-auto p-2" role="listbox" aria-label={tr("مراكز التكلفة")}>
           {filteredCenters.length === 0 ? (
             <div className="flex h-full min-h-[220px] flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
-              <FolderTree className="h-10 w-10 text-emerald-500/70" />
+              <FolderTree className="h-10 w-10 text-muted-foreground/60" />
               {type ? (filter ? tr("لا توجد نتائج مطابقة") : tr("لا توجد مراكز تكلفة لهذا النوع")) : tr("اختر نوع مركز التكلفة أولاً")}
             </div>
           ) : (
@@ -156,16 +153,16 @@ export default function SearchCostCenterDialog({ open, onOpenChange, type, costC
                   onDoubleClick={() => choose(center)}
                   onKeyDown={(event) => onRowKeyDown(event, index)}
                   onFocus={() => setActiveIndex(index)}
-                  className={`mb-1 flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-start transition focus:outline-none ${selected ? "border-emerald-400 bg-emerald-50 ring-2 ring-emerald-200 dark:border-emerald-700 dark:bg-emerald-950/40 dark:ring-emerald-900" : "border-transparent hover:bg-muted"}`}
+                  className={`mb-1 flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-start transition focus:outline-none ${selected ? "border-primary bg-primary/10" : "border-transparent hover:bg-muted"}`}
                   style={{ paddingInlineStart: `${0.75 + (level - 1) * 1}rem` }}
                 >
-                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg text-xs font-bold ${selected ? "bg-emerald-600 text-white" : "bg-muted text-muted-foreground"}`}>{center.id}</span>
+                  <span className={`min-w-8 shrink-0 text-center text-sm font-bold tabular-nums ${selected ? "text-primary" : "text-muted-foreground"}`}>{center.id}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{center.name}</span>
                     {center.parent_name && <span className="block truncate text-xs text-muted-foreground">{tr("ضمن: ")}{center.parent_name}</span>}
                   </span>
-                  <span className="shrink-0 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:bg-sky-950/40 dark:text-sky-300">{tr("المستوى ")}{level}</span>
-                  {selected && <CornerDownLeft className="h-4 w-4 shrink-0 text-emerald-600" />}
+                  <span className="shrink-0 text-xs text-muted-foreground">{tr("المستوى ")}{level}</span>
+                  {selected && <CornerDownLeft className="h-4 w-4 shrink-0 text-primary" />}
                 </button>
               )
             })

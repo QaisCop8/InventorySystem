@@ -245,8 +245,8 @@ export default function AccountCostCenters({ open, onOpenChange, account, value,
         <div className="flex h-full flex-col gap-2">
           <div className="flex items-start justify-between gap-3 border-b pb-2">
             <div>
-              <h2 className="text-base font-bold text-blue-700">{tr("مراكز الكلفة")}</h2>
-              <p className="text-sm text-slate-600">
+              <h2 className="text-lg font-bold">{tr("مراكز الكلفة")}</h2>
+              <p className="text-sm font-semibold text-primary">
                 {account ? `${account.code} / ${account.name}` : tr("لا يوجد حساب محدد")}
               </p>
             </div>
@@ -255,14 +255,14 @@ export default function AccountCostCenters({ open, onOpenChange, account, value,
             </Button>
           </div>
 
-          <div className="rounded-md border border-slate-300 overflow-hidden flex-1 min-h-0" dir={appDir()}>
+          <div className="rounded-md border border-border overflow-hidden flex-1 min-h-0" dir={appDir()}>
             {rows.length > 0 ? (
               <div className="h-full min-h-0 overflow-auto">
                 <DataGridView scheme={costCenterScheme} dataSource={rows} defaultRowHeight={34} />
               </div>
             ) : (
-              <div className="h-full min-h-0 flex items-center justify-center bg-slate-50">
-                  <p className="text-slate-500 text-sm">{loading ? tr("جارٍ تحميل مراكز الكلفة...") : tr("لا توجد بيانات مراكز كلفة")}</p>
+              <div className="h-full min-h-0 flex items-center justify-center">
+                  <p className="text-muted-foreground text-sm">{loading ? tr("جارٍ تحميل مراكز الكلفة...") : tr("لا توجد بيانات مراكز كلفة")}</p>
               </div>
             )}
           </div>

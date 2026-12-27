@@ -2,7 +2,6 @@
 
 import { tr } from "@/lib/i18n"
 import { useCallback, useMemo } from "react"
-import { Landmark } from "lucide-react"
 import CodeNameSearchDialog from "@/components/admin/code-name-search-dialog"
 
 export interface BankSearchRecord {
@@ -28,7 +27,6 @@ export default function BanksSearch({ open, onOpenChange, banks, onSelect }: Ban
       open={open}
       onOpenChange={onOpenChange}
       title={tr("بحث البنوك")}
-      icon={<Landmark className="h-4 w-4" />}
       codeLabel={tr("رقم البنك")}
       nameLabel={tr("اسم البنك")}
       records={records}

@@ -2,7 +2,7 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import { useEffect, useMemo, useState, useRef } from "react"
-import { Search, Wallet, Plus, UserPlus } from "lucide-react"
+import { Search, Plus, UserPlus } from "lucide-react"
 import { newRecordHref } from "@/lib/new-record-param"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
@@ -564,7 +564,7 @@ export default function AccountSearchDialog({
         hideCloseButton
         className={confined
           ? "h-[min(720px,calc(100%-1.5rem))] max-h-[calc(100%-1.5rem)] w-[min(1000px,calc(100%-1.5rem))] max-w-[calc(100%-1.5rem)] gap-0 overflow-hidden rounded-2xl border-0 bg-slate-50 p-0 shadow-2xl ring-1 ring-slate-900/10"
-          : "!fixed !inset-0 !end-0 !top-0 !h-[100dvh] !max-h-[100dvh] !w-full !max-w-none !translate-x-0 !translate-y-0 gap-0 overflow-hidden rounded-none border-0 bg-slate-50 p-0 shadow-2xl sm:!end-1/2 sm:!top-1/2 sm:!h-[min(80dvh,720px)] sm:!max-h-[min(80dvh,720px)] sm:!w-[calc(100%-2rem)] sm:!max-w-[1000px] sm:!-translate-x-1/2 sm:!-translate-y-1/2 sm:rounded-2xl sm:ring-1 sm:ring-slate-900/10"}
+          : "!fixed !inset-0 !h-[100dvh] !max-h-[100dvh] !w-full !max-w-none !translate-x-0 !translate-y-0 gap-0 overflow-hidden rounded-none border-0 bg-slate-50 p-0 shadow-2xl sm:!m-auto sm:!h-[min(80dvh,720px)] sm:!max-h-[min(80dvh,720px)] sm:!w-[calc(100%-2rem)] sm:!max-w-[1000px] sm:rounded-2xl sm:ring-1 sm:ring-slate-900/10"}
         dir={appDir()}
         onCloseAutoFocus={(event) => event.preventDefault()}
         onInteractOutside={(event) => event.preventDefault()}
@@ -578,7 +578,6 @@ export default function AccountSearchDialog({
       >
         <div className="account-search-dialog-shell flex h-full min-h-0 flex-col">
           <SearchDialogHeader
-            icon={<Wallet className="h-4 w-4" />}
             title={tr("دليل الحسابات")}
             subtitle={tr("Enter للتنقل بين الفلاتر ثم للنتائج • ↑↓ للتنقل • Enter للاختيار")}
             count={searchResults.length}
@@ -591,7 +590,7 @@ export default function AccountSearchDialog({
                   type="button"
                   tabIndex={-1}
                   onClick={() => window.open(newRecordHref("accounts"), "_blank", "noopener,noreferrer")}
-                  className="h-8 gap-1.5 rounded-lg bg-white px-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
+                  className="h-8 gap-1.5 rounded-lg border bg-card px-2.5 text-xs font-bold text-foreground shadow-none hover:border-primary hover:bg-card hover:text-primary"
                   title={tr("تعريف حساب")}
                 >
                   <Plus className="h-3.5 w-3.5" />
@@ -601,7 +600,7 @@ export default function AccountSearchDialog({
                   type="button"
                   tabIndex={-1}
                   onClick={() => window.open(newRecordHref("customers"), "_blank", "noopener,noreferrer")}
-                  className="h-8 gap-1.5 rounded-lg bg-white px-2.5 text-xs font-bold text-sky-700 hover:bg-sky-50"
+                  className="h-8 gap-1.5 rounded-lg border bg-card px-2.5 text-xs font-bold text-foreground shadow-none hover:border-primary hover:bg-card hover:text-primary"
                   title={tr("تعريف عميل")}
                 >
                   <UserPlus className="h-3.5 w-3.5" />
@@ -614,7 +613,7 @@ export default function AccountSearchDialog({
           {/* الفلاتر */}
           <div className="shrink-0 border-b border-slate-200 bg-white px-3 py-2 sm:px-4 sm:py-3">
             <div className="flex min-w-0 flex-col gap-2">
-              <div ref={filterContainerRef} className="account-search-dialog-filters-grid grid min-w-0 gap-2">
+              <div ref={filterContainerRef} className="file-filters account-search-dialog-filters-grid grid min-w-0 gap-2">
                 <SearchFilterField label={tr("رقم الحساب")}>
                   <Input
                     value={searchFilters.accountNumber}

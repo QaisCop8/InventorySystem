@@ -21,17 +21,14 @@ import {
   Package,
   Plus,
   Search,
-  Filter,
   Edit,
-  Eye,
   CheckCircle,
   AlertTriangle,
   TrendingUp,
-  Barcode,
   X,
   AlertCircle,
   FileSpreadsheet,
-  Warehouse,
+  Snowflake,
   FileBarChart,
 } from "lucide-react"
 import { CompactProductForm } from "./compact-product-form"
@@ -683,15 +680,15 @@ export function Products({ entityType = "products" }: ProductsProps) {
       case "نشط":
       case 1:
       case "1":
-        return <Badge className="bg-green-100 text-green-800">{tr("نشط")}</Badge>
+        return <span className="file-state">{tr("نشط")}</span>
       case "غير نشط":
       case 2:
       case "2":
-        return <Badge className="bg-gray-100 text-gray-800">{tr("غير نشط")}</Badge>
+        return <span className="file-state is-muted">{tr("غير نشط")}</span>
       case "متوقف":
       case 3:
       case "3":
-        return <Badge className="bg-red-100 text-red-800">{tr("متوقف")}</Badge>
+        return <span className="file-state is-late">{tr("متوقف")}</span>
       default:
         return <Badge variant="secondary">{status}</Badge>
     }
@@ -699,12 +696,12 @@ export function Products({ entityType = "products" }: ProductsProps) {
 
   const getStockBadge = (current: number, min: number) => {
     if (current === 0) {
-      return <Badge className="bg-red-100 text-red-800">{tr("نفد المخزون")}</Badge>
+      return <span className="file-state is-late">{tr("نفد المخزون")}</span>
     }
     if (current <= min) {
-      return <Badge className="bg-orange-100 text-orange-800">{tr("مخزون منخفض")}</Badge>
+      return <span className="file-state is-wait">{tr("مخزون منخفض")}</span>
     }
-    return <Badge className="bg-green-100 text-green-800">{tr("متوفر")}</Badge>
+    return <span className="file-state">{tr("متوفر")}</span>
   }
 
   const handleSubmit = () => {
@@ -756,9 +753,9 @@ export function Products({ entityType = "products" }: ProductsProps) {
       )}
       <Toast ref={toast} position="top-left" className="custom-toast" />
       {state.successMessage && (
-        <Alert className="border-green-200 bg-green-50">
-          <CheckCircle className="h-4 w-4 text-green-600" />
-          <AlertDescription className="text-green-800">{state.successMessage}</AlertDescription>
+        <Alert className="border-emerald-200 bg-emerald-50">
+          <CheckCircle className="h-4 w-4 text-emerald-700" />
+          <AlertDescription className="text-emerald-800">{state.successMessage}</AlertDescription>
           <Button
             variant="ghost"
             size="sm"
@@ -803,10 +800,7 @@ export function Products({ entityType = "products" }: ProductsProps) {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Filter className="h-5 w-5" />
-            {tr("البحث والتصفية")}
-          </CardTitle>
+          <CardTitle>{tr("البحث والتصفية")}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">
@@ -962,7 +956,7 @@ export function Products({ entityType = "products" }: ProductsProps) {
           ) : (
             <>
               <div className="overflow-x-auto">
-                <Table>
+                <Table className="file-table">
                   <TableHeader>
                     <TableRow>
                       <TableHead className="text-start w-12"></TableHead>
@@ -990,21 +984,20 @@ export function Products({ entityType = "products" }: ProductsProps) {
                           <div>
                             <div className="font-medium">{product.product_name}</div>
                             {product.barcode && (
-                              <div className="text-sm text-muted-foreground flex items-center gap-1">
-                                <Barcode className="h-3 w-3" />
+                              <div className="text-[13px] tabular-nums text-muted-foreground">
                                 {product.barcode}
                               </div>
                             )}
                           </div>
                         </TableCell>
-                        <TableCell>{({
+                        <TableCell>{tr(({
                           1: "بضاعة تجارية",
                           2: "مواد خام",
                           3: "لوازم إنتاج",
                           4: "تحت التصنيع",
                           5: "بضاعة مصنعة",
                           6: "مواد للاستهلاك",
-                        } as Record<number, string>)[Number(product.product_type) || 1] || tr("بضاعة تجارية")}</TableCell>
+                        } as Record<number, string>)[Number(product.product_type) || 1] || "بضاعة تجارية")}</TableCell>
                         {/* الوحدة الأولى للصنف (أول وحدة في وحدات الصنف) */}
                         <TableCell>{(product as any).first_unit || product.main_unit || "—"}</TableCell>
                         <TableCell>{product.default_store_name || tr("بلا تحديد")}</TableCell>
@@ -1025,7 +1018,7 @@ export function Products({ entityType = "products" }: ProductsProps) {
                         <TableCell>{getStockBadge(product.current_stock, product.min_stock_level || 0)}</TableCell>
                         <TableCell>
                           <div className="flex gap-2">
-                            <Button variant="outline" size="sm" onClick={() => {
+                            <Button variant="outline" size="sm" title={tr("تعديل")} onClick={() => {
                               if (!canViewProducts) {
                                 toast.current?.show({
                                   severity: 'error',
@@ -1048,10 +1041,7 @@ export function Products({ entityType = "products" }: ProductsProps) {
                               onClick={() => handleToggleFreeze(product)}
                               title={product.status === "غير نشط" ? tr("الغاء التجميد") : tr("تجميد")}
                             >
-                              <Warehouse className="h-4 w-4" />
-                            </Button>
-                            <Button variant="outline" size="sm">
-                              <Eye className="h-4 w-4" />
+                              <Snowflake className="h-4 w-4" />
                             </Button>
                             {/* بطاقة الصنف (تقرير حركات الصنف) في تبويب جديد — التقرير يحدد الصنف ويعرضه مباشرة */}
                             <Button

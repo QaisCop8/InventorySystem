@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/dialog"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
 import { UniversalToolbar } from "@/components/ui/universal-toolbar"
-import { Plus, AlertCircle, Search, X, BookOpen, Folder, FolderOpen, FolderTree, FileText, Minus, ChevronDown } from "lucide-react"
+import { Plus, AlertCircle, Search, X, Folder, FolderOpen, FolderTree, FileText, Minus, ChevronDown } from "lucide-react"
 import PrimeDropdown from "@/components/common/FocusDropdown"
 import DataGridView from "../common/DataGridView"
 import Messages from "../common/Messages"
@@ -63,8 +63,8 @@ const TREE_TONES: Record<string, TreeTone> = {
   amber: { heading: "text-amber-800 dark:text-amber-300", parent: "text-amber-700 dark:text-amber-300", icon: "text-amber-600 dark:text-amber-400", badge: "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300", line: "border-amber-300 dark:border-amber-800" },
 }
 const TREE_TONE_BY_HEADER: Record<number, string> = { [TREE_BALANCE_SHEET]: "sky", [TREE_ASSETS]: "emerald", [TREE_LIABILITIES]: "rose", [TREE_INCOME]: "violet", [TREE_MERCHANDISE]: "amber" }
-// وضع "الحسابات الأب": الحسابات الرئيسية (المستوى الأول) بألوان متناوبة
-const TREE_ROOT_ROTATION = ["sky", "emerald", "violet", "amber", "rose"]
+// وضع "الحسابات الأب": لون واحد (الألوان للقوائم المالية فقط لأن لها معنى)
+const TREE_ROOT_ROTATION = ["emerald"]
 
 interface FormState {
   id: number
@@ -584,9 +584,9 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
             >
               {expanded ? <Minus className="h-2.5 w-2.5" strokeWidth={2.5} /> : <Plus className="h-2.5 w-2.5" strokeWidth={2.5} />}
             </button>
-            <button type="button" onClick={() => toggleTreeNode(Number(node.id))} className="flex min-w-0 flex-1 items-center gap-1.5 py-1 text-start text-xs" dir={appDir()}>
+            <button type="button" onClick={() => toggleTreeNode(Number(node.id))} className="flex min-w-0 flex-1 items-center gap-1.5 py-1 text-start text-[13px]" dir={appDir()}>
               <span className={`min-w-0 flex-1 truncate text-start ${tone.heading} ${top ? "font-black underline decoration-current/30 underline-offset-4" : "font-bold"}`}>{node.name}</span>
-              <span className={`shrink-0 rounded px-1 text-[10px] font-semibold ${tone.badge}`}>{node.accountCount}</span>
+              <span className={`shrink-0 rounded px-1 text-xs font-semibold ${tone.badge}`}>{node.accountCount}</span>
             </button>
           </div>
           {expanded && node.children.length > 0 && (
@@ -601,7 +601,7 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
     const focused = focusedTreeAccountId === Number(node.id)
     return (
       <div key={node.id}>
-        <div className={`flex min-h-7 min-w-0 items-center gap-1 rounded-sm px-1 ${selected ? "bg-emerald-100 text-emerald-900 ring-1 ring-emerald-300" : focused ? "bg-sky-50 text-sky-900 ring-1 ring-sky-300" : "hover:bg-slate-100"}`} style={{ paddingInlineEnd: `${depth * 13}px` }}>
+        <div className={`flex min-h-7 min-w-0 items-center gap-1 rounded-sm px-1 ${selected ? "bg-emerald-100 text-emerald-900 ring-1 ring-emerald-300" : focused ? "bg-emerald-50 text-emerald-900 ring-1 ring-emerald-300" : "hover:bg-slate-100"}`} style={{ paddingInlineEnd: `${depth * 13}px` }}>
           <button
             type="button"
             className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[2px] border border-slate-400 bg-white text-slate-700 ${node.children.length ? "visible" : "invisible"}`}
@@ -635,7 +635,7 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
               setSelectedTreeAccountId(Number(node.id))
               setFocusedTreeAccountId(Number(node.id))
             })}
-            className="flex min-w-0 flex-1 items-center gap-1.5 py-1 text-start text-xs"
+            className="flex min-w-0 flex-1 items-center gap-1.5 py-1 text-start text-[13px]"
             title={`${node.code} - ${node.name}`}
             dir={appDir()}
           >
@@ -898,7 +898,7 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
             <div className="flex h-full items-center justify-center">
               <Checkbox
                 checked={Boolean(cell.row.dataItem.is_stopped)}
-                className="size-3.5 rounded-sm border-slate-400 data-[state=checked]:border-blue-600 data-[state=checked]:bg-blue-600"
+                className="size-4"
                 onCheckedChange={(checked) => {
                   const nextValue = Boolean(checked)
                   setStopTransactionRows((prev) =>
@@ -2436,16 +2436,15 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-3 pt-2 sm:px-5 lg:flex-row lg:overflow-hidden">
         <main className="flex min-w-0 shrink-0 flex-col lg:min-h-0 lg:flex-1 lg:shrink">
         <div className="shrink-0">
-          <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-gradient-to-l from-emerald-600 via-emerald-600 to-teal-600 px-5 py-3 text-white shadow-lg">
-            <BookOpen className="h-5 w-5" />
-            <h2 className="text-lg font-extrabold tracking-tight sm:text-xl">{formData.id === 0 ? tr("حساب جديد") : tr("تعديل حساب")}</h2>
-            <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-mono text-xs font-semibold ring-1 ring-white/30">{formData.code || "—"}</span>
-            {formData.id !== 0 && formData.name && <span className="truncate text-sm font-semibold text-emerald-50">{formData.name}</span>}
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-1 pt-1 sm:px-5">
+            <h2 className="text-xl font-bold">{formData.id === 0 ? tr("حساب جديد") : tr("تعديل حساب")}</h2>
+            {formData.code && <span className="text-lg font-bold tabular-nums text-primary" dir="ltr">{formData.code}</span>}
+            {formData.id !== 0 && formData.name && <span className="min-w-0 truncate text-[15px] font-semibold">{formData.name}</span>}
           </div>
         </div>
 
         {/* نفس التصميم الناعم لنموذج العملاء (globals.css: .unified-customers-compact / .customer-definition-form) */}
-        <div ref={formRootRef} className="customer-definition-form px-1 py-4 space-y-4 sm:px-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+        <div ref={formRootRef} className="customer-definition-form px-1 py-3 space-y-3.5 sm:px-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
           {isNonLedgerAccount && (
             <Alert className="border-amber-300 bg-amber-50 text-amber-950" role="status">
               <AlertDescription>{tr("هذا الحساب تابع لتعريف عميل أو مورد أو مشترك أو موظف. اعرضه وعدّله من صفحته المخصصة.")}</AlertDescription>
@@ -2459,8 +2458,8 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
           {statusMessage && null}
 
           <ProgressSpinner loading={loading} />
-          <fieldset disabled={isNonLedgerAccount} aria-disabled={isNonLedgerAccount} className={`m-0 min-w-0 border-0 p-0 ${isNonLedgerAccount ? "pointer-events-none" : ""}`}>
-          <div className="space-y-4 border-b pb-4">
+          <fieldset disabled={isNonLedgerAccount} aria-disabled={isNonLedgerAccount} className={`mx-0 mt-0 min-w-0 border-0 p-0 ${isNonLedgerAccount ? "pointer-events-none" : ""}`}>
+          <div className="space-y-3 rounded-2xl border bg-card p-4">
             <div className="grid gap-4 md:grid-cols-2 items-end">
               <div>
                 <Label className="mb-2 block text-sm font-medium">{tr("رقم الحساب * ")}</Label>
@@ -2479,7 +2478,7 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
                     variant="default"
                     onClick={() => handleOpenSearchModal("code")}
                     size="sm"
-                    className="px-3 h-8 flex items-center gap-1.5"
+                    className="h-10 w-10 shrink-0 p-0"
                     title={tr("بحث عن حساب")}
                   >
                     <Search className="w-3.5 h-3.5" />
@@ -2523,7 +2522,7 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
           </div>
           </fieldset>
 
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-3.5" dir={appDir()}>
             <TabsList dir={appDir()} className="customer-tabs">
               <TabsTrigger value="main" className="customer-tab">{tr("الرئيسية")}</TabsTrigger>
               <TabsTrigger value="cost-centers" className="customer-tab">{tr("مراكز التكلفة")}</TabsTrigger>
@@ -2535,8 +2534,8 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
             <TabsContent value="main" className="space-y-6">
               <fieldset disabled={isNonLedgerAccount} aria-disabled={isNonLedgerAccount} className={`m-0 min-w-0 border-0 p-0 ${isNonLedgerAccount ? "pointer-events-none" : ""}`}>
               {/* Currency and Financial Settings */}
-              <div className="space-y-4 border-b pb-6">
-                <h4 className="font-semibold text-base">{tr("الإعدادات المالية")}</h4>
+              <div className="space-y-3 rounded-2xl border bg-card p-4">
+                <h4 className="text-base font-bold">{tr("الإعدادات المالية")}</h4>
                 <div className="grid gap-4 md:grid-cols-2">
                   <div>
                     <AutoCompleteAccount
@@ -2826,8 +2825,8 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
             </TabsContent>
             <TabsContent value="constraints" className="space-y-4" dir={appDir()}>
               <fieldset disabled={isNonLedgerAccount} aria-disabled={isNonLedgerAccount} className={`m-0 min-w-0 border-0 p-0 ${isNonLedgerAccount ? "pointer-events-none" : ""}`}>
-              <div className="space-y-4">
-                <h4 className="font-semibold text-base">{tr("الحدود المالية والإجراءات")}</h4>
+              <div className="space-y-4 rounded-2xl border bg-card p-4">
+                <h4 className="text-base font-bold">{tr("الحدود المالية والإجراءات")}</h4>
                 <div className="grid gap-4 md:grid-cols-2">
                   <div>
                     <Label className="mb-2 block text-sm font-medium">{tr("الحد الأقصى للحركة")}</Label>
@@ -2906,10 +2905,10 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
             <TabsContent value="stop-transactions" className="space-y-4" dir={appDir()}>
               <fieldset disabled={isNonLedgerAccount} aria-disabled={isNonLedgerAccount} className={`m-0 min-w-0 border-0 p-0 ${isNonLedgerAccount ? "pointer-events-none" : ""}`}>
               <div className="space-y-4">
-                <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-gradient-to-r from-red-50 to-white px-4 py-3">
+                <div className="flex items-center gap-3 rounded-2xl border bg-card px-4 py-3">
                   <Checkbox
                     checked={visibleStopTransactionRows.length > 0 && visibleStopTransactionRows.every((row) => row.is_stopped)}
-                    className="size-3 rounded-[3px] border-slate-300 bg-white shadow-sm transition-all duration-150 hover:scale-105 hover:border-blue-500 data-[state=checked]:border-blue-600 data-[state=checked]:bg-blue-600 data-[state=checked]:shadow-blue-200 [&_svg]:size-2.5"
+                    className="size-4"
                     onCheckedChange={(checked) => {
                       const nextValue = Boolean(checked)
                       setStopTransactionRows((prev) =>
@@ -2942,15 +2941,15 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
               <fieldset disabled={isNonLedgerAccount} aria-disabled={isNonLedgerAccount} className={`m-0 min-w-0 border-0 p-0 ${isNonLedgerAccount ? "pointer-events-none" : ""}`}>
               <div className="space-y-4">
                 {/* Header Section */}
-                <div className="flex items-center justify-between gap-4 bg-gradient-to-r from-blue-50 to-slate-50 p-4 rounded-md border border-slate-200">
+                <div className="flex items-center justify-between gap-4 rounded-2xl border bg-card px-4 py-3">
                   <div className="flex-1">
-                    <h4 className="font-semibold text-base">{tr("مراكز التكلفة")}</h4>
+                    <h4 className="text-base font-bold">{tr("مراكز التكلفة")}</h4>
                   </div>
                   <Button
                     variant="default"
                     size="sm"
                     onClick={handleAddCostCenterType}
-                    className="flex items-center gap-2 whitespace-nowrap bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white transition-all duration-200 shadow-md hover:shadow-lg"
+                    className="flex items-center gap-2 whitespace-nowrap "
                   >
                     <Plus className="w-4 h-4" />
                     {tr("اضافة نوع مركز تكلفة جديد")}
@@ -2965,8 +2964,8 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
                   </Alert>
                 )}
                 {costCenterTypeMessage && (
-                  <Alert className="bg-green-50 border-green-200">
-                    <AlertDescription className="text-green-800">{costCenterTypeMessage}</AlertDescription>
+                  <Alert className="border-emerald-200 bg-emerald-50">
+                    <AlertDescription className="text-emerald-800">{costCenterTypeMessage}</AlertDescription>
                   </Alert>
                 )}
 
@@ -2997,12 +2996,12 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
                 {/* Unified Classification Section */}
 
                 {/* Header with Two Action Buttons */}
-                <div className="flex items-center justify-end gap-3 bg-gradient-to-r from-orange-50 via-blue-50 to-slate-50 p-4 rounded-md border border-slate-200">
+                <div className="flex items-center justify-end gap-3 rounded-2xl border bg-card px-4 py-3">
                   <Button
                     variant="default"
                     size="sm"
                     onClick={handleAddClassificationRow}
-                    className="flex items-center gap-2 whitespace-nowrap bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white transition-all duration-200 shadow-md hover:shadow-lg"
+                    className="flex items-center gap-2 whitespace-nowrap "
                   >
                     <Plus className="w-4 h-4" />
                     {tr("اضافة تصنيف جديد")}
@@ -3012,7 +3011,7 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
                     variant="default"
                     size="sm"
                     onClick={handleAddClassificationType}
-                    className="flex items-center gap-2 whitespace-nowrap bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white transition-all duration-200 shadow-md hover:shadow-lg"
+                    className="flex items-center gap-2 whitespace-nowrap "
                   >
                     <Plus className="w-4 h-4" />
                     {tr("اضافة نوع جديد")}
@@ -3027,8 +3026,8 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
                   </Alert>
                 )}
                 {classificationTypeMessage && (
-                  <Alert className="bg-green-50 border-green-200">
-                    <AlertDescription className="text-green-800">{classificationTypeMessage}</AlertDescription>
+                  <Alert className="border-emerald-200 bg-emerald-50">
+                    <AlertDescription className="text-emerald-800">{classificationTypeMessage}</AlertDescription>
                   </Alert>
                 )}
 
@@ -3104,24 +3103,24 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
         </div>
         </main>
 
-        <aside className={`flex min-w-0 shrink-0 flex-col overflow-hidden rounded-md border border-slate-300 bg-white shadow-sm lg:h-auto lg:min-h-0 lg:w-[360px] xl:w-[400px] ${mobileTreeOpen ? "h-[70dvh]" : ""}`}>
-          <div className="border-b border-slate-200 bg-white p-2">
-            <div className="mb-2 flex items-center gap-2 font-bold text-slate-800">
+        <aside className={`flex min-w-0 shrink-0 flex-col overflow-hidden rounded-2xl border bg-card lg:h-auto lg:min-h-0 lg:w-[360px] xl:w-[400px] ${mobileTreeOpen ? "h-[70dvh]" : ""}`}>
+          <div className="border-b p-3">
+            <div className="mb-2 flex items-center gap-2 font-bold text-foreground">
               <button type="button" onClick={() => setMobileTreeOpen((value) => !value)} className="flex items-center gap-2 lg:pointer-events-none" aria-expanded={mobileTreeOpen}>
                 <FolderTree className="h-4 w-4 text-emerald-700" />
                 <span>{tr("شجرة الحسابات")}</span>
                 <ChevronDown className={`h-4 w-4 text-slate-500 transition-transform lg:hidden ${mobileTreeOpen ? "rotate-180" : ""}`} />
               </button>
               <span className="text-xs font-normal text-slate-500">{activeAccounts.length.toLocaleString("en-US")}</span>
-              <div className="ms-auto flex overflow-hidden rounded-md border border-slate-200 text-[11px] font-medium">
+              <div className="ms-auto flex overflow-hidden rounded-md border border-slate-200 text-xs font-medium">
                 {([["lists", "القوائم المالية"], ["parents", "الحسابات الأب"]] as const).map(([mode, label]) => (
                   <button
                     key={mode}
                     type="button"
                     onClick={() => { setAccountTreeMode(mode); try { localStorage.setItem("accounts-tree-mode", mode) } catch { /* ignore */ } }}
-                    className={`px-2 py-1 ${accountTreeMode === mode ? "bg-emerald-600 text-white" : "bg-white text-slate-600 hover:bg-slate-50"}`}
+                    className={`px-2 py-1 ${accountTreeMode === mode ? "bg-primary text-white" : "bg-card text-muted-foreground hover:text-primary"}`}
                   >
-                    {label}
+                    {tr(label)}
                   </button>
                 ))}
               </div>
@@ -3148,7 +3147,7 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
               <p className="px-2 py-6 text-center text-xs text-slate-500">{tr("لا توجد حسابات مطابقة")}</p>
             )}
           </div>
-          <div className={`border-t border-slate-100 px-3 py-2 text-[11px] text-slate-500 lg:block ${mobileTreeOpen ? "" : "hidden"}`}>
+          <div className={`border-t px-3 py-2 text-xs text-muted-foreground lg:block ${mobileTreeOpen ? "" : "hidden"}`}>
             {tr("اختر حساباً ثم اضغط «جديد» لإنشاء حساب فرعي.")}
           </div>
         </aside>

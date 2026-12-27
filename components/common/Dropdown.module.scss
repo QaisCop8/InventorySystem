@@ -38,15 +38,15 @@ $dir: rtl;
 }
 
 .dropDownWrapper :global(.p-dropdown:not(.p-disabled):hover) {
-  border-color: #a7d7c5 !important;
+  border-color: var(--color-emerald-300) !important;
   background: #ffffff !important;
 }
 
 .dropDownWrapper :global(.p-dropdown.p-focus),
 .dropDownWrapper :global(.p-dropdown.p-dropdown-open) {
-  border-color: #10b981 !important;
+  border-color: var(--color-emerald-600) !important;
   background: #ffffff !important;
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-emerald-600) 14%, transparent) !important;
 }
 
 .dropDownWrapper :global(.p-dropdown.p-disabled) {
@@ -88,7 +88,7 @@ $dir: rtl;
 
 .dropDownWrapper :global(.p-dropdown.p-dropdown-open .p-dropdown-trigger svg) {
   transform: rotate(180deg);
-  color: #10b981;
+  color: var(--color-emerald-600);
 }
 
 .dropDownWrapper :global(.p-dropdown .p-dropdown-clear-icon) {
@@ -208,7 +208,7 @@ $dir: rtl;
   top: 50%;
   transform: translateY(-50%);
   font-size: 12px;
-  color: #10b981;
+  color: var(--color-emerald-600);
 }
 
 /* الوضع الداكن */
@@ -217,9 +217,9 @@ $dir: rtl;
   background: #0f172a !important;
 }
 :global(.dark) .dropDownWrapper :global(.p-dropdown .p-dropdown-label) { color: #e2e8f0 !important; }
-:global(.dark .p-dropdown-panel).dropDownPanel { border-color: #334155 !important; background: #0f172a !important; }
+:global(.dark .p-dropdown-panel).dropDownPanel { border-color: var(--dk-line) !important; background: var(--dk-field) !important; }
 :global(.dark .p-dropdown-panel).dropDownPanel :global(.p-dropdown-item) { color: #cbd5e1 !important; }
-:global(.dark .p-dropdown-panel).dropDownPanel :global(.p-dropdown-item:hover) { background: #1e293b !important; color: #f8fafc !important; }
+:global(.dark .p-dropdown-panel).dropDownPanel :global(.p-dropdown-item:hover) { background: var(--dk-raise) !important; color: #f8fafc !important; }
 :global(.dark .p-dropdown-panel).dropDownPanel :global(.p-dropdown-item.p-highlight) { background: rgba(16, 185, 129, 0.15) !important; color: #6ee7b7 !important; }
 
 :global(.p-dropdown-panel).dropDownPanel :global(.p-dropdown-empty-message) {

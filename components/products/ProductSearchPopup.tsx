@@ -14,7 +14,7 @@ const PRODUCT_TYPE_OPTIONS: ReportOption[] = [
   { id: 2, name: "الخدمات" },
 ];
 import { useTranslation } from 'react-i18next';
-import { Boxes, Package, Plus, RotateCcw, ListFilter, LayoutGrid, List } from "lucide-react";
+import { Package, Plus, RotateCcw, ListFilter, LayoutGrid, List } from "lucide-react";
 import { normalizeArabicSearch } from "@/lib/arabic-search";
 import {
   SearchDialogHeader,
@@ -835,7 +835,6 @@ const ProductSearchPopup: React.FC<ProductSearchPopupProps> = ({ visible: visibl
         dir={appDir()}
       >
         <SearchDialogHeader
-          icon={<Boxes className="h-4 w-4" />}
           title={title || tr("بحث الأصناف")}
           subtitle={tr("Enter للتنقل بين الفلاتر ثم للنتائج • ↑↓ للتنقل • Enter للاختيار")}
           count={filteredProducts.length}
@@ -848,10 +847,10 @@ const ProductSearchPopup: React.FC<ProductSearchPopupProps> = ({ visible: visibl
               disabled={!customerId || templateLoading}
               onClick={() => void toggleTemplateFilter()}
               title={customerId ? tr("عرض أصناف نماذج هذا العميل فقط") : tr("متاح من الحركة بعد اختيار العميل")}
-              className={`h-8 gap-1.5 rounded-lg px-2.5 text-xs font-bold ${templateFilter ? "bg-amber-400 text-amber-950 hover:bg-amber-300" : "bg-white text-indigo-700 hover:bg-indigo-50"}`}
+              className={`h-8 gap-1.5 rounded-lg px-2.5 text-xs font-bold ${templateFilter ? "" : "border bg-card text-foreground shadow-none hover:border-primary hover:bg-card hover:text-primary"}`}
             >
               <ListFilter className="h-3.5 w-3.5" />
-              <span>{templateLoading ? tr("جاري التحميل...") : templateFilter ? tr("كل الأصناف") : tr("من نموذج")}</span>
+              <span className="hidden sm:inline">{templateLoading ? tr("جاري التحميل...") : templateFilter ? tr("كل الأصناف") : tr("من نموذج")}</span>
             </Button>
             <Button
               type="button"
@@ -859,16 +858,16 @@ const ProductSearchPopup: React.FC<ProductSearchPopupProps> = ({ visible: visibl
               onClick={toggleCatalog}
               aria-pressed={catalogView}
               title={catalogView ? tr("عرض النتائج كجدول") : tr("عرض الأصناف كبطاقات بصورها")}
-              className={`h-8 gap-1.5 rounded-lg px-2.5 text-xs font-bold ${catalogView ? "bg-emerald-500 text-white hover:bg-emerald-600" : "bg-white text-emerald-700 hover:bg-emerald-50"}`}
+              className={`h-8 gap-1.5 rounded-lg px-2.5 text-xs font-bold ${catalogView ? "" : "border bg-card text-foreground shadow-none hover:border-primary hover:bg-card hover:text-primary"}`}
             >
               {catalogView ? <List className="h-3.5 w-3.5" /> : <LayoutGrid className="h-3.5 w-3.5" />}
-              <span>{catalogView ? tr("عرض الجدول") : tr("كتالوج الأصناف")}</span>
+              <span className="hidden sm:inline">{catalogView ? tr("عرض الجدول") : tr("كتالوج الأصناف")}</span>
             </Button>
             <Button
               type="button"
               tabIndex={-1}
               onClick={() => window.open("/?section=products&new=1", "_blank", "noopener,noreferrer")}
-              className="h-8 gap-1.5 rounded-lg bg-white px-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
+              className="h-8 gap-1.5 rounded-lg border bg-card px-2.5 text-xs font-bold text-foreground shadow-none hover:border-primary hover:bg-card hover:text-primary"
             >
               <Plus className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">{tr("إضافة صنف")}</span>
@@ -984,7 +983,7 @@ const ProductSearchPopup: React.FC<ProductSearchPopupProps> = ({ visible: visibl
                           <div className="flex aspect-square items-center justify-center bg-slate-50">
                             {src
                               ? <img src={src} alt={product.product_name} loading="lazy" decoding="async" className="h-full w-full object-contain p-1.5" />
-                              : <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 text-xl font-black text-white">{String(product.product_name || "").trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("")}</span>}
+                              : <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-xl font-bold text-primary">{String(product.product_name || "").trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("")}</span>}
                           </div>
                           <div className="flex flex-1 flex-col gap-0.5 p-2">
                             <span className="line-clamp-2 text-xs font-bold leading-snug text-slate-800">{product.product_name}</span>

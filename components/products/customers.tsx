@@ -12,7 +12,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { useWorkspace } from "@/contexts/workspace-context"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { Badge } from "@/components/ui/badge"
 import { Switch } from "@/components/ui/switch"
 import ProgressSpinner from "../ProgressSpinner/ProgressSpinner"
 import { Toast } from 'primereact/toast';
@@ -356,6 +355,12 @@ export default function Customers({ isSupplier, isSubscriber, isSalesman }: Cust
   }, [])
   const [popupMessage, setPopupMessage] = useState<{ severity: "success" | "info" | "warn" | "error"; detail: string } | null>(null)
   const [requestedTab, setRequestedTab] = useState<{ tab: string; nonce: number } | null>(null)
+
+  // مدن السجلات نفسها (الفلتر يطابق اسم المدينة المحفوظ على السجل)
+  const cityOptions = useMemo(
+    () => Array.from(new Set(customers.map((customer) => String(customer.city || "")).filter((city) => city.trim()))).sort((a, b) => a.localeCompare(b, "ar")),
+    [customers],
+  )
 
   const filteredCustomers = useMemo(() => {
     if (!canView) return []
@@ -1752,7 +1757,7 @@ export default function Customers({ isSupplier, isSubscriber, isSalesman }: Cust
       <ProgressSpinner loading={isloading} />
       <Toast ref={toast} position={'top-left'} style={{ top: 100, whiteSpace: 'pre-line' }} />
       {/* Error Message */}
-      {error && <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
+      {error && <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-red-800">{error}</div>}
 
       {/* Header: نفس تصميم صفحات الحركات (VoucherListHero) */}
       <VoucherListHero
@@ -1786,10 +1791,7 @@ export default function Customers({ isSupplier, isSubscriber, isSalesman }: Cust
       {/* Advanced Search */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Search className="h-5 w-5" />
-            {tr("البحث المتقدم")}
-          </CardTitle>
+          <CardTitle>{tr("البحث المتقدم")}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1814,16 +1816,7 @@ export default function Customers({ isSupplier, isSubscriber, isSalesman }: Cust
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__all__">{tr("جميع المدن")}</SelectItem>
-                  <SelectItem value="الرياض">{tr("الرياض")}</SelectItem>
-                  <SelectItem value="جدة">{tr("جدة")}</SelectItem>
-                  <SelectItem value="الدمام">{tr("الدمام")}</SelectItem>
-                  <SelectItem value="مكة المكرمة">{tr("مكة المكرمة")}</SelectItem>
-                  <SelectItem value="المدينة المنورة">{tr("المدينة المنورة")}</SelectItem>
-                  <SelectItem value="الطائف">{tr("الطائف")}</SelectItem>
-                  <SelectItem value="تبوك">{tr("تبوك")}</SelectItem>
-                  <SelectItem value="بريدة">{tr("بريدة")}</SelectItem>
-                  <SelectItem value="خميس مشيط">{tr("خميس مشيط")}</SelectItem>
-                  <SelectItem value="حائل">{tr("حائل")}</SelectItem>
+                  {cityOptions.map((city) => <SelectItem key={city} value={city}>{city}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -1879,36 +1872,36 @@ export default function Customers({ isSupplier, isSubscriber, isSalesman }: Cust
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse border border-gray-300">
+            <table className="file-table">
               <thead>
-                <tr className="bg-gray-50">
-                  <th className="border border-gray-300 px-4 py-2 text-start w-12"></th>
-                  <th className="border border-gray-300 px-4 py-2 text-start">
+                <tr>
+                  <th className="w-12"></th>
+                  <th>
                     {tr("رقم {0}", entityTypeLabel)}
                   </th>
-                  <th className="border border-gray-300 px-4 py-2 text-start">
+                  <th>
                     {tr("اسم {0}", entityTypeLabel)}
                   </th>
-                  <th className="border border-gray-300 px-4 py-2 text-start">{tr("الجوال")}</th>
-                  <th className="border border-gray-300 px-4 py-2 text-start">{tr("المدينة")}</th>
-                  <th className="border border-gray-300 px-4 py-2 text-start">{tr("الحالة")}</th>
-                  <th className="border border-gray-300 px-4 py-2 text-center">{tr("الإجراءات")}</th>
+                  <th>{tr("الجوال")}</th>
+                  <th>{tr("المدينة")}</th>
+                  <th>{tr("الحالة")}</th>
+                  <th className="!text-center">{tr("الإجراءات")}</th>
                 </tr>
               </thead>
               <tbody>
                 {pagedCustomers.map((customer) => (
-                  <tr key={customer.id} className="cursor-pointer hover:bg-gray-50" title={tr("نقرتان للفتح")} onDoubleClick={(event) => { if ((event.target as HTMLElement).closest("button, a, input")) return; handleEditCustomer(customer) }}>
-                    <td className="border border-gray-300 px-2 py-2">
+                  <tr key={customer.id} className="cursor-pointer" title={tr("نقرتان للفتح")} onDoubleClick={(event) => { if ((event.target as HTMLElement).closest("button, a, input")) return; handleEditCustomer(customer) }}>
+                    <td>
                       <ImageThumbnail value={(customer as any).image_url} size={32} alt={customer.name} />
                     </td>
-                    <td className="border border-gray-300 px-4 py-2">{customer.customer_code}</td>
-                    <td className="border border-gray-300 px-4 py-2">{customer.name}</td>
-                    <td className="border border-gray-300 px-4 py-2">{customer.mobile1}</td>
-                    <td className="border border-gray-300 px-4 py-2">{customer.city}</td>
-                    <td className="border border-gray-300 px-4 py-2">
-                      <Badge variant={customer.status === "نشط" ? "default" : "secondary"}>{customer.status}</Badge>
+                    <td className="font-semibold tabular-nums">{customer.customer_code}</td>
+                    <td className="font-semibold">{customer.name}</td>
+                    <td className="tabular-nums">{customer.mobile1}</td>
+                    <td>{customer.city}</td>
+                    <td>
+                      <span className={`file-state ${customer.status === "نشط" ? "" : "is-muted"}`}>{tr(customer.status || "")}</span>
                     </td>
-                    <td className="border border-gray-300 px-4 py-2 text-center">
+                    <td>
                       <div className="flex justify-center gap-2">
                         <Button size="sm" variant="outline" onClick={() => handleEditCustomer(customer)} title={tr("تعديل")}>
                           <Edit className="h-4 w-4" />

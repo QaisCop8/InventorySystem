@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import AccountSearchDialog, { type AccountItem } from "@/components/customer/account-search-dialog"
+import { SearchDialogHeader } from "@/components/common/search-dialog-kit"
 import DataGridView from "@/components/common/DataGridView"
-import { ArrowLeft, ArrowRight, PackageCheck, ShoppingCart, UserRound } from "lucide-react"
+import { ArrowLeft, ArrowRight, PackageCheck, UserRound } from "lucide-react"
 import type { SalesVoucherItemRow } from "@/components/sales/unified-sales-delivery"
 
 interface OrderHeader {
@@ -393,24 +394,15 @@ export default function InvoiceFromOrderPopup({
         }}
       >
         <div className="flex h-full min-h-0 flex-col bg-slate-50" dir={appDir()}>
-          <div className="shrink-0 bg-gradient-to-l from-emerald-700 via-emerald-600 to-teal-600 px-4 py-3 text-white shadow-md sm:px-5 sm:py-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="flex items-center gap-2 text-lg font-extrabold sm:text-xl"><span className="rounded-xl bg-white/15 p-2 ring-1 ring-white/20"><ShoppingCart className="h-4 w-4 sm:h-5 sm:w-5" /></span>{title}</p>
-                <p className="mt-1 hidden text-xs text-emerald-50 sm:block sm:text-sm">
-                  {tr("اختر ")}{isSalesInvoice ? tr("العميل") : tr("المورد")}{tr(" أولاً ثم حدد طلبية مرحَلة، ثم استخدم الأسهم لإضافة أو إزالة العناصر من القائمة.")}
-                </p>
-              </div>
-            </div>
-          </div>
+          <SearchDialogHeader title={title} subtitle={<>{tr("اختر ")}{isSalesInvoice ? tr("العميل") : tr("المورد")}{tr(" أولاً ثم حدد طلبية مرحَلة، ثم استخدم الأسهم لإضافة أو إزالة العناصر من القائمة.")}</>} onClose={() => handleClose()} />
 
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-slate-50/70 p-3 sm:p-5">
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl border border-emerald-100 bg-white p-3 shadow-sm sm:p-4">
-                <Label className="mb-1.5 flex items-center gap-2 text-sm font-bold text-emerald-900"><UserRound className="h-4 w-4 text-emerald-600" />{isSalesInvoice ? tr("العميل") : tr("المورد")}</Label>
+              <div className="rounded-2xl border bg-card p-3 sm:p-4">
+                <Label className="mb-1.5 flex items-center gap-2 text-sm font-bold"><UserRound className="h-4 w-4 text-emerald-600" />{isSalesInvoice ? tr("العميل") : tr("المورد")}</Label>
                 {selectedCustomer ? (
                   <div className="space-y-2">
-                    <div className="rounded-xl bg-emerald-50/70 px-3 py-2">
+                    <div className="rounded-xl bg-muted/60 px-3 py-2">
                       <div className="text-sm font-semibold">{selectedCustomer.name}</div>
                       <div className="text-sm text-slate-600">{tr("رقم الحساب: ")}{selectedCustomer.code}</div>
                     </div>
@@ -428,17 +420,17 @@ export default function InvoiceFromOrderPopup({
                 )}
               </div>
 
-              <div className="rounded-2xl border border-teal-100 bg-white p-3 shadow-sm sm:p-4">
-                <Label className="mb-1.5 flex items-center gap-2 text-sm font-bold text-emerald-900"><PackageCheck className="h-4 w-4 text-emerald-600" />{orderLabel}</Label>
+              <div className="rounded-2xl border bg-card p-3 sm:p-4">
+                <Label className="mb-1.5 flex items-center gap-2 text-sm font-bold"><PackageCheck className="h-4 w-4 text-emerald-600" />{orderLabel}</Label>
                 <p className="text-sm text-slate-600">{tr("اختر طلبية لتنزيل سطور البضاعة إلى الفاتورة.")}</p>
-                <div className="mt-2 rounded-xl bg-teal-50/70 px-3 py-2 text-sm text-slate-600">
+                <div className="mt-2 rounded-xl bg-muted/60 px-3 py-2 text-sm text-slate-600">
                   {selectedOrder ? tr("{0} المحددة: {1}", orderLabel, selectedOrder.order_number) : tr("لم يتم اختيار {0} بعد.", orderLabel)}
                 </div>
               </div>
             </div>
 
             <div className="grid min-w-0 gap-4">
-              <div className="min-w-0 rounded-2xl border border-emerald-100 bg-white p-3 shadow-sm sm:p-4">
+              <div className="min-w-0 rounded-2xl border bg-card p-3 sm:p-4">
                 <div className="mb-3 flex items-center justify-between gap-2"><span className="text-sm font-bold text-slate-800">{tr("الطلبيات الجاهزة")}</span><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">{orders.length}</span></div>
                 <div className={standardGridShell}>
                   {loading ? (
@@ -473,7 +465,7 @@ export default function InvoiceFromOrderPopup({
                 </div>
               </div>
 
-              <div className="min-w-0 rounded-2xl border border-teal-100 bg-white p-3 shadow-sm sm:p-4">
+              <div className="min-w-0 rounded-2xl border bg-card p-3 sm:p-4">
                 <div className="mb-3 flex items-center justify-between gap-2"><span className="text-sm font-bold text-slate-800">{tr("العناصر المحددة")}</span><span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">{selectedOrderItems.length}</span></div>
                 <div className={standardGridShell}>
                   {itemsLoading ? (
@@ -509,7 +501,7 @@ export default function InvoiceFromOrderPopup({
           <div className="mt-auto shrink-0 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:px-5">
             <div className="flex items-center justify-end gap-2">
               <Button variant="outline" onClick={() => handleClose()}>{tr("إلغاء")}</Button>
-              <Button className="bg-emerald-600 px-6 hover:bg-emerald-700" disabled={!selectedCustomer || selectedOrderItems.length === 0} onClick={handleConfirm}>
+              <Button className="px-6" disabled={!selectedCustomer || selectedOrderItems.length === 0} onClick={handleConfirm}>
                 {tr("تأكيد العناصر")}
               </Button>
             </div>

@@ -2,7 +2,6 @@
 
 import { tr } from "@/lib/i18n"
 import { useCallback, useMemo } from "react"
-import { Building2 } from "lucide-react"
 import CodeNameSearchDialog from "@/components/admin/code-name-search-dialog"
 
 export interface BranchSearchRecord {
@@ -34,7 +33,6 @@ export default function BranchesSearch({ open, onOpenChange, branches, bankId, o
       open={open}
       onOpenChange={onOpenChange}
       title={tr("بحث الفروع")}
-      icon={<Building2 className="h-4 w-4" />}
       codeLabel={tr("رقم الفرع")}
       nameLabel={tr("اسم الفرع")}
       records={records}

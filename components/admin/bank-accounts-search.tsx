@@ -7,9 +7,10 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { SearchDialogHeader } from "@/components/common/search-dialog-kit"
 import DataGridView from "@/components/common/DataGridView"
 import { CellRange } from "@grapecity/wijmo.grid"
-import { Check, Hash, Landmark, Search, X } from "lucide-react"
+import { Check, Hash, Landmark, Search } from "lucide-react"
 import type { BankAccountRecord } from "./unified-bank-accounts"
 
 interface BankAccountsSearchProps {
@@ -174,28 +175,12 @@ export default function BankAccountsSearch({ open, onOpenChange, bankAccounts, o
         className="flex h-[min(calc(100%-1.5rem),calc(100dvh-1rem))] max-h-[min(calc(100%-1.5rem),calc(100dvh-1rem))] w-[calc(100vw-1rem)] max-w-4xl flex-col gap-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl sm:h-[min(calc(100%-1.5rem),640px)] sm:w-[94vw]"
         dir={appDir()}
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 bg-gradient-to-l from-emerald-600 to-teal-600 px-4 py-3 text-white">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/20">
-              <Landmark className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="truncate text-base font-bold sm:text-lg">{tr("بحث حسابات البنوك")}</h2>
-              <p className="text-[11px] text-emerald-50">
-                {filteredAccounts.length}{tr(" حساب")}{currencyId != null ? tr(" — بعملة السند فقط") : ""}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15 transition hover:bg-white/30"
-            aria-label={tr("إغلاق")}
-            title={tr("إغلاق")}
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+        <SearchDialogHeader
+          title={tr("بحث حسابات البنوك")}
+          count={filteredAccounts.length}
+          subtitle={currencyId != null ? tr(" — بعملة السند فقط").replace(/^[\s—-]+/, "") : undefined}
+          onClose={() => onOpenChange(false)}
+        />
 
         <div
           ref={filterContainerRef}
@@ -261,7 +246,7 @@ export default function BankAccountsSearch({ open, onOpenChange, bankAccounts, o
                         isSelected ? "border-emerald-400 bg-emerald-50" : "border-slate-200 bg-white"
                       }`}
                     >
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
+                      <div className="shrink-0 text-primary">
                         {isSelected ? <Check className="h-4 w-4" /> : <Landmark className="h-4 w-4" />}
                       </div>
                       <div className="min-w-0 flex-1">
@@ -293,7 +278,7 @@ export default function BankAccountsSearch({ open, onOpenChange, bankAccounts, o
             {selected ? tr("المحدد: {0} — {1}", selected.code, selected.name) : tr("Enter للانتقال بين الحقول • ↓ للنتائج • Enter على السطر للاختيار")}
           </div>
           <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
-            <Button onClick={handleConfirm} disabled={!selected} className="h-10 gap-1 bg-emerald-600 text-white hover:bg-emerald-700 sm:min-w-28">
+            <Button onClick={handleConfirm} disabled={!selected} className="h-10 gap-1 sm:min-w-28">
               <Check className="h-4 w-4" />
               {tr("موافق")}
             </Button>

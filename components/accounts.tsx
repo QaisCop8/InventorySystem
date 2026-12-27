@@ -5,7 +5,7 @@ import { confirmYesNo } from "@/components/ui/confirm-host"
 import { consumeNewRecordParam } from "@/lib/new-record-param"
 import { consumeRecordHandoff, RECORD_HANDOFF_KEYS } from "@/components/common/record-link"
 import { useEffect, useMemo, useState } from "react"
-import { BookOpen as BookOpenIcon, CheckCircle, FileSpreadsheet, Plus, RefreshCw } from "lucide-react"
+import { BookOpen as BookOpenIcon, Edit, FileSpreadsheet, Plus, RefreshCw } from "lucide-react"
 import { VoucherListHero, VoucherStats } from "@/components/common/voucher-list-shell"
 import UnifiedAccounts from "@/components/customer/unified-accounts-refactored"
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion"
@@ -514,7 +514,7 @@ export default function Accounts() {
                 </Alert>
               )}
               {message && (
-                <Alert className="border-green-200 bg-green-50 text-green-900">
+                <Alert className="border-emerald-200 bg-emerald-50 text-emerald-900">
                   <AlertDescription>{message}</AlertDescription>
                 </Alert>
               )}
@@ -625,10 +625,10 @@ export default function Accounts() {
             <CardTitle>{tr("قائمة الحسابات")}</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="file-filters mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <Label className="mb-2 block text-sm">{tr("اسم الحساب")}</Label>
-                <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("ابحث برقم أو اسم الحساب")} className="h-10" />
+                <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("ابحث برقم أو اسم الحساب")} />
               </div>
               <div>
                 <MultiSelect
@@ -669,8 +669,8 @@ export default function Accounts() {
                 />
               </div>
               <div className="flex items-end">
-                <Button variant="outline" className="h-10 w-full rounded-xl border-emerald-200 bg-emerald-50 font-bold text-emerald-700 hover:bg-emerald-100" onClick={refreshAccounts}>
-                  <RefreshCw className="ms-2 h-4 w-4" />{tr(" تحديث")}
+                <Button variant="outline" className="w-full" onClick={refreshAccounts}>
+                  <RefreshCw className="h-4 w-4" />{tr(" تحديث")}
                 </Button>
               </div>
             </div>
@@ -681,28 +681,28 @@ export default function Accounts() {
               </Alert>
             )}
             {message && (
-              <Alert className="mb-4 border-green-400 bg-green-50 text-green-700">
+              <Alert className="mb-4 border-emerald-200 bg-emerald-50 text-emerald-800">
                 <AlertDescription>{message}</AlertDescription>
               </Alert>
             )}
 
             {/* Table */}
-            <div className="overflow-x-auto rounded-md border border-slate-200 bg-white">
-              <table className="w-full text-start text-sm">
-                <thead className="bg-slate-50 border-b border-slate-200">
+            <div className="overflow-x-auto">
+              <table className="file-table">
+                <thead>
                   <tr>
-                    <th className="px-4 py-3 font-semibold text-slate-700 w-12">##</th>
-                    <th className="px-4 py-3 font-semibold text-slate-700 min-w-[120px]">{tr("رقم الحساب")}</th>
-                    <th className="px-4 py-3 font-semibold text-slate-700 min-w-[200px]">{tr("اسم الحساب")}</th>
-                    <th className="px-4 py-3 font-semibold text-slate-700 min-w-[150px]">{tr("القائمة المالية")}</th>
-                    <th className="px-4 py-3 font-semibold text-slate-700 min-w-[100px]">{tr("الحالة")}</th>
-                    <th className="px-4 py-3 font-semibold text-slate-700 w-20">{tr("الإجراءات")}</th>
+                    <th className="w-12">##</th>
+                    <th className="min-w-[120px]">{tr("رقم الحساب")}</th>
+                    <th className="min-w-[200px]">{tr("اسم الحساب")}</th>
+                    <th className="min-w-[150px]">{tr("القائمة المالية")}</th>
+                    <th className="min-w-[100px]">{tr("الحالة")}</th>
+                    <th className="w-20">{tr("الإجراءات")}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody>
                   {filteredAccounts.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                      <td colSpan={6} className="!py-8 text-center text-muted-foreground">
                         {tr("لا توجد حسابات متطابقة")}
                       </td>
                     </tr>
@@ -710,34 +710,20 @@ export default function Accounts() {
                     filteredAccounts.map((account, index) => (
                       <tr
                         key={account.id}
-                        className="hover:bg-slate-50 transition-colors cursor-pointer border-slate-100"
+                        className="cursor-pointer"
                         onDoubleClick={() => handleOpenUnifiedAccount(account)}
                       >
-                        <td className="px-4 py-3 text-slate-700 font-medium">{index + 1}</td>
-                        <td className="px-4 py-3 text-slate-700">{account.code}</td>
-                        <td className="px-4 py-3 text-slate-900 font-medium">{account.name}</td>
-                        <td className="px-4 py-3 text-slate-700">{account.finanical_list_name || "-"}</td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${
-                              account.status === "نشط"
-                                ? "bg-emerald-100 text-emerald-700"
-                                : account.status === "موقوف"
-                                  ? "bg-amber-100 text-amber-700"
-                                  : "bg-slate-100 text-slate-700"
-                            }`}
-                          >
-                            {account.status}
-                          </span>
+                        <td className="tabular-nums text-muted-foreground">{index + 1}</td>
+                        <td className="font-semibold tabular-nums">{account.code}</td>
+                        <td className="font-semibold">{account.name}</td>
+                        <td>{account.finanical_list_name || "-"}</td>
+                        <td>
+                          <span className={`file-state ${account.status === "نشط" ? "" : account.status === "موقوف" ? "is-wait" : "is-muted"}`}>{tr(account.status)}</span>
                         </td>
-                        <td className="px-4 py-3 flex gap-2 justify-end">
-                          <button
-                            onClick={() => handleOpenUnifiedAccount(account)}
-                            className="p-1.5 hover:bg-blue-100 rounded text-blue-600 transition"
-                            title={tr("تفاصيل")}
-                          >
-                            <CheckCircle className="h-4 w-4" />
-                          </button>
+                        <td>
+                          <Button variant="outline" size="sm" onClick={() => handleOpenUnifiedAccount(account)} title={tr("تعديل")} aria-label={tr("تعديل")}>
+                            <Edit className="h-4 w-4" />
+                          </Button>
                         </td>
                       </tr>
                     ))

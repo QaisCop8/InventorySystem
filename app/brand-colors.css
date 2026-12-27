@@ -67,3 +67,18 @@
 .topbar-tools > button:hover,
 .topbar-tools > div:not(.reminders-popups) > button:hover { color: #fff; background: rgb(255 255 255 / 16%); }
 .app-topbar :is(button, select):focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+
+/* الوضع الداكن (2026-12-27): رمادي محايد بدل الكحلي في كل النظام. --dk-* تستعملها قواعد globals.css،
+   ودرجات slate/gray الغامقة تغطي dark:bg-slate-* المكتوبة في الشاشات. الكاشير/المطعم/صفحات الزبائن تبقى كما كانت. */
+.dark {
+  --dk-field: #1a1a1a; --dk-panel: #111111; --dk-deep: #0d0d0d; --dk-raise: #202020; --dk-alt: #161616; --dk-line: #333333;
+  --dk-select: #1f3a26;
+}
+.dark:not([data-classic-green]) {
+  --color-slate-700: #3a3a3a; --color-slate-800: #2a2a2a; --color-slate-900: #171717; --color-slate-950: #111111;
+  --color-gray-700: #3a3a3a; --color-gray-800: #2a2a2a; --color-gray-900: #171717; --color-gray-950: #111111;
+}
+.dark[data-classic-green] {
+  --dk-field: #0f172a; --dk-panel: #111827; --dk-deep: #0b1220; --dk-raise: #1e293b; --dk-alt: #111c30; --dk-line: #334155;
+  --dk-select: #1f3a4a;
+}

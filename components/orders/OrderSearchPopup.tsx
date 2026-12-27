@@ -4,7 +4,7 @@ import { tr, appDir } from "@/lib/i18n"
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import DataGrid from "../common/DataGrid";
+import { SearchDialogHeader, searchInputClassName } from "@/components/common/search-dialog-kit";
 import * as wjGrid from "@grapecity/wijmo.grid";
 import DataGridView from "../common/DataGridView";
 
@@ -162,64 +162,60 @@ const OrderSearchPopup: React.FC<OrderSearchPopupProps> = ({ visible, onClose, o
 
 
     return (
-        // نمط الاستجابة نفسه المستخدَم بـProductSearchPopup.tsx: ملء الشاشة بلا حواف مستديرة على
-        // الجوال (بلا ارتفاع ثابت يفيض عن الشاشات القصيرة)، وبطاقة مركزية عادية بارتفاع أقصى 92dvh
-        // من sm فما فوق. الأزرار sticky بأسفل البطاقة على الجوال (بدل تعويمها خارج الحدود المرئية
-        // عند فيض المحتوى) وتعود لوضعها الطبيعي الثابت على الشاشات الأوسع.
-        <div data-search-popup="" className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/40 p-0 sm:items-center sm:px-4 sm:py-6">
+        // الجوال: ملء الشاشة؛ من sm بطاقة في الوسط بارتفاع ثابت والجدول وحده يتمرر
+        <div data-search-popup="" className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/40 p-0 sm:items-center sm:p-4">
             <div
-                className="flex h-[100dvh] max-h-[100dvh] w-full max-w-6xl flex-col overflow-y-auto rounded-none border-0 bg-white p-3 shadow-2xl overscroll-contain sm:h-auto sm:max-h-[92dvh] sm:overflow-hidden sm:rounded-lg sm:border sm:p-6"
+                className="flex h-[100dvh] w-full max-w-6xl flex-col overflow-hidden bg-card text-card-foreground shadow-2xl sm:h-[min(640px,88dvh)] sm:rounded-2xl sm:border sm:border-border"
                 dir={appDir()}
             >
-                <h3 className="mb-4 shrink-0 text-lg font-semibold text-start">
-                    {type === 3 ? tr("بحث الفواتير") : type === 1 ? tr("بحث طلبيات المبيعات") : tr("بحث طلبيات المشتريات")}
-                </h3>
-
-                <Input
-                    type="text"
-                    placeholder={type === 3 ? tr("ابحث عن فاتورة...") : tr("ابحث عن طلبية...")}
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="mb-4 shrink-0 p-2 border border-gray-300 rounded w-full text-start"
-                    ref={searchInputRef}
+                <SearchDialogHeader
+                    title={type === 3 ? tr("بحث الفواتير") : type === 1 ? tr("بحث طلبيات المبيعات") : tr("بحث طلبيات المشتريات")}
+                    count={filteredOrders.length}
+                    onClose={onClose}
                 />
+                <div className="shrink-0 border-b px-4 py-3">
+                    <Input
+                        type="text"
+                        placeholder={type === 3 ? tr("ابحث عن فاتورة...") : tr("ابحث عن طلبية...")}
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className={searchInputClassName}
+                        ref={searchInputRef}
+                    />
+                </div>
 
-                <div className="flex min-h-0 flex-1 flex-col gap-4">
-                    {/* overflow-x-auto على الحاوية الخارجية: تغيير عرض أي عمود (سحب حده يدوياً) يوسّع
-                        الحاوية min-w-max الداخلية أحياناً لأكثر من عرض هذه البطاقة — بلا overflow هنا
-                        كانت الشبكة تفيض بصرياً خارج حدود النافذة المنبثقة نفسها بدل التمرير أفقياً
-                        داخلها. */}
-                    <div className="min-h-0 flex-1 overflow-auto border rounded shadow-sm p-2">
-                        <div className="min-w-max">
-                            <DataGridView
-                                ref={(g: any) => (gridRef.current = g?.control ?? g ?? null)}
-
-                                dataSource={filteredOrders}
-                                scheme={{
-                                    isReport: false,
-
-                                    columns: [
-                                        { header: "##", name: "ser", width: 50,isReadOnly:true },
-                                        { header: type === 3 ? tr("رقم الفاتورة") : tr("رقم الطلبية"), name: "order_number", width: 160,isReadOnly:true },
-                                        { header: type === 3 ? tr("تاريخ الفاتورة") : tr("تاريخ الطلبية"), name: "order_date", width: 130 ,isReadOnly:true},
-                                        { header: tr("اسم العميل"), name: "customer_name", width: "*" ,isReadOnly:true},
-                                        { header: tr("السند اليدوي"), name: "reference_number", width: 130,isReadOnly:true },
-                                        { header: tr("رقم طلبية العميل"), name: "customer_order_no", width: 130,isReadOnly:true },
-                                        { header: tr("المبلغ"), name: "amount", width: 110 },
-                                    ],
-                                }}
-                                onRowClick={handleRowClick}
-                                onRowDoubleClick={handleRowDoubleClick}
-                            />
-                        </div>
+                <div className="min-h-0 flex-1 p-3">
+                    <div className="h-full overflow-hidden rounded-xl border">
+                        <DataGridView
+                            ref={(g: any) => (gridRef.current = g?.control ?? g ?? null)}
+                            containerStyle={{ height: "100%", minHeight: 0, maxHeight: "100%" }}
+                            style={{ height: "100%", minHeight: 0, maxHeight: "100%" }}
+                            defaultRowHeight={40}
+                            autoRowHeights={false}
+                            wordWrap={false}
+                            dataSource={filteredOrders}
+                            scheme={{
+                                isReport: false,
+                                columns: [
+                                    { header: "##", name: "ser", width: 50, isReadOnly: true },
+                                    { header: type === 3 ? tr("رقم الفاتورة") : tr("رقم الطلبية"), name: "order_number", width: 130, isReadOnly: true },
+                                    { header: type === 3 ? tr("تاريخ الفاتورة") : tr("تاريخ الطلبية"), name: "order_date", width: 120, isReadOnly: true },
+                                    { header: tr("اسم العميل"), name: "customer_name", width: "*", minWidth: 160, isReadOnly: true },
+                                    { header: tr("السند اليدوي"), name: "reference_number", width: 110, isReadOnly: true },
+                                    { header: tr("رقم طلبية العميل"), name: "customer_order_no", width: 130, isReadOnly: true },
+                                    { header: tr("المبلغ"), name: "amount", width: 110 },
+                                ],
+                            }}
+                            onRowClick={handleRowClick}
+                            onRowDoubleClick={handleRowDoubleClick}
+                            dontConvertToCards={true}
+                        />
                     </div>
                 </div>
 
-                <div className="sticky bottom-0 z-10 mt-3 flex shrink-0 justify-center gap-2 border-t border-slate-200 bg-white/95 py-3 backdrop-blur sm:static sm:mt-4 sm:border-0 sm:bg-transparent sm:py-0">
-                    <Button className="erp-btn-primary search-button" onClick={() => selectedOrder && handleRowDoubleClick(selectedOrder)} >
-                        {tr("موافق")}
-                    </Button>
-                    <Button variant="outline" onClick={onClose} className="search-button">{tr("إغلاق")}</Button>
+                <div className="flex shrink-0 items-center justify-end gap-2 border-t bg-card px-4 py-3">
+                    <Button className="h-9 min-w-24 flex-1 sm:flex-none" disabled={!selectedOrder} onClick={() => selectedOrder && handleRowDoubleClick(selectedOrder)}>{tr("موافق")}</Button>
+                    <Button variant="outline" onClick={onClose} className="h-9 min-w-24 flex-1 sm:flex-none">{tr("إغلاق")}</Button>
                 </div>
             </div>
         </div>

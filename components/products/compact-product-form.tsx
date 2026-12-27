@@ -16,7 +16,7 @@ import { notifyProductsChanged } from "@/lib/products-changed"
 import { isScaleProduct, validateScaleProductBarcodes } from "@/lib/scale-barcode"
 import { Separator } from "@/components/ui/separator"
 import { UniversalToolbar } from "@/components/ui/universal-toolbar"
-import { Package, Save, X, Barcode, DollarSign, Warehouse, Truck, Info, Settings, Package2, Plus, Currency, SlidersHorizontal, Copy, FileSpreadsheet, Boxes, Tag, Landmark, Sparkles, BadgeCheck, Ruler, Calculator, Network, StickyNote, Paperclip, Link2, Factory, UtensilsCrossed, Layers, GripVertical, ChevronLeft, ChevronRight } from "lucide-react"
+import { Save, X, Barcode, Warehouse, Truck, Package2, Plus, SlidersHorizontal, Copy, FileSpreadsheet, Boxes, Tag, Landmark, Sparkles, BadgeCheck, Ruler, Calculator, Network, StickyNote, Paperclip, Link2, Factory, UtensilsCrossed, Layers, GripVertical, ChevronLeft, ChevronRight } from "lucide-react"
 import { WarehouseInventoryTable } from "./warehouse-inventory-table"
 import { BatchTrackingTable } from "./batch-tracking-table"
 import { UNITS } from "@/lib/constants"
@@ -112,7 +112,7 @@ function AttributeValuePricesDialog({ value, categories, prices, onClose, onSave
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent dir={appDir()} className="w-[calc(100vw-1rem)] max-w-md">
-        <DialogHeader><DialogTitle className="flex items-center gap-2"><Tag className="h-5 w-5 text-violet-600" />{tr("أسعار «{0}»", value)}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle className="flex items-center gap-2"><Tag className="h-5 w-5 text-emerald-600" />{tr("أسعار «{0}»", value)}</DialogTitle></DialogHeader>
         {!categories.length
           ? <p className="rounded-lg bg-muted p-4 text-center text-sm text-muted-foreground">{tr("عرّف أسعار الصنف (فئات السعر) في تبويب الأسعار أولاً")}</p>
           : <div className="max-h-[60vh] space-y-2 overflow-y-auto">
@@ -177,18 +177,18 @@ function AttributeValueInput({ values, valueImages = {}, valuePrices, onPriceCha
         onDragOver={(event) => { if (dragging && dragging !== value) { event.preventDefault(); event.dataTransfer.dropEffect = "move" } }}
         onDrop={(event) => { event.preventDefault(); if (dragging) moveValue(dragging, index); setDragging(null) }}
         onDragEnd={() => setDragging(null)}
-        className={`inline-flex items-center gap-2 rounded-xl bg-violet-100 px-2 py-1 text-xs font-medium text-violet-800 ${dragging === value ? "opacity-40" : ""} ${dragging && dragging !== value ? "ring-1 ring-dashed ring-violet-300" : ""}`}>
+        className={`inline-flex items-center gap-2 rounded-xl bg-emerald-100 px-2 py-1 text-xs font-medium text-emerald-800 ${dragging === value ? "opacity-40" : ""} ${dragging && dragging !== value ? "ring-1 ring-dashed ring-emerald-300" : ""}`}>
         {!disabled && values.length > 1 && <span className="flex flex-col items-center gap-0.5">
-          <GripVertical className="h-3.5 w-3.5 cursor-grab text-violet-400" aria-hidden />
+          <GripVertical className="h-3.5 w-3.5 cursor-grab text-emerald-400" aria-hidden />
           <span className="flex">
-            <button type="button" disabled={index === 0} title={tr("تقديم")} aria-label={tr("تقديم {0}", value)} onClick={() => moveValue(value, index - 1)} className="rounded p-0.5 hover:bg-violet-200 disabled:opacity-25"><ChevronRight className="h-3 w-3 rtl:rotate-0 ltr:rotate-180" /></button>
-            <button type="button" disabled={index === values.length - 1} title={tr("تأخير")} aria-label={tr("تأخير {0}", value)} onClick={() => moveValue(value, index + 1)} className="rounded p-0.5 hover:bg-violet-200 disabled:opacity-25"><ChevronLeft className="h-3 w-3 rtl:rotate-0 ltr:rotate-180" /></button>
+            <button type="button" disabled={index === 0} title={tr("تقديم")} aria-label={tr("تقديم {0}", value)} onClick={() => moveValue(value, index - 1)} className="rounded p-0.5 hover:bg-emerald-200 disabled:opacity-25"><ChevronRight className="h-3 w-3 rtl:rotate-0 ltr:rotate-180" /></button>
+            <button type="button" disabled={index === values.length - 1} title={tr("تأخير")} aria-label={tr("تأخير {0}", value)} onClick={() => moveValue(value, index + 1)} className="rounded p-0.5 hover:bg-emerald-200 disabled:opacity-25"><ChevronLeft className="h-3 w-3 rtl:rotate-0 ltr:rotate-180" /></button>
           </span>
         </span>}
         <ImageUploadField value={valueImages[value]} onChange={(image) => onImageChange(value, image)} size={36} rounded="2xl" />
         <span>{value}</span>
         {onPriceChange && <button type="button" title={tr("أسعار القيمة لكل فئات السعر")} aria-label={tr("أسعار {0}", value)} onClick={() => setPricesFor(value)}
-          className="inline-flex h-7 items-center gap-1 rounded-md border border-violet-200 bg-white px-2 text-xs font-bold text-violet-700 hover:bg-violet-50 dark:bg-slate-900 dark:text-violet-300">
+          className="inline-flex h-7 items-center gap-1 rounded-md border border-emerald-200 bg-white px-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50 dark:bg-slate-900 dark:text-emerald-300">
           <Tag className="h-3.5 w-3.5" />{tr("الأسعار")}
         </button>}
         <button type="button" title={tr("إزالة القيمة")} onClick={() => onChange(values.filter((item) => item !== value))}><X className="h-3 w-3" /></button>
@@ -3085,7 +3085,7 @@ export function CompactProductForm({
           type="button"
           onClick={() => requestAfterUnsavedCheck(() => onHideDialog(true))}
           aria-label={tr("إغلاق")}
-          className="absolute end-[14px] top-[10px] z-50 inline-flex h-10 w-10 items-center justify-center rounded-full border border-rose-300/60 bg-rose-50 text-rose-600 shadow-lg transition-colors hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-400 focus:ring-offset-2"
+          className="absolute end-[14px] top-[10px] z-50 inline-flex h-10 w-10 items-center justify-center rounded-full border border-rose-200 bg-rose-50 text-rose-700 transition-colors hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-400 focus:ring-offset-2"
         >
           <X className="h-4 w-4" />
           <span className="sr-only">{tr("إغلاق")}</span>
@@ -3166,10 +3166,10 @@ export function CompactProductForm({
       <div ref={formRootRef} className={`cpf-scroll flex-1 overflow-y-auto overflow-x-hidden min-h-0 ${isService ? "compact-service-form-scroll" : ""}`}>
         <div className={`cpf-page mx-auto w-full max-w-full ${isService ? "space-y-2 p-2 pb-3 sm:space-y-3 sm:p-3" : "space-y-4 p-2 pb-8 sm:space-y-6 sm:p-4 sm:pb-10 lg:p-6 lg:pb-12"}`}>
           <form onSubmit={handleSubmit} className={isService ? "space-y-2" : "space-y-4"}>
-            <Card className="cpf-head rounded-2xl border-slate-200 shadow-sm dark:border-slate-800">
+            <Card className="cpf-head rounded-2xl shadow-none">
               {/* بطاقة مدمجة (2026-11-17): الرقم والاسمان بسطر واحد، صورة أصغر، وحشوة/فراغات أقل */}
               <CardContent className={isService ? "space-y-2 p-2 sm:p-3" : "space-y-3 p-3 sm:p-4"}>
-                <div className={`flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-200 ${isService ? "text-xs" : "text-sm"}`}><Info className="h-4 w-4 text-emerald-600" />{tr("المعلومات الأساسية والتعريف")}</div>
+                <div className={`flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-200 ${isService ? "text-xs" : "text-sm"}`}>{tr("المعلومات الأساسية والتعريف")}</div>
                 {/* نفس تصميم components/products/unified-customers.tsx: الصورة يساراً، وأكواد
                     التعريف (الرقم/الاسم العربي/الاسم الإنجليزي) يميناً — الرقم في سطره الخاص،
                     ثم كل اسم بسطر كامل العرض تحته. */}
@@ -3386,8 +3386,8 @@ export function CompactProductForm({
             <Tabs value={activeTab} onValueChange={(v) => { commitActiveGridEdits(); setActiveTab(v) }} dir={appDir()} orientation="horizontal"
               className={isService ? "min-w-0" : "cpf-sections flex min-w-0 flex-col gap-3"}>
               <TabsList className={isService
-                ? "flex h-auto w-full min-w-0 flex-nowrap justify-start gap-1 overflow-x-auto rounded-xl border bg-card p-1 shadow-sm"
-                : "cpf-nav flex h-auto w-full min-w-0 flex-nowrap items-center justify-start gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-card p-1.5 shadow-sm dark:border-slate-800 lg:flex-wrap lg:overflow-visible"}
+                ? "flex h-auto w-full min-w-0 flex-nowrap justify-start gap-1 overflow-x-auto rounded-xl border bg-card p-1"
+                : "cpf-nav flex h-auto w-full min-w-0 flex-nowrap items-center justify-start gap-1 overflow-x-auto rounded-2xl border bg-card p-1.5 lg:flex-wrap lg:overflow-visible"}
                 style={{ direction: appDir() }}>
                 {([
                   { group: "البيانات الأساسية", items: [
@@ -3420,7 +3420,7 @@ export function CompactProductForm({
                     {!isService && sectionIndex > 0 && <span aria-hidden className="mx-1 h-6 w-px shrink-0 self-center bg-slate-200 dark:bg-slate-700" />}
                     {section.items.map(({ value, label, icon: Icon }) => (
                       <TabsTrigger key={value} value={value}
-                        className={`flex-none justify-start gap-2.5 whitespace-nowrap rounded-xl text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 data-[state=active]:bg-emerald-600 data-[state=active]:text-white data-[state=active]:shadow-sm dark:text-slate-300 dark:hover:bg-slate-800 ${isService ? "px-3 py-1.5 text-xs" : "px-3 py-1.5 text-[13px] font-medium"}`}>
+                        className={`flex-none justify-start gap-2.5 whitespace-nowrap rounded-xl text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-none dark:text-slate-300 dark:hover:bg-slate-800 ${isService ? "px-3 py-1.5 text-xs" : "px-3 py-1.5 text-[13px] font-medium"}`}>
                         <Icon className="h-4 w-4 shrink-0" />{tr(label)}
                       </TabsTrigger>
                     ))}
@@ -3432,13 +3432,11 @@ export function CompactProductForm({
               <TabsContent value="units">
                 <Card>
                   <CardHeader className="pb-2 flex items-center justify-between">
-                    <CardTitle className="flex items-center gap-2 text-lg">
-                      <Package className="h-5 w-5 text-primary" />
-                      {tr("الوحدات")}
+                    <CardTitle className="text-lg">{tr("الوحدات")}
                     </CardTitle>
                     {!isService && (
                       <button type="button"
-                        className="flex items-center gap-1 bg-primary text-white px-3 py-1 rounded hover:bg-blue-600 transition"
+                        className="cpf-add"
                         onClick={() => handleAddUnit()}
                       >
                         <Plus className="h-4 w-4" />
@@ -3485,12 +3483,10 @@ export function CompactProductForm({
               <TabsContent value="prices">
                 <Card>
                   <CardHeader className="pb-2 flex items-center justify-between">
-                    <CardTitle className="flex items-center gap-2 text-lg">
-                      <Package className="h-5 w-5 text-primary" />
-                      {tr("اسعار البيع")}
+                    <CardTitle className="text-lg">{tr("اسعار البيع")}
                     </CardTitle>
                     <button type="button"
-                      className="flex items-center gap-1 bg-primary text-white px-3 py-1 rounded hover:bg-blue-600 transition"
+                      className="cpf-add"
                       onClick={() => handleAddPriceRow()}
                     >
                       <Plus className="h-4 w-4" />
@@ -3520,9 +3516,7 @@ export function CompactProductForm({
               <TabsContent value="accounts">
                 <Card>
                   <CardHeader className="pb-4">
-                    <CardTitle className="flex items-center gap-2 text-lg">
-                      <Currency className="h-5 w-5 text-primary" />
-                      {tr("الحسابات")}
+                    <CardTitle className="text-lg">{tr("الحسابات")}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -3569,9 +3563,9 @@ export function CompactProductForm({
                 <>
                   <TabsContent value="attributes">
                     <Card>
-                      <CardHeader className="pb-3"><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><CardTitle className="flex items-center gap-2 text-lg"><SlidersHorizontal className="h-5 w-5 text-violet-600" />{tr("المتغيرات والخصائص")}</CardTitle><Button type="button" variant="outline" onClick={() => setFormData((previous) => ({ ...previous, attributes: [...(previous.attributes || []), { name: "", values: [] }] }))}><Plus className="me-2 h-4 w-4" />{tr("إضافة متغير")}</Button></div></CardHeader>
+                      <CardHeader className="pb-3"><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><CardTitle className="text-lg">{tr("المتغيرات والخصائص")}</CardTitle><Button type="button" variant="outline" onClick={() => setFormData((previous) => ({ ...previous, attributes: [...(previous.attributes || []), { name: "", values: [] }] }))}><Plus className="me-2 h-4 w-4" />{tr("إضافة متغير")}</Button></div></CardHeader>
                       <CardContent className="space-y-3">
-                        {!(formData.attributes || []).length && <button type="button" onClick={() => setFormData((previous) => ({ ...previous, attributes: [{ name: "", values: [] }] }))} className="w-full rounded-xl border-2 border-dashed p-8 text-muted-foreground hover:border-violet-400 hover:text-violet-700">{tr("+ إضافة أول متغير للصنف")}</button>}
+                        {!(formData.attributes || []).length && <button type="button" onClick={() => setFormData((previous) => ({ ...previous, attributes: [{ name: "", values: [] }] }))} className="w-full rounded-xl border-2 border-dashed p-8 text-muted-foreground hover:border-emerald-400 hover:text-emerald-700">{tr("+ إضافة أول متغير للصنف")}</button>}
                         {(formData.attributes || []).map((attribute, index) => {
                           const normalizedName = attribute.name.trim().toLocaleLowerCase()
                           const catalogEntry = attributeCatalog.find((item) => item.name.toLocaleLowerCase() === normalizedName)
@@ -3598,12 +3592,12 @@ export function CompactProductForm({
                     <Card>
                       <CardHeader className="pb-3">
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                          <CardTitle className="flex items-center gap-2 text-lg"><UtensilsCrossed className="h-5 w-5 text-orange-600" />{tr("اضافات المطعم")}</CardTitle>
+                          <CardTitle className="text-lg">{tr("اضافات المطعم")}</CardTitle>
                           <Button type="button" variant="outline" onClick={() => setFormData((previous) => ({ ...previous, restaurant_extras: [...(previous.restaurant_extras || []), { name: "", price: 0 }] }))}><Plus className="me-2 h-4 w-4" />{tr("إضافة")}</Button>
                         </div>
                       </CardHeader>
                       <CardContent className="space-y-2">
-                        {!(formData.restaurant_extras || []).length && <button type="button" onClick={() => setFormData((previous) => ({ ...previous, restaurant_extras: [{ name: "", price: 0 }] }))} className="w-full rounded-xl border-2 border-dashed p-8 text-muted-foreground hover:border-orange-400 hover:text-orange-700">{tr("+ إضافة أول إضافة (مثال: بندورة، بطاطا)")}</button>}
+                        {!(formData.restaurant_extras || []).length && <button type="button" onClick={() => setFormData((previous) => ({ ...previous, restaurant_extras: [{ name: "", price: 0 }] }))} className="w-full rounded-xl border-2 border-dashed p-8 text-muted-foreground hover:border-emerald-400 hover:text-emerald-700">{tr("+ إضافة أول إضافة (مثال: بندورة، بطاطا)")}</button>}
                         {(formData.restaurant_extras || []).map((extra, index) => {
                           const updateExtra = (patch: Partial<RestaurantExtraLine>) => setFormData((previous) => ({ ...previous, restaurant_extras: (previous.restaurant_extras || []).map((item, itemIndex) => itemIndex === index ? { ...item, ...patch } : item) }))
                           const multi = extra.mode === "multi"
@@ -3615,7 +3609,7 @@ export function CompactProductForm({
                                 <div className="min-w-0"><Label>{tr("الاضافة *")}</Label><Input className="mt-1" maxLength={50} value={extra.name} onChange={(event) => updateExtra({ name: event.target.value.slice(0, 50) })} /></div>
                                 <div>
                                   <Label>{tr("طريقة الاختيار")}</Label>
-                                  <select className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100" value={multi ? "multi" : "toggle"}
+                                  <select className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100" value={multi ? "multi" : "toggle"}
                                     onChange={(event) => updateExtra(event.target.value === "multi" ? { mode: "multi", options: options.length ? options : [{ name: "", price: 0 }] } : { mode: "toggle" })}>
                                     <option value="toggle">{tr("مع / بدون")}</option>
                                     <option value="multi">{tr("اختيار واحد من متعدد")}</option>
@@ -3625,8 +3619,8 @@ export function CompactProductForm({
                                 <Button type="button" size="icon" variant="ghost" className="text-red-600" title={tr("حذف الإضافة")} onClick={() => setFormData((previous) => ({ ...previous, restaurant_extras: (previous.restaurant_extras || []).filter((_, itemIndex) => itemIndex !== index) }))}><X className="h-4 w-4" /></Button>
                               </div>
                               {multi && (
-                                <div className="space-y-2 rounded-lg border border-dashed border-orange-200 bg-orange-50/40 p-3 dark:border-orange-900 dark:bg-orange-950/10">
-                                  <div className="text-xs font-bold text-orange-700 dark:text-orange-300">{tr("خيارات {0}", extra.name || tr("الإضافة"))}</div>
+                                <div className="space-y-2 rounded-lg border border-dashed border-emerald-200 bg-emerald-50/40 p-3 dark:border-emerald-900 dark:bg-emerald-950/10">
+                                  <div className="text-xs font-bold text-emerald-700 dark:text-emerald-300">{tr("خيارات {0}", extra.name || tr("الإضافة"))}</div>
                                   {options.map((option, optionIndex) => (
                                     <div key={optionIndex} className="grid items-center gap-2 sm:grid-cols-[minmax(0,1fr)_140px_36px]">
                                       <Input maxLength={50} value={option.name} aria-label={tr("اسم الخيار")} onChange={(event) => updateOption(optionIndex, { name: event.target.value.slice(0, 50) })} />
@@ -3651,9 +3645,7 @@ export function CompactProductForm({
                   <TabsContent value="brand">
                     <Card>
                       <CardHeader className="pb-4">
-                        <CardTitle className="flex items-center gap-2 text-lg">
-                          <Settings className="h-5 w-5 text-primary" />
-                          {tr("العلامة التجارية")}
+                        <CardTitle className="text-lg">{tr("العلامة التجارية")}
                         </CardTitle>
                       </CardHeader>
                       <CardContent className="space-y-6">
@@ -3676,9 +3668,7 @@ export function CompactProductForm({
                   <TabsContent value="aluminium">
                     <Card>
                       <CardHeader className="pb-3">
-                        <CardTitle className="flex items-center gap-2 text-lg">
-                          <Layers className="h-5 w-5 text-primary" />
-                          {tr("بروفيل ألمنيوم")}
+                        <CardTitle className="text-lg">{tr("بروفيل ألمنيوم")}
                         </CardTitle>
                       </CardHeader>
                       <CardContent className="space-y-4">
@@ -3771,9 +3761,7 @@ export function CompactProductForm({
                   <TabsContent value="measurements">
                     <Card>
                       <CardHeader className="pb-4">
-                        <CardTitle className="flex items-center gap-2 text-lg">
-                          <Package className="h-5 w-5 text-primary" />
-                          {tr("القياسات")}
+                        <CardTitle className="text-lg">{tr("القياسات")}
                         </CardTitle>
                       </CardHeader>
                       <CardContent>
@@ -3882,9 +3870,7 @@ export function CompactProductForm({
                   <TabsContent value="pricing">
                     <Card>
                       <CardHeader className="pb-4">
-                        <CardTitle className="flex items-center gap-2 text-lg">
-                          <DollarSign className="h-5 w-5 text-primary" />
-                          {tr("سعر الشراء والضريبة")}
+                        <CardTitle className="text-lg">{tr("سعر الشراء والضريبة")}
                         </CardTitle>
                       </CardHeader>
                       <CardContent>
@@ -3981,9 +3967,7 @@ export function CompactProductForm({
                   <TabsContent value="additional">
                     <Card>
                       <CardHeader className="pb-4">
-                        <CardTitle className="flex items-center gap-2 text-lg">
-                          <Warehouse className="h-5 w-5 text-primary" />
-                          {tr("معلومات إضافية")}
+                        <CardTitle className="text-lg">{tr("معلومات إضافية")}
                         </CardTitle>
                       </CardHeader>
                       <CardContent>
@@ -4180,12 +4164,10 @@ export function CompactProductForm({
                   <TabsContent value="stores">
                     <Card>
                       <CardHeader className="pb-2 flex items-center justify-between">
-                        <CardTitle className="flex items-center gap-2 text-lg">
-                          <Warehouse className="h-5 w-5 text-primary" />
-                          {tr("تفاصيل المستودعات")}
+                        <CardTitle className="text-lg">{tr("تفاصيل المستودعات")}
                         </CardTitle>
                         <button type="button"
-                          className="flex items-center gap-1 bg-primary text-white px-3 py-1 rounded hover:bg-blue-600 transition"
+                          className="cpf-add"
                           onClick={() => handleAddStoreRow()}
                         >
                           <Plus className="h-4 w-4" />
@@ -4234,9 +4216,7 @@ export function CompactProductForm({
                   <TabsContent value="costcenters">
                     <Card>
                       <CardHeader className="pb-4">
-                        <CardTitle className="flex items-center gap-2 text-lg">
-                          <Settings className="h-5 w-5 text-primary" />
-                          {tr("مراكز التكلفة")}
+                        <CardTitle className="text-lg">{tr("مراكز التكلفة")}
                         </CardTitle>
                       </CardHeader>
                       <CardContent>
@@ -4543,9 +4523,9 @@ function RestaurantExtrasOptions({ followupGroupId, onChange }: {
       .catch(() => undefined)
     return () => { alive = false }
   }, [])
-  const select = "mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100"
+  const select = "mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
   return (
-    <div className="mt-3 rounded-xl border border-orange-200 bg-orange-50/50 p-3 dark:border-orange-900 dark:bg-orange-950/20">
+    <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 dark:border-emerald-900 dark:bg-emerald-950/20">
       <div>
         <label className="flex h-6 items-center gap-2 text-sm font-medium">
           <Checkbox checked={showFollowup} onCheckedChange={(checked) => { const on = checked === true; setShowFollowup(on); if (!on) onChange({ restaurant_followup_group_id: null }) }} />

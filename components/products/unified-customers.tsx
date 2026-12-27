@@ -21,7 +21,7 @@ import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
 import DataGridView from "../common/DataGridView"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Plus, AlertCircle, Search, UserRound } from "lucide-react"
+import { Plus, AlertCircle, Search } from "lucide-react"
 import { RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import PrimeDropdown from "@/components/common/FocusDropdown"
 import { LOOKUP_TARGETS } from "@/lib/lookup-add"
@@ -711,7 +711,7 @@ export default function UnifiedCustomers({
             <div className="flex h-full items-center justify-center">
               <Checkbox
                 checked={Boolean(cell.row.dataItem.is_stopped)}
-                className="size-3.5 rounded-sm border-slate-400 data-[state=checked]:border-blue-600 data-[state=checked]:bg-blue-600"
+                className="size-4"
                 onCheckedChange={(checked) => {
                   const nextValue = Boolean(checked)
                   setStopTransactionRows((prev) =>
@@ -1216,11 +1216,10 @@ export default function UnifiedCustomers({
           </CardContent>
         </Card>
       )}
-      <div className={isSalesman ? "hidden" : ""}>
+      <div className={isSalesman ? "hidden" : "space-y-3.5"}>
       <Card className="customer-hero-card">
         <CardHeader>
           <CardTitle>
-            <span className="customer-hero-icon"><UserRound className="h-[18px] w-[18px]" /></span>
             <span className="flex flex-col gap-0.5">
               <span>{tr("المعلومات الأساسية والتعريف")}</span>
               <span className="text-xs font-semibold text-[color:var(--cf-muted)]">{tr("بيانات {0} الأساسية — الحقول المعلَّمة * إلزامية", entityLabel)}</span>
@@ -1229,8 +1228,8 @@ export default function UnifiedCustomers({
         </CardHeader>
         <CardContent className="space-y-3 pb-3">
           <div className="flex flex-col items-stretch gap-3 md:flex-row">
-            <div className="flex-1 space-y-3">
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div className="min-w-0 flex-1 space-y-3">
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_minmax(0,3fr)]">
                 <div>
                   <Label htmlFor="customer_code" className="text-sm font-medium">
                     {tr("رقم {0} *", entityLabel)}
@@ -1253,16 +1252,14 @@ export default function UnifiedCustomers({
                       title={tr("بحث عن {0}", entityIndef)}
                       aria-label={tr("بحث عن {0}", entityIndef)}
                       onClick={() => setShowCustomerSearch(true)}
-                      className="h-9 w-10 shrink-0 rounded-lg border-indigo-200 bg-indigo-50 p-0 text-indigo-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-100 hover:text-indigo-800"
+                      className="h-9 w-10 shrink-0 p-0 text-primary"
                     >
                       <Search className="h-4 w-4" />
                     </Button>
                   </div>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                <div className="space-y-1">
+                <div>
                   <Label htmlFor="customer_name" className="text-xs font-medium text-slate-600">
                     {tr("اسم {0} *", entityLabel)}
                   </Label>
@@ -1283,7 +1280,7 @@ export default function UnifiedCustomers({
                   {validationErrors.name && <p className="text-red-500 text-xs mt-1">{validationErrors.name}</p>}
                 </div>
 
-                <div className="space-y-1">
+                <div>
                   <Label htmlFor="customer_name_en" className="text-xs font-medium text-slate-600">
                     {tr("اسم {0} بالانجليزي", entityLabel)}
                   </Label>
@@ -1299,17 +1296,8 @@ export default function UnifiedCustomers({
                   />
                 </div>
               </div>
-            </div>
 
-            <ImageUploadField
-              value={formData.image_url}
-              onChange={(value) => updateField("image_url", value)}
-              label={tr("صورة {0}", entityLabel)}
-              size={160}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             <div>
               <Label htmlFor="pricecategory" className="text-sm font-medium">{tr("فئة السعر")}</Label>
               <PrimeDropdown
@@ -1358,8 +1346,15 @@ export default function UnifiedCustomers({
                     onChange={(e: any) => updateField("classification", e.value || "")}
                   />
                 </div>
+          </div>
+            </div>
 
-
+            <ImageUploadField
+              value={formData.image_url}
+              onChange={(value) => updateField("image_url", value)}
+              label={tr("صورة {0}", entityLabel)}
+              size={112}
+            />
           </div>
         </CardContent>
       </Card>
@@ -1580,7 +1575,7 @@ export default function UnifiedCustomers({
                               variant="default"
                               size="sm"
                               onClick={handleAddVoucherTypeRow}
-                              className="flex items-center gap-2 whitespace-nowrap bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white transition-all duration-200 shadow-md hover:shadow-lg"
+                              className="flex items-center gap-2 whitespace-nowrap "
                             >
                               <Plus className="w-4 h-4" />
                               {tr("اضافة سطر جديد")}
@@ -1659,7 +1654,7 @@ export default function UnifiedCustomers({
 
         <TabsContent value="cost-centers" className="space-y-4" dir={appDir()}>
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-4 bg-gradient-to-r from-blue-50 to-slate-50 p-4 rounded-md border border-slate-200">
+            <div className="flex items-center justify-between gap-4 rounded-xl border bg-card px-4 py-3">
               <div className="flex-1">
                 <h4 className="font-semibold text-base">{tr("مراكز التكلفة")}</h4>
               </div>
@@ -1668,7 +1663,7 @@ export default function UnifiedCustomers({
                 variant="default"
                 size="sm"
                 onClick={() => { setNewCostCenterTypeName(""); setNewCostCenterTypeError(""); setShowCostCenterTypeForm(true) }}
-                className="flex items-center gap-2 whitespace-nowrap bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white transition-all duration-200 shadow-md hover:shadow-lg"
+                className="flex items-center gap-2 whitespace-nowrap "
               >
                 <Plus className="w-4 h-4" />
                 {tr("اضافة نوع مركز تكلفة جديد")}
@@ -1682,8 +1677,8 @@ export default function UnifiedCustomers({
               </Alert>
             )}
             {costCenterTypeMessage && (
-              <Alert className="bg-green-50 border-green-200">
-                <AlertDescription className="text-green-800">{costCenterTypeMessage}</AlertDescription>
+              <Alert className="border-emerald-200 bg-emerald-50">
+                <AlertDescription className="text-emerald-800">{costCenterTypeMessage}</AlertDescription>
               </Alert>
             )}
 
@@ -1709,10 +1704,10 @@ export default function UnifiedCustomers({
 
         <TabsContent value="stop-transactions" className="space-y-4" dir={appDir()}>
           <div className="space-y-4">
-            <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-gradient-to-r from-red-50 to-white px-4 py-3">
+            <div className="flex items-center gap-3 rounded-xl border bg-card px-4 py-3">
               <Checkbox
                 checked={visibleStopTransactionRows.length > 0 && visibleStopTransactionRows.every((row) => row.is_stopped)}
-                className="size-3 rounded-[3px] border-slate-300 bg-white shadow-sm transition-all duration-150 hover:scale-105 hover:border-blue-500 data-[state=checked]:border-blue-600 data-[state=checked]:bg-blue-600 data-[state=checked]:shadow-blue-200 [&_svg]:size-2.5"
+                className="size-4"
                 onCheckedChange={(checked) => {
                   const nextValue = Boolean(checked)
                   setStopTransactionRows((prev) =>

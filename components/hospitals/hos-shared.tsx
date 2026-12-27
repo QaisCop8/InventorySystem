@@ -302,10 +302,9 @@ export function PatientSearchDialog({ open, initial, onClose, onPick, onNew }: {
           if (e.key === "F5") { e.preventDefault(); e.stopPropagation(); if (onNew && !e.repeat) onNew() }
           else if (e.key === "F10") { e.preventDefault(); e.stopPropagation() }
         }}>
-        <div className="flex items-center gap-3 border-b bg-gradient-to-l from-teal-50 to-white px-4 py-2.5 dark:from-teal-950/40 dark:to-slate-950">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm"><Search className="h-5 w-5" /></span>
+        <div className="flex items-center gap-3 border-b px-4 py-2.5">
           <div className="min-w-0">
-            <DialogTitle className="text-base font-bold">{tr("البحث عن ملف مريض")}</DialogTitle>
+            <DialogTitle className="text-lg font-bold">{tr("البحث عن ملف مريض")}</DialogTitle>
             <p className="text-[11px] text-slate-500">{loading ? tr("جارٍ البحث...") : tr("{0} ملف", String(rows.length))}</p>
           </div>
           <span className="grow" />

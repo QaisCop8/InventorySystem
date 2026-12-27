@@ -4,7 +4,7 @@ import { tr, appDir } from "@/lib/i18n"
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import DataGrid from "../common/DataGrid";
+import { SearchDialogHeader, searchInputClassName } from "@/components/common/search-dialog-kit";
 import * as wjGrid from "@grapecity/wijmo.grid";
 import DataGridView from "../common/DataGridView";
 
@@ -250,58 +250,56 @@ const CustomerSearchPopup: React.FC<CustomerSearchPopupProps> = ({ visible, onCl
     if (!visible) return null;
 
     return (
-        <div data-search-popup="" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+        <div data-search-popup="" className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/40 p-0 sm:items-center sm:p-4">
             <div
-                className="bg-white rounded-lg shadow-2xl border p-6 flex flex-col w-full max-w-4xl"
+                className="flex h-[100dvh] w-full max-w-4xl flex-col overflow-hidden bg-card text-card-foreground shadow-2xl sm:h-[min(640px,88dvh)] sm:rounded-2xl sm:border sm:border-border"
                 dir={appDir()}
-                style={{ height: "600px" }}
             >
-                <h3 className="text-lg font-semibold mb-4 text-start">
-                    {searchTitle}
-                </h3>
+                <SearchDialogHeader title={searchTitle} count={filteredCustomers.length} onClose={onClose} />
+                <div className="shrink-0 border-b px-4 py-3">
+                    <Input
+                        type="text"
+                        placeholder={searchPlaceholder}
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className={searchInputClassName}
+                        ref={searchInputRef}
+                    />
+                </div>
 
-                <Input
-                    type="text"
-                    placeholder={searchPlaceholder}
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="mb-4 p-2 border border-gray-300 rounded w-full text-start"
-                    ref={searchInputRef}
-                />
-
-                <div className="flex-1 flex flex-col gap-4 overflow-hidden">
-                    <div className="flex-1 overflow-hidden border rounded shadow-sm p-2">
-                        <div className="min-w-max overflow-x-auto">
-                            <DataGridView
-                                ref={(g: any) => (gridRef.current = g?.control ?? g ?? null)}
-                                dataSource={filteredCustomers}
-                                scheme={{
-                                    isReport: false,
-                                    columns: [
-                                        { header: "##", name: "ser", width: 70 },
-                                        { header: codeLabel, name: "customer_code", width: 120 },
-                                        { header: nameLabel, name: "name", width: "*",minWidth: 200 },
-                                        { header: tr("الجوال"), name: "mobile1", width: 120 },
-                                        { header: tr("ملاحظات"), name: "general_notes", width: 180 },
-                                    ],
-                                }}
-                                onRowClick={handleRowClick}
-                                onRowDoubleClick={handleRowDoubleClick}
-                                selectionChanged={selectionChanged}
-                                style={{ maxHeight: '400px' }}
-                                onKeyDown={(s: any, e: any) => onKeyDownGrid(s, e)}
-                                dontConvertToCards={true}
-                                showContextMenu={false}
-                            />
-                        </div>
+                <div className="min-h-0 flex-1 p-3">
+                    <div className="h-full overflow-hidden rounded-xl border">
+                        <DataGridView
+                            ref={(g: any) => (gridRef.current = g?.control ?? g ?? null)}
+                            containerStyle={{ height: "100%", minHeight: 0, maxHeight: "100%" }}
+                            style={{ height: "100%", minHeight: 0, maxHeight: "100%" }}
+                            defaultRowHeight={40}
+                            autoRowHeights={false}
+                            wordWrap={false}
+                            dataSource={filteredCustomers}
+                            scheme={{
+                                isReport: false,
+                                columns: [
+                                    { header: "##", name: "ser", width: 50 },
+                                    { header: codeLabel, name: "customer_code", width: 120 },
+                                    { header: nameLabel, name: "name", width: "*", minWidth: 170 },
+                                    { header: tr("الجوال"), name: "mobile1", width: 120 },
+                                    { header: tr("ملاحظات"), name: "general_notes", width: 160 },
+                                ],
+                            }}
+                            onRowClick={handleRowClick}
+                            onRowDoubleClick={handleRowDoubleClick}
+                            selectionChanged={selectionChanged}
+                            onKeyDown={(s: any, e: any) => onKeyDownGrid(s, e)}
+                            dontConvertToCards={true}
+                            showContextMenu={false}
+                        />
                     </div>
                 </div>
 
-                <div className="flex justify-center gap-2 mt-4">
-                    <Button className="erp-btn-primary search-button" onClick={() => selectedCustomer && handleRowDoubleClick(selectedCustomer)} >
-                        {tr("موافق")}
-                    </Button>
-                    <Button variant="outline" onClick={onClose} className="search-button">{tr("إغلاق")}</Button>
+                <div className="flex shrink-0 items-center justify-end gap-2 border-t bg-card px-4 py-3">
+                    <Button className="h-9 min-w-24 flex-1 sm:flex-none" disabled={!selectedCustomer} onClick={() => selectedCustomer && handleRowDoubleClick(selectedCustomer)}>{tr("موافق")}</Button>
+                    <Button variant="outline" onClick={onClose} className="h-9 min-w-24 flex-1 sm:flex-none">{tr("إغلاق")}</Button>
                 </div>
             </div>
         </div>

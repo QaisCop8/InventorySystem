@@ -4,7 +4,8 @@ import { normalizeArabicSearch } from "@/lib/arabic-search"
 import { tr, appDir } from "@/lib/i18n"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { ArrowRight, PackageOpen, Search } from "lucide-react"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { SearchDialogHeader } from "@/components/common/search-dialog-kit"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
@@ -145,7 +146,7 @@ export function PosItemSearchDialog<T extends SearchableProduct>({
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose() }}>
-      <DialogContent data-search-popup="" dir={appDir()} className="flex max-h-[85dvh] w-[96vw] max-w-3xl flex-col gap-0 overflow-hidden p-0" onKeyDown={onKeyDown}
+      <DialogContent data-search-popup="" hideCloseButton aria-describedby={undefined} dir={appDir()} className="flex max-h-[85dvh] w-[96vw] max-w-3xl flex-col gap-0 overflow-hidden p-0" onKeyDown={onKeyDown}
         // Esc بخطوة اختيار الوحدة يرجع لقائمة الأصناف بدل إغلاق النافذة
         onEscapeKeyDown={(event) => {
           if (!unitProduct) return
@@ -154,15 +155,12 @@ export function PosItemSearchDialog<T extends SearchableProduct>({
           requestAnimationFrame(() => inputRef.current?.focus())
         }}
       >
-        <DialogHeader className="border-b bg-gradient-to-l from-emerald-600 to-teal-600 px-5 py-3 text-start text-white">
-          <DialogTitle className="flex items-center gap-2 text-base font-extrabold">
-            <Search className="h-4 w-4" />
-            {unitProduct ? tr("اختر وحدة: {0}", unitProduct.name) : tr("بحث الأصناف")}
-          </DialogTitle>
-          <DialogDescription className="text-xs text-emerald-50/90">
-            {unitProduct ? tr("↑↓ للتنقل · Enter أو نقر مزدوج لإضافة الصنف بهذه الوحدة · Esc للرجوع") : tr("اكتب الاسم أو الرقم أو الباركود · ↑↓ للتنقل · Enter أو نقر مزدوج للاختيار")}
-          </DialogDescription>
-        </DialogHeader>
+        <DialogTitle className="sr-only">{tr("بحث الأصناف")}</DialogTitle>
+        <SearchDialogHeader
+          title={unitProduct ? tr("اختر وحدة: {0}", unitProduct.name) : tr("بحث الأصناف")}
+          subtitle={unitProduct ? tr("↑↓ للتنقل · Enter أو نقر مزدوج لإضافة الصنف بهذه الوحدة · Esc للرجوع") : tr("اكتب الاسم أو الرقم أو الباركود · ↑↓ للتنقل · Enter أو نقر مزدوج للاختيار")}
+          onClose={onClose}
+        />
 
         {!unitProduct && (
           <div className="border-b px-4 py-3">

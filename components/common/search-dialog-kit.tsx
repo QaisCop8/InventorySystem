@@ -2,7 +2,7 @@
 
 import { tr, appDir } from "@/lib/i18n"
 // أدوات مشتركة لنوافذ البحث (بحث الأصناف / دليل الحسابات) — نفس التصميم ونفس سلوك لوحة المفاتيح:
-//   • SearchDialogHeader: رأس مدمج بتدرّج النظام (زمردي/فيروزي).
+//   • SearchDialogHeader: سطر عنوان عادي (عنوان + عدد النتائج بالأخضر + شرح) وزر إغلاق.
 //   • SearchFilterField: حقل فلتر مدمج (عنوان + عنصر إدخال).
 //   • SearchResultsTable: جدول نتائج يُدار بلوحة المفاتيح بالكامل — أسهم للتنقل، Enter لاختيار السطر،
 //     Space لتأشير السطر (عند تفعيل التأشير)، ونقر مزدوج للاختيار. focusFirstRow() يُستدعى من آخر فلتر.
@@ -20,46 +20,41 @@ import {
 } from "react"
 import { X } from "lucide-react"
 import { cn } from "@/lib/utils"
+import "@/components/common/voucher-list-theme.css"
 
 export const searchInputClassName =
-  "h-9 w-full rounded-lg border-slate-200 bg-slate-50/70 text-sm shadow-none transition-colors focus-visible:border-emerald-500 focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-emerald-100"
+  "h-9 w-full rounded-lg text-sm shadow-none"
 
 export function SearchDialogHeader({
-  icon,
   title,
   subtitle,
   count,
   actions,
   onClose,
 }: {
-  icon: ReactNode
-  title: string
-  subtitle?: string
-  count?: number | null
+  title: ReactNode
+  subtitle?: ReactNode
+  count?: ReactNode
   actions?: ReactNode
   onClose: () => void
 }) {
   return (
-    <div className="relative flex shrink-0 items-center justify-between gap-3 overflow-hidden bg-gradient-to-l from-emerald-700 via-emerald-600 to-teal-600 px-4 py-3 text-white">
-      <div className="pointer-events-none absolute -end-8 -top-10 h-28 w-28 rounded-full bg-white/10 blur-2xl" />
-      <div className="relative flex min-w-0 items-center gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25">{icon}</span>
-        <div className="min-w-0">
-          <h2 className="truncate text-base font-extrabold leading-tight">{title}</h2>
-          {subtitle && <p className="hidden truncate text-[11px] text-emerald-50/85 sm:block">{subtitle}</p>}
-        </div>
-        {count != null && (
-          <span className="shrink-0 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold ring-1 ring-white/25">{count.toLocaleString("en-US")}</span>
-        )}
+    <div className="search-dialog-header flex shrink-0 items-center justify-between gap-3 border-b bg-card px-4 py-3 text-start text-card-foreground">
+      <div className="min-w-0">
+        <h2 className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 text-lg font-bold leading-tight">
+          {title}
+          {count != null && <span className="text-sm font-bold tabular-nums text-primary">{typeof count === "number" ? count.toLocaleString("en-US") : count}</span>}
+        </h2>
+        {subtitle && <p className="mt-0.5 hidden text-xs text-muted-foreground sm:block">{subtitle}</p>}
       </div>
-      <div className="relative flex shrink-0 items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-1.5">
         {actions}
         <button
           type="button"
           onClick={onClose}
           aria-label={tr("إغلاق")}
           title={tr("إغلاق (Esc)")}
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 transition hover:bg-white/25"
+          className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-muted-foreground transition hover:text-foreground"
         >
           <X className="h-4 w-4" />
         </button>
@@ -71,7 +66,7 @@ export function SearchDialogHeader({
 export function SearchFilterField({ label, children, className, ...rest }: { label: ReactNode; children: ReactNode; className?: string } & Record<string, any>) {
   return (
     <div className={cn("min-w-0 space-y-1", className)} {...rest}>
-      <span className="block text-[11px] font-bold text-slate-500">{label}</span>
+      <span className="block text-xs font-semibold text-foreground">{label}</span>
       {children}
     </div>
   )
@@ -214,12 +209,12 @@ function SearchResultsTableInner<T>(
       aria-rowcount={rows.length}
       onKeyDown={handleKeyDown}
       className={cn(
-        "min-h-0 flex-1 overflow-auto rounded-xl border border-slate-200 bg-white outline-none focus-visible:ring-2 focus-visible:ring-emerald-200",
+        "min-h-0 flex-1 overflow-auto rounded-xl border bg-card outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
         className,
       )}
     >
       {rows.length === 0 ? (
-        <div className="flex h-full min-h-[160px] items-center justify-center px-4 text-center text-sm text-slate-400">{emptyText}</div>
+        <div className="flex h-full min-h-[160px] items-center justify-center px-4 text-center text-sm text-muted-foreground">{emptyText}</div>
       ) : (
         <table className="w-full min-w-max border-separate border-spacing-0 text-sm" dir={appDir()}>
           <thead className="sticky top-0 z-[1]">
@@ -229,7 +224,7 @@ function SearchResultsTableInner<T>(
                   key={column.key}
                   style={column.width ? { width: column.width } : undefined}
                   className={cn(
-                    "h-9 whitespace-nowrap border-b border-slate-200 bg-slate-50 px-3 text-[11px] font-extrabold text-slate-500",
+                    "h-9 whitespace-nowrap border-b bg-[color-mix(in_srgb,var(--primary)_7%,var(--card))] px-3 text-xs font-bold text-foreground",
                     alignClass(column.align),
                   )}
                 >
@@ -256,21 +251,21 @@ function SearchResultsTableInner<T>(
                     "cursor-pointer transition-colors",
                     rowHeightClassName,
                     active
-                      ? "bg-emerald-50 text-emerald-950 [&>td]:border-emerald-200"
+                      ? "bg-primary/12 text-foreground"
                       : marked
-                        ? "bg-teal-50/60"
+                        ? "bg-primary/6"
                         : index % 2 === 1
-                          ? "bg-slate-50/50 hover:bg-slate-100/70"
-                          : "bg-white hover:bg-slate-100/70",
+                          ? "bg-muted/40 hover:bg-muted"
+                          : "bg-card hover:bg-muted",
                   )}
                 >
                   {columns.map((column, columnIndex) => (
                     <td
                       key={column.key}
                       className={cn(
-                        "whitespace-nowrap border-b border-slate-100 px-3",
+                        "whitespace-nowrap border-b px-3",
                         alignClass(column.align),
-                        active && columnIndex === 0 && "shadow-[inset_-3px_0_0_0_rgb(5_150_105)]",
+                        active && columnIndex === 0 && "shadow-[inset_-3px_0_0_0_var(--primary)]",
                         column.className,
                       )}
                     >

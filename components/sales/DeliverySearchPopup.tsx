@@ -2,11 +2,10 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Dialog, DialogContent } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Search } from "lucide-react"
+import { SearchDialogHeader, searchInputClassName } from "@/components/common/search-dialog-kit"
 
 interface DeliveryItem {
   id: number
@@ -103,81 +102,65 @@ export default function DeliverySearchPopup({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent data-search-popup="" className="max-w-[92vw] max-h-[92vh] p-0">
-        <div className="flex h-full min-h-[480px] flex-col bg-white" dir={appDir()}>
-          <div className="border-b border-slate-200 p-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-lg font-semibold">{title}</p>
-                <p className="text-sm text-slate-500">{tr("ابحث برقم الإرسالية أو باسم العميل.")}</p>
-              </div>
-            </div>
+      <DialogContent data-search-popup="" hideCloseButton dir={appDir()} className="flex h-[min(640px,88%)] w-[calc(100vw-1.5rem)] max-w-4xl flex-col gap-0 overflow-hidden rounded-2xl border border-border bg-card p-0">
+          <DialogTitle className="sr-only">{title}</DialogTitle>
+          <SearchDialogHeader title={title} count={items.length} subtitle={tr("ابحث برقم الإرسالية أو باسم العميل.")} onClose={() => onOpenChange(false)} />
+          <div className="flex shrink-0 gap-2 border-b px-4 py-3">
+            <Input
+              ref={searchInputRef}
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              placeholder={searchPlaceholder}
+              className={searchInputClassName}
+            />
+            <Button variant="outline" className="h-9 shrink-0" onClick={() => setSearchTerm("")}>{tr("مسح")}</Button>
           </div>
 
-          <div className="flex flex-col gap-3 border-b border-slate-200 p-4 sm:flex-row sm:items-end">
-            <div className="flex-1 min-w-0">
-              <Label className="mb-2 block text-sm font-medium">{tr("بحث")}</Label>
-              <Input
-                ref={searchInputRef}
-                value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-                placeholder={searchPlaceholder}
-                className="w-full"
-              />
-            </div>
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={() => setSearchTerm("")}>{tr("مسح")}</Button>
-            </div>
-          </div>
-
-          <div className="flex-1 overflow-auto p-4">
+          <div className="min-h-0 flex-1 overflow-auto">
             {loading ? (
-              <div className="flex h-full items-center justify-center text-sm text-slate-500">{tr("جارٍ تحميل البيانات...")}</div>
+              <div className="flex h-full items-center justify-center text-sm text-muted-foreground">{tr("جارٍ تحميل البيانات...")}</div>
             ) : error ? (
               <div className="flex h-full items-center justify-center text-sm text-red-600">{error}</div>
             ) : items.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-sm text-slate-500">{tr("لا توجد نتائج")}</div>
+              <div className="flex h-full items-center justify-center text-sm text-muted-foreground">{tr("لا توجد نتائج")}</div>
             ) : (
-              <div className="overflow-hidden rounded-3xl border border-slate-200 bg-slate-50">
-                <table className="min-w-full divide-y divide-slate-200 text-sm text-start">
-                  <thead className="bg-slate-100 text-slate-700">
+                <table className="file-table w-full min-w-[560px] text-start text-sm">
+                  <thead>
                     <tr>
-                      <th className="px-3 py-3 text-start">#</th>
-                      <th className="px-3 py-3 text-start">{tr("رقم الإرسالية")}</th>
-                      <th className="px-3 py-3 text-start">{tr("التاريخ")}</th>
-                      <th className="px-3 py-3 text-start">{tr("اسم العميل")}</th>
-                      <th className="px-3 py-3 text-start">{tr("المبلغ")}</th>
+                      <th>#</th>
+                      <th>{tr("رقم الإرسالية")}</th>
+                      <th>{tr("التاريخ")}</th>
+                      <th>{tr("اسم العميل")}</th>
+                      <th>{tr("المبلغ")}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200">
+                  <tbody>
                     {items.map((item, index) => {
                       const active = item.id === selectedId
                       return (
                         <tr
                           key={item.id}
-                          className={`cursor-pointer transition hover:bg-slate-100 ${active ? "bg-slate-200" : ""}`}
+                          className={`cursor-pointer ${active ? "bg-primary/12" : ""}`}
                           onClick={() => handleRowClick(item)}
                           onDoubleClick={() => handleRowDoubleClick(item)}
                         >
-                          <td className="px-3 py-3 align-top">{index + 1}</td>
-                          <td className="px-3 py-3 align-top">{item.vch_code}</td>
-                          <td className="px-3 py-3 align-top">{item.vch_date}</td>
-                          <td className="px-3 py-3 align-top">{item.customer_name}</td>
-                          <td className="px-3 py-3 align-top">{item.amount.toFixed(2)} {item.currency_code}</td>
+                          <td>{index + 1}</td>
+                          <td className="font-bold text-primary">{item.vch_code}</td>
+                          <td>{item.vch_date}</td>
+                          <td>{item.customer_name}</td>
+                          <td>{item.amount.toFixed(2)} {item.currency_code}</td>
                         </tr>
                       )
                     })}
                   </tbody>
                 </table>
-              </div>
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-2 border-t border-slate-200 p-4 bg-white">
-            <Button variant="outline" onClick={() => onOpenChange(false)} className="search-button">{tr("إغلاق")}</Button>
-            <Button disabled={!selectedItem} onClick={handleConfirm}>{tr("اختيار")}</Button>
+          <div className="flex shrink-0 items-center justify-end gap-2 border-t bg-card px-4 py-3">
+            <Button className="h-9 min-w-24" disabled={!selectedItem} onClick={handleConfirm}>{tr("اختيار")}</Button>
+            <Button variant="outline" className="h-9 min-w-24" onClick={() => onOpenChange(false)}>{tr("إغلاق")}</Button>
           </div>
-        </div>
       </DialogContent>
     </Dialog>
   )

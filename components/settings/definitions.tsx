@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import PrimeDropdown from "@/components/common/FocusDropdown"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Plus, Edit, Building, MapPin, Package, Package2, Users, CreditCard, Trash2, Currency, ShieldCheck } from "lucide-react"
+import { Plus, Edit, Building, MapPin, Package, Package2, CreditCard, Trash2, ShieldCheck } from "lucide-react"
 import { VoucherListHero, VoucherStats } from "@/components/common/voucher-list-shell"
 import "./definitions-theme.css"
 import { BranchUsersDialog } from "./branch-users-dialog"
@@ -205,7 +205,7 @@ const getToggledStatus = (status?: number) => (status === 2 ? 1 : 2)
 
 // 2026-12-10: شارة حالة ناعمة (بدل Badge الداكنة) — تُنسَّق عبر .defs-status في definitions-theme.css
 const StatusPill = ({ status }: { status?: number }) => (
-  <span className={`defs-status ${status === 1 ? "is-active" : status === 2 ? "is-frozen" : "is-deleted"}`}>{getStatusLabel(status)}</span>
+  <span className={`file-state ${status === 1 ? "" : status === 2 ? "is-wait" : "is-late"}`}>{getStatusLabel(status)}</span>
 )
 
 const supplierCategories_initial = [
@@ -2533,7 +2533,7 @@ function Definitions() {
       ]} />
 
       <Tabs defaultValue={DEFS_FOCUS_TAB[focusTarget] || "definitions"} className="w-full" dir={appDir()}>
-        <TabsList className="defs-tabs mb-5 grid h-auto w-full grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm lg:grid-cols-4 dark:border-slate-800 dark:bg-slate-900">
+        <TabsList className="defs-tabs mb-5 grid h-auto w-full grid-cols-2 gap-2 rounded-2xl border p-2 lg:grid-cols-4">
           {[
             { value: "definitions", label: tr("التعريفات الأساسية"), hint: tr("مدن، مستودعات، رخص، تصنيفات"), icon: Package },
             { value: "items", label: tr("الأصناف"), hint: tr("وحدات، فئات أسعار، تصنيفات"), icon: Package2 },
@@ -2541,8 +2541,8 @@ function Definitions() {
             { value: "departments", label: tr("الأقسام والفروع"), hint: tr("الفروع المرخّصة والأقسام"), icon: Building },
           ].map((tab) => (
             <TabsTrigger key={tab.value} value={tab.value} className="defs-tab group h-auto justify-start gap-3 rounded-xl px-3 py-2.5 text-start">
-              <span className="defs-tab-icon grid h-9 w-9 shrink-0 place-items-center rounded-lg"><tab.icon className="h-4 w-4" /></span>
-              <span className="min-w-0 leading-tight"><b className="block truncate text-sm">{tab.label}</b><small className="defs-tab-hint hidden truncate text-[11px] sm:block">{tab.hint}</small></span>
+              <tab.icon className="defs-tab-icon" />
+              <span className="min-w-0 leading-tight"><b className="block whitespace-normal text-sm sm:truncate">{tab.label}</b><small className="defs-tab-hint hidden truncate text-xs sm:block">{tab.hint}</small></span>
             </TabsTrigger>
           ))}
         </TabsList>
@@ -2553,7 +2553,6 @@ function Definitions() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-2">
-                    <Building className="h-5 w-5 text-primary" />
                     {tr("الفروع (")}{branches.length})
                   </CardTitle>
                   <Button className="erp-btn-primary" size="sm" onClick={() => {
@@ -2714,7 +2713,6 @@ function Definitions() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-2">
-                    <Users className="h-5 w-5 text-primary" />
                     {tr("الأقسام (")}{departments.length})
                   </CardTitle>
                   <Button
@@ -2842,7 +2840,6 @@ function Definitions() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-2 text-base">
-                    <Currency className="h-4 w-4 text-primary" />
                     {tr("التصنيف الضريبي")}
                   </CardTitle>
                   <Button data-defs-add="tax_classifications"
@@ -2945,7 +2942,6 @@ function Definitions() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-2 text-base">
-                    <Package2 className="h-4 w-4 text-primary" />
                     {tr("الوحدات (")}{units.length})
                   </CardTitle>
                   <Button data-defs-add="units"
@@ -3061,7 +3057,6 @@ function Definitions() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-2">
-                    <MapPin className="h-5 w-5 text-primary" />
                     {tr("المدن (")}{cities.length})
                   </CardTitle>
                   <Button data-defs-add="cities" className="erp-btn-primary" size="sm" onClick={() => setShowCityForm(!showCityForm)}>
@@ -3149,7 +3144,6 @@ function Definitions() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-2 text-base">
-                    <Package2 className="h-4 w-4 text-primary" />
                     {tr("فئات الأسعار")}
                   </CardTitle>
                   <Button data-defs-add="prices"
@@ -3283,7 +3277,6 @@ function Definitions() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-2 text-base">
-                    <Users className="h-4 w-4 text-primary" />
                     {tr("تصنيفات العملاء")}
                   </CardTitle>
                   <Button data-defs-add="customer_categories"
@@ -3388,7 +3381,6 @@ function Definitions() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-2 text-base">
-                    <Package className="h-4 w-4 text-primary" />
                     {tr("تصنيفات الموردين")}
                   </CardTitle>
                   <Button data-defs-add="supplier_categories"
@@ -3479,7 +3471,6 @@ function Definitions() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-2 text-base">
-                    <Package className="h-4 w-4 text-primary" />
                     {tr("تصنيفات الأصناف")}
                   </CardTitle>
                   <Button data-defs-add="product_categories"
@@ -3565,7 +3556,6 @@ function Definitions() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-2 text-base">
-                    <Users className="h-4 w-4 text-primary" />
                     {tr("أنواع الرخص")}
                   </CardTitle>
                   <Button
@@ -3643,7 +3633,6 @@ function Definitions() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-2 text-base">
-                    <CreditCard className="h-4 w-4 text-primary" />
                     {tr("تصنيف الدفعة")} ({paymentClassifications.length})
                   </CardTitle>
                   <Button
@@ -3746,7 +3735,6 @@ function Definitions() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-2">
-                    <CreditCard className="h-5 w-5 text-primary" />
                     {tr("بنود قائمة الدخل (")}{incomeStatementItems.length})
                   </CardTitle>
                   <Button
@@ -3852,7 +3840,6 @@ function Definitions() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-2">
-                    <CreditCard className="h-5 w-5 text-primary" />
                     {tr("بنود أصول الميزانية (")}{balanceSheetAssetItems.length})
                   </CardTitle>
                   <Button
@@ -3958,7 +3945,6 @@ function Definitions() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-2">
-                    <CreditCard className="h-5 w-5 text-primary" />
                     {tr("بنود خصوم الميزانية (")}{balanceSheetLiabilityItems.length})
                   </CardTitle>
                   <Button
@@ -4065,7 +4051,6 @@ function Definitions() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-2">
-                    <CreditCard className="h-5 w-5 text-primary" />
                     {tr("أنواع مراكز التكلفة (")}{costCenterTypes.length})
                   </CardTitle>
                   <Button
@@ -4171,7 +4156,6 @@ function Definitions() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-2">
-                    <CreditCard className="h-5 w-5 text-primary" />
                     {tr("مراكز التكلفة (")}{costCenters.length})
                   </CardTitle>
                   <Button data-defs-add="cost_centers"
@@ -4287,9 +4271,11 @@ function Definitions() {
                       <div className="flex items-center justify-between gap-3">
                         <div className="space-y-1 text-start">
                           <h4 className="font-heading font-semibold">{item.name}</h4>
-                          <p className="text-xs text-muted-foreground">{tr("النوع: ")}{item.cost_type_name || "-"}</p>
-                          <p className="text-xs text-muted-foreground">{tr("الأب: ")}{item.parent_name || "-"}</p>
-                          <p className="text-xs text-muted-foreground">{tr("المستوى: ")}{item.level}</p>
+                          <p className="flex flex-wrap gap-x-4 text-xs text-muted-foreground">
+                            <span>{tr("النوع: ")}{item.cost_type_name || "-"}</span>
+                            <span>{tr("الأب: ")}{item.parent_name || "-"}</span>
+                            <span>{tr("المستوى: ")}{item.level}</span>
+                          </p>
                         </div>
                         <div className="flex items-center gap-2">
                           <Button variant="outline" size="sm" onClick={() => handleEditCostCenter(item)}>
@@ -4324,7 +4310,6 @@ function Definitions() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-2">
-                    <CreditCard className="h-5 w-5 text-primary" />
                     {tr("أنواع تصنيفات الحسابات (")}{accountClassificationTypes.length})
                   </CardTitle>
                   <Button
@@ -4430,7 +4415,6 @@ function Definitions() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-2">
-                    <CreditCard className="h-5 w-5 text-primary" />
                     {tr("تصنيفات الحسابات (")}{accountClassifications.length})
                   </CardTitle>
                   <Button
