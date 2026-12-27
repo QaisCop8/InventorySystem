@@ -3,7 +3,7 @@
 // الشركة (contexts/theme-context.tsx)، وThemeLoader — فيفوز آخرها تحميلاً، ولذلك كان الخط "أحياناً" غير صحيح.
 // الآن: كل من يغيّر النمط يعيد تطبيق خط المستخدم بعده (reapplyUserFont)، ويُطبَّق المحفوظ قبل أول رسم (USER_FONT_BOOT_SCRIPT).
 
-import { DESIGN, designFont, designFontSize, designGridHeaderColor, designRowHeight, designSelectedRowColor, gridHeaderTextFor } from "@/lib/design-defaults"
+import { DESIGN, designFont, designFontSize, designGridHeaderColor, designPageBackground, designRowHeight, designSelectedRowColor, gridHeaderTextFor } from "@/lib/design-defaults"
 
 export const USER_FONT_STORAGE_KEY = "erp-font-settings"
 
@@ -42,6 +42,7 @@ export function modernizeUserFont(font: UserFont): UserFont {
     gridHeaderFontFamily: designFont(font.gridHeaderFontFamily),
     gridRowHeight: designRowHeight(font.gridRowHeight),
     gridSelectedRowColor: designSelectedRowColor(font.gridSelectedRowColor),
+    pageBackground: designPageBackground(font.pageBackground),
   }
 }
 
@@ -87,7 +88,8 @@ try {
     var hc = String(f.gridHeaderColor || "").toLowerCase();
     if (!hc || hc === "#2c3e50" || hc === "#253f50" || hc === "#263b4e") f.gridHeaderColor = ${JSON.stringify(DESIGN.gridHeaderColor)};
     var sc = String(f.gridSelectedRowColor || "").toLowerCase();
-    if (!sc || sc === "#6fe27b" || sc === "#90f199") f.gridSelectedRowColor = ${JSON.stringify(DESIGN.gridSelectedRowColor)};
+    if (!sc || sc === "#6fe27b" || sc === "#90f199" || sc === "#e3eef7") f.gridSelectedRowColor = ${JSON.stringify(DESIGN.gridSelectedRowColor)};
+    if (String(f.pageBackground || "").toLowerCase() === "#dee9f7") f.pageBackground = ${JSON.stringify(DESIGN.pageBackground)};
     var r = document.documentElement.style;
     if (f.fontFamily) r.setProperty("--font-family-custom", f.fontFamily);
     if (Number(f.fontSize) > 0) r.setProperty("--font-size-custom", "calc(" + Number(f.fontSize) + "px * var(--ui-scale, 1))");

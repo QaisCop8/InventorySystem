@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from "react"
-import { CalendarRange, ChevronLeft, FileCheck2, Hash, Loader2, Search, Sigma, Sparkles, TrendingUp, X } from "lucide-react"
+import { CalendarRange, ChevronLeft, FileCheck2, Loader2, Search, X } from "lucide-react"
 import { tr, appDir } from "@/lib/i18n"
 import { ReportGrid, type ReportGridColumn } from "@/components/reports/report-grid"
 import "./sales-voucher-board.css"
@@ -121,14 +121,14 @@ export function SalesVoucherBoard<D extends Draft>({
       {/* ===== لوحة المؤشرات ===== */}
       <section className="svb-insight">
         <div className="svb-kpis">
-          <div className="svb-kpi svb-kpi-hero">
-            <span className="svb-kpi-label"><Sigma size={14} />{amountLabel || tr("صافي المبالغ للفترة")}</span>
+          <div className="svb-kpi">
+            <span className="svb-kpi-label">{amountLabel || tr("صافي المبالغ للفترة")}</span>
             <strong className="svb-kpi-value" dir="ltr">{money(stats.total)}</strong>
             <span className="svb-kpi-sub">{tr("{0} سند من أصل {1}", stats.count.toLocaleString("en-US"), totalCount.toLocaleString("en-US"))}</span>
           </div>
-          <div className="svb-kpi"><span className="svb-kpi-label"><Hash size={14} />{tr("عدد السندات")}</span><strong className="svb-kpi-value" dir="ltr">{stats.count.toLocaleString("en-US")}</strong></div>
-          <div className="svb-kpi"><span className="svb-kpi-label"><TrendingUp size={14} />{tr("متوسط السند")}</span><strong className="svb-kpi-value" dir="ltr">{money(Math.round(stats.average * 100) / 100)}</strong></div>
-          <div className="svb-kpi"><span className="svb-kpi-label"><Sparkles size={14} />{tr("أكبر سند")}</span><strong className="svb-kpi-value" dir="ltr">{money(stats.largest)}</strong></div>
+          <div className="svb-kpi"><span className="svb-kpi-label">{tr("عدد السندات")}</span><strong className="svb-kpi-value" dir="ltr">{stats.count.toLocaleString("en-US")}</strong></div>
+          <div className="svb-kpi"><span className="svb-kpi-label">{tr("متوسط السند")}</span><strong className="svb-kpi-value" dir="ltr">{money(Math.round(stats.average * 100) / 100)}</strong></div>
+          <div className="svb-kpi"><span className="svb-kpi-label">{tr("أكبر سند")}</span><strong className="svb-kpi-value" dir="ltr">{money(stats.largest)}</strong></div>
         </div>
         <div className="svb-chart" aria-label={tr("المبالغ في آخر 14 يوماً")}>
           <div className="svb-chart-head"><span>{tr("آخر 14 يوماً")}</span><span dir="ltr">{money(stats.series.reduce((sum, point) => sum + point.value, 0))}</span></div>

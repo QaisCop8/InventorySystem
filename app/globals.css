@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 /* خط النظام (خيار A، 2026-12-07): IBM Plex Sans Arabic مستضاف محلياً — يعمل بلا إنترنت في التثبيت المحلي */
 @import "./fonts-plex.css";
+@import "./brand-colors.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -75,7 +76,7 @@ html { font-size: calc(16px * var(--ui-scale)); }
 /* Universal toolbar templates selected from appearance settings. */
 .universal-toolbar[data-toolbar-template="gradient"] {
   border-color: rgb(99 102 241 / 35%);
-  background: linear-gradient(120deg, #111827 0%, #312e81 52%, #0f766e 125%) !important;
+  background: linear-gradient(120deg, #111827 0%, #312e81 52%, var(--color-teal-700) 125%) !important;
   box-shadow: 0 16px 34px -22px rgb(30 41 59 / 90%) !important;
 }
 
@@ -233,9 +234,9 @@ html { font-size: calc(16px * var(--ui-scale)); }
 }
 
 .universal-toolbar[data-toolbar-template="classic"] .universal-toolbar-new {
-  background: linear-gradient(180deg, #ecfdf5, #d1fae5) !important;
-  border-color: #a7f3d0 !important;
-  color: #065f46 !important;
+  background: linear-gradient(180deg, var(--color-emerald-50), var(--color-emerald-100)) !important;
+  border-color: var(--color-emerald-200) !important;
+  color: var(--color-emerald-800) !important;
 }
 
 .universal-toolbar[data-toolbar-template="classic"] .universal-toolbar-save:not(:disabled) {
@@ -313,26 +314,26 @@ html { font-size: calc(16px * var(--ui-scale)); }
   --background: #f4f6f8;
   /* خلفية مساحة العمل (الصفحات) فقط — لا تؤثر على الحقول والنوافذ. «لون خلفية الشاشات» في اعدادات الخطوط
      يكتب --page-background-custom (الوضع الفاتح فقط؛ الداكن يبقى على --background) */
-  --page-background: var(--page-background-custom, #dee9f7);
+  --page-background: var(--page-background-custom, #f6f8f5);
   --foreground: #17212b;
   --card: #ffffff;
   --card-foreground: #17212b;
   --popover: #ffffff;
   --popover-foreground: #17212b;
-  --primary: #1f5f8b;
+  --primary: var(--brand-primary);
   --primary-foreground: #ffffff;
   --secondary: #eef2f5;
   --secondary-foreground: #33424f;
   --muted: #f1f4f7;
   --muted-foreground: #5b6b7b;
-  --accent: #e8f0f7;
-  --accent-foreground: #17435f;
+  --accent: #e8f1e5;
+  --accent-foreground: #194a27;
   --destructive: #c53030;
   --destructive-foreground: #ffffff;
   --border: #e1e6eb;
   --input: #e1e6eb;
-  --ring: rgba(31, 95, 139, 0.35);
-  --chart-1: #1f5f8b;
+  --ring: rgba(29, 90, 46, 0.35);
+  --chart-1: #1d5a2e;
   --chart-2: #38b2ac;
   --chart-3: #805ad5;
   --chart-4: #ed8936;
@@ -358,7 +359,7 @@ html { font-size: calc(16px * var(--ui-scale)); }
   --datagrid-header-text: #3a4a5a;
   --datagrid-header-font-family: "IBM Plex Sans Arabic";
   --datagrid-row-height: 40px;
-  --datagrid-selected-row-color: #e3eef7;
+  --datagrid-selected-row-color: #e4efe0;
   --border-radius-custom: 8px;
   --sidebar-width-custom: 256px;
   --header-height-custom: 64px;
@@ -409,24 +410,24 @@ html { font-size: calc(16px * var(--ui-scale)); }
   --card-foreground: #ededed;
   --popover: #111111;
   --popover-foreground: #ededed;
-  --primary: #0070f3;
+  --primary: var(--brand-primary);
   --primary-foreground: #ffffff;
   --secondary: #1a1a1a;
   --secondary-foreground: #ededed;
   --muted: #1a1a1a;
   --muted-foreground: #888888;
-  --accent: #0070f3;
+  --accent: #2b6d39;
   --accent-foreground: #ffffff;
   --destructive: #ff4444;
   --destructive-foreground: #ffffff;
   --border: #333333;
   --input: #1a1a1a;
-  --ring: rgba(0, 112, 243, 0.3);
-  --chart-1: #0070f3;
+  --ring: rgba(110, 167, 108, 0.4);
+  --chart-1: #6ea76c;
   --chart-2: #00d9ff;
   --chart-3: #7c3aed;
   --chart-4: #f59e0b;
-  --chart-5: #10b981;
+  --chart-5: var(--color-emerald-500);
   --sidebar: #0a0a0a;
   --sidebar-foreground: #ededed;
   --sidebar-primary: #1a1a1a;
@@ -730,7 +731,7 @@ td {
 
 .invoice-source-grid .wj-flexgrid .wj-state-selected,
 .invoice-source-grid .wj-flexgrid .wj-state-multi-selected {
-  background: #d1fae5 !important;
+  background: var(--color-emerald-100) !important;
   color: #0f172a !important;
 }
 
@@ -1123,12 +1124,12 @@ td {
     width: 36px !important;
   }
   .fa-field .invoice-currency-dropdown:not(.p-disabled):hover {
-    border-color: #14b8a6 !important;
+    border-color: var(--color-teal-500) !important;
     box-shadow: none !important;
   }
   .fa-field .invoice-currency-dropdown.p-focus {
-    border-color: #0d9488 !important;
-    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15) !important;
+    border-color: var(--color-teal-600) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-teal-600) 15%, transparent) !important;
   }
   .fa-field input:not([type="checkbox"]):not([type="radio"]):not(.p-dropdown input):not(.p-dropdown-panel input) {
     height: 40px !important;
@@ -1138,8 +1139,8 @@ td {
   }
   .fa-field input:not([type="checkbox"]):not([type="radio"]):not(.p-dropdown input):not(.p-dropdown-panel input):focus-visible,
   .fa-field textarea:focus-visible {
-    border-color: #0d9488 !important;
-    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15) !important;
+    border-color: var(--color-teal-600) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-teal-600) 15%, transparent) !important;
     outline: none !important;
     --tw-ring-shadow: 0 0 #0000 !important;
   }
@@ -1880,8 +1881,8 @@ td {
   }
 
   .sales-order-form {
-    border: 1px solid rgba(16, 185, 129, 0.22) !important;
-    box-shadow: 0 20px 60px rgba(16, 185, 129, 0.12) !important;
+    border: 1px solid color-mix(in srgb, var(--color-emerald-500) 22%, transparent) !important;
+    box-shadow: 0 20px 60px color-mix(in srgb, var(--color-emerald-500) 12%, transparent) !important;
     container-type: inline-size;
   }
 
@@ -1968,7 +1969,7 @@ td {
   /* شريط عنوان الفاتورة وصندوق «ملخص الفاتورة/الطلبية» بلون رأس جدول الأصناف (2026-12-26): يتبع
      --datagrid-header-color (اعدادات الخط والجدول للمستخدم) فيتغيّران معه؛ النص بلون نص رأس الجدول. */
   .voucher-title-bar {
-    background: var(--datagrid-header-color, #059669) !important;
+    background: var(--datagrid-header-color, var(--color-emerald-600)) !important;
     color: var(--datagrid-header-text, #ffffff) !important;
   }
   .voucher-title-bar [data-slot="dialog-title"],
@@ -1981,25 +1982,25 @@ td {
   }
   .voucher-summary-bar,
   .sales-order-form-body > div > .voucher-summary-bar {
-    background: color-mix(in srgb, var(--datagrid-header-color, #059669) 12%, #ffffff) !important;
-    border-color: color-mix(in srgb, var(--datagrid-header-color, #059669) 40%, #ffffff) !important;
+    background: color-mix(in srgb, var(--datagrid-header-color, var(--color-emerald-600)) 12%, #ffffff) !important;
+    border-color: color-mix(in srgb, var(--datagrid-header-color, var(--color-emerald-600)) 40%, #ffffff) !important;
   }
   .voucher-summary-bar :is(.text-emerald-700, .text-emerald-600, .text-primary) {
-    color: color-mix(in srgb, var(--datagrid-header-color, #059669) 65%, #0f172a) !important;
+    color: color-mix(in srgb, var(--datagrid-header-color, var(--color-emerald-600)) 65%, #0f172a) !important;
   }
   .voucher-summary-bar .border-emerald-200 {
-    border-color: color-mix(in srgb, var(--datagrid-header-color, #059669) 40%, #ffffff) !important;
+    border-color: color-mix(in srgb, var(--datagrid-header-color, var(--color-emerald-600)) 40%, #ffffff) !important;
   }
   .voucher-summary-bar .bg-gradient-to-br.from-emerald-500 {
-    background: color-mix(in srgb, var(--datagrid-header-color, #059669) 80%, #0f172a) !important;
+    background: color-mix(in srgb, var(--datagrid-header-color, var(--color-emerald-600)) 80%, #0f172a) !important;
   }
   .dark .voucher-summary-bar,
   .dark .sales-order-form-body > div > .voucher-summary-bar {
-    background: color-mix(in srgb, var(--datagrid-header-color, #059669) 22%, #111827) !important;
-    border-color: color-mix(in srgb, var(--datagrid-header-color, #059669) 45%, #111827) !important;
+    background: color-mix(in srgb, var(--datagrid-header-color, var(--color-emerald-600)) 22%, #111827) !important;
+    border-color: color-mix(in srgb, var(--datagrid-header-color, var(--color-emerald-600)) 45%, #111827) !important;
   }
   .dark .voucher-summary-bar :is(.text-emerald-700, .text-emerald-600) {
-    color: color-mix(in srgb, var(--datagrid-header-color, #059669) 55%, #ffffff) !important;
+    color: color-mix(in srgb, var(--datagrid-header-color, var(--color-emerald-600)) 55%, #ffffff) !important;
   }
 
   .sales-order-form-body > div > .sales-order-summary {
@@ -2058,7 +2059,7 @@ td {
   }
 
   .sales-order-form .sales-order-details-panel [data-slot="card-title"] {
-    color: #047857 !important;
+    color: var(--color-emerald-700) !important;
   }
 
   .sales-order-form .sales-order-summary [data-slot="card-content"] {
@@ -2211,7 +2212,7 @@ td {
   }
 
   .invoice-offset-toggle input:checked + .invoice-offset-toggle-track {
-    background: #10b981;
+    background: var(--color-emerald-500);
   }
 
   .invoice-offset-toggle input:checked + .invoice-offset-toggle-track .invoice-offset-toggle-thumb {
@@ -2219,8 +2220,8 @@ td {
   }
 
   .invoice-offset-toggle:has(input:checked) {
-    border-color: #10b981;
-    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+    border-color: var(--color-emerald-500);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-emerald-500) 14%, transparent);
     background: #f0fdf4;
   }
 
@@ -3140,7 +3141,7 @@ td {
   .dark :where(.from-white, .from-slate-50, .from-gray-50) { --tw-gradient-from: #111827; }
   .dark :where(.to-white, .to-slate-50, .to-gray-50, .to-slate-100) { --tw-gradient-to: #0b1220; }
   .dark :where(.via-white) { --tw-gradient-via: #111827; }
-  .dark :where(.bg-emerald-50, .bg-green-50, .bg-teal-50) { background-color: rgb(16 185 129 / 0.12); }
+  .dark :where(.bg-emerald-50, .bg-green-50, .bg-teal-50) { background-color: color-mix(in srgb, var(--color-emerald-500) 12%, transparent); }
   .dark :where(.bg-blue-50, .bg-sky-50, .bg-indigo-50, .bg-cyan-50) { background-color: rgb(59 130 246 / 0.12); }
   .dark :where(.bg-amber-50, .bg-yellow-50, .bg-orange-50) { background-color: rgb(245 158 11 / 0.12); }
   .dark :where(.bg-rose-50, .bg-red-50, .bg-pink-50) { background-color: rgb(244 63 94 / 0.12); }
@@ -3217,7 +3218,7 @@ td {
 
 /* تدرّجات فاتحة ملوّنة (شرائط الملخص …) */
 @layer utilities {
-  .dark :where(.from-emerald-50, .from-green-50, .from-teal-50) { --tw-gradient-from: rgb(16 185 129 / 0.14); }
+  .dark :where(.from-emerald-50, .from-green-50, .from-teal-50) { --tw-gradient-from: color-mix(in srgb, var(--color-emerald-500) 14%, transparent); }
   .dark :where(.to-emerald-50, .to-green-50, .to-teal-50, .to-cyan-50) { --tw-gradient-to: rgb(20 184 166 / 0.08); }
   .dark :where(.from-blue-50, .from-sky-50, .from-indigo-50, .from-cyan-50) { --tw-gradient-from: rgb(59 130 246 / 0.14); }
   .dark :where(.to-blue-50, .to-sky-50, .to-indigo-50) { --tw-gradient-to: rgb(59 130 246 / 0.06); }
@@ -3225,8 +3226,8 @@ td {
   .dark :where(.to-amber-50, .to-orange-50, .to-yellow-50) { --tw-gradient-to: rgb(245 158 11 / 0.06); }
   .dark :where(.from-violet-50, .from-purple-50, .from-rose-50, .from-pink-50) { --tw-gradient-from: rgb(139 92 246 / 0.14); }
   .dark :where(.to-violet-50, .to-purple-50, .to-rose-50, .to-pink-50) { --tw-gradient-to: rgb(139 92 246 / 0.06); }
-  .dark :where(.border-emerald-200, .border-emerald-100, .border-teal-200, .border-green-200) { border-color: rgb(16 185 129 / 0.35); }
-  .dark :where(.text-emerald-700, .text-emerald-800, .text-teal-700, .text-green-700) { color: #6ee7b7; }
+  .dark :where(.border-emerald-200, .border-emerald-100, .border-teal-200, .border-green-200) { border-color: color-mix(in srgb, var(--color-emerald-500) 35%, transparent); }
+  .dark :where(.text-emerald-700, .text-emerald-800, .text-teal-700, .text-green-700) { color: var(--color-emerald-300); }
   .dark :where(.text-blue-700, .text-sky-700, .text-indigo-700) { color: #93c5fd; }
 }
 @layer base {
@@ -3252,7 +3253,7 @@ td {
 /* ReportGrid (components/reports/report-grid.tsx): صفوف خاصة بشبكات التقارير */
 .report-grid .wj-cell.report-row-opening { background: #eef2ff !important; color: #312e81 !important; font-weight: 700; }
 .report-grid .wj-cell.report-row-subtotal { background: #f1f5f9 !important; font-weight: 700; }
-.report-grid .wj-cell.report-row-total { background: #ecfdf5 !important; color: #065f46 !important; font-weight: 800; }
+.report-grid .wj-cell.report-row-total { background: var(--color-emerald-50) !important; color: var(--color-emerald-800) !important; font-weight: 800; }
 .report-grid .wj-cell.report-row-muted { color: #94a3b8 !important; }
 .dark .report-grid .wj-cell.report-row-opening { background: #1e1b4b !important; color: #c7d2fe !important; }
 /* كشف الحساب: تفاصيل الفواتير/الشيكات تحت كل سند (أكورديون) — ألوان مميزة لكل نوع */
@@ -3269,11 +3270,11 @@ td {
 .dark .report-grid .wj-cell.report-row-detail-cheque { background: #14233b !important; color: #bfdbfe !important; }
 .report-detail-toggle { display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 5px; border-radius: 6px; background: #e2e8f0; color: #334155; font-size: 11px; font-weight: 700; line-height: 1; }
 .report-detail-toggle:hover { background: #cbd5e1; }
-.report-detail-toggle[aria-expanded="true"] { background: #0f766e; color: #fff; }
+.report-detail-toggle[aria-expanded="true"] { background: var(--color-teal-700); color: #fff; }
 .dark .report-detail-toggle { background: #334155; color: #e2e8f0; }
 .report-detail-code { padding-inline-start: 14px; }
 .dark .report-grid .wj-cell.report-row-subtotal { background: #1e293b !important; }
-.dark .report-grid .wj-cell.report-row-total { background: #022c22 !important; color: #a7f3d0 !important; }
+.dark .report-grid .wj-cell.report-row-total { background: #022c22 !important; color: var(--color-emerald-200) !important; }
 /* شريط تمرير ظاهر لشبكات التقارير (أسطر كثيرة: مقبض واضح بدل شريط شفاف/مخفي) */
 .report-grid .wj-flexgrid [wj-part="root"] { scrollbar-width: auto; scrollbar-color: #94a3b8 #f1f5f9; }
 .report-grid .wj-flexgrid [wj-part="root"]::-webkit-scrollbar { width: 12px; height: 12px; }
@@ -3328,31 +3329,20 @@ td {
   --viz-seq-5: #9ec5f4;
 }
 
-/* ===== ترويسة «خط الأفق» لبقية الصفحات (2026-11-30) =====
-   VoucherListHero/لوحة المعلومات يبنيان .horizon-hero مباشرة (voucher-list-theme.css). الرؤوس القديمة المبنية يدوياً
-   بالتدرّج الأخضر (header.page-hero، .horizon-flat، رؤوس التقارير والشيكات) تُسطَّح هنا: بلا صندوق، نص داكن،
-   خط متدرّج سفلي تجري عليه نقطة ضوء، أيقونات/شارات بخلفية نعناعية، وأزرار كبسولات. رؤوس النوافذ (DialogHeader) لا تتأثر. */
-@property --hz-x { syntax: "<percentage>"; initial-value: 0%; inherits: false; }
+/* ===== رأس الصفحة الموحّد لبقية الصفحات (2026-12-27) =====
+   VoucherListHero/لوحة المعلومات يبنيان .horizon-hero مباشرة (voucher-list-theme.css). الرؤوس المبنية يدوياً
+   بالتدرّج الأخضر (header.page-hero، .horizon-flat، رؤوس التقارير والشيكات) تُسطَّح هنا لنفس الشكل: عنوان داكن بلا صندوق
+   ولا تدرّج ولا حركة، وأزرار بزوايا بسيطة. رؤوس النوافذ (DialogHeader) لا تتأثر. */
 html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) {
   position: relative;
   overflow: visible !important;
-  padding: 6px 2px 16px !important;
+  padding: 4px 2px 8px !important;
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  color: #052e25 !important;
-  background: linear-gradient(to left, #10b981, rgba(16, 185, 129, .05)) bottom / 100% 1.5px no-repeat !important;
+  color: var(--foreground) !important;
+  background: none !important;
 }
-html[dir="ltr"] :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header),
-[dir="ltr"] :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) {
-  background: linear-gradient(to right, #10b981, rgba(16, 185, 129, .05)) bottom / 100% 1.5px no-repeat !important;
-}
-html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header)::after {
-  content: ""; position: absolute; bottom: -3.25px; inset-inline-start: 0; width: 8px; height: 8px; border-radius: 99px;
-  background: #10b981; box-shadow: 0 0 12px #10b981; animation: horizon-flat-travel 5s ease-in-out infinite; pointer-events: none;
-}
-@keyframes horizon-flat-travel { from { inset-inline-start: 0; opacity: 1; } to { inset-inline-start: calc(100% - 8px); opacity: .15; } }
-@media (prefers-reduced-motion: reduce) { html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header)::after { animation: none; } }
 
 /* زخارف الرأس القديم (توهّج/نقش نقطي) */
 html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) .pointer-events-none.absolute { display: none !important; }
@@ -3362,47 +3352,47 @@ html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-hea
   color: #64748b !important;
 }
 html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(h1, h2, h3, b, h1[class], h2[class], h3[class], b[class]) {
-  color: #052e25 !important; text-shadow: none !important; filter: none !important;
+  color: var(--foreground) !important; text-shadow: none !important; filter: none !important;
 }
 html :is(header.page-hero, .horizon-flat, header.cheque-page-header) :is(h1, h1[class]) { letter-spacing: -.01em; }
 
 /* مربعات الأيقونات والشارات الزجاجية البيضاء → نعناعية */
 html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(span, div)[class*="bg-white/"],
 html .report-header .report-heading-icon {
-  background: #ecfdf5 !important; color: #047857 !important; border-color: #a7f3d0 !important; --tw-ring-color: #a7f3d0 !important; backdrop-filter: none !important;
+  background: var(--color-emerald-50) !important; color: var(--color-emerald-700) !important; border-color: var(--color-emerald-200) !important; --tw-ring-color: var(--color-emerald-200) !important; backdrop-filter: none !important;
 }
 html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(span, div)[class*="bg-white/"] :is(span, small, svg, svg[class]),
-html .report-header .report-heading-icon :is(svg, svg[class]) { color: #047857 !important; }
+html .report-header .report-heading-icon :is(svg, svg[class]) { color: var(--color-emerald-700) !important; }
 
-/* الأزرار: كبسولات بيضاء بحد ناعم؛ زر الإضافة (F5 أو الأبيض الصريح) متدرّج زمردي */
+/* الأزرار: بيضاء بحد ناعم؛ زر الإضافة (F5 أو الأبيض الصريح) بلون الهوية */
 html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(button, a[href]):not([role="tab"]):not([role="group"] *):not([data-hotkey-new]):not([class~="bg-white"]) {
-  border: 1px solid #d5e2dd !important; background: rgba(255, 255, 255, .85) !important; color: #1e3a34 !important;
-  border-radius: 999px !important; box-shadow: none !important; backdrop-filter: none !important;
+  border: 1px solid var(--border) !important; background: var(--card) !important; color: var(--foreground) !important;
+  border-radius: 6px !important; box-shadow: none !important; backdrop-filter: none !important;
 }
 html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(button, a[href]):not([role="tab"]):not([role="group"] *):not([data-hotkey-new]):not([class~="bg-white"]):hover:not(:disabled) {
-  border-color: #10b981 !important; color: #047857 !important;
+  border-color: var(--color-emerald-500) !important; color: var(--color-emerald-700) !important;
 }
 html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(button, a[href]):is([data-hotkey-new], [class~="bg-white"]):not([role="tab"]) {
-  border: 0 !important; border-radius: 999px !important; color: #fff !important;
-  background: linear-gradient(135deg, #10b981, #0d9488) !important; box-shadow: 0 10px 24px -10px rgba(13, 148, 136, .9) !important;
+  border: 0 !important; border-radius: 6px !important; color: #fff !important;
+  background: var(--primary) !important; box-shadow: none !important;
 }
 html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(button, a[href]) :is(span, svg, svg[class], kbd) { color: inherit !important; }
 
 /* التبويبات داخل الرأس (الشيكات) */
 html :is(header.page-hero, .horizon-flat, header.cheque-page-header) [role="tablist"] { background: #f1f5f4 !important; border: 1px solid #e2e8f0 !important; box-shadow: none !important; }
 html :is(header.page-hero, .horizon-flat, header.cheque-page-header) [role="tab"] { background: transparent !important; color: #475569 !important; border-color: transparent !important; }
-html :is(header.page-hero, .horizon-flat, header.cheque-page-header) [role="tab"]:is([data-state="active"], [aria-selected="true"]) { background: #10b981 !important; color: #fff !important; box-shadow: 0 6px 16px -8px rgba(5, 150, 105, .7) !important; }
+html :is(header.page-hero, .horizon-flat, header.cheque-page-header) [role="tab"]:is([data-state="active"], [aria-selected="true"]) { background: var(--primary) !important; color: #fff !important; box-shadow: none !important; }
 html :is(header.page-hero, .horizon-flat, header.cheque-page-header) [role="tab"] :is(span, svg, svg[class]) { color: inherit !important; }
 
 /* الوضع الداكن */
-html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) { color: #ecfdf5 !important; }
+html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) { color: var(--color-emerald-50) !important; }
 html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is([class*="text-white"], [class*="text-emerald-50"], [class*="text-emerald-100"], [class*="text-teal-50"], p, small, span, .report-category) { color: #94a3b8 !important; }
-html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(h1, h2, h3, b, h1[class], h2[class], h3[class], b[class]) { color: #ecfdf5 !important; }
+html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(h1, h2, h3, b, h1[class], h2[class], h3[class], b[class]) { color: var(--color-emerald-50) !important; }
 html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(span, div)[class*="bg-white/"],
-html.dark .report-header .report-heading-icon { background: #052e25 !important; color: #6ee7b7 !important; border-color: #065f46 !important; --tw-ring-color: #065f46 !important; }
+html.dark .report-header .report-heading-icon { background: var(--color-emerald-950) !important; color: var(--color-emerald-300) !important; border-color: var(--color-emerald-800) !important; --tw-ring-color: var(--color-emerald-800) !important; }
 html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(span, div)[class*="bg-white/"] :is(span, small, svg, svg[class]),
-html.dark .report-header .report-heading-icon :is(svg, svg[class]) { color: #6ee7b7 !important; }
-html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(button, a[href]):not([role="tab"]):not([role="group"] *):not([data-hotkey-new]):not([class~="bg-white"]) { border-color: #1e3a34 !important; background: rgba(15, 23, 42, .7) !important; color: #d1fae5 !important; }
+html.dark .report-header .report-heading-icon :is(svg, svg[class]) { color: var(--color-emerald-300) !important; }
+html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(button, a[href]):not([role="tab"]):not([role="group"] *):not([data-hotkey-new]):not([class~="bg-white"]) { border-color: #1e3a34 !important; background: rgba(15, 23, 42, .7) !important; color: var(--color-emerald-100) !important; }
 html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header) [role="tablist"] { background: #0f172a !important; border-color: #1e293b !important; }
 html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header) [role="tab"]:not([data-state="active"]):not([aria-selected="true"]) { color: #94a3b8 !important; }
 

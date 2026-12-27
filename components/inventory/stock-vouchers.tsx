@@ -761,7 +761,7 @@ export default function StockVouchers({ voucherType }: StockVouchersProps) {
 
   return (
     <div className="voucher-list-page w-full max-w-full space-y-5" dir={appDir()}>
-      <VoucherListHero variant="board" icon={PackageOpen} title={<>{labels.listTitle}</>} addLabel={<>{labels.addLabel}</>} onNew={openNewDialog} />
+      <VoucherListHero icon={PackageOpen} title={<>{labels.listTitle}</>} addLabel={<>{labels.addLabel}</>} onNew={openNewDialog} />
 
       {/* تصميم 2026-11-21: نفس لوحة فواتير المبيعات (components/sales/sales-voucher-board) — لا طرف للسند فتظهر الملاحظة */}
       <SalesVoucherBoard

@@ -3,7 +3,7 @@
 import { useEffect } from "react"
 import { useTheme } from "next-themes"
 import { reapplyUserFont } from "@/lib/user-font"
-import { designAccent, designFont, designFontSize, designGridHeaderColor, designPrimary, designRowHeight, designSelectedRowColor, gridHeaderTextFor } from "@/lib/design-defaults"
+import { designAccent, designFont, designFontSize, designGridHeaderColor, designRowHeight, designSelectedRowColor, gridHeaderTextFor, primaryCss } from "@/lib/design-defaults"
 
 interface ThemeLoaderProps {
   userId?: string
@@ -71,7 +71,7 @@ export function ThemeLoader({ userId }: ThemeLoaderProps) {
           if (themeData && themeData.id) {
             // Apply theme settings to CSS variables
             const root = document.documentElement
-            root.style.setProperty("--primary", designPrimary(themeData.primary_color))
+            root.style.setProperty("--primary", primaryCss(themeData.primary_color))
             root.style.setProperty("--accent", designAccent(themeData.accent_color))
             root.style.setProperty("--radius", `${themeData.border_radius || 8}px`)
             // خط الثيم لم يعد يتجاوز خط المستخدم (--font-sans وحجم body كانا يُكتبان هنا بعد خط المستخدم فيلغيانه)

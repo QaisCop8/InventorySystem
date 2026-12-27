@@ -60,7 +60,7 @@ export function ApplicationMenu({ onNavigate }: ApplicationMenuProps) {
   }
 
   return <>
-    <button type="button" onClick={() => setOpen(true)} className="relative flex h-10 items-center gap-2 rounded-full bg-emerald-50 px-3.5 text-sm font-semibold text-emerald-700 ring-1 ring-emerald-200/70 transition hover:bg-emerald-100 hover:ring-emerald-300 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20 dark:hover:bg-emerald-500/20" aria-label={tr("قائمة التطبيقات")}>
+    <button type="button" onClick={() => setOpen(true)} className="relative flex h-10 items-center gap-2 rounded-md bg-white/10 px-3.5 text-sm font-semibold text-white transition hover:bg-white/20" aria-label={tr("قائمة التطبيقات")}>
       <Grid3X3 className="h-5 w-5"/><span className="hidden sm:inline">{tr("التطبيقات")}</span>
     </button>
     {open && <div className="fixed inset-0 z-[100] flex items-start justify-center bg-black/45 px-2 pt-8 pb-4 backdrop-blur-sm sm:pt-14" dir={appDir()} onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false) }}>

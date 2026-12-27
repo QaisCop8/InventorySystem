@@ -383,34 +383,31 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
   };
   const pageTitle = sectionTitles[activeSection] || SECTION_TITLES[activeSection] || "Noon ERP";
   const pagePath = (findPath(menuItems) || []).join(" › ");
-  const toolButtonClass = "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-white hover:text-emerald-600 hover:shadow-sm dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-emerald-300";
+  const toolButtonClass = "flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition";
 
   return (
     <header
-      className="user-typography relative flex h-14 items-center gap-2 border-b border-emerald-100/70 bg-gradient-to-b from-white to-emerald-50/40 px-3 shadow-[0_6px_20px_-16px_rgba(16,185,129,0.35)] md:h-16 md:gap-4 md:px-5 dark:border-white/5 dark:from-slate-900 dark:to-slate-900"
+      className="app-topbar user-typography relative flex h-14 items-center gap-2 bg-[var(--brand-bar)] px-3 text-white md:h-16 md:gap-4 md:px-5"
       dir={appDir()}
     >
       {/* لا backdrop-filter ولا z-index على <header>: كلاهما يحصر نافذة التطبيقات (position:fixed بملء الشاشة)
           داخل حدود الشريط بدل الشاشة كلها. */}
-      {/* خط تمييز ناعم أسفل الشريط */}
-      <span className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-l from-emerald-300/60 via-teal-200/40 to-transparent dark:from-emerald-500/30" />
 
       {/* البداية: التطبيقات + القائمة + عنوان الشاشة */}
       {/* min-w يحجز مكان زري التطبيقات والقائمة — على الجوال يُختصر العنوان فقط ولا تغطي الأدوات زر القائمة */}
       <div className="flex min-w-[4.75rem] shrink items-center gap-2 md:gap-3">
         <ApplicationMenu onNavigate={onSectionChange} />
         <RefButton
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-emerald-50 hover:text-emerald-600 dark:text-slate-400 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-300"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-white/85 transition hover:bg-white/15 hover:text-white"
           onClick={onMenuClick}
           aria-label={tr("القائمة")}
         >
           <Icons.Menu />
         </RefButton>
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="hidden h-8 w-1 shrink-0 rounded-full bg-gradient-to-b from-emerald-300 to-teal-200 md:block dark:from-emerald-500/60 dark:to-teal-500/30" />
           <div className="min-w-0">
-            <h1 className="truncate text-sm font-bold leading-tight text-slate-800 md:text-[17px] dark:text-slate-100">{pageTitle}</h1>
-            {pagePath && <p className="hidden truncate text-[11px] leading-tight text-slate-400 md:block">{pagePath}</p>}
+            <h1 className="truncate text-sm font-bold leading-tight text-white md:text-[17px]">{pageTitle}</h1>
+            {pagePath && <p className="hidden truncate text-[11px] leading-tight text-white/75 md:block">{pagePath}</p>}
           </div>
         </div>
       </div>
@@ -424,9 +421,9 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
       {/* النهاية: سياق العمل + الأدوات + المستخدم */}
       <div className="flex min-w-0 shrink items-center gap-1.5 md:shrink-0 md:gap-2.5">
         {/* الفرع والقسم والشركة — كبسولة واحدة */}
-        <div className="hidden items-center divide-x divide-x-reverse divide-emerald-100 rounded-full border border-emerald-100/80 bg-emerald-50/50 xl:flex dark:divide-white/10 dark:border-white/10 dark:bg-white/5">
+        <div className="hidden items-center divide-x divide-x-reverse divide-white/20 rounded-md border border-white/20 bg-white/10 xl:flex [&_option]:bg-popover [&_option]:text-popover-foreground">
           <label className="flex items-center gap-1.5 px-3 py-1.5" title={tr("الفرع النشط")}>
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-white/80" />
             <select
               className="max-w-[130px] cursor-pointer bg-transparent text-start text-sm font-medium outline-none"
               value={activeBranchId?.toString() || ""}
@@ -446,7 +443,7 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
                 ))
               )}
             </select>
-            <span className="rounded-full bg-white/90 px-2 py-0.5 text-[10px] text-emerald-700/80 shadow-sm dark:bg-white/10 dark:text-emerald-200">
+            <span className="rounded bg-white/15 px-2 py-0.5 text-[10px] text-white/90">
               {activeDepartment || user?.department || tr("القسم")}
             </span>
           </label>
@@ -454,9 +451,9 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
           {/* الشركة الحالية — التبديل يعيد تحميل النظام على الشركة الجديدة */}
           {myCompanies.length > 0 && (
             <label className="flex items-center gap-1.5 px-3 py-1.5" title={tr("الشركة")}>
-              <Building2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+              <Building2 className="h-3.5 w-3.5 shrink-0 text-white/80" />
               <select
-                className="max-w-[150px] cursor-pointer truncate bg-transparent text-sm font-medium text-card-foreground outline-none"
+                className="max-w-[150px] cursor-pointer truncate bg-transparent text-sm font-medium outline-none"
                 value={currentCompanyId ?? ""}
                 onChange={(e) => handleCompanyChange(Number(e.target.value))}
                 disabled={!!switchingCompanyName}
@@ -472,14 +469,14 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
                   );
                 })}
               </select>
-              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-white/75" />
             </label>
           )}
         </div>
 
         {/* الأدوات */}
         {/* الشاشات الضيقة: الأدوات تُمرَّر أفقياً بدل أن تتجاوز العرض */}
-        <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-full bg-slate-100/70 p-1 [scrollbar-width:none] md:overflow-visible dark:bg-white/5">
+        <div className="topbar-tools flex min-w-0 items-center gap-0.5 overflow-x-auto p-1 [scrollbar-width:none] md:overflow-visible">
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -523,14 +520,14 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
         {/* المستخدم */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <RefButton className="flex h-auto shrink-0 items-center gap-2 rounded-full p-1 transition hover:bg-emerald-50/70 md:py-1 md:pe-1 md:ps-3 dark:hover:bg-white/5">
+            <RefButton className="flex h-auto shrink-0 items-center gap-2 rounded-md p-1 transition hover:bg-white/15 md:py-1 md:pe-1 md:ps-3">
               <div className="hidden min-w-0 max-w-36 text-start xl:block">
-                <p className="truncate text-sm font-semibold leading-tight text-slate-700 dark:text-slate-200">{user?.fullName}</p>
-                <p className="truncate text-[11px] leading-tight text-slate-400">{user?.email}</p>
+                <p className="truncate text-sm font-semibold leading-tight text-white">{user?.fullName}</p>
+                <p className="truncate text-[11px] leading-tight text-white/75">{user?.email}</p>
               </div>
-              <Avatar className="h-8 w-8 bg-emerald-100 ring-2 ring-emerald-100 ring-offset-1 ring-offset-white md:h-9 md:w-9 dark:ring-emerald-500/20 dark:ring-offset-slate-900">
+              <Avatar className="h-8 w-8 bg-emerald-100 ring-1 ring-white/50 md:h-9 md:w-9">
                 <AvatarImage src={avatarUrl || undefined} alt={user?.fullName || ""} className="object-cover" />
-                <AvatarFallback className="bg-gradient-to-br from-emerald-300 to-teal-400 text-white"><Icons.User className="h-3.5 w-3.5 md:h-4 md:w-4" /></AvatarFallback>
+                <AvatarFallback className="bg-emerald-600 text-white"><Icons.User className="h-3.5 w-3.5 md:h-4 md:w-4" /></AvatarFallback>
               </Avatar>
             </RefButton>
           </DropdownMenuTrigger>

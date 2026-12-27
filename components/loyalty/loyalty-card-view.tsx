@@ -1,5 +1,6 @@
 "use client"
 
+import { useClassicGreen } from "@/hooks/use-classic-green"
 import { useEffect, useRef, useState } from "react"
 import JsBarcode from "jsbarcode"
 import { Crown, Loader2, Sparkles, XCircle } from "lucide-react"
@@ -18,6 +19,7 @@ const fmt = (value: number, digits = 2) => Number(value || 0).toLocaleString("en
 
 /** البطاقة الرقمية للنقاط الذهبية (/card/<token>): باركود رقم البطاقة يُمسح عند الكاشير + الرصيد. */
 export default function LoyaltyCardView({ token }: { token: string }) {
+  useClassicGreen()
   const [data, setData] = useState<CardData | null>(null)
   const [error, setError] = useState("")
   const barcodeRef = useRef<SVGSVGElement>(null)

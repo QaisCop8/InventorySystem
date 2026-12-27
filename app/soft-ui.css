@@ -8,7 +8,7 @@
   --soft-field-bg: #f6f8fa;
   --soft-field-border: #e1e6eb;
   --soft-field-hover: #cfd7df;
-  --soft-field-ring: color-mix(in srgb, var(--primary, #1f5f8b) 16%, transparent);
+  --soft-field-ring: color-mix(in srgb, var(--primary, #1d5a2e) 16%, transparent);
   --soft-radius: 8px;
   --soft-dialog-radius: 14px;
 }
@@ -36,7 +36,7 @@
 }
 :is(input, textarea, select, button[role=combobox]):not(:is(.pos-workspace, .ro-root, .au-root, .wj-control, [data-ui-free], table) *):not([data-ui-free], [type=checkbox], [type=radio]):is(:focus, :focus-visible) {
   background-color: var(--background, #fff);
-  border-color: var(--primary, #1f5f8b);
+  border-color: var(--primary, #1d5a2e);
   box-shadow: 0 0 0 3px var(--soft-field-ring);
   outline: none;
 }
@@ -84,7 +84,7 @@ label:is(.text-sm, .text-base):not(:is(.pos-workspace, .ro-root, .au-root, [data
 [role=dialog].border-4.border-emerald-600:not(.universal-dialog-inline, [data-ui-free]) {
   border-width: 1px;
   border-color: var(--border, #e1e6eb);
-  border-top: 3px solid var(--primary, #1f5f8b);
+  border-top: 3px solid var(--primary, #1d5a2e);
   border-radius: var(--soft-dialog-radius);
   box-shadow: 0 24px 60px -18px rgb(15 23 42 / 28%), 0 2px 8px rgb(15 23 42 / 6%);
   --tw-ring-shadow: 0 0 #0000;

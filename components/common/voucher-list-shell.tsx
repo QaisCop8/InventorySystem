@@ -1,114 +1,61 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { CalendarDays, Coins, FileText, Plus, TrendingUp, type LucideIcon } from "lucide-react"
+import { Plus, type LucideIcon } from "lucide-react"
 import "./voucher-list-theme.css"
 
-// قوالب صفحات قوائم الحركات (فواتير، إرساليات، سندات قبض/صرف/قيد، إشعارات، سندات المخزون):
-// رأس بنفس تصميم رأس الرئيسية (.page-hero) مع زر الإضافة (F5)، وبطاقات مؤشرات حديثة بألوان النظام.
+// قوالب صفحات قوائم الحركات (فواتير، إرساليات، سندات قبض/صرف/قيد، إشعارات، سندات المخزون) وصفحات الملفات:
+// رأس بسيط (عنوان + سطر التصنيف/التاريخ/الوصف + الأزرار، F5 للإضافة) وشريط مؤشرات بفواصل رفيعة (2026-12-27).
 // بطاقات البحث والجدول تُنسَّق عبر .voucher-list-page في voucher-list-theme.css.
 
-export function VoucherListHero({ title, subtitle, addLabel, onNew, icon: Icon = FileText, category = "الحركات", actions, addDisabled = false, variant = "board" }: {
+export function VoucherListHero({ title, subtitle, addLabel, onNew, category = "الحركات", actions, addDisabled = false }: {
   title: ReactNode
   subtitle?: ReactNode
   /** زر الإضافة (F5) — يُحذف لشاشة بلا إضافة (مثل تخطيط المشتريات) وتكفي `actions` */
   addLabel?: ReactNode
   onNew?: () => void
+  /** أيقونة الشاشة — لا تُعرض في الرأس البسيط */
   icon?: LucideIcon
-  /** النص الصغير فوق العنوان (الحركات / الملفات…) */
+  /** النص الصغير تحت العنوان (الحركات / الملفات…) */
   category?: ReactNode
   /** أزرار إضافية بجانب زر الإضافة (مثل الاستيراد) */
   actions?: ReactNode
   addDisabled?: boolean
-  /** board (الافتراضي منذ 2026-11-21): ترويسة النظام الموحدة — زمردي/فيروزي بشبكة وتوهج. default: الترويسة الخضراء القديمة */
-  variant?: "default" | "board"
 }) {
-  if (variant === "board") {
-    const today = new Date().toLocaleDateString(typeof document !== "undefined" && document.documentElement.dir === "ltr" ? "en-GB" : "ar-u-nu-latn", { weekday: "long", day: "numeric", month: "long" })
-    return (
-      // ترويسة «خط الأفق» (2026-11-30): بلا صندوق — أيقونة بحلقة ألوان، العنوان، خط تجري عليه نقطة ضوء حتى الأزرار
-      <header className="horizon-hero relative shrink-0">
-        <div className="horizon-top">
-          <span className="horizon-icon"><Icon className="h-6 w-6" /></span>
-          <h1 className="horizon-title">{title}</h1>
-          <span className="horizon-line" aria-hidden />
-          <div className="hero-actions horizon-actions">
-            {actions}
-            {onNew && <button type="button" data-hotkey-new onClick={onNew} disabled={addDisabled} className="horizon-add">
-              <Plus className="h-4 w-4" />
-              {addLabel}
-              <kbd dir="ltr">F5</kbd>
-            </button>}
-          </div>
-        </div>
-        <div className="horizon-sub">
-          <span className="horizon-chip">{category}</span>
-          <span className="horizon-date"><CalendarDays className="h-3.5 w-3.5" />{today}</span>
-          {subtitle && <span className="horizon-text">{subtitle}</span>}
-        </div>
-      </header>
-    )
-  }
+  const today = new Date().toLocaleDateString(typeof document !== "undefined" && document.documentElement.dir === "ltr" ? "en-GB" : "ar-u-nu-latn", { weekday: "long", day: "numeric", month: "long" })
   return (
-    // shrink-0: داخل صفحة flex-col بارتفاع ثابت (h-full) كانت الترويسة تنكمش لشريط عند كثرة المحتوى (طاولات المطعم)
-    <header className="page-hero relative shrink-0 overflow-hidden rounded-2xl px-5 py-5 sm:px-7">
-      <div className="pointer-events-none absolute -end-16 -top-24 h-64 w-64 rounded-full bg-white/15 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-28 start-1/3 h-56 w-56 rounded-full bg-teal-300/25 blur-3xl" />
-      <div className="pointer-events-none absolute inset-0 opacity-[0.12] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:18px_18px]" />
-      <div className="relative flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-4">
-          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur"><Icon className="h-7 w-7 text-white" /></span>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold text-emerald-50/90">{category}</p>
-            <h1 className="truncate text-2xl font-black text-white drop-shadow-sm sm:text-3xl">{title}</h1>
-            {subtitle && <p className="mt-1 text-sm text-emerald-50/85">{subtitle}</p>}
-          </div>
+    <header className="horizon-hero shrink-0">
+      <div className="horizon-heading">
+        <h1 className="horizon-title">{title}</h1>
+        <div className="horizon-sub">
+          <span>{category}</span>
+          <span>{today}</span>
+          {subtitle && <span>{subtitle}</span>}
         </div>
-        <div className="hero-actions flex flex-wrap items-center gap-2">
+      </div>
+      <div className="horizon-actions">
         {actions}
-        {onNew && <button
-          type="button"
-          data-hotkey-new
-          onClick={onNew}
-          disabled={addDisabled}
-          className="inline-flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-emerald-700 shadow-lg shadow-emerald-900/20 transition hover:bg-emerald-50 focus:outline-none focus:ring-4 focus:ring-white/40 disabled:cursor-not-allowed disabled:opacity-60"
-        >
+        {onNew && <button type="button" data-hotkey-new onClick={onNew} disabled={addDisabled} className="horizon-add">
           <Plus className="h-4 w-4" />
           {addLabel}
-          <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700" dir="ltr">F5</span>
+          <kbd dir="ltr">F5</kbd>
         </button>}
-        </div>
       </div>
     </header>
   )
 }
 
-const TONES = [
-  { icon: FileText, chip: "bg-emerald-100 text-emerald-700", bar: "from-emerald-500 to-teal-500" },
-  { icon: CalendarDays, chip: "bg-sky-100 text-sky-700", bar: "from-sky-500 to-cyan-500" },
-  { icon: Coins, chip: "bg-amber-100 text-amber-700", bar: "from-amber-500 to-orange-500" },
-  { icon: TrendingUp, chip: "bg-teal-100 text-teal-700", bar: "from-teal-500 to-emerald-500" },
-]
-
-export function VoucherStats({ stats }: { stats: { label: ReactNode; value: ReactNode }[] }) {
+/** شريط المؤشرات: أرقام متجاورة بفواصل رفيعة بلا صناديق ولا أيقونات */
+export function VoucherStats({ stats }: { stats: { label: ReactNode; value: ReactNode; hint?: ReactNode; danger?: boolean }[] }) {
   return (
-    <div className={`grid grid-cols-1 gap-2.5 sm:grid-cols-2 ${stats.length >= 4 ? "lg:grid-cols-4" : stats.length === 3 ? "lg:grid-cols-3" : ""}`}>
-      {stats.map((stat, index) => {
-        const tone = TONES[index % TONES.length]
-        const Icon = tone.icon
-        return (
-          <div key={index} className="relative overflow-hidden rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
-            <span className={`absolute inset-x-0 top-0 h-0.5 bg-gradient-to-l ${tone.bar}`} />
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="truncate text-[11px] font-semibold text-slate-500 dark:text-slate-400">{stat.label}</p>
-                <p className="mt-0.5 truncate text-lg font-extrabold leading-tight text-slate-900 dark:text-white" dir="ltr">{stat.value}</p>
-              </div>
-              <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${tone.chip}`}><Icon className="h-4 w-4" /></span>
-            </div>
-          </div>
-        )
-      })}
-    </div>
+    <dl className="stat-strip" data-count={Math.min(stats.length, 6)}>
+      {stats.map((stat, index) => (
+        <div key={index}>
+          <dt>{stat.label}</dt>
+          <dd data-danger={stat.danger || undefined}><span dir="ltr">{stat.value}</span></dd>
+          {stat.hint && <dd className="stat-hint">{stat.hint}</dd>}
+        </div>
+      ))}
+    </dl>
   )
 }

@@ -38,7 +38,11 @@ export async function loadOverview(branchIds: number[], all: boolean, canSwitch:
           COALESCE(SUM(amt) FILTER (WHERE vch_type = ${PURCHASE} AND d >= b.month_start), 0) - COALESCE(SUM(amt) FILTER (WHERE vch_type = ${PURCHASE_RETURN} AND d >= b.month_start), 0) AS purchases_month,
           COALESCE(SUM(amt) FILTER (WHERE vch_type = ${PURCHASE} AND d BETWEEN b.prev_start AND b.prev_end), 0) - COALESCE(SUM(amt) FILTER (WHERE vch_type = ${PURCHASE_RETURN} AND d BETWEEN b.prev_start AND b.prev_end), 0) AS purchases_prev,
           COALESCE(SUM(amt) FILTER (WHERE vch_type = ${RECEIPT} AND d >= b.month_start), 0) AS receipts_month,
-          COALESCE(SUM(amt) FILTER (WHERE vch_type IN (${PAYMENT}, ${CHEQUE_PAYMENT}) AND d >= b.month_start), 0) AS payments_month
+          COALESCE(SUM(amt) FILTER (WHERE vch_type IN (${PAYMENT}, ${CHEQUE_PAYMENT}) AND d >= b.month_start), 0) AS payments_month,
+          COALESCE(SUM(amt) FILTER (WHERE vch_type = ${RECEIPT} AND d = CURRENT_DATE), 0) AS receipts_today,
+          COUNT(*) FILTER (WHERE vch_type = ${RECEIPT} AND d = CURRENT_DATE) AS receipts_today_count,
+          COALESCE(SUM(amt) FILTER (WHERE vch_type IN (${PAYMENT}, ${CHEQUE_PAYMENT}) AND d = CURRENT_DATE), 0) AS payments_today,
+          COUNT(*) FILTER (WHERE vch_type IN (${PAYMENT}, ${CHEQUE_PAYMENT}) AND d = CURRENT_DATE) AS payments_today_count
         FROM v CROSS JOIN bounds b
       `,
       sql`
@@ -144,6 +148,10 @@ export async function loadOverview(branchIds: number[], all: boolean, canSwitch:
         purchasesPrevPeriod: round2(num(k.purchases_prev)),
         receiptsMonth: round2(num(k.receipts_month)),
         paymentsMonth: round2(num(k.payments_month)),
+        receiptsToday: round2(num(k.receipts_today)),
+        receiptsTodayCount: num(k.receipts_today_count),
+        paymentsToday: round2(num(k.payments_today)),
+        paymentsTodayCount: num(k.payments_today_count),
       },
       daily: mapNumbers(daily, ["sales", "purchases", "receipts", "invoices"]),
       monthly: mapNumbers(monthly, ["sales", "purchases", "receipts"]),

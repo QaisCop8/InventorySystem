@@ -4,28 +4,28 @@
   gap: 0;
   padding-top: 0;
   overflow: hidden;
-  border-radius: 18px;
+  border-radius: 10px;
   border: 1px solid #e2e8f0;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 4%), 0 12px 28px -22px rgb(15 23 42 / 35%);
+  box-shadow: none;
 }
 .voucher-list-page > [data-slot="card"] > [data-slot="card-header"] {
   padding-top: 14px;
   padding-bottom: 14px;
   margin-bottom: 16px;
-  background: linear-gradient(to left, #ecfdf5, #ffffff 70%);
-  border-bottom: 1px solid #d1fae5;
+  background: transparent;
+  border-bottom: 1px solid var(--border);
 }
 .voucher-list-page > [data-slot="card"] [data-slot="card-title"] {
   font-size: 15px;
   font-weight: 800;
-  color: #064e3b;
+  color: var(--color-emerald-900);
 }
 .voucher-list-page > [data-slot="card"] [data-slot="card-title"] > svg {
   box-sizing: content-box;
   padding: 7px;
   border-radius: 10px;
-  background: #d1fae5;
-  color: #047857;
+  background: var(--color-emerald-100);
+  color: var(--color-emerald-700);
 }
 .voucher-list-page > [data-slot="card"] [data-slot="card-content"] input:not([type="checkbox"]):not([type="radio"]) {
   border-radius: 10px;
@@ -33,148 +33,54 @@
 }
 .voucher-list-page > [data-slot="card"] [data-slot="card-content"] input:focus {
   background-color: #fff;
-  border-color: #34d399;
-  box-shadow: 0 0 0 4px rgb(16 185 129 / 14%);
+  border-color: var(--color-emerald-400);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-emerald-500) 14%, transparent);
 }
 
 .dark .voucher-list-page > [data-slot="card"] { background: #0b1220; border-color: #1e293b; box-shadow: none; }
-.dark .voucher-list-page > [data-slot="card"] > [data-slot="card-header"] { background: linear-gradient(to left, #052e2b, #0b1220 70%); border-bottom-color: #064e3b; }
-.dark .voucher-list-page > [data-slot="card"] [data-slot="card-title"] { color: #a7f3d0; }
-.dark .voucher-list-page > [data-slot="card"] [data-slot="card-title"] > svg { background: #064e3b; color: #6ee7b7; }
+.dark .voucher-list-page > [data-slot="card"] > [data-slot="card-header"] { background: transparent; border-bottom-color: #1e293b; }
+.dark .voucher-list-page > [data-slot="card"] [data-slot="card-title"] { color: var(--color-emerald-200); }
+.dark .voucher-list-page > [data-slot="card"] [data-slot="card-title"] > svg { background: var(--color-emerald-900); color: var(--color-emerald-300); }
 .dark .voucher-list-page > [data-slot="card"] [data-slot="card-content"] input:not([type="checkbox"]):not([type="radio"]) { background-color: #0f172a; }
 
-/* أزرار إضافية في رأس الصفحة الموحّد (VoucherListHero actions): زر شفاف بحد أبيض فوق التدرّج الأخضر —
-   أي Button (outline/default) يُمرَّر هناك يأخذ نفس الشكل. زر الإضافة (data-hotkey-new) يبقى أبيض. */
-.hero-actions button:not([data-hotkey-new]), .hero-actions a {
-  height: 44px;
-  border-radius: 12px;
-  border: 1px solid rgb(255 255 255 / 35%);
-  background: rgb(255 255 255 / 14%);
-  color: #fff;
-  font-weight: 700;
-  box-shadow: none;
-}
-.hero-actions button:not([data-hotkey-new]):hover:not(:disabled), .hero-actions a:hover { background: rgb(255 255 255 / 26%); }
-.hero-actions button:not([data-hotkey-new]):disabled { opacity: .6; }
-
-/* ===== ترويسة شاشات الدفتر اليومي (VoucherListHero variant="board") — 2026-11-21 =====
-   داكنة (حبر زمردي) بشبكة خفيفة وتوهج، بدل الترويسة الخضراء الفاتحة العامة */
-.board-hero {
-  border-radius: 28px;
-  padding: 26px 28px 24px;
-  color: #ecfdf5;
-  background:
-    radial-gradient(90% 140% at 0% 100%, rgba(167, 243, 208, .28) 0%, transparent 55%),
-    linear-gradient(150deg, #137a68 0%, #16917a 50%, #1fae8e 100%);
-  box-shadow: 0 24px 48px -34px rgba(4, 80, 60, .75), inset 0 1px 0 rgba(255, 255, 255, .12);
-}
-.board-hero-grid {
-  position: absolute; inset: 0; pointer-events: none; opacity: .35;
-  background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
-  background-size: 34px 34px;
-  mask-image: linear-gradient(to left, #000 10%, transparent 75%);
-}
-[dir="ltr"] .board-hero-grid { mask-image: linear-gradient(to right, #000 10%, transparent 75%); }
-.board-hero-orb {
-  position: absolute; inset-inline-end: -70px; top: -90px; width: 260px; height: 260px; border-radius: 999px; pointer-events: none;
-  background: radial-gradient(circle, rgba(52, 211, 153, .45) 0%, rgba(20, 184, 166, .12) 45%, transparent 70%);
-  filter: blur(6px);
-}
-.board-hero-icon {
-  display: grid; width: 60px; height: 60px; flex-shrink: 0; place-items: center; border-radius: 20px; color: #052e22;
-  background: linear-gradient(145deg, #6ee7b7, #2dd4bf);
-  box-shadow: 0 12px 26px -12px rgba(45, 212, 191, .9), inset 0 -3px 0 rgba(0,0,0,.12);
-  transform: rotate(-6deg);
-}
-[dir="ltr"] .board-hero-icon { transform: rotate(6deg); }
-.board-hero-chip { padding: 3px 11px; border-radius: 999px; background: rgba(110, 231, 183, .14); color: #a7f3d0; font-size: 11.5px; font-weight: 800; letter-spacing: .02em; border: 1px solid rgba(110, 231, 183, .25); }
-.board-hero-date { display: inline-flex; align-items: center; gap: 5px; color: rgba(236, 253, 245, .65); font-size: 11.5px; font-weight: 700; }
-.board-hero-title { margin-top: 6px; font-size: clamp(24px, 3vw, 34px); font-weight: 900; line-height: 1.15; letter-spacing: -.01em; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.board-hero-sub { margin-top: 4px; font-size: 13px; color: rgba(236, 253, 245, .7); }
-.board-hero-add {
-  display: inline-flex; height: 48px; align-items: center; gap: 10px; padding: 0 8px 0 18px; border-radius: 999px;
-  background: #ecfdf5; color: #064e3b; font-size: 14px; font-weight: 900;
-  box-shadow: 0 14px 28px -16px rgba(52, 211, 153, .9); transition: transform .15s, background .15s;
-}
-[dir="rtl"] .board-hero-add { padding: 0 18px 0 8px; }
-.board-hero-add:hover:not(:disabled) { background: #fff; transform: translateY(-1px); }
-.board-hero-add:disabled { opacity: .6; cursor: not-allowed; }
-.board-hero-plus { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 999px; background: #059669; color: #fff; }
-.board-hero-add kbd { padding: 2px 7px; border-radius: 8px; background: #d1fae5; color: #047857; font-size: 10px; font-weight: 900; font-family: inherit; }
-.board-hero-actions > button:not(.board-hero-add) { border-color: rgba(255,255,255,.2) !important; background: rgba(255,255,255,.08) !important; color: #ecfdf5 !important; }
-@media (max-width: 640px) {
-  .board-hero { padding: 20px 18px; border-radius: 22px; }
-  .board-hero-icon { width: 50px; height: 50px; border-radius: 16px; }
-  .board-hero-actions, .board-hero-add { width: 100%; justify-content: center; }
-}
-.dark .board-hero { background: radial-gradient(90% 140% at 0% 100%, rgba(52, 211, 153, .16) 0%, transparent 55%), linear-gradient(150deg, #0b4a3f 0%, #0e5c4d 50%, #117060 100%); }
-
-/* ===== ترويسة «خط الأفق» (VoucherListHero الافتراضي + لوحة المعلومات) — 2026-11-30 =====
-   بلا صندوق: أيقونة بحلقة ألوان تدور، العنوان، خط متدرّج تجري عليه نقطة ضوء حتى الأزرار، وتحته سطر
-   التصنيف/التاريخ/الوصف. (اختيار المستخدم من معاينة 3 تصاميم؛ الترويسة الخضراء السابقة .board-hero لم تعد مستخدمة.) */
-@property --horizon-ang { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
-.horizon-hero { padding: 6px 2px 10px; color: #052e25; }
-.horizon-top { display: flex; align-items: center; gap: 16px; min-width: 0; }
-.horizon-icon {
-  position: relative; display: grid; flex-shrink: 0; width: 52px; height: 52px; place-items: center; border-radius: 999px;
-  color: #047857; background: #ecfdf5;
-}
-.horizon-icon::before {
-  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 3px;
-  background: conic-gradient(from var(--horizon-ang), #10b981, #a3e635, #22d3ee, #10b981);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  animation: horizon-spin 8s linear infinite;
-}
-.horizon-icon > svg { position: relative; }
-@keyframes horizon-spin { to { --horizon-ang: 360deg; } }
-.horizon-title {
-  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: clamp(22px, 2.6vw, 32px); font-weight: 900; line-height: 1.25; letter-spacing: -.01em; color: #052e25;
-}
-.horizon-line { position: relative; flex: 1 1 40px; min-width: 40px; height: 1.5px; border-radius: 2px; background: linear-gradient(to left, #10b981, rgba(16, 185, 129, .06)); }
-[dir="ltr"] .horizon-line { background: linear-gradient(to right, #10b981, rgba(16, 185, 129, .06)); }
-.horizon-line::after {
-  content: ""; position: absolute; top: -3.25px; inset-inline-start: 0; width: 8px; height: 8px; border-radius: 99px;
-  background: #10b981; box-shadow: 0 0 12px #10b981; animation: horizon-travel 4s ease-in-out infinite;
-}
-@keyframes horizon-travel { from { inset-inline-start: 0; opacity: 1; } to { inset-inline-start: calc(100% - 8px); opacity: .15; } }
+/* ===== رأس الصفحة (VoucherListHero + لوحة المعلومات) — 2026-12-27 =====
+   عنوان وسطر ثانوي وأزرار بزوايا بسيطة؛ بلا أيقونة ولا تدرّج ولا حركة (حلّ محل «خط الأفق» المتحرك). */
+.horizon-hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 24px; padding: 4px 2px 6px; color: var(--foreground); }
+.horizon-heading { min-width: 0; flex: 1 1 260px; }
+.horizon-title { font-size: clamp(21px, 2.2vw, 28px); font-weight: 700; line-height: 1.3; letter-spacing: 0; color: var(--foreground); overflow-wrap: anywhere; }
+.horizon-sub { display: flex; flex-wrap: wrap; gap: 2px 0; margin-top: 2px; font-size: 13px; color: var(--muted-foreground); }
+.horizon-sub > span + span { margin-inline-start: 10px; padding-inline-start: 10px; border-inline-start: 1px solid var(--border); }
 .horizon-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.horizon-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 4px; padding-inline-start: 68px; font-size: 13px; color: #64748b; }
-.horizon-chip { padding: 1px 10px; border-radius: 99px; background: #e7f5ef; color: #047857; font-size: 11.5px; font-weight: 800; }
-.horizon-date { display: inline-flex; align-items: center; gap: 5px; color: #059669; font-weight: 800; }
-.horizon-text { min-width: 0; }
-
-/* الأزرار: الرئيسي (إضافة F5) متدرّج زمردي، والبقية كبسولات بيضاء بحد ناعم — تتغلب على .hero-actions الخضراء القديمة */
-.horizon-add {
-  display: inline-flex; height: 42px; align-items: center; gap: 8px; padding: 0 18px; border-radius: 999px; border: 0;
-  background: linear-gradient(135deg, #10b981, #0d9488); color: #fff; font-size: 14px; font-weight: 900; white-space: nowrap;
-  box-shadow: 0 10px 24px -10px rgba(13, 148, 136, .9); transition: transform .2s, box-shadow .2s;
+.horizon-add,
+.horizon-actions button:not(:where([role="group"] *)),
+.horizon-actions a {
+  display: inline-flex; height: 38px; align-items: center; justify-content: center; gap: 7px; padding: 0 14px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--card); color: var(--foreground);
+  font-size: 13.5px; font-weight: 600; white-space: nowrap; box-shadow: none; transition: border-color .15s, color .15s, background .15s;
 }
-.horizon-add:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 16px 30px -12px rgba(13, 148, 136, .9); }
-.horizon-add:disabled { opacity: .6; cursor: not-allowed; }
-.horizon-add kbd { padding: 1px 7px; border-radius: 99px; background: rgba(255, 255, 255, .22); color: #fff; font-size: 10px; font-weight: 900; font-family: inherit; }
-.horizon-hero .horizon-actions button:not(.horizon-add):not([role="group"] *), .horizon-hero .horizon-actions a, .horizon-ghost {
-  display: inline-flex; height: 42px; align-items: center; gap: 8px; padding: 0 16px; border-radius: 999px !important;
-  border: 1px solid #d5e2dd !important; background: rgba(255, 255, 255, .8) !important; color: #1e3a34 !important;
-  font-size: 13px; font-weight: 800; box-shadow: none !important; transition: border-color .2s, color .2s;
-}
-.horizon-hero .horizon-actions button:not(.horizon-add):not([role="group"] *):hover:not(:disabled), .horizon-hero .horizon-actions a:hover, .horizon-ghost:hover:not(:disabled) { border-color: #10b981 !important; color: #047857 !important; }
-.horizon-hero .horizon-actions button:not(.horizon-add):not([role="group"] *):disabled { opacity: .6; }
-
+.horizon-actions button:not(:where([role="group"] *)):hover:not(:disabled), .horizon-actions a:hover { border-color: var(--primary); color: var(--primary); }
+.horizon-actions button:disabled { opacity: .6; cursor: not-allowed; }
+.horizon-hero .horizon-add { border-color: var(--primary); background: var(--primary); color: #fff; }
+.horizon-hero .horizon-actions .horizon-add:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 86%, #000); color: #fff; }
+.horizon-add kbd { padding: 0 6px; border-radius: 4px; background: rgb(255 255 255 / 20%); font-family: inherit; font-size: 10.5px; font-weight: 600; }
 @media (max-width: 760px) {
-  .horizon-top { flex-wrap: wrap; }
-  .horizon-title { flex: 1 1 0; white-space: normal; }
-  .horizon-line { display: none; }
   .horizon-actions { width: 100%; }
-  .horizon-add { flex: 1; justify-content: center; }
-  .horizon-sub { padding-inline-start: 0; }
+  .horizon-add { flex: 1; }
 }
-@media (prefers-reduced-motion: reduce) { .horizon-icon::before, .horizon-line::after { animation: none; } }
 
-.dark .horizon-hero, .dark .horizon-title { color: #ecfdf5; }
-.dark .horizon-icon { background: #052e25; color: #6ee7b7; }
-.dark .horizon-sub { color: #94a3b8; }
-.dark .horizon-chip { background: #064e3b; color: #a7f3d0; }
-.dark .horizon-date { color: #34d399; }
-.dark .horizon-hero .horizon-actions button:not(.horizon-add):not([role="group"] *), .dark .horizon-hero .horizon-actions a, .dark .horizon-ghost { border-color: #1e3a34 !important; background: rgba(15, 23, 42, .7) !important; color: #d1fae5 !important; }
+/* ===== شريط المؤشرات (VoucherStats) ===== */
+.stat-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; border-block: 1px solid var(--border); }
+.stat-strip > div { min-width: 0; margin-top: -1px; margin-inline-start: -1px; padding: 10px 18px 11px; border-top: 1px solid var(--border); border-inline-start: 1px solid var(--border); }
+.stat-strip dt { font-size: 13px; color: var(--muted-foreground); overflow-wrap: anywhere; }
+.stat-strip dd { margin: 0; font-size: 21px; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; color: var(--foreground); overflow-wrap: anywhere; }
+.stat-strip dd > span { display: inline-block; }
+.stat-strip dd[data-danger] { color: #b42318; }
+.dark .stat-strip dd[data-danger] { color: #f08a7e; }
+.stat-strip dd.stat-hint { font-size: 12.5px; font-weight: 400; line-height: 1.5; color: var(--muted-foreground); }
+@media (min-width: 1024px) {
+  .stat-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .stat-strip[data-count="1"] { grid-template-columns: minmax(0, 1fr); }
+  .stat-strip[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat-strip[data-count="3"], .stat-strip[data-count="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stat-strip[data-count="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}

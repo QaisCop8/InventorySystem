@@ -24,6 +24,7 @@ import { AppModeShell } from "@/components/app-mode-shell"
 import { useWorkspace } from "@/contexts/workspace-context"
 import { WorkspacePane } from "@/components/workspace/workspace-pane"
 import { useBranchReloadKey } from "@/components/auth/use-branch-reload-key"
+import { useClassicGreen } from "@/hooks/use-classic-green"
 
 
 // Import all components
@@ -687,6 +688,8 @@ function resolveSectionNode(section: string | null, onOpenSection: (section: str
   return <WelcomeDashboard onOpenSection={onOpenSection} />
 }
 
+const CLASSIC_GREEN_SECTIONS = new Set(["pos-cashier", "restaurant-pos", "restaurant-kitchen"])
+
 export default function HomePage() {
   return (
     <Suspense fallback={null}>
@@ -987,6 +990,9 @@ function HomePageContent() {
     if (!requestGuardedNavigation(navigate, replaced)) return
     navigate()
   }
+
+  // الكاشير والمطعم يبقيان بالأخضر السابق (app/brand-colors.css)
+  useClassicGreen(CLASSIC_GREEN_SECTIONS.has(appSection || activeSection || ""))
 
   // مشغّل الكاشير/المطعم: شاشته وحدها بلا القائمة والشريط العلوي والتبويبات (components/app-mode-shell.tsx)
   if (appSection) {

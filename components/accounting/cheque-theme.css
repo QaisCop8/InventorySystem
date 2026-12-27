@@ -8,7 +8,7 @@
     linear-gradient(150deg, #137a68 0%, #16917a 50%, #1fae8e 100%) !important;
   color: #ffffff !important;
   border: 0 !important;
-  box-shadow: 0 8px 24px -12px rgb(5 150 105 / 45%) !important;
+  box-shadow: 0 8px 24px -12px color-mix(in srgb, var(--color-emerald-600) 45%, transparent) !important;
 }
 
 .dark .cheque-page-header {
@@ -52,44 +52,44 @@
 .cheque-page-header button[data-state="active"],
 .cheque-page-header button[aria-selected="true"] {
   background: #ffffff !important;
-  color: #047857 !important;
+  color: var(--color-emerald-700) !important;
   box-shadow: 0 6px 16px -8px rgb(0 0 0 / 35%);
   font-weight: 700;
 }
 
 .cheque-page-header button[data-state="active"] :is(span, svg),
 .cheque-page-header button[aria-selected="true"] :is(span, svg) {
-  color: #047857 !important;
+  color: var(--color-emerald-700) !important;
 }
 
 /* رؤوس الجداول ولوحات العمليات بألوان النظام (زمردي) */
 .cheque-table-header,
 .cheque-table-header :is(th, tr) {
-  background: #ecfdf5 !important;
-  color: #065f46 !important;
-  border-color: #a7f3d0 !important;
+  background: var(--color-emerald-50) !important;
+  color: var(--color-emerald-800) !important;
+  border-color: var(--color-emerald-200) !important;
 }
 
 .cheque-operation-panel {
   background: #f0fdf9 !important;
-  color: #064e3b !important;
-  border: 1px solid #a7f3d0;
+  color: var(--color-emerald-900) !important;
+  border: 1px solid var(--color-emerald-200);
 }
 
 .cheque-operation-panel :is(h2, p, small, label) {
-  color: #065f46 !important;
+  color: var(--color-emerald-800) !important;
 }
 
 .cheque-operation-panel :is(input, textarea) {
   background: #fff !important;
-  color: #064e3b !important;
-  border-color: #a7f3d0 !important;
+  color: var(--color-emerald-900) !important;
+  border-color: var(--color-emerald-200) !important;
 }
 
 .dark .cheque-table-header,
 .dark .cheque-table-header :is(th, tr),
 .dark .cheque-operation-panel {
-  background: #052e2b !important;
-  color: #a7f3d0 !important;
-  border-color: #065f46 !important;
+  background: var(--color-emerald-950) !important;
+  color: var(--color-emerald-200) !important;
+  border-color: var(--color-emerald-800) !important;
 }

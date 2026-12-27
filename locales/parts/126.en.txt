@@ -1,0 +1,49 @@
+{0} h ago
+1 day
+2 days
+{0} days
+{0} days
+same as {0}
+{0}% above {1}
+{0}% below {1}
+Invoices {0}
+Received today
+Vouchers {0}
+Paid today
+Overdue receivables
+Customers {0}, older than {1}
+the same period last month
+{0}% of sales
+Received minus paid
+Received {0}, paid {1}
+Amounts in {0}
+Loading today's work...
+Cheques due
+{0} today
+, {0} late
+, cheque
+, {0} late
+No cheques due today.
+All vouchers are approved.
+Customers late on payment
+Customers {0}
+Receivables aging
+Oldest amount: {0}
+Nothing older than {0}.
+Cash box balances
+Liquidity
+Other cash boxes ({0})
+No cash box balances.
+Sales, last 14 days
+, average invoice {0}
+Sales and purchases, last 12 months
+Bars are sales, the horizontal mark is purchases
+{0}: sales {1}, purchases {2}
+Quantity {0}
+No item sales this month.
+No customer sales this month.
+, not approved
+This month's sales by branch
+Sales by hour, last 30 days
+Peak {0}:00, invoices {1}
+Could not load today's work

@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react"
 import { isEnglish } from "@/lib/i18n"
 import { reapplyUserFont } from "@/lib/user-font"
-import { DESIGN, designAccent, designBackground, designFont, designFontSize, designPrimary, designText } from "@/lib/design-defaults"
+import { DESIGN, designAccent, designBackground, designFont, designFontSize, designPrimary, designText, primaryCss } from "@/lib/design-defaults"
 import { useTheme } from "next-themes"
 import { useAuth } from "@/components/auth/auth-context"
 
@@ -240,7 +240,7 @@ export function ThemeSettingsProvider({ children }: ThemeSettingsProviderProps) 
     const root = document.documentElement
 
     // Apply color variables
-    root.style.setProperty("--primary", settings.primary_color)
+    root.style.setProperty("--primary", primaryCss(settings.primary_color))
     root.style.setProperty("--primary-foreground", "#ffffff")
     root.style.setProperty("--secondary", settings.secondary_color)
     root.style.setProperty("--secondary-foreground", "#ffffff")
@@ -261,7 +261,7 @@ export function ThemeSettingsProvider({ children }: ThemeSettingsProviderProps) 
       root.style.setProperty("--border", DESIGN.border)
       root.style.setProperty("--input", DESIGN.border)
     }
-    root.style.setProperty("--ring", settings.primary_color)
+    root.style.setProperty("--ring", primaryCss(settings.primary_color))
 
     // Card styling based on card_style (الداكن: بطاقات من رموز .dark)
     if (settings.dark_mode) root.style.setProperty("--card-shadow", "0 4px 6px -1px rgb(0 0 0 / 0.3)")

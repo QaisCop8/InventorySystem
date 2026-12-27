@@ -8,13 +8,13 @@
   transition: background-color .15s, border-color .15s, box-shadow .15s;
 }
 .defs-page .defs-tab:hover { background: #f0fdf4; border-color: #bbf7d0; }
-.defs-page .defs-tab .defs-tab-icon { background: #ecfdf5; color: #047857; }
+.defs-page .defs-tab .defs-tab-icon { background: var(--color-emerald-50); color: var(--color-emerald-700); }
 .defs-page .defs-tab .defs-tab-hint { color: #64748b; }
 .defs-page .defs-tab[data-state="active"] {
-  background: linear-gradient(to left, #047857, #059669 55%, #0d9488) !important;
+  background: linear-gradient(to left, var(--color-emerald-700), var(--color-emerald-600) 55%, var(--color-teal-600)) !important;
   color: #fff !important;
   border-color: transparent;
-  box-shadow: 0 10px 22px -14px rgb(5 150 105 / 80%) !important;
+  box-shadow: 0 10px 22px -14px color-mix(in srgb, var(--color-emerald-600) 80%, transparent) !important;
 }
 .defs-page .defs-tab[data-state="active"] .defs-tab-icon { background: rgb(255 255 255 / 18%); color: #fff; }
 .defs-page .defs-tab[data-state="active"] .defs-tab-hint { color: rgb(236 253 245 / 85%); }
@@ -33,26 +33,26 @@
   padding-top: 14px;
   padding-bottom: 14px;
   margin-bottom: 16px;
-  background: linear-gradient(to left, #ecfdf5, #ffffff 70%);
-  border-bottom: 1px solid #d1fae5;
+  background: linear-gradient(to left, var(--color-emerald-50), #ffffff 70%);
+  border-bottom: 1px solid var(--color-emerald-100);
 }
 .defs-page [data-slot="card-title"] {
   font-size: 15px;
   font-weight: 800;
-  color: #064e3b;
+  color: var(--color-emerald-900);
 }
 .defs-page [data-slot="card-title"] > svg {
   box-sizing: content-box;
   padding: 7px;
   border-radius: 10px;
-  background: #d1fae5;
-  color: #047857 !important;
+  background: var(--color-emerald-100);
+  color: var(--color-emerald-700) !important;
 }
 
 /* نماذج الإضافة/التعديل داخل البطاقات */
 .defs-page [data-slot="card-content"] .bg-muted\/30.rounded-lg.border {
   border-radius: 14px;
-  border: 1px dashed #6ee7b7;
+  border: 1px dashed var(--color-emerald-300);
   background: linear-gradient(180deg, #f0fdf9, #ffffff);
 }
 .defs-page .erp-input,
@@ -67,8 +67,8 @@
 .defs-page [data-slot="card-content"] input:focus,
 .defs-page [data-slot="card-content"] select:focus {
   background-color: #fff;
-  border-color: #34d399;
-  box-shadow: 0 0 0 4px rgb(16 185 129 / 14%);
+  border-color: var(--color-emerald-400);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-emerald-500) 14%, transparent);
   outline: none;
 }
 
@@ -81,14 +81,14 @@
 }
 .defs-page [data-slot="card-content"] .space-y-3 > div[class*="rounded-lg"][class*="border"]:hover,
 .defs-page [data-slot="card-content"] .space-y-2 > div[class*="rounded-lg"][class*="border"]:hover {
-  border-color: #a7f3d0;
-  box-shadow: 0 8px 18px -14px rgb(5 150 105 / 55%);
+  border-color: var(--color-emerald-200);
+  box-shadow: 0 8px 18px -14px color-mix(in srgb, var(--color-emerald-600) 55%, transparent);
   transform: translateY(-1px);
 }
 .defs-page [data-slot="card-content"] div[class*="bg-primary/10"][class*="border-primary"] {
-  background: linear-gradient(to left, #ecfdf5, #f0fdfa) !important;
-  border-color: #34d399 !important;
-  box-shadow: inset -4px 0 0 #10b981, 0 8px 18px -14px rgb(5 150 105 / 55%) !important;
+  background: linear-gradient(to left, var(--color-emerald-50), #f0fdfa) !important;
+  border-color: var(--color-emerald-400) !important;
+  box-shadow: inset -4px 0 0 var(--color-emerald-500), 0 8px 18px -14px color-mix(in srgb, var(--color-emerald-600) 55%, transparent) !important;
 }
 
 /* الأزرار */
@@ -103,13 +103,13 @@
 
 /* الوضع الداكن */
 .dark .defs-page [data-slot="card"] { background: #0b1220; border-color: #1e293b; box-shadow: none; }
-.dark .defs-page [data-slot="card-header"] { background: linear-gradient(to left, #052e2b, #0b1220 70%); border-bottom-color: #064e3b; }
-.dark .defs-page [data-slot="card-title"] { color: #a7f3d0; }
-.dark .defs-page [data-slot="card-title"] > svg { background: #064e3b; color: #6ee7b7 !important; }
+.dark .defs-page [data-slot="card-header"] { background: linear-gradient(to left, var(--color-emerald-950), #0b1220 70%); border-bottom-color: var(--color-emerald-900); }
+.dark .defs-page [data-slot="card-title"] { color: var(--color-emerald-200); }
+.dark .defs-page [data-slot="card-title"] > svg { background: var(--color-emerald-900); color: var(--color-emerald-300) !important; }
 .dark .defs-page .defs-tab { color: #cbd5e1; }
-.dark .defs-page .defs-tab:hover { background: #052e2b; border-color: #065f46; }
-.dark .defs-page .defs-tab .defs-tab-icon { background: #052e2b; color: #6ee7b7; }
-.dark .defs-page [data-slot="card-content"] .bg-muted\/30.rounded-lg.border { background: #052e2b; border-color: #065f46; }
+.dark .defs-page .defs-tab:hover { background: var(--color-emerald-950); border-color: var(--color-emerald-800); }
+.dark .defs-page .defs-tab .defs-tab-icon { background: var(--color-emerald-950); color: var(--color-emerald-300); }
+.dark .defs-page [data-slot="card-content"] .bg-muted\/30.rounded-lg.border { background: var(--color-emerald-950); border-color: var(--color-emerald-800); }
 .dark .defs-page .erp-input,
 .dark .defs-page [data-slot="card-content"] input:not([type="checkbox"]):not([type="radio"]),
 .dark .defs-page [data-slot="card-content"] select { background-color: #0f172a; border-color: #334155; }
@@ -122,12 +122,12 @@
   overscroll-behavior: contain;
   padding: 2px 2px 6px 6px;
   scrollbar-width: thin;
-  scrollbar-color: #a7f3d0 transparent;
+  scrollbar-color: var(--color-emerald-200) transparent;
 }
 .defs-page [data-slot="card-content"] > div.space-y-3:last-child::-webkit-scrollbar,
 .defs-page [data-slot="card-content"] > div.space-y-2:last-child::-webkit-scrollbar { width: 6px; }
 .defs-page [data-slot="card-content"] > div.space-y-3:last-child::-webkit-scrollbar-thumb,
-.defs-page [data-slot="card-content"] > div.space-y-2:last-child::-webkit-scrollbar-thumb { background: #a7f3d0; border-radius: 999px; }
+.defs-page [data-slot="card-content"] > div.space-y-2:last-child::-webkit-scrollbar-thumb { background: var(--color-emerald-200); border-radius: 999px; }
 
 /* ───────── 2026-12-10: إعادة تصميم أحدث (ترويسة خط الأفق + صفوف مدمجة) ───────── */
 
@@ -136,7 +136,7 @@
 .defs-page .defs-stat {
   display: inline-flex; align-items: center; gap: 6px;
   height: 36px; padding: 0 12px; border-radius: 999px;
-  background: #fff; border: 1px solid #d1fae5; color: #047857;
+  background: #fff; border: 1px solid var(--color-emerald-100); color: var(--color-emerald-700);
   box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
 }
 .defs-page .defs-stat b { font-size: 15px; font-weight: 800; color: #0f172a; }
@@ -146,11 +146,11 @@
 .defs-page .defs-tabs { background: #f1f5f9 !important; border-color: #e2e8f0 !important; box-shadow: none !important; }
 .defs-page .defs-tab[data-state="active"] {
   background: #fff !important;
-  color: #064e3b !important;
-  border-color: #a7f3d0;
-  box-shadow: inset 0 -3px 0 #10b981, 0 6px 16px -12px rgb(5 150 105 / 60%) !important;
+  color: var(--color-emerald-900) !important;
+  border-color: var(--color-emerald-200);
+  box-shadow: inset 0 -3px 0 var(--color-emerald-500), 0 6px 16px -12px color-mix(in srgb, var(--color-emerald-600) 60%, transparent) !important;
 }
-.defs-page .defs-tab[data-state="active"] .defs-tab-icon { background: #10b981; color: #fff; }
+.defs-page .defs-tab[data-state="active"] .defs-tab-icon { background: var(--color-emerald-500); color: #fff; }
 .defs-page .defs-tab[data-state="active"] .defs-tab-hint { color: #64748b; }
 .defs-page .defs-tab:hover:not([data-state="active"]) { background: #fff; border-color: #e2e8f0; }
 
@@ -195,21 +195,21 @@
   font-size: 11px; font-weight: 700; white-space: nowrap;
 }
 .defs-page .defs-status::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
-.defs-page .defs-status.is-active { background: #ecfdf5; color: #047857; }
+.defs-page .defs-status.is-active { background: var(--color-emerald-50); color: var(--color-emerald-700); }
 .defs-page .defs-status.is-frozen { background: #fef3c7; color: #b45309; }
 .defs-page .defs-status.is-deleted { background: #ffe4e6; color: #be123c; }
 
 /* الوضع الداكن */
-.dark .defs-page .defs-stat { background: #0b1220; border-color: #064e3b; color: #6ee7b7; }
-.dark .defs-page .defs-stat b { color: #ecfdf5; }
+.dark .defs-page .defs-stat { background: #0b1220; border-color: var(--color-emerald-900); color: var(--color-emerald-300); }
+.dark .defs-page .defs-stat b { color: var(--color-emerald-50); }
 .dark .defs-page .defs-tabs { background: #0f172a !important; border-color: #1e293b !important; }
-.dark .defs-page .defs-tab[data-state="active"] { background: #0b1220 !important; color: #a7f3d0 !important; border-color: #065f46; }
+.dark .defs-page .defs-tab[data-state="active"] { background: #0b1220 !important; color: var(--color-emerald-200) !important; border-color: var(--color-emerald-800); }
 .dark .defs-page [data-slot="card-header"] { background: #0b1220; border-bottom-color: #1e293b; }
 .dark .defs-page [data-slot="card-title"] { color: #e2e8f0; }
 .dark .defs-page [data-slot="card-content"] :is(.space-y-3, .space-y-2) > div[class*="rounded-lg"][class*="border"] { background: #0b1220; border-color: #1e293b; }
-.dark .defs-page [data-slot="card-content"] :is(.space-y-3, .space-y-2) > div[class*="rounded-lg"][class*="border"]:hover { background: #052e2b; }
+.dark .defs-page [data-slot="card-content"] :is(.space-y-3, .space-y-2) > div[class*="rounded-lg"][class*="border"]:hover { background: var(--color-emerald-950); }
 .dark .defs-page [data-slot="card-content"] :is(.space-y-3, .space-y-2) > div[class*="rounded-lg"][class*="border"] h4 { color: #e2e8f0; }
 .dark .defs-page [data-slot="card-content"] :is(.space-y-3, .space-y-2) > div[class*="rounded-lg"][class*="border"] button[data-slot="button"]:hover { background: #1e293b !important; color: #f8fafc; }
-.dark .defs-page .defs-status.is-active { background: #052e2b; color: #6ee7b7; }
+.dark .defs-page .defs-status.is-active { background: var(--color-emerald-950); color: var(--color-emerald-300); }
 .dark .defs-page .defs-status.is-frozen { background: #451a03; color: #fcd34d; }
 .dark .defs-page .defs-status.is-deleted { background: #4c0519; color: #fda4af; }

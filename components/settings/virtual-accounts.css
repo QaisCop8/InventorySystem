@@ -10,7 +10,7 @@
   border: 1px solid #99f6e4 !important;
   border-radius: 8px !important;
   background: #f0fdfa !important;
-  color: #0f766e !important;
+  color: var(--color-teal-700) !important;
   box-shadow: none !important;
   cursor: pointer;
 }
@@ -26,6 +26,6 @@
 }
 
 .virtual-accounts-page .wj-cell .wj-cell-maker-btn:focus-visible {
-  outline: 2px solid #0d9488;
+  outline: 2px solid var(--color-teal-600);
   outline-offset: 2px;
 }

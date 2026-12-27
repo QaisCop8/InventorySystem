@@ -4,6 +4,7 @@
 // القائمة والأسعار من الخادم؛ السلة محفوظة على الجهاز؛ الطلب يُرسل «بانتظار التأكيد» حتى يقبله الموظف.
 // variant="store": صفحة الطلب أونلاين من المتجر (app/s/[token]، lib/pos-online-orders.ts) — بلا نادل/حساب، مع اسم وجوال
 // الزبون واستلام/توصيل، والطلب يصل لكاشير نقطة البيع «طلبات الزبائن».
+import { useClassicGreen } from "@/hooks/use-classic-green"
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { GuestAccessDialog, GuestProfilePopup, StoreLoyaltyDialog, type GuestAccessResult, type GuestProfileInitial, type LoyaltyJoinPreset } from "@/components/restaurant/guest-profile-popup"
 import { Crown, UserRoundPen, UserRoundPlus } from "lucide-react"
@@ -79,6 +80,7 @@ const STATUS: Record<GuestRequest["status"], { label: string; tone: string; icon
 }
 
 export default function GuestOrderView({ token, variant = "table" }: { token: string; variant?: Variant }) {
+  useClassicGreen()
   const isStore = variant === "store"
   const [data, setData] = useState<Data | null>(null)
   const [error, setError] = useState("")

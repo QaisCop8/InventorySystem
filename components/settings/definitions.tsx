@@ -14,7 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import PrimeDropdown from "@/components/common/FocusDropdown"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Plus, Edit, Building, MapPin, Package, Package2, Users, CreditCard, Settings, Trash2, Currency, Warehouse as WarehouseIcon, Ruler, Network, ShieldCheck } from "lucide-react"
+import { Plus, Edit, Building, MapPin, Package, Package2, Users, CreditCard, Trash2, Currency, ShieldCheck } from "lucide-react"
+import { VoucherListHero, VoucherStats } from "@/components/common/voucher-list-shell"
 import "./definitions-theme.css"
 import { BranchUsersDialog } from "./branch-users-dialog"
 import { UniversalToolbar } from "@/components/ui/universal-toolbar"
@@ -2523,28 +2524,13 @@ function Definitions() {
 
   return (
     <div className="defs-page min-h-full space-y-5 p-3 sm:p-5" dir={appDir()}>
-      {/* 2026-12-10: ترويسة «خط الأفق» الموحّدة (كباقي الشاشات) مع ملخص سريع للتعريفات كشرائح */}
-      <header className="horizon-hero relative shrink-0">
-        <div className="horizon-top">
-          <span className="horizon-icon"><Settings className="h-6 w-6" /></span>
-          <h1 className="horizon-title">{tr("الملفات والتعريفات")}</h1>
-          <span className="horizon-line" aria-hidden />
-          <div className="hero-actions horizon-actions defs-stats">
-            {[
-              { label: tr("الفروع"), value: branches.length, icon: Building },
-              { label: tr("المستودعات"), value: warehouses.filter((w: any) => w.status !== 3).length, icon: WarehouseIcon },
-              { label: tr("الوحدات"), value: units.length, icon: Ruler },
-              { label: tr("مراكز التكلفة"), value: costCenters.length, icon: Network },
-            ].map((stat) => (
-              <span key={stat.label} className="defs-stat"><stat.icon className="h-4 w-4" /><b>{stat.value}</b><small>{stat.label}</small></span>
-            ))}
-          </div>
-        </div>
-        <div className="horizon-sub">
-          <span className="horizon-chip">{tr("إدارة شاملة للنظام")}</span>
-          <span className="horizon-text">{tr("المدن والمستودعات والوحدات والتصنيفات والتعريفات المالية والفروع في مكان واحد")}</span>
-        </div>
-      </header>
+      <VoucherListHero title={tr("الملفات والتعريفات")} category={tr("إدارة شاملة للنظام")} subtitle={tr("المدن والمستودعات والوحدات والتصنيفات والتعريفات المالية والفروع في مكان واحد")} />
+      <VoucherStats stats={[
+        { label: tr("الفروع"), value: branches.length },
+        { label: tr("المستودعات"), value: warehouses.filter((w: any) => w.status !== 3).length },
+        { label: tr("الوحدات"), value: units.length },
+        { label: tr("مراكز التكلفة"), value: costCenters.length },
+      ]} />
 
       <Tabs defaultValue={DEFS_FOCUS_TAB[focusTarget] || "definitions"} className="w-full" dir={appDir()}>
         <TabsList className="defs-tabs mb-5 grid h-auto w-full grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm lg:grid-cols-4 dark:border-slate-800 dark:bg-slate-900">

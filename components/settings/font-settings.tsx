@@ -4,7 +4,7 @@ import { tr, appDir } from "@/lib/i18n"
 import type React from "react"
 import { createContext, useContext, useState, useEffect, useRef } from "react"
 import { applyUserFont, readUserFont, USER_FONT_STORAGE_KEY } from "@/lib/user-font"
-import { DESIGN, designFont, designFontSize, designGridHeaderColor, designRowHeight, designSelectedRowColor } from "@/lib/design-defaults"
+import { DESIGN, designFont, designFontSize, designGridHeaderColor, designPageBackground, designRowHeight, designSelectedRowColor } from "@/lib/design-defaults"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -143,7 +143,7 @@ export const FontSettings: React.FC = () => {
           gridHeaderFontFamily: designFont(data.datagrid_settings?.headerFontFamily),
           gridRowHeight: designRowHeight(data.datagrid_settings?.rowHeight),
           gridSelectedRowColor: designSelectedRowColor(data.datagrid_settings?.selectedRowColor),
-          pageBackground: /^#[0-9a-f]{6}$/i.test(String(data.datagrid_settings?.pageBackground || "")) ? String(data.datagrid_settings.pageBackground) : DESIGN.pageBackground,
+          pageBackground: designPageBackground(data.datagrid_settings?.pageBackground),
         })
       })
       .catch((error) => console.error("Failed to load user font settings", error))

@@ -53,7 +53,7 @@ export function RecordLink({ kind, id, children, className }: { kind: RecordKind
       title={tr(TITLES[kind])}
       onClick={open}
       onDoubleClick={(event) => event.stopPropagation()}
-      className={cn("record-link cursor-pointer text-[var(--primary,#1f5f8b)] underline-offset-2 hover:underline", className)}
+      className={cn("record-link cursor-pointer text-[var(--primary,#1d5a2e)] underline-offset-2 hover:underline", className)}
     >
       {children}
     </a>
