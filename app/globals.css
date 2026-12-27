@@ -2007,26 +2007,20 @@ td {
     border-radius: 1rem !important;
   }
 
-  /* بطاقات رأس الطلبية/الفاتورة بخلفية نعناعية هادئة (2026-12-25) والحقول بيضاء فوقها لتبرز. */
-  .sales-order-form-body > div > .grid > .sales-order-details-panel,
-  .sales-delivery-form .sales-delivery-details-grid > div {
+  /* بطاقات رأس الطلبية بخلفية نعناعية هادئة (2026-12-25) والحقول بيضاء فوقها لتبرز. (الفاتورة: voucher-paper.css) */
+  .sales-order-form-body > div > .grid > .sales-order-details-panel {
     border-radius: 0.75rem !important;
     border-color: #cfe7dd !important;
     background: linear-gradient(180deg, #eef8f3 0%, #f5fbf8 100%) !important;
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05) !important;
   }
 
-  :is(.sales-order-form-body > div > .grid > .sales-order-details-panel, .sales-delivery-form .sales-delivery-details-grid > div)
+  .sales-order-form-body > div > .grid > .sales-order-details-panel
     :is(input:not([type="checkbox"], [type="radio"], :disabled, [readonly]), textarea:not(:disabled, [readonly]), .p-dropdown:not(.p-disabled), .date-time-control) {
     background-color: #ffffff !important;
   }
 
-  .dark .sales-delivery-form .sales-delivery-details-grid > div {
-    border-color: #2d474b !important;
-    background: #183137 !important;
-  }
-
-  .dark :is(.sales-order-form-body > div > .grid > .sales-order-details-panel, .sales-delivery-form .sales-delivery-details-grid > div)
+  .dark .sales-order-form-body > div > .grid > .sales-order-details-panel
     :is(input:not([type="checkbox"], [type="radio"], :disabled, [readonly]), textarea:not(:disabled, [readonly]), .p-dropdown:not(.p-disabled), .date-time-control) {
     background-color: #0f2227 !important;
   }

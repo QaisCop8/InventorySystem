@@ -812,15 +812,15 @@ html[dir="rtl"] .wj-flexgrid .wj-header {
 }
 /* Tone per action, then explicit className tones (btn-danger …) win over the action default. */
 .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action-delete { --dgv-tone:#e11d48; --dgv-fill:#fff1f2; --dgv-ring:#fecdd3; }
-.wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action-edit { --dgv-tone:#4f46e5; --dgv-fill:#eef2ff; --dgv-ring:#c7d2fe; }
+.wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action-edit { --dgv-tone:var(--color-emerald-700); --dgv-fill:var(--color-emerald-50); --dgv-ring:var(--color-emerald-200); }
 .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action-add,
-.wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action-save { --dgv-tone:#059669; --dgv-fill:#ecfdf5; --dgv-ring:#a7f3d0; }
+.wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action-save { --dgv-tone:var(--color-emerald-700); --dgv-fill:var(--color-emerald-50); --dgv-ring:var(--color-emerald-200); }
 .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action-view,
-.wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action-search { --dgv-tone:#0284c7; --dgv-fill:#f0f9ff; --dgv-ring:#bae6fd; }
+.wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action-search { --dgv-tone:var(--color-emerald-700); --dgv-fill:var(--color-emerald-50); --dgv-ring:var(--color-emerald-200); }
 .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action-calendar,
 .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action-money { --dgv-tone:#d97706; --dgv-fill:#fffbeb; --dgv-ring:#fde68a; }
 .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action.btn-danger { --dgv-tone:#e11d48; --dgv-fill:#fff1f2; --dgv-ring:#fecdd3; }
-.wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action.btn-success { --dgv-tone:#059669; --dgv-fill:#ecfdf5; --dgv-ring:#a7f3d0; }
+.wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action.btn-success { --dgv-tone:var(--color-emerald-700); --dgv-fill:var(--color-emerald-50); --dgv-ring:var(--color-emerald-200); }
 .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action.btn-warning { --dgv-tone:#d97706; --dgv-fill:#fffbeb; --dgv-ring:#fde68a; }
 .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action:hover:not(:disabled) {
   background:var(--dgv-tone) !important;
@@ -851,12 +851,12 @@ html[dir="rtl"] .wj-flexgrid .wj-header {
 .dark .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action { --dgv-fill:#1e293b; --dgv-tone:#cbd5e1; --dgv-ring:#334155; box-shadow:none !important; }
 .dark .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action-delete,
 .dark .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action.btn-danger { --dgv-fill:#3b1720; --dgv-tone:#fda4af; --dgv-ring:#5f1f2e; }
-.dark .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action-edit { --dgv-fill:#1e1b4b; --dgv-tone:#a5b4fc; --dgv-ring:#312e81; }
+.dark .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action-edit { --dgv-fill:var(--color-emerald-950); --dgv-tone:var(--color-emerald-300); --dgv-ring:var(--color-emerald-800); }
 .dark .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action-add,
 .dark .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action-save,
-.dark .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action.btn-success { --dgv-fill:#052e24; --dgv-tone:#6ee7b7; --dgv-ring:#065f46; }
+.dark .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action.btn-success { --dgv-fill:var(--color-emerald-950); --dgv-tone:var(--color-emerald-300); --dgv-ring:var(--color-emerald-800); }
 .dark .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action-view,
-.dark .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action-search { --dgv-fill:#082f49; --dgv-tone:#7dd3fc; --dgv-ring:#075985; }
+.dark .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action-search { --dgv-fill:var(--color-emerald-950); --dgv-tone:var(--color-emerald-300); --dgv-ring:var(--color-emerald-800); }
 .dark .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action-calendar,
 .dark .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action-money,
 .dark .wj-flexgrid .wj-cell > button.wj-cell-maker-btn.dgv-action.btn-warning { --dgv-fill:#3b2a0a; --dgv-tone:#fcd34d; --dgv-ring:#78350f; }

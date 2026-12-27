@@ -26,7 +26,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsContent, TabsList } from "@/components/ui/tabs"
 import { UniversalToolbar } from "@/components/ui/universal-toolbar"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
 import Messages from "@/components/common/Messages"
@@ -34,7 +34,8 @@ import ProgressSpinner from "@/components/ProgressSpinner/ProgressSpinner"
 import DataGridView from "@/components/common/DataGridView"
 import AttachmentManager from "@/components/common/AttachmentManager"
 import AutoCompleteAccount from "@/components/customer/auto-complete-account"
-import AccountBalanceField from "@/components/common/account-balance-field"
+import AccountBalanceField, { type BalanceResult } from "@/components/common/account-balance-field"
+import "@/components/sales/voucher-paper.css"
 import { takeVoucherPrefill } from "@/lib/ai-voucher-prefill"
 import AccountSearchDialog, { type AccountItem } from "@/components/customer/account-search-dialog"
 import AccountCostCenters, { type JournalCostCenterSelection } from "@/components/customer/account-cost-centers"
@@ -57,8 +58,7 @@ import DateTimeControl from "@/components/common/date-time-control"
 import Util from "@/components/common/Util"
 import { useToast } from "@/hooks/use-toast"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Separator } from "@/components/ui/separator"
-import { FileText, Package, Calculator, MessageSquare, UserRound, Wallet, TrendingUp, Percent, Truck, BadgeCheck, PackageSearch, ClipboardList, Layers, Paperclip } from "lucide-react"
+import { Package, MessageSquare, Wallet, Truck, PackageSearch, ClipboardList, Layers, Paperclip } from "lucide-react"
 import { VoucherTabTrigger, voucherTabListClass } from "@/components/common/voucher-tabs"
 import { ShippingAddressDialog, shippingSummary, type ShippingInfo } from "@/components/sales/shipping-address-dialog"
 import { BillsPaymentDialog } from "@/components/sales/bills-payment-dialog"
@@ -577,7 +577,9 @@ export default function UnifiedSalesDelivery({
       ? "ملغي منطقياً"
       : form.status === 2
         ? (form.is_printed === 1 ? "معتمد - مطبوع" : "معتمد")
-        : ""
+        : form.id > 0 ? "بانتظار الاعتماد" : "مسودة"
+  const statusTone = form.status === 3 ? "is-void" : form.status === 2 || form.has_linked_invoice ? "is-done" : "is-wait"
+  const [partyBalance, setPartyBalance] = useState<BalanceResult | null>(null)
 
   const messagesRef = useRef<any>(null)
   // صلاحيات تسعير السند (lib/transaction-permission-definitions.ts VOUCHER_PRICING_ACTIONS): تعديل السعر/المبلغ،
@@ -1823,6 +1825,24 @@ export default function UnifiedSalesDelivery({
     return { subtotal: result.subtotal, discount: result.discount, tax: result.tax, total: result.total }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, form.discount_type, form.discount_value, form.vat_percent, form.vat_classification_id, itemVat.enabled, itemVat.version])
+
+  const money = (value: number) => Util.formatNumber(value || 0, Util.getSystemSetting(17))
+  // وضع العميل أسفل فاتورة المبيعات (لمن يملك صلاحية مشاهدة الرصيد فقط). الرصيد يشمل السند المحفوظ أصلاً، فـ«بعد
+  // الفاتورة» للفاتورة الجديدة فقط. حد الائتمان بعملة الأساس ⇐ يُقارَن حين يكون حساب العميل بعملة الأساس.
+  const standing = useMemo(() => {
+    if (voucherType !== SALES_INVOICE_VCH_TYPE || !form.account_id || form.status === 3 || !partyBalance?.allowed) return null
+    const balance = Number(partyBalance.balance || 0)
+    const inBase = Number(partyBalance.currency_id) === Number(baseCurrencyId)
+    const added = Number(partyBalance.currency_id) === Number(form.currency_id) ? totals.total : inBase ? totals.total * Number(form.rate || 1) : null
+    const isNew = !(form.id > 0)
+    const after = isNew ? (added === null ? null : balance + added) : balance
+    const limit = inBase ? Number(partyBalance.credit_limit || 0) : 0
+    const rows: { label: string; value: number; strong?: boolean; over?: boolean }[] = [{ label: tr("الرصيد الحالي"), value: balance }]
+    if (isNew && after !== null) rows.push({ label: tr("الرصيد بعد الفاتورة"), value: after })
+    if (limit > 0) rows.push({ label: tr("حد الائتمان"), value: limit })
+    if (limit > 0 && after !== null) rows.push({ label: limit - after < 0 ? tr("تجاوز الحد") : tr("المتبقي من الحد"), value: Math.abs(limit - after), strong: true, over: limit - after < 0 })
+    return rows
+  }, [voucherType, form.account_id, form.status, form.id, form.currency_id, form.rate, partyBalance, baseCurrencyId, totals.total])
 
   // الضريبة على مستوى الصنف: حقل "نسبة الضريبة" معطَّل ويعرض النسبة الفعلية للسند (ضريبة الأسطر ÷ الصافي)
   useEffect(() => {
@@ -3471,7 +3491,7 @@ export default function UnifiedSalesDelivery({
     >
       <DialogContent
           inline={openFullscreen}
-          className={`sales-delivery-form flex h-[calc(100dvh-1rem)] max-h-[92vh] w-[calc(100vw-1rem)] max-w-[1400px] flex-col overflow-hidden p-0 text-[13px] transition-shadow sm:h-[92vh] sm:w-[96vw] xl:w-[92vw] [&_label]:text-xs [&_input:not([type=checkbox])]:h-8 [&_input:not([type=checkbox])]:px-2.5 [&_.p-dropdown]:min-h-8 [&_.p-dropdown-label]:py-1.5 [&_.p-calendar]:h-8 [&_.p-calendar_input]:h-8 ${openFullscreen ? "!end-0 !top-0 !h-full !max-h-full !w-full !max-w-none !translate-x-0 !translate-y-0 !rounded-none" : ""}`}
+          className={`sales-delivery-form voucher-paper flex h-[calc(100dvh-1rem)] max-h-[92vh] w-[calc(100vw-1rem)] max-w-[1400px] flex-col overflow-hidden p-0 text-[13px] transition-shadow sm:h-[92vh] sm:w-[96vw] xl:w-[92vw] [&_label]:text-xs [&_input:not([type=checkbox])]:h-8 [&_input:not([type=checkbox])]:px-2.5 [&_.p-dropdown]:min-h-8 [&_.p-dropdown-label]:py-1.5 [&_.p-calendar]:h-8 [&_.p-calendar_input]:h-8 ${openFullscreen ? "!end-0 !top-0 !h-full !max-h-full !w-full !max-w-none !translate-x-0 !translate-y-0 !rounded-none" : ""}`}
           dir={appDir()}
           onPointerDownOutside={(event) => event.preventDefault()}
           onInteractOutside={(event) => event.preventDefault()}
@@ -3521,68 +3541,31 @@ export default function UnifiedSalesDelivery({
         />
 
         <div
-          className="relative min-h-0 flex-1 overflow-y-auto rounded-b-3xl bg-slate-50/60 px-3 py-2 sm:px-4 sm:py-3 [scrollbar-color:#94a3b8_transparent] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-400 [&::-webkit-scrollbar-track]:bg-transparent"
+          className="relative min-h-0 flex-1 overflow-y-auto px-3 pb-6 sm:px-6 [scrollbar-color:#94a3b8_transparent] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-400 [&::-webkit-scrollbar-track]:bg-transparent"
           style={{ scrollbarWidth: "thin" }}
           onKeyDown={handleFormEnterAsTab}
         >
           <ProgressSpinner loading={isSaving || isLoading} />
           <Messages innerRef={messagesRef} />
 
-          <DialogHeader className="voucher-title-bar mb-2 overflow-hidden rounded-xl bg-gradient-to-l from-emerald-600 via-emerald-600 to-teal-600 px-3 py-1.5 shadow-lg">
-            <DialogTitle className="flex flex-wrap items-center gap-2 text-lg font-extrabold tracking-tight text-white sm:text-xl">
-              <Package className="h-5 w-5" />
-              {TITLE}
-              {form.id > 0 ? (
-                <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold ring-1 ring-white/30">{form.vch_code}</span>
-              ) : (
-                <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold ring-1 ring-white/30">{tr("مسودة")}</span>
-              )}
-              {statusBadge && (
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${
-                    form.status === 3 ? "!px-4 !py-1 !text-base !font-extrabold bg-red-600 text-white ring-2 ring-white/70 shadow-lg" : "bg-amber-400/20 text-amber-50 ring-amber-200/40"
-                  }`}
-                >
-                  {statusBadge}
-                </span>
-              )}
-            </DialogTitle>
+          {/* رأس الورقة: العنوان والرقم والحالة والمجاميع في سطر واحد يبقى ظاهراً أثناء إدخال الأصناف */}
+          <DialogHeader className="vp-head">
+            <div className="vp-head-name">
+              <DialogTitle className="vp-title">{TITLE}</DialogTitle>
+              {form.id > 0 && <span className="vp-code" dir="ltr">{form.vch_code}</span>}
+              <span className={`vp-status ${statusTone}`}>{statusBadge}</span>
+            </div>
+            <dl className="vp-head-totals" aria-label={summaryLabel}>
+              <div><dt>{tr("المجموع الفرعي")}</dt><dd dir="ltr">{money(totals.subtotal)}</dd></div>
+              <div><dt>{tr("الخصم")}</dt><dd dir="ltr">{money(-totals.discount)}</dd></div>
+              <div><dt>{tr("الضريبة")}</dt><dd dir="ltr">{money(totals.tax)}</dd></div>
+              <div className="is-total"><dt>{tr("الإجمالي")}</dt><dd dir="ltr">{money(totals.total)}</dd></div>
+            </dl>
           </DialogHeader>
 
-          <div className="voucher-summary-bar sticky top-0 z-40 mb-2 rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50 shadow-md">
-            <div className="flex flex-wrap items-center justify-between gap-3 p-2.5">
-              <div className="flex items-center gap-2">
-                <TrendingUp className="h-5 w-5 text-emerald-700" />
-                <span className="text-sm font-medium">{summaryLabel}</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-4 text-sm">
-                <div className="flex flex-col items-end">
-                  <span className="text-xs text-muted-foreground">{tr("المجموع الفرعي")}</span>
-                  <span className="font-semibold">{Util.formatNumber(totals.subtotal, Util.getSystemSetting(17))}</span>
-                </div>
-                <div className="flex flex-col items-end">
-                  <span className="text-xs text-muted-foreground">{tr("الخصم")}</span>
-                  <span className="font-semibold text-red-600">-{Util.formatNumber(totals.discount, Util.getSystemSetting(17))}</span>
-                </div>
-                <div className="flex flex-col items-end">
-                  <span className="text-xs text-muted-foreground">{tr("الضريبة")}</span>
-                  <span className="font-semibold">{Util.formatNumber(totals.tax, Util.getSystemSetting(17))}</span>
-                </div>
-                <Separator orientation="vertical" className="hidden h-10 md:block" />
-                <div className="flex flex-col items-end">
-                  <span className="text-xs text-muted-foreground">{tr("الإجمالي")}</span>
-                  <span className="text-lg font-bold text-emerald-700">{Util.formatNumber(totals.total, Util.getSystemSetting(17))}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
           <div className="sales-delivery-details-grid grid min-w-0 items-start gap-2">
-            <div className="min-w-0 space-y-1.5 rounded-xl border border-slate-200 bg-white p-2 shadow-sm sm:p-2.5">
-            <div className="flex items-center gap-2 text-sm font-bold text-emerald-700">
-              <FileText className="h-3.5 w-3.5" />
-              {tr("تفاصيل السند")}
-            </div>
+            <div className="space-y-2">
+              <h3 className="vp-heading">{tr("تفاصيل السند")}</h3>
               {/* سطر 1: الفرع · دفتر السندات · رقم السند — سطر 2: تاريخ السند · العملة · سعر الصرف (3 أعمدة حسب عرض البطاقة، globals.css) */}
               <div className="voucher-header-grid grid gap-2">
                   <TransactionBranchField
@@ -3666,17 +3649,14 @@ export default function UnifiedSalesDelivery({
               </div>
             </div>
 
-            <div className="min-w-0 space-y-1.5 rounded-xl border border-slate-200 bg-white p-2 shadow-sm sm:p-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className={`flex items-center gap-2 text-sm font-bold ${isSalesmanVoucher ? "text-violet-700" : "text-emerald-700"}`}>
-                  {isSalesmanVoucher ? <BadgeCheck className="h-3.5 w-3.5" /> : <UserRound className="h-3.5 w-3.5" />}
-                  {isSalesmanVoucher ? tr("تفاصيل المندوب") : tr("تفاصيل العميل")}
-                </div>
+            <div className="space-y-2">
+              <div className="vp-heading flex flex-wrap items-center justify-between gap-2">
+                <h3>{isSalesmanVoucher ? tr("تفاصيل المندوب") : isPurchaseDeliveryVoucher ? tr("تفاصيل المورد") : tr("تفاصيل العميل")}</h3>
                 {(supportsShipping || supportsBillsPayment) && (
                   <div className="flex flex-wrap items-center gap-1.5">
                     {supportsShipping && (
                       <Button type="button" size="sm" variant="outline" className="h-7 max-w-[260px] gap-1 truncate px-2 text-xs" title={shippingText || tr("عنوان الشحن")} onClick={() => setShippingOpen(true)}>
-                        <Truck className="h-3.5 w-3.5 shrink-0 text-sky-600" />
+                        <Truck className="h-3.5 w-3.5 shrink-0" />
                         <span className="truncate">{shippingText ? tr("عنوان الشحن: {0}", shippingText) : tr("عنوان الشحن")}</span>
                       </Button>
                     )}
@@ -3701,13 +3681,13 @@ export default function UnifiedSalesDelivery({
               )}
               {supportsBillsPayment && <BillsPaymentDialog open={billsPaymentOpen} onOpenChange={setBillsPaymentOpen} voucherId={form.id > 0 ? form.id : null} />}
               {(isFromConsignment || isConsignmentReturn) && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-xs">
-                  <span className="flex items-center gap-1.5 font-semibold text-violet-800">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-2.5 py-1.5 text-xs">
+                  <span className="flex items-center gap-1.5 font-semibold text-foreground">
                     <PackageSearch className="h-3.5 w-3.5" />
                     {consignmentCode ? tr("من ارسالية برسم البيع: {0}", consignmentCode) : tr("لم تُختر ارسالية برسم البيع بعد")}
                   </span>
                   {!isLocked && !(form.id > 0) && (
-                    <Button type="button" size="sm" variant="outline" className="h-7 border-violet-300 bg-white px-2 text-xs text-violet-700 hover:bg-violet-100" onClick={() => setConsignmentPickerOpen(true)}>
+                    <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => setConsignmentPickerOpen(true)}>
                       {consignmentCode ? tr("تغيير الارسالية") : tr("اختيار الارسالية")}
                     </Button>
                   )}
@@ -3734,7 +3714,7 @@ export default function UnifiedSalesDelivery({
                   </div>
                   <div className="grid gap-1.5">
                     <Label>{tr("ملاحظة")}</Label>
-                    <div className="flex h-9 items-center rounded-md border border-violet-100 bg-violet-50/60 px-2.5 text-xs text-violet-800">
+                    <div className="flex h-9 items-center rounded-md border border-border bg-muted/40 px-2.5 text-xs text-muted-foreground">
                       {isConsignmentReturn ? tr("يُرجَع المتبقي من الارسالية إلى المستودع") : tr("البضاعة بعهدة المندوب حتى تُفوتر أو تُرجَع")}
                     </div>
                   </div>
@@ -3776,7 +3756,7 @@ export default function UnifiedSalesDelivery({
                     className="text-start"
                   />
                 </div>
-                <AccountBalanceField accountId={form.account_id} refreshKey={`${form.id}-${form.status}`} className="col-span-1 grid gap-1.5" />
+                <AccountBalanceField accountId={form.account_id} refreshKey={`${form.id}-${form.status}`} className="col-span-1 grid gap-1.5" onResult={setPartyBalance} />
               </div>}
 
               {/* سطر 2: نوع الفاتورة بجانب المندوب والمنطقة */}
@@ -3839,9 +3819,9 @@ export default function UnifiedSalesDelivery({
               </div>
             </div>
 
-            <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-2 shadow-sm col-span-full sm:p-2.5">
+            <div className="col-span-full">
               {/* سطر واحد: سند يدوي · تاريخه · التصنيف الضريبي · النوع · مقاصة · كود المقاصة — يلتف على الشاشات الضيقة */}
-              <div className="flex flex-wrap items-end gap-3 [&>div]:min-w-[150px] [&>div]:flex-1">
+              <div className="vp-tax-row flex flex-wrap items-end gap-3 [&>div]:flex-1">
                 <div className="grid gap-1.5">
                   <Label htmlFor="vch-manual-code">{tr("سند يدوي")}</Label>
                   <Input
@@ -3942,7 +3922,7 @@ export default function UnifiedSalesDelivery({
             </div>
           </div>
 
-          <Tabs dir={appDir()} value={activeTab} onValueChange={setActiveTab} className="mt-2">
+          <Tabs dir={appDir()} value={activeTab} onValueChange={setActiveTab} className="mt-4">
             <TabsList dir={appDir()} className={voucherTabListClass}>
               <VoucherTabTrigger value="items" icon={Package} count={items.filter((r) => r.product_id).length}>{tr("الاصناف")}</VoucherTabTrigger>
               {showAccountsTab && <VoucherTabTrigger value="accounts" icon={Wallet}>{tr("تفاصيل حسابات الاصناف")}</VoucherTabTrigger>}
@@ -3953,7 +3933,7 @@ export default function UnifiedSalesDelivery({
             </TabsList>
 
             <fieldset className="contents">
-              <TabsContent value="items" className="mt-2 min-h-[300px] space-y-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+              <TabsContent value="items" className="mt-3 min-h-[300px] space-y-2">
                 {useItemCards ? (
                   <VoucherItemCards
                     items={items}
@@ -4017,7 +3997,7 @@ export default function UnifiedSalesDelivery({
               </TabsContent>
 
               {showAccountsTab && (
-                <TabsContent value="accounts" className="mt-4 min-h-[360px] space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                <TabsContent value="accounts" className="mt-3 min-h-[300px] space-y-3">
                   <div className="voucher-lines-grid w-full max-w-full overflow-x-auto">
                     <DataGridView
                       key={`sales-delivery-accounts-${gridResetToken}-${form.id}-${form.status}`}
@@ -4036,10 +4016,10 @@ export default function UnifiedSalesDelivery({
                 </TabsContent>
               )}
 
-              <TabsContent value="extra_data" className="mt-4 min-h-[360px] space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+              <TabsContent value="extra_data" className="mt-3 min-h-[300px] space-y-4">
                 {!isDeliveryVoucher && (
-                  <div className="space-y-3 rounded-xl border border-slate-200 p-3">
-                    <div className="text-sm font-bold text-slate-600">{tr("الحسابات")}</div>
+                  <div className="space-y-3">
+                    <h3 className="vp-heading">{tr("الحسابات")}</h3>
                     {vanCar && <div className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">{tr("حساب الصندوق مقفل على صندوق السيارة «{0}»", vanCar.name)}</div>}
                     <div className="grid gap-3 md:grid-cols-2">
                       <AutoCompleteAccount voucherCurrencyId={Number(form.currency_id) || null}
@@ -4118,24 +4098,24 @@ export default function UnifiedSalesDelivery({
                 </>}
               </TabsContent>
 
-              <TabsContent value="quantities" className="mt-4 min-h-[360px] rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+              <TabsContent value="quantities" className="mt-3 min-h-[300px]">
                 <div className="overflow-x-auto">
-                  <table className="w-full border-collapse text-sm">
+                  <table className="vp-table w-full border-collapse text-sm">
                     <thead>
-                      <tr className="bg-slate-50">
-                        <th className="border border-slate-200 px-3 py-2 text-start">{tr("رقم الصنف")}</th>
-                        <th className="border border-slate-200 px-3 py-2 text-start">{tr("اسم الصنف")}</th>
-                        <th className="border border-slate-200 px-3 py-2 text-start">{tr("الكمية المطلوبة")}</th>
-                        <th className="border border-slate-200 px-3 py-2 text-start">{tr("الرصيد الحالي بالمخزون")}</th>
+                      <tr>
+                        <th>{tr("رقم الصنف")}</th>
+                        <th>{tr("اسم الصنف")}</th>
+                        <th>{tr("الكمية المطلوبة")}</th>
+                        <th>{tr("الرصيد الحالي بالمخزون")}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {items.filter((r) => r.product_id).map((row, i) => (
                         <tr key={i}>
-                          <td className="border border-slate-200 px-3 py-2">{row.product_code}</td>
-                          <td className="border border-slate-200 px-3 py-2">{row.product_name}</td>
-                          <td className="border border-slate-200 px-3 py-2">{row.quantity ?? 0}</td>
-                          <td className="border border-slate-200 px-3 py-2">
+                          <td>{row.product_code}</td>
+                          <td>{row.product_name}</td>
+                          <td>{row.quantity ?? 0}</td>
+                          <td>
                             {row.product_id != null && stockByProductId[row.product_id] !== undefined ? stockByProductId[row.product_id] : "-"}
                           </td>
                         </tr>
@@ -4145,7 +4125,7 @@ export default function UnifiedSalesDelivery({
                 </div>
               </TabsContent>
 
-              <TabsContent value="notes" className="mt-4 min-h-[360px] rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+              <TabsContent value="notes" className="mt-3 min-h-[300px]">
                 <div className="grid gap-1.5">
                   <Label className="flex items-center gap-2">
                     <MessageSquare className="h-3.5 w-3.5" />
@@ -4155,22 +4135,19 @@ export default function UnifiedSalesDelivery({
                 </div>
               </TabsContent>
 
-              <TabsContent value="attachments" className="mt-4 min-h-[360px] rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+              <TabsContent value="attachments" className="mt-3 min-h-[300px]">
                 <AttachmentManager modelName="voucher" recordId={form.id > 0 ? form.id : null} disabled={isLocked} />
               </TabsContent>
 
             </fieldset>
           </Tabs>
 
-          <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="vp-foot">
             <fieldset disabled={isLocked} className="contents">
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-                <div className="mb-4 flex items-center gap-2 text-sm font-bold text-emerald-700">
-                  <Percent className="h-3.5 w-3.5" />
-                  {tr("الخصومات والضرائب")}
-                </div>
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
+              <div>
+                <h3 className="vp-heading">{tr("الخصومات والضرائب")}</h3>
+                <div className="mt-3 space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
                     <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                       <Label>{tr("نوع الخصم")}</Label>
                       <PrimeDropdown
@@ -4255,41 +4232,25 @@ export default function UnifiedSalesDelivery({
               </div>
             </fieldset>
 
-            <div className="voucher-summary-bar rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50 p-4 shadow-sm sm:p-5">
-              <div className="mb-4 flex items-center gap-2 text-sm font-bold text-emerald-700">
-                <Calculator className="h-3.5 w-3.5" />
-                {tr("ملخص المبالغ")}
-              </div>
-              <div className="space-y-3">
-                <div className="flex items-center justify-between py-1">
-                  <span className="text-muted-foreground">{tr("مجموع الكميات:")}</span>
-                  <span className="font-semibold">{Util.formatNumber(quantityTotal, Util.getSystemSetting(17))}</span>
-                </div>
-                {weightTotal > 0 && (
-                  <div className="flex items-center justify-between py-1">
-                    <span className="text-muted-foreground">{tr("الوزن الإجمالي:")}</span>
-                    <span className="font-semibold" dir="ltr">{weightTotal.toLocaleString("en-US", { maximumFractionDigits: 2 })} kg{weightTotal >= 1000 ? ` (${(weightTotal / 1000).toLocaleString("en-US", { maximumFractionDigits: 3 })} t)` : ""}</span>
-                  </div>
-                )}
-                <div className="flex items-center justify-between py-1">
-                  <span className="text-muted-foreground">{tr("المجموع الفرعي:")}</span>
-                  <span className="font-semibold">{Util.formatNumber(totals.subtotal, Util.getSystemSetting(17))}</span>
-                </div>
-                <div className="flex items-center justify-between py-1">
-                  <span className="text-muted-foreground">{tr("الخصم:")}</span>
-                  <span className="font-semibold text-red-600">-{Util.formatNumber(totals.discount, Util.getSystemSetting(17))}</span>
-                </div>
-                <div className="flex items-center justify-between py-1">
-                  <span className="text-muted-foreground">{tr("الضريبة:")}</span>
-                  <span className="font-semibold">{Util.formatNumber(totals.tax, Util.getSystemSetting(17))}</span>
-                </div>
-                <Separator className="my-2" />
-                <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-white/70 p-3">
-                  <span className="text-base font-bold">{tr("المجموع الكلي:")}</span>
-                  <span className="text-xl font-bold text-emerald-700">{Util.formatNumber(totals.total, Util.getSystemSetting(17))}</span>
-                </div>
-              </div>
-            </div>
+            {standing && (
+              <section>
+                <h3 className="vp-heading">{tr("وضع العميل")}</h3>
+                {standing.map((row) => <div key={row.label} className={`vp-line ${row.strong ? "is-strong" : ""} ${row.over ? "is-over" : ""}`}><span>{row.label}</span><span dir="ltr">{money(row.value)}</span></div>)}
+                <p className="vp-hint">{tr("بعملة العميل {0}، الموجب مدين", partyBalance?.currency_code || "")}</p>
+              </section>
+            )}
+
+            <section>
+              <h3 className="vp-heading">{tr("ملخص المبالغ")}</h3>
+              <div className="vp-line"><span>{tr("مجموع الكميات")}</span><span dir="ltr">{money(quantityTotal)}</span></div>
+              {weightTotal > 0 && (
+                <div className="vp-line"><span>{tr("الوزن الإجمالي")}</span><span dir="ltr">{weightTotal.toLocaleString("en-US", { maximumFractionDigits: 2 })} kg{weightTotal >= 1000 ? ` (${(weightTotal / 1000).toLocaleString("en-US", { maximumFractionDigits: 3 })} t)` : ""}</span></div>
+              )}
+              <div className="vp-line"><span>{tr("المجموع الفرعي")}</span><span dir="ltr">{money(totals.subtotal)}</span></div>
+              <div className="vp-line"><span>{tr("الخصم")}</span><span dir="ltr">{money(-totals.discount)}</span></div>
+              <div className="vp-line"><span>{tr("الضريبة")}</span><span dir="ltr">{money(totals.tax)}</span></div>
+              <div className="vp-total"><span>{tr("المجموع الكلي")}</span><span dir="ltr">{money(totals.total)}</span></div>
+            </section>
           </div>
         </div>
 

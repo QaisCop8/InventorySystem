@@ -421,7 +421,7 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
       {/* النهاية: سياق العمل + الأدوات + المستخدم */}
       <div className="flex min-w-0 shrink items-center gap-1.5 md:shrink-0 md:gap-2.5">
         {/* الفرع والقسم والشركة — كبسولة واحدة */}
-        <div className="hidden items-center divide-x divide-x-reverse divide-white/20 rounded-md border border-white/20 bg-white/10 xl:flex [&_option]:bg-popover [&_option]:text-popover-foreground">
+        <div data-ui-free className="hidden items-center divide-x divide-x-reverse divide-white/20 rounded-md border border-white/20 bg-white/10 xl:flex [&_option]:bg-popover [&_option]:text-popover-foreground">
           <label className="flex items-center gap-1.5 px-3 py-1.5" title={tr("الفرع النشط")}>
             <MapPin className="h-3.5 w-3.5 shrink-0 text-white/80" />
             <select

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsContent, TabsList } from "@/components/ui/tabs"
 import { UniversalToolbar } from "@/components/ui/universal-toolbar"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
 import { amountDecimals } from "@/lib/decimals"
@@ -36,8 +36,8 @@ import PrimeDropdown from "@/components/common/FocusDropdown"
 import DateTimeControl from "@/components/common/date-time-control"
 import Util from "@/components/common/Util"
 import { useToast } from "@/hooks/use-toast"
-import { FileText, Package, Calculator, MessageSquare, RefreshCw, Layers, Wallet } from "lucide-react"
-import { voucherTabTriggerClass, voucherTabIconClass, voucherTabListClass } from "@/components/common/voucher-tabs"
+import { FileText, Package, Calculator, MessageSquare, RefreshCw } from "lucide-react"
+import { VoucherTabTrigger, voucherTabListClass } from "@/components/common/voucher-tabs"
 import { readVoucherClipboard, writeVoucherClipboard, type VoucherClipboardPayload } from "@/lib/voucher-clipboard"
 import TransactionBranchField from "@/components/common/transaction-branch-field"
 import { useWorkspaceTabActive } from "@/contexts/workspace-tab-context"
@@ -2703,28 +2703,10 @@ export default function UnifiedStockVoucher({
                 أول عنصر بترتيب DOM — يظهر في أقصى اليمين دائماً، بصرف النظر عن أي تعارض في تتالي
                 الاتجاه عبر بوابة Radix Dialog/Tabs. */}
             <TabsList dir={appDir()} className={voucherTabListClass}>
-              <TabsTrigger value="items" className={voucherTabTriggerClass}>
-                <span className={voucherTabIconClass}><Package className="h-3.5 w-3.5" /></span>
-                {tr("الاصناف")}
-                <span className="min-w-[1.5rem] rounded-full bg-emerald-100 px-1.5 py-0.5 text-center text-[11px] font-bold tabular-nums text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">
-                  {items.filter((r) => r.product_id).length}
-                </span>
-              </TabsTrigger>
-              <TabsTrigger value="quantities" className={voucherTabTriggerClass}>
-                <span className={voucherTabIconClass}><Layers className="h-3.5 w-3.5" /></span>
-                {tr("تفاصيل كميات الصنف")}
-              </TabsTrigger>
-              {isUseVoucher && (
-                <TabsTrigger value="accounts" className={voucherTabTriggerClass}>
-                  <span className={voucherTabIconClass}><Wallet className="h-3.5 w-3.5" /></span>
-                  {tr("تفاصيل حسابات الاصناف")}
-                </TabsTrigger>
-              )}
-              <TabsTrigger value="notes" className={voucherTabTriggerClass}>
-                <span className={voucherTabIconClass}><MessageSquare className="h-3.5 w-3.5" /></span>
-                {tr("ملاحظات")}
-                {String(form.note || "").trim() ? <span className="h-2 w-2 rounded-full bg-amber-400 ring-2 ring-amber-100" /> : null}
-              </TabsTrigger>
+              <VoucherTabTrigger value="items" count={items.filter((r) => r.product_id).length}>{tr("الاصناف")}</VoucherTabTrigger>
+              <VoucherTabTrigger value="quantities">{tr("تفاصيل كميات الصنف")}</VoucherTabTrigger>
+              {isUseVoucher && <VoucherTabTrigger value="accounts">{tr("تفاصيل حسابات الاصناف")}</VoucherTabTrigger>}
+              <VoucherTabTrigger value="notes" dot={!!String(form.note || "").trim()}>{tr("ملاحظات")}</VoucherTabTrigger>
             </TabsList>
 
             <fieldset className="contents">

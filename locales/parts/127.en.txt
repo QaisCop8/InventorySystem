@@ -1,0 +1,8 @@
+Supplier details
+Customer standing
+Balance after invoice
+Over the limit by
+Left of the limit
+In the customer's currency {0}; positive means they owe
+Total weight
+Grand total

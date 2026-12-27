@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { formatAmount } from "@/lib/decimals"
 
-type BalanceResult = { allowed: boolean; balance?: number; side?: string; currency_code?: string; credit_limit?: number }
+export type BalanceResult = { allowed: boolean; currency_id?: number | null; balance?: number; side?: string; currency_code?: string; credit_limit?: number }
 
 // عدد الخانات وفواصل الآلاف حسب إعدادات السندات العامة
 const fmt = (value: number) => formatAmount(Math.abs(value))
@@ -16,13 +16,15 @@ const fmt = (value: number) => formatAmount(Math.abs(value))
  * يظهر الرقم فقط لمن يملك صلاحية "السماح بمشاهدة رصيد الحساب في الحركات"، وإلا يُعرض مخفياً.
  * refreshKey: يُعاد الحساب عند تغيّره (مثلاً بعد حفظ/ترحيل السند أو فتح سند آخر).
  */
-export default function AccountBalanceField({ accountId, refreshKey, label = "الرصيد", className = "grid gap-1.5", inputClassName = "bg-slate-50", labelClassName }: {
+export default function AccountBalanceField({ accountId, refreshKey, label = "الرصيد", className = "grid gap-1.5", inputClassName = "bg-slate-50", labelClassName, onResult }: {
   accountId: number | string | null | undefined
   refreshKey?: unknown
   label?: string
   className?: string
   inputClassName?: string
   labelClassName?: string
+  /** نتيجة الرصيد للشاشة نفسها (وضع العميل أسفل الفاتورة) — تُمرَّر دالة ثابتة كـ setState */
+  onResult?: (result: BalanceResult | null) => void
 }) {
   const id = Number(accountId) || 0
   const [result, setResult] = useState<BalanceResult | null>(null)
@@ -39,6 +41,8 @@ export default function AccountBalanceField({ accountId, refreshKey, label = "ا
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [id, refreshKey])
+
+  useEffect(() => { onResult?.(loading ? null : result) }, [result, loading, onResult])
 
   const denied = result?.allowed === false
   const balance = Number(result?.balance || 0)

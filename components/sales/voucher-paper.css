@@ -1,0 +1,69 @@
+/* الفاتورة كورقة (unified-sales-delivery.tsx — كل أنواع فواتير وإرساليات المبيعات/المشتريات) — 2026-12-27.
+   سطح واحد بلا بطاقات: عناوين فوق خط داكن، حقول رمادية ناعمة، ومجموع نهائي بخط مزدوج. */
+.voucher-paper {
+  --vp-ground: var(--card, #fff);
+  --vp-rule: var(--foreground);
+  --vp-wait: #8a5a00;
+  --vp-late: #b42318;
+  gap: 0;
+  background: var(--vp-ground);
+}
+.dark .voucher-paper { --vp-wait: #e3b04b; --vp-late: #f08a7e; }
+
+.voucher-paper .vp-head {
+  position: sticky; top: 0; z-index: 40; display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+  gap: 4px 28px; margin: 0 0 12px; padding: 10px 0 8px; border-bottom: 1px solid var(--border); background: var(--vp-ground); text-align: start;
+}
+.voucher-paper .vp-head-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; }
+.voucher-paper .vp-title { font-size: 23px !important; font-weight: 700; line-height: 1.35; letter-spacing: 0; color: var(--foreground); }
+.voucher-paper .vp-code { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--primary); }
+.voucher-paper .vp-status { font-size: 13.5px; font-weight: 700; color: var(--primary); }
+.voucher-paper .vp-status.is-wait { color: var(--vp-wait); }
+.voucher-paper .vp-status.is-void { padding: 1px 12px; border: 2px solid currentColor; font-size: 16px; color: var(--vp-late); }
+.voucher-paper .vp-head-totals { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 22px; margin: 0; }
+.voucher-paper .vp-head-totals > div { display: flex; align-items: baseline; gap: 6px; }
+.voucher-paper .vp-head-totals dt { font-size: 12.5px; color: var(--muted-foreground); }
+.voucher-paper .vp-head-totals dd { margin: 0; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.voucher-paper .vp-head-totals .is-total dd { font-size: 21px; font-weight: 700; }
+
+.voucher-paper .vp-heading { min-height: 30px; padding-bottom: 5px; border-bottom: 1.5px solid var(--vp-rule); font-size: 15px; font-weight: 700; line-height: 1.5; color: var(--foreground); }
+.voucher-paper .vp-heading h3 { font: inherit; }
+.voucher-paper .vp-heading button { height: 24px; margin-block: -1px; box-shadow: none; }
+.voucher-paper .sales-delivery-details-grid { gap: 16px 36px; }
+
+.voucher-paper .vp-foot { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 24px 48px; margin-top: 20px; }
+@container (min-width: 760px) {
+  .voucher-paper .vp-foot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 1080px) {
+  .voucher-paper .vp-foot:has(> :nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.voucher-paper .vp-line { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.voucher-paper :is(.vp-line, .vp-total) > span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.voucher-paper .vp-line.is-strong { font-weight: 700; }
+.voucher-paper .vp-line.is-over { color: var(--vp-late); }
+.voucher-paper .vp-total { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-top: -1px; padding: 9px 0; border-top: 1.5px solid var(--vp-rule); border-bottom: 3px double var(--vp-rule); font-size: 21px; font-weight: 700; }
+.voucher-paper .vp-hint { padding-top: 6px; font-size: 12.5px; color: var(--muted-foreground); }
+
+.voucher-paper .vp-table th { padding: 7px 10px; border-bottom: 1.5px solid var(--vp-rule); text-align: start; font-weight: 600; color: var(--muted-foreground); }
+.voucher-paper .vp-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); }
+
+/* حقول السند في globals.css بيضاء بإطار سميك و!important داخل طبقة components؛ المهم في طبقة base يغلبها.
+   :not(#_) يرفع الخصوصية فوق قواعد الوضع الداكن في الطبقة نفسها. */
+@layer base {
+  .voucher-paper:not(#_) .vp-tax-row > div { min-width: 150px !important; }
+  .voucher-paper:not(#_) select:disabled { opacity: .6; }
+  .voucher-paper:not(#_) .date-time-control-icon { color: var(--color-emerald-700) !important; }
+  .dark .voucher-paper:not(#_) .date-time-control-icon { color: var(--color-emerald-300) !important; }
+  .voucher-paper:not(#_) :is(input:not([type="checkbox"], [type="radio"], .date-time-control-input), select, textarea, .p-dropdown, .date-time-control):not(.wj-control *, [role="dialog"] [role="dialog"] *) {
+    border: 1px solid var(--soft-field-border) !important;
+    background: var(--soft-field-bg) !important;
+    box-shadow: none !important;
+  }
+  .voucher-paper:not(#_) :is(input:not([type="checkbox"], [type="radio"], .date-time-control-input), select, textarea):focus:not(.wj-control *),
+  .voucher-paper:not(#_) :is(.p-dropdown.p-focus, .date-time-control:focus-within) {
+    border-color: var(--primary) !important;
+    background: var(--vp-ground) !important;
+    box-shadow: 0 0 0 3px var(--soft-field-ring) !important;
+  }
+}

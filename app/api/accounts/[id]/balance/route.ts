@@ -19,7 +19,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (!allowed) return NextResponse.json({ allowed: false })
 
     const row = (await sql`
-      SELECT a.id, a.currency_id,
+      SELECT a.id, COALESCE(a.currency_id, (SELECT MIN(base.id) FROM currency base)) currency_id,
         COALESCE(c.currency_code, (SELECT base.currency_code FROM currency base ORDER BY base.id LIMIT 1), '') currency_code,
         COALESCE(a.max_balance_amount, 0)::float8 credit_limit,
         COALESCE((
@@ -43,6 +43,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       allowed: true,
       balance,
       side: balance > 0.0005 ? "مدين" : balance < -0.0005 ? "دائن" : "",
+      currency_id: Number(row.currency_id) || null,
       currency_code: String(row.currency_code || ""),
       credit_limit: Number(row.credit_limit || 0),
     })
