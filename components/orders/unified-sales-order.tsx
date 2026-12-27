@@ -398,6 +398,8 @@ function UnifiedSalesOrder({
   const toast = useRef<Toast | null>(null);
   const message = useRef<any>(null);
   // صلاحيات تسعير الطلبية (VOUCHER_PRICING_ACTIONS): تعديل السعر/المبلغ، خصم الصنف، الخصم العام، نسبة الضريبة
+  // طلبية الشراء: الطرف مورد لا عميل (العناوين والرسائل والطباعة)
+  const isPurchase = Number(vch_type) === 2
   const canPricing = useVoucherPricingPermission(Number(vch_type) || 1)
   const denyPricing = (action: VoucherPricingAction) => Util.showErrorMessage(message, tr("لا توجد لديك صلاحية {0}", voucherPricingPermissionLabel(Number(vch_type) || 1, action)))
   // رسالة SMS للعميل (lib/sms.ts)
@@ -2154,11 +2156,11 @@ function UnifiedSalesOrder({
     }
 
     if (state.formData.customer_id === 0) {
-      Util.showErrorMessage(message, tr("يجب ادخال العميل"))
+      Util.showErrorMessage(message, isPurchase ? tr("يجب ادخال المورد") : tr("يجب ادخال العميل"))
       return false
     }
     if (!state.formData.customer_name.trim()) {
-      Util.showErrorMessage(message, tr("يجب ادخال اسم العميل"))
+      Util.showErrorMessage(message, isPurchase ? tr("يجب ادخال اسم المورد") : tr("يجب ادخال اسم العميل"))
       return false
     }
     if (CollectionView.items.length === 0 || !CollectionView?.items[0]?.id) {
@@ -2254,18 +2256,18 @@ function UnifiedSalesOrder({
       const lines = (items || []).filter((item: any) => (Number(item?.product_id ?? item?.id) || 0) > 0 || String(item?.name || item?.product_name || "").trim())
       const document: PrintDocument = {
         voucherTypeId: 1,
-        title: tr("طلبية مبيعات"),
+        title: isPurchase ? tr("طلبية شراء") : tr("طلبية مبيعات"),
         code: String(order?.order_number || ""),
         date: String(order?.order_date || "").slice(0, 10),
         copyLabel: alreadyPrinted ? tr("نسخة") : tr("نسخة اصلية"),
         auditSource: "order",
         auditVoucherId: Number(order?.id) || null,
         fields: [
-          { label: tr("العميل"), value: order?.customer_name || "" },
+          { label: isPurchase ? tr("المورد") : tr("العميل"), value: order?.customer_name || "" },
           { label: tr("المرجع"), value: order?.reference_number || "" },
-          { label: tr("رقم طلبية العميل"), value: order?.customer_order_no || "" },
+          { label: isPurchase ? tr("رقم طلبية المورد") : tr("رقم طلبية العميل"), value: order?.customer_order_no || "" },
           { label: tr("استلمت بواسطة"), value: order?.received_by || "" },
-          { label: tr("هاتف العميل"), value: order?.customer_phone || "" },
+          { label: isPurchase ? tr("هاتف المورد") : tr("هاتف العميل"), value: order?.customer_phone || "" },
           { label: tr("المندوب"), value: order?.salesman_name || (salesmen as any[]).find((salesman) => String(salesman.id) === String(order?.salesman ?? order?.salesman_id ?? ""))?.name || "" },
         ],
         columns: [
@@ -3358,11 +3360,11 @@ function UnifiedSalesOrder({
         const warehouseName = warehouse?.name || groupLines[0]?.store_name || (storeId ? `مستودع ${storeId}` : "بدون مستودع")
         const document: PrintDocument = {
           voucherTypeId: 1,
-          title: tr("طلبية مبيعات — {0}", warehouseName),
+          title: isPurchase ? tr("طلبية شراء — {0}", warehouseName) : tr("طلبية مبيعات — {0}", warehouseName),
           code: String(state.formData.order_number || ""),
           date: String(state.formData.order_date || "").slice(0, 10),
           fields: [
-            { label: tr("العميل"), value: state.formData.customer_name || "" },
+            { label: isPurchase ? tr("المورد") : tr("العميل"), value: state.formData.customer_name || "" },
             { label: tr("المستودع"), value: warehouseName },
             { label: tr("المندوب"), value: (state.formData as any).salesman || "" },
           ],
@@ -3428,7 +3430,7 @@ function UnifiedSalesOrder({
   const reportColumns = [
     { key: "order_number", label: tr("رقم الطلبية"), width: "120px" },
     { key: "order_date", label: tr("التاريخ"), width: "100px" },
-    { key: "customer_name", label: tr("اسم العميل"), width: "200px" },
+    { key: "customer_name", label: isPurchase ? tr("اسم المورد") : tr("اسم العميل"), width: "200px" },
 
     { key: "total_amount", label: tr("المبلغ"), width: "100px" },
     { key: "salesman", label: tr("المندوب"), width: "120px" },
@@ -3772,7 +3774,7 @@ function UnifiedSalesOrder({
               }}
             />
             <VoucherPaperHead
-              title={Number(vch_type) === 2 ? tr("طلبية شراء") : tr("طلبية مبيعات")}
+              title={isPurchase ? tr("طلبية شراء") : tr("طلبية مبيعات")}
               id={Number(state.formData.id) || 0}
               code={state.formData.order_number ?? ""}
               badges={orderBadges}
@@ -4085,14 +4087,14 @@ function UnifiedSalesOrder({
               {/* معلومات العميل (يسار) */}
               {/* ===================== */}
               <div className="sales-order-details-panel min-w-0 space-y-3">
-                <h3 className="vp-heading">{tr("معلومات العميل")}</h3>
+                <h3 className="vp-heading">{isPurchase ? tr("معلومات المورد") : tr("معلومات العميل")}</h3>
 
                   <div className="sales-order-customer-fields grid grid-cols-12 gap-3">
 
                     {/* رقم العميل */}
                     <div className="col-span-12 md:col-span-5">
                       <Label htmlFor="customer_code" className="text-sm font-medium">
-                        {tr("رقم العميل *")}
+                        {isPurchase ? tr("رقم المورد *") : tr("رقم العميل *")}
                       </Label>
                       <div className="flex gap-2">
                         <Input
@@ -4115,13 +4117,13 @@ function UnifiedSalesOrder({
                           }
                           }
                           className="min-w-0 flex-1 text-start"
-                          placeholder={tr("رقم العميل ")}
+                          placeholder={isPurchase ? tr("رقم المورد") : tr("رقم العميل ")}
 
                         />
                         <button
                           type="button"
-                          title={tr("بحث عن عميل")}
-                          aria-label={tr("بحث عن عميل")}
+                          title={isPurchase ? tr("بحث عن مورد") : tr("بحث عن عميل")}
+                          aria-label={isPurchase ? tr("بحث عن مورد") : tr("بحث عن عميل")}
                           onClick={() => setShowCustomerSearch(true)}
                           className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
                         >
@@ -4133,7 +4135,7 @@ function UnifiedSalesOrder({
 
                     {/* اسم العميل */}
                     <div className="col-span-12 md:col-span-4">
-                      <Label>{tr("اسم العميل *")}</Label>
+                      <Label>{isPurchase ? tr("اسم المورد *") : tr("اسم العميل *")}</Label>
                       <Input
                         ref={customerNameRef}
                         value={state.formData.customer_name ?? ""}
@@ -4151,7 +4153,7 @@ function UnifiedSalesOrder({
 
                     {/* هاتف */}
                     <div className="col-span-4">
-                      <Label>{tr("هاتف العميل")}</Label>
+                      <Label>{isPurchase ? tr("هاتف المورد") : tr("هاتف العميل")}</Label>
                       <Input
                         value={state.formData.customer_phone ?? ""}
                         maxLength={15}
@@ -4179,7 +4181,7 @@ function UnifiedSalesOrder({
                     </div>
                     {/* رقم طلبية العميل */}
                     <div className="col-span-4">
-                      <Label>{tr("رقم طلبية العميل")}</Label>
+                      <Label>{isPurchase ? tr("رقم طلبية المورد") : tr("رقم طلبية العميل")}</Label>
                       <Input
                         value={state.formData.customer_order_no ?? ""}
                         maxLength={15}

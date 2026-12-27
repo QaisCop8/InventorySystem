@@ -169,7 +169,7 @@ export default function CashVan() {
       </>}
 
       <Dialog open={Boolean(dialog)} onOpenChange={(open) => { if (!open) setDialog(null) }}>
-        <DialogContent dir={appDir()} className="max-w-lg">
+        <DialogContent dir={appDir()} className="txn-labels max-w-lg">
           <DialogHeader><DialogTitle>{dialog?.type === "expense" ? tr("مصروف سيارة") : tr("تسليم نقدية السيارة")} — {dialog?.van.name}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             {dialog?.type === "expense" && (

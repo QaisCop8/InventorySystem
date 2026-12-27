@@ -15,7 +15,7 @@ const validated = new Map<string, { userId: string; until: number }>()
 
 export type ApiSessionResult =
   | { ok: true; userId: string; dbName: string }
-  | { ok: false; status: number; error: string; code?: SessionEndedCode }
+  | { ok: false; status: number; error: string; code?: SessionEndedCode; locked?: boolean }
 
 // جلسة أُنهيت عمداً — الواجهة (auth-context) تُخرج هذا الجهاز وتعرض السبب في «شركاتي»
 export type SessionEndedCode = "other_device" | "account_disabled"
@@ -46,16 +46,19 @@ export async function checkApiSession(request: NextRequest): Promise<ApiSessionR
   const tokens = sessionTokenCandidates((name) => request.cookies.get(name)?.value, dbName, request.headers.get("x-user-id"))
   if (!tokens.length) return { ok: false, status: 401, error: "يجب تسجيل الدخول" }
 
+  const claimed = request.headers.get("x-user-id")?.trim()
   const now = Date.now()
   for (const token of tokens) {
     const cached = validated.get(cacheKey(dbName, token))
-    if (cached && cached.until > now) return { ok: true, userId: cached.userId, dbName }
+    // جلسة مستخدم آخر على نفس المتصفح لا تُقبل بدل جلسة مستخدم هذا التبويب (قد تكون مقفلة)
+    if (cached && cached.until > now && (!claimed || cached.userId === claimed)) return { ok: true, userId: cached.userId, dbName }
   }
 
   try {
     for (const token of tokens) {
       const rows = (await withTenantDb(dbName, () => sql`
-        SELECT s.user_id, s.expires_at, s.revoked_at, s.revoked_reason, u.is_active
+        SELECT s.user_id, s.expires_at, s.revoked_at, s.revoked_reason, u.is_active,
+          to_jsonb(s)->>'locked_at' AS locked_at -- قد لا يكون العمود موجوداً قبل أول ترحيل
         FROM tenant_sessions s
         JOIN user_settings u ON u.user_id::text = s.user_id::text
         WHERE s.session_token = ${token}
@@ -76,6 +79,8 @@ export async function checkApiSession(request: NextRequest): Promise<ApiSessionR
       // مستخدم موقوف، أو جلسة أزاحها دخول من جهاز آخر (lib/tenant-auth.ts)
       if (row.is_active !== true || row.revoked_reason === "account_disabled") return ended("account_disabled")
       if (row.revoked_at) return ended("other_device")
+      // شاشة مقفلة (lib/screen-lock.ts): لا بيانات حتى تُدخل كلمة المرور في /api/auth/unlock
+      if (row.locked_at) return { ok: false, status: 423, error: "الشاشة مقفلة — أدخل كلمة المرور", locked: true }
       if (validated.size >= CACHE_MAX) validated.clear()
       validated.set(cacheKey(dbName, token), { userId: String(row.user_id), until: now + CACHE_TTL_MS })
       // آخر استخدام للجلسة (مرة كل دقيقة على الأكثر، دون انتظار): يميّز جهازاً يعمل الآن عن جلسة متروكة —

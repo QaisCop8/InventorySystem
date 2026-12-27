@@ -1,14 +1,16 @@
 "use client"
 import { tr, appDir } from "@/lib/i18n"
 import { amountNumberFormat } from "@/lib/decimals"
+import "@/components/common/voucher-paper.css"
 import "@/components/accounting/cheque-theme.css"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { ArrowLeftRight, CheckCheck, CreditCard, FileCheck2, Loader2, Repeat2, Scale, Search, ShieldCheck, SquareStack, X } from "lucide-react"
+import { CheckCheck, Loader2, Search, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import Messages from "@/components/common/Messages"
+import { VoucherListHero } from "@/components/common/voucher-list-shell"
 import { cn } from "@/lib/utils"
 import { RecordLink } from "@/components/common/record-link"
 
@@ -61,8 +63,8 @@ async function postJson(url: string, body: unknown) {
 
 const accountLabel = (account?: Account) => (account ? `${account.code} — ${account.name}` : "")
 
-function AccountPicker({ label, accounts, value, onChange, dark, filter }: {
-  label: string; accounts: Account[]; value: number | null; onChange: (id: number | null) => void; dark?: boolean; filter?: (account: Account) => boolean
+function AccountPicker({ label, accounts, value, onChange, filter }: {
+  label: string; accounts: Account[]; value: number | null; onChange: (id: number | null) => void; filter?: (account: Account) => boolean
 }) {
   const selected = accounts.find((account) => account.id === value)
   const [query, setQuery] = useState("")
@@ -84,22 +86,21 @@ function AccountPicker({ label, accounts, value, onChange, dark, filter }: {
         onFocus={() => setOpen(true)}
         onChange={(event) => { setQuery(event.target.value); onChange(null); setOpen(true) }}
         placeholder={tr("ابحث برقم أو اسم الحساب...")}
-        className={dark ? "border-white/10 bg-white/10 text-white placeholder:text-slate-500" : ""}
       />
       {open && (
-        <div className="absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border bg-white p-1 text-slate-900 shadow-2xl">
+        <div className="absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border bg-popover p-1 text-popover-foreground shadow-md">
           {options.map((account) => (
             <button
               key={account.id}
               type="button"
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => { onChange(account.id); setQuery(accountLabel(account)); setOpen(false) }}
-              className="block w-full rounded-lg p-2 text-start text-sm hover:bg-emerald-50"
+              className="block w-full rounded-md p-2 text-start text-sm hover:bg-accent"
             >
-              <b className="font-mono">{account.code}</b> {account.name}
+              <b>{account.code}</b> {account.name}
             </button>
           ))}
-          {!options.length && <p className="p-3 text-center text-sm text-slate-400">{tr("لا توجد نتائج")}</p>}
+          {!options.length && <p className="p-3 text-center text-sm text-muted-foreground">{tr("لا توجد نتائج")}</p>}
         </div>
       )}
     </div>
@@ -114,7 +115,7 @@ function CurrencySelect({ currencies, value, onChange, className, allowAll, excl
   currencies: Currency[]; value: number | null; onChange: (id: number | null) => void; className?: string; allowAll?: boolean; exclude?: number | null
 }) {
   return (
-    <select value={value ?? ""} onChange={(event) => onChange(Number(event.target.value) || null)} className={cn("h-10 w-full rounded-md border bg-white px-3 text-slate-900", className)}>
+    <select value={value ?? ""} onChange={(event) => onChange(Number(event.target.value) || null)} className={cn("h-10 w-full rounded-md border bg-background px-3", className)}>
       {allowAll ? <option value="">{tr("جميع العملات")}</option> : <option value="">{tr("اختر العملة")}</option>}
       {currencies.filter((currency) => currency.id !== exclude).map((currency) => (
         <option key={currency.id} value={currency.id}>{currency.currency_code} — {currency.currency_name}</option>
@@ -123,26 +124,11 @@ function CurrencySelect({ currencies, value, onChange, className, allowAll, excl
   )
 }
 
-function PageShell({ title, description, icon: Icon, gradient, stat, children, messagesRef }: {
-  title: string; description: string; icon: any; gradient: string; stat?: React.ReactNode; children: React.ReactNode; messagesRef: any
-}) {
+function PageShell({ title, description, children, messagesRef }: { title: string; description: string; children: React.ReactNode; messagesRef: any }) {
   return (
-    <main dir={appDir()} className="h-full min-h-0 w-full overflow-auto bg-slate-50/80 p-3 sm:p-5">
+    <main dir={appDir()} className="h-full min-h-0 w-full overflow-auto p-3 sm:p-5">
       <div className="flex min-h-full w-full flex-col gap-4">
-        <header className={cn("cheque-page-header relative overflow-hidden rounded-[30px] bg-gradient-to-l p-5 text-white shadow-xl sm:p-7", gradient)}>
-          <div className="absolute -end-16 -top-20 h-60 w-60 rounded-full bg-white/10 blur-3xl" />
-          <div className="relative flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-start gap-4">
-              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white/15 backdrop-blur"><Icon className="h-7 w-7" /></span>
-              <div>
-                <p className="text-xs font-bold text-white/70">{tr("القيود الآلية")}</p>
-                <h1 className="text-2xl font-black sm:text-3xl">{title}</h1>
-                <p className="mt-1 max-w-2xl text-sm text-white/75">{description}</p>
-              </div>
-            </div>
-            {stat}
-          </div>
-        </header>
+        <VoucherListHero category={tr("القيود الآلية")} title={title} subtitle={description} />
         <Messages innerRef={messagesRef} />
         {children}
       </div>
@@ -153,32 +139,34 @@ function PageShell({ title, description, icon: Icon, gradient, stat, children, m
 function JournalLinks({ journals }: { journals: Journal[] }) {
   if (!journals.length) return null
   return (
-    <div className="space-y-1">
-      <p className="text-xs text-slate-400">{tr("القيود المنشأة")}</p>
-      <div className="flex flex-wrap gap-1">
+    <div>
+      <p className="text-[13px] text-muted-foreground">{tr("القيود المنشأة")}</p>
+      <div className="flex flex-wrap gap-x-4 gap-y-1">
         {journals.map((journal) => (
-          <a key={journal.id} href={`/?section=journal-vouchers&voucher_id=${journal.id}`} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-emerald-400/15 px-2 py-1 font-mono text-xs font-bold text-emerald-300">{journal.code}</a>
+          <a key={journal.id} href={`/?section=journal-vouchers&voucher_id=${journal.id}`} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-primary hover:underline" dir="ltr">{journal.code}</a>
         ))}
       </div>
     </div>
   )
 }
 
-function ExecutePanel({ title, subtitle, children, onExecute, saving, disabled, journals, footer }: {
-  title: string; subtitle: string; children: React.ReactNode; onExecute: () => void; saving: boolean; disabled: boolean; journals: Journal[]; footer?: string
+/** سطر في لوحة التنفيذ؛ total = المجموع بالخط المزدوج */
+function PanelLine({ label, value, total, late }: { label: string; value: React.ReactNode; total?: boolean; late?: boolean }) {
+  return <div className={cn(total ? "vp-total" : "vp-line", late && "is-over")}><span>{label}</span><span dir="ltr">{value}</span></div>
+}
+
+function ExecutePanel({ title, subtitle, summary, children, onExecute, saving, disabled, journals, footer }: {
+  title: string; subtitle: string; summary: React.ReactNode; children: React.ReactNode; onExecute: () => void; saving: boolean; disabled: boolean; journals: Journal[]; footer?: string
 }) {
   return (
-    <aside className="cheque-operation-panel h-fit space-y-4 rounded-3xl bg-slate-950 p-5 text-white shadow-xl xl:sticky xl:top-3">
-      <div className="flex items-center gap-3">
-        <span className="rounded-xl bg-emerald-400/15 p-2 text-emerald-300"><FileCheck2 /></span>
-        <div><h2 className="font-black">{title}</h2><p className="text-xs text-slate-400">{subtitle}</p></div>
-      </div>
+    <aside className="voucher-paper chq-panel h-fit space-y-4 p-4 xl:sticky xl:top-3">
+      <div><h2 className="vp-heading">{title}</h2><p className="vp-hint">{subtitle}</p>{summary}</div>
       {children}
       <JournalLinks journals={journals} />
-      <Button onClick={onExecute} disabled={saving || disabled} className="h-12 w-full bg-emerald-400 text-base font-black text-slate-950 hover:bg-emerald-300">
-        {saving ? <Loader2 className="me-2 h-5 w-5 animate-spin" /> : <ShieldCheck className="me-2 h-5 w-5" />}{tr("تنفيذ القيود")}
+      <Button onClick={onExecute} disabled={saving || disabled} className="h-11 w-full text-base font-bold">
+        {saving && <Loader2 className="me-2 h-5 w-5 animate-spin" />}{tr("تنفيذ القيود")}
       </Button>
-      {footer && <p className="text-center text-[11px] leading-5 text-slate-500">{footer}</p>}
+      {footer && <p className="text-xs leading-5 text-muted-foreground">{footer}</p>}
     </aside>
   )
 }
@@ -199,36 +187,36 @@ function SelectableTable<T>({ title, hint, rows, keyOf, columns, selection, load
   selection: ReturnType<typeof useSelection<T>>; loading: boolean; empty: string
 }) {
   return (
-    <div className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-3xl border bg-white shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b p-3">
-        <div><h2 className="font-black">{title}</h2><p className="text-xs text-slate-500">{hint}</p></div>
+    <div className="flex min-h-0 min-w-0 flex-col chq-panel overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+        <div><h2 className="chq-panel-title">{title}</h2><p className="text-xs text-muted-foreground">{hint}</p></div>
         <Button variant="outline" onClick={selection.toggleAll} disabled={!rows.length || loading}>
           {selection.allSelected ? <X className="me-2 h-4 w-4" /> : <CheckCheck className="me-2 h-4 w-4" />}
           {selection.allSelected ? tr("إلغاء تحديد الكل") : tr("تحديد الكل")}
         </Button>
       </div>
       <div className="min-h-[320px] flex-1 overflow-auto">
-        <table className="w-full min-w-[900px] text-sm">
-          <thead className="cheque-table-header sticky top-0 z-10 bg-slate-900 text-white">
-            <tr><th className="w-14 p-3">{tr("تحديد")}</th>{columns.map((column) => <th key={column.header} className="p-3 text-start text-xs">{column.header}</th>)}</tr>
+        <table className="chq-table min-w-[900px]">
+          <thead>
+            <tr><th className="w-14">{tr("تحديد")}</th>{columns.map((column) => <th key={column.header}>{column.header}</th>)}</tr>
           </thead>
           <tbody>
-            {rows.map((row, index) => {
+            {rows.map((row) => {
               const key = keyOf(row)
               const checked = selection.selected.has(key)
               return (
-                <tr key={key} onClick={() => selection.toggle(key)} className={cn("cursor-pointer border-b transition hover:bg-cyan-50", checked ? "bg-emerald-50 ring-1 ring-inset ring-emerald-300" : index % 2 ? "bg-slate-50/60" : "")}>
-                  <td className="p-3 text-center"><input type="checkbox" checked={checked} onClick={(event) => event.stopPropagation()} onChange={() => selection.toggle(key)} className="h-5 w-5 cursor-pointer accent-emerald-600" /></td>
-                  {columns.map((column) => <td key={column.header} className={cn("p-3", column.className)}>{column.cell(row)}</td>)}
+                <tr key={key} onClick={() => selection.toggle(key)} className={checked ? "is-selected" : undefined}>
+                  <td><input type="checkbox" checked={checked} onClick={(event) => event.stopPropagation()} onChange={() => selection.toggle(key)} className="h-5 w-5 cursor-pointer accent-emerald-600" /></td>
+                  {columns.map((column) => <td key={column.header} className={column.className}>{column.cell(row)}</td>)}
                 </tr>
               )
             })}
           </tbody>
         </table>
         {!rows.length && !loading && (
-          <div className="grid h-52 place-items-center text-center text-slate-400"><div><SquareStack className="mx-auto mb-2 h-10 w-10" /><p>{empty}</p></div></div>
+          <div className="chq-empty">{empty}</div>
         )}
-        {loading && <div className="grid h-52 place-items-center"><Loader2 className="h-8 w-8 animate-spin text-slate-400" /></div>}
+        {loading && <div className="grid h-52 place-items-center"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>}
       </div>
     </div>
   )
@@ -278,8 +266,13 @@ export function VisaCommissionJournalsPage() {
   }, [cardTypeId, currencyId, fromDate, messages, toDate])
   useEffect(() => { void load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const total = selection.selectedRows.reduce((sum, row) => sum + row.amount, 0)
-  const commission = selection.selectedRows.reduce((sum, row) => sum + row.commission, 0)
+  // مجموع مستقل لكل عملة: لا تُجمع مبالغ بعملات مختلفة
+  const totals = new Map<string, { amount: number; commission: number }>()
+  for (const row of selection.selectedRows) {
+    const sum = totals.get(row.currency_code) || { amount: 0, commission: 0 }
+    totals.set(row.currency_code, { amount: sum.amount + Number(row.amount || 0), commission: sum.commission + Number(row.commission || 0) })
+  }
+  const currencyTotals = totals.size ? [...totals] : [["", { amount: 0, commission: 0 }] as const]
   const execute = async () => {
     messages.clear()
     if (!selection.selectedRows.length) return messages.show("error", tr("اختر حركة واحدة على الأقل"))
@@ -300,23 +293,20 @@ export function VisaCommissionJournalsPage() {
     <PageShell
       title={tr("قيود عمولة الفيزا")}
       description={tr("حركات بطاقات الائتمان في سندات القبض المعتمدة التي لم يُنشأ لها قيد عمولة: قيد لكل حركة ينقل المبلغ من حساب البطاقات إلى حساب البنك ويُثبت عمولة البنك.")}
-      icon={CreditCard}
-      gradient="from-sky-700 via-indigo-700 to-violet-800"
       messagesRef={messages.ref}
-      stat={<div className="rounded-2xl bg-black/15 px-5 py-3 text-center backdrop-blur"><small className="text-white/70">{tr("العمولة المحددة")}</small><p className="text-2xl font-black">{fmt(commission)}</p></div>}
     >
-      <section className="rounded-3xl border bg-white p-4 shadow-sm">
+      <section className="chq-panel p-4">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
           <Field label={tr("من تاريخ")}><Input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} /></Field>
           <Field label={tr("إلى تاريخ")}><Input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} /></Field>
           <Field label={tr("العملة")}><CurrencySelect currencies={meta.currencies} value={currencyId} onChange={setCurrencyId} allowAll /></Field>
           <Field label={tr("البطاقة")}>
-            <select value={cardTypeId} onChange={(e) => setCardTypeId(e.target.value)} className="h-10 w-full rounded-md border bg-white px-3">
+            <select value={cardTypeId} onChange={(e) => setCardTypeId(e.target.value)} className="h-10 w-full rounded-md border bg-background px-3">
               <option value="">{tr("جميع البطاقات")}</option>
               {meta.card_types.filter((card) => Number(card.main_type || 1) === 1).map((card) => <option key={card.id} value={card.id}>{card.name}</option>)}
             </select>
           </Field>
-          <div className="flex items-end"><Button onClick={() => void load()} disabled={loading} className="w-full bg-slate-900 hover:bg-slate-800">{loading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Search className="me-2 h-4 w-4" />}{tr("عرض الحركات")}</Button></div>
+          <div className="flex items-end"><Button onClick={() => void load()} disabled={loading} className="w-full">{loading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Search className="me-2 h-4 w-4" />}{tr("عرض الحركات")}</Button></div>
         </div>
       </section>
       <section className="grid min-h-[460px] flex-1 gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
@@ -324,27 +314,24 @@ export function VisaCommissionJournalsPage() {
           title={tr("حركات البطاقات")} hint={tr("تظهر حركات بطاقات الائتمان التي لم يُنشأ لها قيد عمولة فقط.")}
           rows={rows} keyOf={(row) => String(row.id)} selection={selection} loading={loading} empty={tr("لا توجد حركات بطاقات بانتظار قيد عمولة")}
           columns={[
-            { header: tr("سند القبض"), cell: (row) => <span className="font-mono font-black text-cyan-700">{row.vch_code}</span> },
+            { header: tr("سند القبض"), cell: (row) => <span className="chq-num">{row.vch_code}</span> },
             { header: tr("التاريخ"), cell: (row) => <span dir="ltr">{row.vch_date}</span> },
-            { header: tr("العميل"), cell: (row) => <RecordLink kind="customer" id={(row as any).customer_id}><b>{row.customer_name || "—"}</b></RecordLink> },
-            { header: tr("البطاقة"), cell: (row) => <>{row.card_type_name}<small className="block font-mono text-slate-400">{row.card_no}</small></> },
-            { header: tr("المبلغ"), cell: (row) => <span className="font-black text-emerald-700" dir="ltr">{fmt(row.amount)} {row.currency_code}</span> },
-            { header: tr("العمولة"), cell: (row) => <span className="font-black text-rose-700" dir="ltr">{fmt(row.commission)} <small className="text-slate-400">({row.commission_percent}%)</small></span> },
-            { header: tr("حساب البنك"), cell: (row) => row.financial_account_name || <span className="text-rose-600">{tr("غير معرّف")}</span> },
+            { header: tr("العميل"), cell: (row) => <RecordLink kind="customer" id={(row as any).customer_id}>{row.customer_name || "—"}</RecordLink> },
+            { header: tr("البطاقة"), cell: (row) => <>{row.card_type_name}<small dir="ltr">{row.card_no}</small></> },
+            { header: tr("المبلغ"), cell: (row) => <span className="chq-amount" dir="ltr">{fmt(row.amount)} {row.currency_code}</span> },
+            { header: tr("العمولة"), cell: (row) => <><span className="chq-amount" dir="ltr">{fmt(row.commission)}</span><small dir="ltr">{row.commission_percent}%</small></> },
+            { header: tr("حساب البنك"), cell: (row) => row.financial_account_name || <span className="chq-status is-late">{tr("غير معرّف")}</span> },
             { header: tr("حساب البطاقات"), cell: (row) => row.card_account_name || "—" },
           ]}
         />
         <ExecutePanel
           title={tr("تنفيذ قيود العمولة")} subtitle={tr("قيد مستقل لكل حركة بطاقة")} saving={saving} disabled={!selection.selectedRows.length}
           onExecute={() => void execute()} journals={journals}
+          summary={<><PanelLine label={tr("عدد الحركات")} value={selection.selectedRows.length} />{currencyTotals.map(([code, sum]) => <div key={code}><PanelLine label={tr("العمولة المحددة")} value={`${fmt(sum.commission)} ${code}`} /><PanelLine total label={tr("الإجمالي")} value={`${fmt(sum.amount)} ${code}`} /></div>)}</>}
           footer={tr("تُحسب العمولة من إعدادات نوع البطاقة (نسبة أو مبلغ مقطوع بحد أقصى). عند فشل أي حركة لا يُنشأ أي قيد.")}
         >
-          <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-2xl bg-white/[.07] p-3"><small className="text-slate-400">{tr("عدد الحركات")}</small><p className="text-xl font-black">{selection.selectedRows.length}</p></div>
-            <div className="rounded-2xl bg-white/[.07] p-3"><small className="text-slate-400">{tr("الإجمالي")}</small><p className="text-xl font-black text-emerald-300">{fmt(total)}</p></div>
-          </div>
-          <Field label={tr("تاريخ القيد")}><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="border-white/10 bg-white/10 text-white" /></Field>
-          <Field label={tr("ملاحظة")}><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder={tr("قيد عمولة فيزا")} className="w-full rounded-xl border border-white/10 bg-white/10 p-3 text-sm outline-none focus:border-emerald-400" /></Field>
+          <Field label={tr("تاريخ القيد")}><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+          <Field label={tr("ملاحظة")}><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder={tr("قيد عمولة فيزا")} className="w-full rounded-lg border p-3 text-sm outline-none" /></Field>
         </ExecutePanel>
       </section>
     </PageShell>
@@ -409,38 +396,36 @@ export function CurrencyTransferJournalPage() {
     }
   }
 
-  const side = (title: string, tone: string, children: React.ReactNode) => (
-    <div className={cn("space-y-3 rounded-3xl border bg-white p-4 shadow-sm", tone)}><h2 className="font-black">{title}</h2>{children}</div>
+  const side = (title: string, children: React.ReactNode) => (
+    <div className="voucher-paper chq-panel h-fit space-y-3 p-4"><h2 className="vp-heading">{title}</h2>{children}</div>
   )
   return (
     <PageShell
       title={tr("قيد تحويل عملة")}
       description={tr("تحويل مبلغ من حساب بعملة إلى حساب بعملة أخرى عبر حساب تحويل العملة، بقيدين مترابطين كلٌّ بعملة واحدة.")}
-      icon={ArrowLeftRight}
-      gradient="from-emerald-700 via-teal-700 to-cyan-800"
       messagesRef={messages.ref}
     >
       <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="grid gap-4 lg:grid-cols-2">
-          {side("التحويل من", "border-rose-200", <>
+          {side(tr("التحويل من"), <>
             <AccountPicker label={tr("الحساب المحوَّل منه")} accounts={meta.accounts} value={fromAccountId} onChange={setFromAccountId} />
             <div className="grid grid-cols-2 gap-3">
               <Field label={tr("العملة")}><CurrencySelect currencies={meta.currencies} value={fromCurrencyId} onChange={setFromCurrencyId} /></Field>
               <Field label={tr("سعر الصرف")}><Input type="number" step="0.0001" value={fromRate} onChange={(e) => setFromRate(e.target.value)} disabled={isBase(fromCurrencyId)} title={isBase(fromCurrencyId) ? tr("عملة الأساس — سعر الصرف 1") : undefined} dir="ltr" /></Field>
             </div>
-            <Field label={tr("المبلغ المحوَّل {0}", fromCode)}><Input type="number" step="0.01" value={fromAmount} onChange={(e) => setFromAmount(e.target.value)} dir="ltr" className="text-lg font-black" /></Field>
+            <Field label={tr("المبلغ المحوَّل {0}", fromCode)}><Input type="number" step="0.01" value={fromAmount} onChange={(e) => setFromAmount(e.target.value)} dir="ltr" className="text-lg font-bold" /></Field>
             <Field label={tr("ملاحظة القيد الأول")}><Input value={firstNote} onChange={(e) => setFirstNote(e.target.value)} placeholder={tr("قيد تحويل عملة")} /></Field>
           </>)}
-          {side("التحويل إلى", "border-emerald-200", <>
+          {side(tr("التحويل إلى"), <>
             <AccountPicker label={tr("الحساب المحوَّل إليه")} accounts={meta.accounts} value={toAccountId} onChange={setToAccountId} />
             <div className="grid grid-cols-2 gap-3">
               <Field label={tr("العملة")}><CurrencySelect currencies={meta.currencies} value={toCurrencyId} onChange={setToCurrencyId} /></Field>
               <Field label={tr("سعر الصرف")}><Input type="number" step="0.0001" value={toRate} onChange={(e) => setToRate(e.target.value)} disabled={isBase(toCurrencyId)} title={isBase(toCurrencyId) ? tr("عملة الأساس — سعر الصرف 1") : undefined} dir="ltr" /></Field>
             </div>
             <Field label={tr("المبلغ المحوَّل له {0}", toCode)}>
-              <Input type="number" step="0.01" value={toAmount} onChange={(e) => { setToAmount(e.target.value); setToAmountEdited(true) }} dir="ltr" className="text-lg font-black" />
+              <Input type="number" step="0.01" value={toAmount} onChange={(e) => { setToAmount(e.target.value); setToAmountEdited(true) }} dir="ltr" className="text-lg font-bold" />
             </Field>
-            {toAmountEdited && <button type="button" className="text-xs text-teal-700" onClick={() => setToAmountEdited(false)}>{tr("إعادة الاحتساب حسب أسعار الصرف")}</button>}
+            {toAmountEdited && <button type="button" className="text-[13px] font-semibold text-primary hover:underline" onClick={() => setToAmountEdited(false)}>{tr("إعادة الاحتساب حسب أسعار الصرف")}</button>}
             <Field label={tr("ملاحظة القيد الثاني")}><Input value={secondNote} onChange={(e) => setSecondNote(e.target.value)} placeholder={tr("قيد تحويل عملة")} /></Field>
           </>)}
         </div>
@@ -448,14 +433,11 @@ export function CurrencyTransferJournalPage() {
           title={tr("تنفيذ التحويل")} subtitle={tr("قيدان مترابطان مرحّلان")} saving={saving}
           disabled={!fromAccountId || !toAccountId || !convertAccountId || !(Number(fromAmount) > 0) || !(Number(toAmount) > 0)}
           onExecute={() => void execute()} journals={journals}
+          summary={<><PanelLine label={tr("التحويل من")} value={fmt(Number(fromAmount) * Number(fromRate))} /><PanelLine label={tr("التحويل إلى")} value={fmt(Number(toAmount) * Number(toRate))} /><p className="vp-hint">{tr("بعملة الأساس")}</p></>}
           footer={tr("أي فرق بين قيمتي الطرفين بعملة الأساس يبقى في حساب تحويل العملة. إلغاء أحد القيدين من شاشة سند القيد يُلغي الآخر.")}
         >
-          <Field label={tr("تاريخ القيد")}><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="border-white/10 bg-white/10 text-white" /></Field>
-          <AccountPicker label={tr("حساب تحويل العملة")} accounts={meta.accounts} value={convertAccountId} onChange={setConvertAccountId} dark />
-          <div className="rounded-2xl bg-white/[.07] p-3 text-sm">
-            <p className="text-slate-400">{tr("بعملة الأساس")}</p>
-            <p className="font-black" dir="ltr">{fmt(Number(fromAmount) * Number(fromRate))} ← {fmt(Number(toAmount) * Number(toRate))}</p>
-          </div>
+          <Field label={tr("تاريخ القيد")}><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+          <AccountPicker label={tr("حساب تحويل العملة")} accounts={meta.accounts} value={convertAccountId} onChange={setConvertAccountId} />
         </ExecutePanel>
       </section>
     </PageShell>
@@ -540,20 +522,18 @@ export function AccountCurrencyTransferJournalsPage() {
     <PageShell
       title={tr("قيود تحويل عملة حساب")}
       description={tr("أرصدة الحسابات المتراكمة بعملات غير عملة الحساب: يُقفل كل رصيد أجنبي ويُعاد إثباته بعملة الحساب عبر حساب تحويل العملة.")}
-      icon={Repeat2}
-      gradient="from-amber-700 via-orange-700 to-rose-700"
       messagesRef={messages.ref}
     >
-      <section className="rounded-3xl border bg-white p-4 shadow-sm">
+      <section className="chq-panel p-4">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           <Field label={tr("الرصيد حتى تاريخ")}><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
           <Field label={tr("النوع")}>
-            <select value={balanceType} onChange={(e) => setBalanceType(e.target.value)} className="h-10 w-full rounded-md border bg-white px-3">
+            <select value={balanceType} onChange={(e) => setBalanceType(e.target.value)} className="h-10 w-full rounded-md border bg-background px-3">
               <option value="0">{tr("الكل")}</option><option value="1">{tr("أرصدة مدينة")}</option><option value="2">{tr("أرصدة دائنة")}</option>
             </select>
           </Field>
           <AccountPicker label={tr("الحساب (اختياري)")} accounts={meta.accounts} value={accountId} onChange={setAccountId} />
-          <div className="flex items-end"><Button onClick={() => void load()} disabled={loading} className="w-full bg-slate-900 hover:bg-slate-800">{loading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Search className="me-2 h-4 w-4" />}{tr("تنفيذ أولي")}</Button></div>
+          <div className="flex items-end"><Button onClick={() => void load()} disabled={loading} className="w-full">{loading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Search className="me-2 h-4 w-4" />}{tr("تنفيذ أولي")}</Button></div>
         </div>
       </section>
       <section className="grid min-h-[460px] flex-1 gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
@@ -561,22 +541,22 @@ export function AccountCurrencyTransferJournalsPage() {
           title={tr("الأرصدة بعملات أخرى")} hint={tr("الرصيد: مدين موجب، دائن سالب. أسعار الصرف قابلة للتعديل قبل التنفيذ.")}
           rows={rows} keyOf={keyOf} selection={selection} loading={loading} empty={tr("اضغط تنفيذ أولي لاحتساب الأرصدة")}
           columns={[
-            { header: tr("الحساب"), cell: (row) => <RecordLink kind="account" id={row.account_id}><b className="font-mono">{row.account_code}</b> {row.account_name}</RecordLink> },
-            { header: tr("المبلغ المحوَّل"), cell: (row) => <span className={cn("font-black", row.balance > 0 ? "text-emerald-700" : "text-rose-700")} dir="ltr">{fmt(row.balance)} {row.trans_currency_code}</span> },
+            { header: tr("الحساب"), cell: (row) => <RecordLink kind="account" id={row.account_id}><b>{row.account_code}</b> {row.account_name}</RecordLink> },
+            { header: tr("المبلغ المحوَّل"), cell: (row) => <span className="chq-amount" dir="ltr">{fmt(row.balance)} {row.trans_currency_code}</span> },
             { header: tr("سعر الصرف"), cell: (row) => rateInput(row, "trans") },
             { header: tr("عملة الحساب"), cell: (row) => row.account_currency_code },
             { header: tr("سعر صرف الحساب"), cell: (row) => rateInput(row, "account") },
-            { header: tr("المبلغ المحوَّل له"), cell: (row) => { const value = converted(row); return value == null ? <span className="text-rose-600">{tr("لا يوجد سعر")}</span> : <span className="font-black" dir="ltr">{fmt(value)} {row.account_currency_code}</span> } },
+            { header: tr("المبلغ المحوَّل له"), cell: (row) => { const value = converted(row); return value == null ? <span className="chq-status is-late">{tr("لا يوجد سعر")}</span> : <span className="chq-amount" dir="ltr">{fmt(value)} {row.account_currency_code}</span> } },
           ]}
         />
         <ExecutePanel
           title={tr("تنفيذ التحويل")} subtitle={tr("قيدان مترابطان لكل رصيد")} saving={saving} disabled={!selection.selectedRows.length}
           onExecute={() => void execute()} journals={journals}
+          summary={<PanelLine label={tr("الأرصدة المحددة")} value={selection.selectedRows.length} />}
           footer={tr("يُعاد احتساب الرصيد عند التنفيذ. عند فشل أي حساب لا يُنشأ أي قيد.")}
         >
-          <div className="rounded-2xl bg-white/[.07] p-3"><small className="text-slate-400">{tr("الأرصدة المحددة")}</small><p className="text-xl font-black">{selection.selectedRows.length}</p></div>
-          <AccountPicker label={tr("حساب تحويل العملة")} accounts={meta.accounts} value={convertAccountId} onChange={setConvertAccountId} dark />
-          <Field label={tr("ملاحظة")}><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder={tr("تحويل عملة حساب")} className="w-full rounded-xl border border-white/10 bg-white/10 p-3 text-sm outline-none focus:border-emerald-400" /></Field>
+          <AccountPicker label={tr("حساب تحويل العملة")} accounts={meta.accounts} value={convertAccountId} onChange={setConvertAccountId} />
+          <Field label={tr("ملاحظة")}><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder={tr("تحويل عملة حساب")} className="w-full rounded-lg border p-3 text-sm outline-none" /></Field>
         </ExecutePanel>
       </section>
     </PageShell>
@@ -664,46 +644,40 @@ export function CurrencyDifferenceJournalsPage() {
     <PageShell
       title={tr("قيود فرق عملة")}
       description={tr("إعادة تقييم أرصدة حسابات الميزانية الخاضعة لفرق العملة بسعر صرف جديد، وإثبات الفرق ربحاً أو خسارة على حساب فرق العملة.")}
-      icon={Scale}
-      gradient="from-fuchsia-700 via-purple-700 to-indigo-800"
       messagesRef={messages.ref}
-      stat={<div className="rounded-2xl bg-black/15 px-5 py-3 text-center backdrop-blur"><small className="text-white/70">{tr("صافي الفرق")}</small><p className="text-2xl font-black" dir="ltr">{fmt(totals.profit + totals.loss)}</p></div>}
     >
-      <section className="rounded-3xl border bg-white p-4 shadow-sm">
+      <section className="chq-panel p-4">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           <Field label={tr("احتساب فرق العملة لغاية")}><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
           <Field label={tr("العملة")}><CurrencySelect currencies={meta.currencies} value={currencyId} onChange={setCurrencyId} exclude={meta.base_currency_id} /></Field>
           <Field label={tr("سعر الصرف")}><Input type="number" step="0.0001" value={rate} onChange={(e) => setRate(e.target.value)} dir="ltr" /></Field>
-          <div className="flex items-end"><Button onClick={() => void load()} disabled={loading} className="w-full bg-slate-900 hover:bg-slate-800">{loading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Search className="me-2 h-4 w-4" />}{tr("تنفيذ أولي")}</Button></div>
+          <div className="flex items-end"><Button onClick={() => void load()} disabled={loading} className="w-full">{loading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Search className="me-2 h-4 w-4" />}{tr("تنفيذ أولي")}</Button></div>
         </div>
-        {stale && <p className="mt-3 rounded-xl bg-amber-50 p-2 text-sm text-amber-800">{tr("تغيّرت المدخلات بعد الاحتساب — أعد الاحتساب قبل التنفيذ.")}</p>}
+        {stale && <p role="status" className="chq-status is-wait mt-3 !whitespace-normal">{tr("تغيّرت المدخلات بعد الاحتساب — أعد الاحتساب قبل التنفيذ.")}</p>}
       </section>
       <section className="grid min-h-[460px] flex-1 gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <SelectableTable
           title={tr("فرق العملة {0}", currencyCode)} hint={tr("حسابات الميزانية الخاضعة لفرق العملة: الحساب بهذه العملة يُقيَّم بكامل رصيده بعملته، وحساب عملة الأساس بحركاته بهذه العملة فقط. القيم بعملة الأساس عدا الرصيد.")}
           rows={rows} keyOf={(row) => String(row.account_id)} selection={selection} loading={loading} empty={tr("اختر العملة وسعر الصرف ثم اضغط تنفيذ أولي")}
           columns={[
-            { header: tr("الحساب"), cell: (row) => <RecordLink kind="account" id={row.account_id}><b className="font-mono">{row.account_code}</b> {row.account_name}</RecordLink> },
-            { header: tr("عملة الحساب"), cell: (row) => <span className={cn("rounded-full px-2 py-0.5 text-xs", row.own_currency ? "bg-indigo-50 text-indigo-700" : "bg-slate-100 text-slate-600")} title={row.own_currency ? tr("كامل رصيد الحساب بعملته") : tr("حركات هذه العملة فقط")}>{row.account_currency_code || "—"}</span> },
+            { header: tr("الحساب"), cell: (row) => <RecordLink kind="account" id={row.account_id}><b>{row.account_code}</b> {row.account_name}</RecordLink> },
+            { header: tr("عملة الحساب"), cell: (row) => <span className={row.own_currency ? "font-semibold" : "text-muted-foreground"} title={row.own_currency ? tr("كامل رصيد الحساب بعملته") : tr("حركات هذه العملة فقط")}>{row.account_currency_code || "—"}</span> },
             { header: tr("الرصيد {0}", currencyCode), cell: (row) => <span dir="ltr">{fmt(row.balance)}</span> },
             { header: tr("الرصيد بعملة الأساس"), cell: (row) => <span dir="ltr">{fmt(row.base_balance)}</span> },
             { header: tr("فروقات سابقة"), cell: (row) => <span dir="ltr">{fmt(row.previous_differences)}</span> },
             { header: tr("الرصيد مقيّم"), cell: (row) => <span dir="ltr">{fmt(row.evaluated_balance)}</span> },
-            { header: tr("ربح"), cell: (row) => row.difference > 0 ? <span className="font-black text-emerald-700" dir="ltr">{fmt(row.difference)}</span> : "" },
-            { header: tr("خسارة"), cell: (row) => row.difference < 0 ? <span className="font-black text-rose-700" dir="ltr">{fmt(Math.abs(row.difference))}</span> : "" },
+            { header: tr("ربح"), cell: (row) => row.difference > 0 ? <span className="chq-status is-done" dir="ltr">{fmt(row.difference)}</span> : "" },
+            { header: tr("خسارة"), cell: (row) => row.difference < 0 ? <span className="chq-status is-late" dir="ltr">{fmt(Math.abs(row.difference))}</span> : "" },
           ]}
         />
         <ExecutePanel
           title={tr("تنفيذ قيود فرق العملة")} subtitle={tr("قيد واحد بعملة الأساس لكل الحسابات المختارة")} saving={saving} disabled={!selection.selectedRows.length || stale}
           onExecute={() => void execute()} journals={journals}
+          summary={<><PanelLine label={tr("ربح")} value={fmt(totals.profit)} /><PanelLine label={tr("خسارة")} value={fmt(Math.abs(totals.loss))} late={totals.loss < 0} /><PanelLine total label={tr("صافي الفرق")} value={fmt(totals.profit + totals.loss)} late={totals.profit + totals.loss < 0} /></>}
           footer={tr("ربح: مدين الحساب، خسارة: دائن الحساب، والصافي على حساب فرق العملة في سطر واحد. القيود السابقة لنفس العملة تُطرح تلقائياً فلا يتكرر الفرق.")}
         >
-          <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-2xl bg-white/[.07] p-3"><small className="text-slate-400">{tr("ربح")}</small><p className="text-lg font-black text-emerald-300">{fmt(totals.profit)}</p></div>
-            <div className="rounded-2xl bg-white/[.07] p-3"><small className="text-slate-400">{tr("خسارة")}</small><p className="text-lg font-black text-rose-300">{fmt(Math.abs(totals.loss))}</p></div>
-          </div>
-          <AccountPicker label={tr("حساب فرق العملة")} accounts={meta.accounts} value={differenceAccountId} onChange={setDifferenceAccountId} dark />
-          <Field label={tr("ملاحظة")}><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder={tr("فرق عملة حساب")} className="w-full rounded-xl border border-white/10 bg-white/10 p-3 text-sm outline-none focus:border-emerald-400" /></Field>
+          <AccountPicker label={tr("حساب فرق العملة")} accounts={meta.accounts} value={differenceAccountId} onChange={setDifferenceAccountId} />
+          <Field label={tr("ملاحظة")}><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder={tr("فرق عملة حساب")} className="w-full rounded-lg border p-3 text-sm outline-none" /></Field>
         </ExecutePanel>
       </section>
     </PageShell>

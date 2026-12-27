@@ -4,7 +4,7 @@ import { tr } from "@/lib/i18n"
 import { useEffect, useState, type ReactNode } from "react"
 import { PasswordReset } from "./password-reset"
 import { Switch } from "@/components/ui/switch"
-import { AlertCircle, ArrowLeft, Building2, Database, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, UserRound } from "lucide-react"
+import { Eye, EyeOff } from "lucide-react"
 import { AuthAlert, AuthHeading, AuthShell, ltrInputStyle as credentialStyle } from "./auth-shell"
 
 export type LoginMode = "email" | "username"
@@ -78,16 +78,13 @@ export function ManagementLogin({ onLogin, footer }: Props) {
   }
   const byUsername = credentials.mode === "username"
 
-  const ic = "au-ic end-3.5"
   return <AuthShell
-    badge={tr("بوابة إدارة النظام")}
-    title={tr("أدِر شركاتك")}
-    accent={tr("بذكاء وأمان")}
+    title={tr("كل شركاتك في مكان واحد")}
     text={tr("مساحة واحدة لإدارة الشركات وقواعد بياناتها واشتراكاتها، والدخول إلى أي منها بضغطة واحدة.")}
-    features={[
-      { icon: Building2, title: tr("عدة شركات"), text: tr("بيانات معزولة لكل شركة") },
-      { icon: Database, title: tr("اشتراكات وتراخيص"), text: tr("متابعة حالة كل شركة") },
-      { icon: ShieldCheck, title: tr("أمان وصلاحيات"), text: tr("جلسات وصلاحيات دقيقة") },
+    points={[
+      { title: tr("عدة شركات"), text: tr("بيانات معزولة لكل شركة") },
+      { title: tr("اشتراكات وتراخيص"), text: tr("متابعة حالة كل شركة") },
+      { title: tr("أمان وصلاحيات"), text: tr("جلسات وصلاحيات دقيقة") },
     ]}>
     <AuthHeading title={tr("تسجيل الدخول")} text={tr("سجّل الدخول للمتابعة إلى إدارة الشركات")} />
 
@@ -97,21 +94,20 @@ export function ManagementLogin({ onLogin, footer }: Props) {
           <button key={mode} type="button" role="tab" aria-selected={credentials.mode === mode} onClick={() => setMode(mode)}>{label}</button>)}
       </div>
 
-      {error && <AuthAlert tone="error"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</AuthAlert>}
+      {error && <AuthAlert tone="error">{error}</AuthAlert>}
 
       {otherDevice && <AuthAlert tone="warn"><div className="w-full space-y-3">
-        <p className="flex items-start gap-2"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{otherDevice}</p>
+        <p>{otherDevice}</p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={loading} onClick={() => void runLogin(true)} className="rounded-lg bg-amber-600 px-3 py-2 font-bold text-white hover:bg-amber-700 disabled:opacity-70">{tr("الدخول هنا وتسجيل الخروج من الجهاز الآخر")}</button>
-          <button type="button" onClick={() => setOtherDevice(null)} className="rounded-lg border border-amber-300 bg-white px-3 py-2 font-semibold text-amber-800 hover:bg-amber-50">{tr("إلغاء")}</button>
+          <button type="button" disabled={loading} onClick={() => void runLogin(true)} className="au-btn !h-auto min-h-[42px] !w-auto px-4 py-2 !text-sm">{tr("الدخول هنا وتسجيل الخروج من الجهاز الآخر")}</button>
+          <button type="button" onClick={() => setOtherDevice(null)} className="au-btn-ghost">{tr("إلغاء")}</button>
         </div>
       </div></AuthAlert>}
 
       {byUsername && <div>
         <label htmlFor="login-company-code" className="au-label">{tr("رمز الشركة")}</label>
         <div className="relative" dir="ltr">
-          <Building2 className={ic} />
-          <input id="login-company-code" dir="ltr" style={credentialStyle} className="au-field pe-10 ps-3.5" autoComplete="organization" required spellCheck={false} autoCapitalize="none"
+          <input id="login-company-code" dir="ltr" style={credentialStyle} className="au-field px-3.5" autoComplete="organization" required spellCheck={false} autoCapitalize="none"
             autoFocus={!credentials.companyCode} value={credentials.companyCode} onChange={event => setCredentials(current => ({ ...current, companyCode: event.target.value }))} />
         </div>
       </div>}
@@ -119,8 +115,7 @@ export function ManagementLogin({ onLogin, footer }: Props) {
       <div>
         <label htmlFor="mgmt-username" className="au-label">{byUsername ? tr("اسم المستخدم") : tr("البريد الإلكتروني")}</label>
         <div className="relative" dir="ltr">
-          {byUsername ? <UserRound className={ic} /> : <Mail className={ic} />}
-          <input key={credentials.mode} id="mgmt-username" dir="ltr" style={credentialStyle} className="au-field pe-10 ps-3.5" autoComplete="username" autoFocus={!byUsername || !!credentials.companyCode} required spellCheck={false} autoCapitalize="none"
+          <input key={credentials.mode} id="mgmt-username" dir="ltr" style={credentialStyle} className="au-field px-3.5" autoComplete="username" autoFocus={!byUsername || !!credentials.companyCode} required spellCheck={false} autoCapitalize="none"
             placeholder={byUsername ? undefined : "name@company.com"} value={credentials.username} onChange={event => setCredentials(current => ({ ...current, username: event.target.value }))} />
         </div>
       </div>
@@ -129,29 +124,28 @@ export function ManagementLogin({ onLogin, footer }: Props) {
         <div className="mb-1.5 flex items-center justify-between">
           <label htmlFor="mgmt-password" className="au-label !mb-0">{tr("كلمة المرور")}</label>
           {byUsername
-            ? <span className="text-xs text-[#7b8880]">{tr("نسيت كلمة المرور؟ اطلبها من مسؤول الشركة")}</span>
-            : <button type="button" onClick={() => setShowReset(true)} className="au-link text-xs">{tr("نسيت كلمة المرور؟")}</button>}
+            ? <span className="text-[13px] text-[#5d6b63]">{tr("نسيت كلمة المرور؟ اطلبها من مسؤول الشركة")}</span>
+            : <button type="button" onClick={() => setShowReset(true)} className="au-link text-[13px]">{tr("نسيت كلمة المرور؟")}</button>}
         </div>
         <div className="relative" dir="ltr">
-          <LockKeyhole className={ic} />
-          <input id="mgmt-password" dir="ltr" style={credentialStyle} type={showPassword ? "text" : "password"} className="au-field pe-10 ps-11" autoComplete="current-password" required
+          <input id="mgmt-password" dir="ltr" style={credentialStyle} type={showPassword ? "text" : "password"} className="au-field pe-12 ps-3.5" autoComplete="current-password" required
             placeholder="••••••••" value={credentials.password} onChange={event => setCredentials(current => ({ ...current, password: event.target.value }))} />
-          <button type="button" onClick={() => setShowPassword(current => !current)} aria-label={showPassword ? tr("إخفاء كلمة المرور") : tr("إظهار كلمة المرور")} className="au-eye start-1.5">
+          <button type="button" onClick={() => setShowPassword(current => !current)} aria-label={showPassword ? tr("إخفاء كلمة المرور") : tr("إظهار كلمة المرور")} className="au-eye end-1.5">
             {showPassword ? <EyeOff className="h-[17px] w-[17px]" /> : <Eye className="h-[17px] w-[17px]" />}
           </button>
         </div>
       </div>
 
-      <label className="flex cursor-pointer items-center gap-2.5 text-sm text-[#4d5c54]">
+      <label className="flex cursor-pointer items-center gap-2.5 text-sm text-[#33443b]">
         <Switch checked={credentials.rememberMe} onCheckedChange={rememberMe => setCredentials(current => ({ ...current, rememberMe }))} />
         {tr("تذكرني على هذا الجهاز")}
       </label>
 
-      <button type="submit" disabled={loading} className="au-btn group">
-        {loading ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-white/35 border-t-white" />{tr("جاري التحقق…")}</> : <>{tr("دخول")}<ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" /></>}
+      <button type="submit" disabled={loading} className="au-btn">
+        {loading ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-white/35 border-t-white" />{tr("جاري التحقق…")}</> : tr("دخول")}
       </button>
     </form>
 
-    {footer && <div className="mt-7 border-t border-[#e6ebe8] pt-5 text-center text-sm text-[#66746c]">{tr("ليس لديك حساب؟ ")}{footer}</div>}
+    {footer && <div className="au-foot">{tr("ليس لديك حساب؟ ")}{footer}</div>}
   </AuthShell>
 }

@@ -2,7 +2,7 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import { useEffect, useState, type FormEvent } from "react"
-import { CheckCircle, Eye, EyeOff, KeyRound, Loader2 } from "lucide-react"
+import { Eye, EyeOff, Loader2 } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -62,29 +62,26 @@ export function ChangePasswordDialog({ open, onOpenChange, target }: { open: boo
 
   return (
     <Dialog open={open} onOpenChange={(value) => { if (!busy) onOpenChange(value) }}>
-      <DialogContent dir={appDir()} className="w-[calc(100vw-2rem)] max-w-md" onPointerDownOutside={(event) => event.preventDefault()}>
+      <DialogContent dir={appDir()} className="max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-md overflow-y-auto" onPointerDownOutside={(event) => event.preventDefault()}>
         <DialogHeader className="text-start">
-          <DialogTitle className="flex items-center gap-2"><KeyRound className="h-5 w-5 text-emerald-600" />{target ? tr("تعيين كلمة مرور: {0}", target.full_name) : tr("تغيير كلمة المرور")}</DialogTitle>
+          <DialogTitle className="text-xl font-bold">{target ? tr("تعيين كلمة مرور: {0}", target.full_name) : tr("تغيير كلمة المرور")}</DialogTitle>
           <DialogDescription>{target
             ? <>{tr("تعيين كلمة مرور جديدة للمستخدم ")}<span dir="ltr" className="font-semibold">{target.email}</span>{tr(" بدون كلمة المرور القديمة — تُطبَّق في كل شركاته وتُنهى جميع جلساته.")}</>
             : tr("تُطبَّق كلمة المرور الجديدة على حسابك في كل الشركات، وتُنهى جلساتك على الأجهزة الأخرى.")}</DialogDescription>
         </DialogHeader>
         {done ? (
-          <div className="space-y-2 py-6 text-center">
-            <CheckCircle className="mx-auto h-12 w-12 text-emerald-600" />
-            <p className="font-bold text-emerald-700">{tr("تم تغيير كلمة المرور بنجاح")}</p>
-          </div>
+          <p role="status" className="py-4 text-base font-bold text-primary">{tr("تم تغيير كلمة المرور بنجاح")}</p>
         ) : (
           <form onSubmit={submit} className="space-y-4">
-            {error && <p className="rounded-md border border-red-200 bg-red-50 p-2 text-sm font-semibold text-red-700">{error}</p>}
+            {error && <p role="alert" className="rounded-lg border border-current px-3 py-2 text-sm font-semibold text-[#b42318] dark:text-[#f08a7e]">{error}</p>}
             {!target && <PasswordField id="mgmt-current-password" label={tr("كلمة المرور الحالية")} value={current} onChange={(value) => { setCurrent(value); setError("") }} autoComplete="current-password" autoFocus />}
             <PasswordField id="mgmt-new-password" label={tr("كلمة المرور الجديدة")} value={next} onChange={(value) => { setNext(value); setError("") }} autoComplete="new-password" autoFocus={Boolean(target)} />
             <div>
               <PasswordField id="mgmt-confirm-password" label={tr("تأكيد كلمة المرور الجديدة")} value={confirm} onChange={(value) => { setConfirm(value); setError("") }} autoComplete="new-password" />
-              {confirm && confirm !== next && <p className="mt-1 text-xs text-red-600">{tr("غير مطابقة لكلمة المرور الجديدة")}</p>}
+              {confirm && confirm !== next && <p className="mt-1 text-[13px] font-semibold text-[#b42318] dark:text-[#f08a7e]">{tr("غير مطابقة لكلمة المرور الجديدة")}</p>}
             </div>
             <div className="flex gap-2">
-              <Button type="submit" className="h-11 flex-1 bg-emerald-600 hover:bg-emerald-700" disabled={busy}>
+              <Button type="submit" className="h-11 flex-1" disabled={busy}>
                 {busy ? <><Loader2 className="me-2 h-4 w-4 animate-spin" />{tr("جاري الحفظ...")}</> : tr("حفظ كلمة المرور")}
               </Button>
               <Button type="button" variant="outline" className="h-11" disabled={busy} onClick={() => onOpenChange(false)}>{tr("إلغاء")}</Button>

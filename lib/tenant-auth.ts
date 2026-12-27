@@ -75,11 +75,16 @@ export async function findActiveSessionElsewhere(userId: string): Promise<Active
  * دخول من جهاز آخر (lib/api-session-gate.ts). الجلسة المستخدمة حالياً لا تصل هنا إلا بعد تأكيد المستخدم
  * (replaceOtherDevices) — المسارات تتحقق أولاً بـfindActiveSessionElsewhere.
  */
-export async function createTenantSession(userId: string, device: { ip?: string | null; userAgent?: string | null; replaceOtherDevices?: boolean } = {}): Promise<void> {
+export async function createTenantSession(userId: string, device: { ip?: string | null; userAgent?: string | null; replaceOtherDevices?: boolean; keepLock?: boolean } = {}): Promise<void> {
   await ensurePermissionTables(await resolveCurrentDbName())
 
   const ownTokens = await browserSessionTokens()
   const deviceId = await ensureDeviceId()
+  // دخول بلا كلمة مرور («شركاتي»/تبديل الشركة) لا يفتح شاشة مقفلة على هذا المتصفح (lib/session-lock.ts)
+  const locked = device.keepLock && ownTokens.length > 0 && (await sql`
+    SELECT 1 FROM tenant_sessions
+    WHERE user_id = ${userId} AND session_token = ANY(${ownTokens}::text[]) AND locked_at IS NOT NULL AND expires_at > CURRENT_TIMESTAMP LIMIT 1
+  `).length > 0
   // جلسة هذا المتصفح القديمة تُستبدل بالجديدة (لا تتراكم جلسات لنفس الجهاز)
   if (ownTokens.length) await sql`DELETE FROM tenant_sessions WHERE user_id = ${userId} AND session_token = ANY(${ownTokens}::text[])`
   await sql`
@@ -91,8 +96,8 @@ export async function createTenantSession(userId: string, device: { ip?: string 
   const expiresAt = new Date(Date.now() + SESSION_DURATION_MS)
   const ip = device.ip?.split(",")[0]?.trim().slice(0, 64) || null
   await sql`
-    INSERT INTO tenant_sessions (user_id, session_token, expires_at, ip_address, user_agent, last_seen_at, device_id)
-    VALUES (${userId}, ${sessionToken}, ${expiresAt}, ${ip}, ${device.userAgent?.slice(0, 500) || null}, CURRENT_TIMESTAMP, ${deviceId})
+    INSERT INTO tenant_sessions (user_id, session_token, expires_at, ip_address, user_agent, last_seen_at, device_id, locked_at)
+    VALUES (${userId}, ${sessionToken}, ${expiresAt}, ${ip}, ${device.userAgent?.slice(0, 500) || null}, CURRENT_TIMESTAMP, ${deviceId}, CASE WHEN ${locked}::boolean THEN CURRENT_TIMESTAMP END)
   `
 
   const cookieStore = await cookies()

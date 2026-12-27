@@ -251,7 +251,7 @@ export default function FuelShifts() {
 
       {/* نافذة فتح شفت — تصميم 2026-12-08: شريط الأدوات الموحّد ملاصق للأعلى وزر الإغلاق فوقه في زاويته (كسند القبض) */}
       <Dialog open={Boolean(openForm)} onOpenChange={(value) => { if (!value && !busy) setOpenForm(null) }}>
-        <DialogContent className="flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-5xl flex-col gap-0 overflow-hidden p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+        <DialogContent className="txn-labels flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-5xl flex-col gap-0 overflow-hidden p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
           <UniversalToolbar
             currentRecord={rows.length + 1}
             totalRecords={rows.length}
@@ -311,7 +311,7 @@ export default function FuelShifts() {
 
       {/* نافذة إغلاق / عرض شفت — شريط الأدوات: تنقل بين الشفتات، جديد = فتح شفت، حفظ = إغلاق الشفت وترحيله */}
       <Dialog open={Boolean(shift)} onOpenChange={(value) => { if (!value && !busy) { setPendingAction(null); setShift(null) } }}>
-        <DialogContent className="flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-6xl flex-col gap-0 overflow-hidden p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+        <DialogContent className="txn-labels flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-6xl flex-col gap-0 overflow-hidden p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
           <UniversalToolbar
             currentRecord={shiftIndex >= 0 ? shiftIndex + 1 : rows.length}
             totalRecords={rows.length}

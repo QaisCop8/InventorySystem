@@ -3,8 +3,8 @@
 import { tr } from "@/lib/i18n"
 import { useState } from "react"
 import Link from "next/link"
-import { AlertCircle, ArrowLeft, Building2, CheckCircle2, Eye, EyeOff, LockKeyhole, Mail, Phone, Rocket, UserRound } from "lucide-react"
-import { AuthAlert, AuthHeading, AuthShell, ltrInputStyle } from "@/components/auth/auth-shell"
+import { Eye, EyeOff } from "lucide-react"
+import { AuthAlert, AuthHeading, AuthShell, ltrInputStyle, ltrPlaceholder } from "@/components/auth/auth-shell"
 
 // قوة كلمة المرور (للعرض فقط — الحد الأدنى المفروض يبقى 6 أحرف كما في الخادم)
 function passwordStrength(password: string) {
@@ -71,57 +71,45 @@ export default function ManagementSignupPage() {
     }
   }
 
-  const ic = "au-ic end-3.5"
   return (
     <AuthShell
-      badge={tr("ابدأ مجاناً")}
-      title={tr("ابدأ إدارة شركتك")}
-      accent={tr("في دقائق")}
+      title={tr("ابدأ إدارة شركتك في دقائق")}
       text={tr("أنشئ حساب إدارة، أضف شركتك أو جرّب شركة تجريبية لمدة 10 أيام، وادخل إلى المخزون والمبيعات والحسابات والتقارير من مكان واحد.")}
-      features={[
-        { icon: UserRound, title: tr("أنشئ حسابك"), text: tr("الاسم والبريد وكلمة المرور") },
-        { icon: Building2, title: tr("أضف شركتك"), text: tr("أو ابدأ بشركة تجريبية فوراً") },
-        { icon: Rocket, title: tr("ادخل إلى النظام"), text: tr("كل شركة بقاعدة بيانات معزولة") },
+      points={[
+        { title: tr("أنشئ حسابك"), text: tr("الاسم والبريد وكلمة المرور") },
+        { title: tr("أضف شركتك"), text: tr("أو ابدأ بشركة تجريبية فوراً") },
+        { title: tr("ادخل إلى النظام"), text: tr("كل شركة بقاعدة بيانات معزولة") },
       ]}>
       {success ? (
-        <div className="py-2 text-center">
-          <span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-[#e3f3ea] text-[#1a6a43]"><CheckCircle2 className="h-8 w-8" /></span>
-          <h2 className="mt-5 text-2xl font-extrabold">{tr("تم إنشاء الحساب بنجاح")}</h2>
-          <p className="mx-auto mt-2 max-w-sm text-sm leading-7 text-[#66746c]">{tr("يمكنك الآن تسجيل الدخول إلى إدارة الشركات وإضافة شركتك الأولى.")}</p>
-          <Link href="/management/login" className="au-btn group mt-7">
-            {tr("الذهاب لتسجيل الدخول")}<ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
-          </Link>
+        <div role="status">
+          <AuthHeading title={tr("تم إنشاء الحساب بنجاح")} text={tr("يمكنك الآن تسجيل الدخول إلى إدارة الشركات وإضافة شركتك الأولى.")} />
+          <Link href="/management/login" className="au-btn">{tr("الذهاب لتسجيل الدخول")}</Link>
         </div>
       ) : (
         <>
           <AuthHeading title={tr("إنشاء حساب جديد")} text={tr("دقيقة واحدة وتبدأ بإدارة شركاتك من بوابة واحدة")} />
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {error && <AuthAlert tone="error"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</AuthAlert>}
+            {error && <AuthAlert tone="error">{error}</AuthAlert>}
 
             <div>
               <label htmlFor="signup-name" className="au-label">{tr("الاسم الكامل")}</label>
-              <div className="relative">
-                <UserRound className="au-ic start-3.5" />
-                <input id="signup-name" autoComplete="name" autoFocus required className="au-field pe-3.5 ps-10 text-start" value={form.fullName} onChange={set("fullName")} />
-              </div>
+              <input id="signup-name" autoComplete="name" autoFocus required className="au-field px-3.5 text-start" value={form.fullName} onChange={set("fullName")} />
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="signup-email" className="au-label">{tr("البريد الإلكتروني")}</label>
                 <div className="relative" dir="ltr">
-                  <Mail className={ic} />
                   <input id="signup-email" type="email" inputMode="email" autoComplete="email" required dir="ltr" style={ltrInputStyle} spellCheck={false} autoCapitalize="none"
-                    placeholder="name@company.com" className="au-field pe-10 ps-3.5" value={form.email} onChange={set("email")} />
+                    placeholder="name@company.com" className="au-field px-3.5" value={form.email} onChange={set("email")} />
                 </div>
               </div>
               <div>
                 <label htmlFor="signup-mobile" className="au-label">{tr("رقم الجوال")}</label>
                 <div className="relative" dir="ltr">
-                  <Phone className={ic} />
                   <input id="signup-mobile" type="tel" inputMode="tel" autoComplete="tel" required dir="ltr" style={ltrInputStyle}
-                    placeholder="05XXXXXXXX" className="au-field pe-10 ps-3.5" value={form.mobile} onChange={set("mobile")} />
+                    placeholder="05XXXXXXXX" className="au-field px-3.5" value={form.mobile} onChange={set("mobile")} />
                 </div>
               </div>
             </div>
@@ -130,10 +118,9 @@ export default function ManagementSignupPage() {
               <div>
                 <label htmlFor="signup-password" className="au-label">{tr("كلمة المرور")}</label>
                 <div className="relative" dir="ltr">
-                  <LockKeyhole className={ic} />
                   <input id="signup-password" type={showPassword ? "text" : "password"} autoComplete="new-password" required dir="ltr" style={ltrInputStyle}
-                    placeholder={tr("6 أحرف على الأقل")} className="au-field pe-10 ps-11" value={form.password} onChange={set("password")} />
-                  <button type="button" onClick={() => setShowPassword((current) => !current)} aria-label={showPassword ? tr("إخفاء كلمة المرور") : tr("إظهار كلمة المرور")} className="au-eye start-1.5">
+                    placeholder={ltrPlaceholder(tr("6 أحرف على الأقل"))} className="au-field pe-12 ps-3.5" value={form.password} onChange={set("password")} />
+                  <button type="button" onClick={() => setShowPassword((current) => !current)} aria-label={showPassword ? tr("إخفاء كلمة المرور") : tr("إظهار كلمة المرور")} className="au-eye end-1.5">
                     {showPassword ? <EyeOff className="h-[17px] w-[17px]" /> : <Eye className="h-[17px] w-[17px]" />}
                   </button>
                 </div>
@@ -141,9 +128,8 @@ export default function ManagementSignupPage() {
               <div>
                 <label htmlFor="signup-confirm-password" className="au-label">{tr("تأكيد كلمة المرور")}</label>
                 <div className="relative" dir="ltr">
-                  <LockKeyhole className={ic} />
                   <input id="signup-confirm-password" type={showPassword ? "text" : "password"} autoComplete="new-password" required dir="ltr" style={ltrInputStyle}
-                    placeholder={tr("أعد كتابتها")} className={`au-field pe-10 ps-3.5 ${confirmMismatch ? "is-bad" : ""}`} value={form.confirmPassword} onChange={set("confirmPassword")} />
+                    placeholder={tr("أعد كتابتها")} className={`au-field px-3.5 ${confirmMismatch ? "is-bad" : ""}`} value={form.confirmPassword} onChange={set("confirmPassword")} />
                 </div>
               </div>
             </div>
@@ -153,28 +139,27 @@ export default function ManagementSignupPage() {
                 {form.password && (
                   <div className="flex items-center gap-3">
                     <div className="grid flex-1 grid-cols-4 gap-1.5" dir="ltr">
-                      {[1, 2, 3, 4].map((step) => <span key={step} className={`h-1.5 rounded-full transition-colors ${step <= strength.score ? strength.color : "bg-[#e6ebe8]"}`} />)}
+                      {[1, 2, 3, 4].map((step) => <span key={step} className={`h-1.5 rounded-full ${step <= strength.score ? strength.color : "bg-[#e6ebe8]"}`} />)}
                     </div>
-                    <span className="w-14 text-end text-xs font-bold text-[#4d5c54]">{strength.label}</span>
+                    <span className="w-14 text-end text-xs font-bold text-[#33443b]">{strength.label}</span>
                   </div>
                 )}
                 {form.confirmPassword && (
-                  <p className={`flex items-center gap-1.5 text-xs font-semibold ${confirmMismatch ? "text-rose-600" : "text-[#1a6a43]"}`}>
-                    {confirmMismatch ? <AlertCircle className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+                  <p className={`text-[13px] font-semibold ${confirmMismatch ? "text-[#b42318]" : "text-emerald-700"}`}>
                     {confirmMismatch ? tr("كلمتا المرور غير متطابقتين") : tr("كلمتا المرور متطابقتان")}
                   </p>
                 )}
               </div>
             )}
 
-            <button type="submit" disabled={loading} className="au-btn group !mt-6">
-              {loading ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-white/35 border-t-white" />{tr("جاري إنشاء الحساب…")}</> : <>{tr("إنشاء الحساب")}<ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" /></>}
+            <button type="submit" disabled={loading} className="au-btn !mt-6">
+              {loading ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-white/35 border-t-white" />{tr("جاري إنشاء الحساب…")}</> : tr("إنشاء الحساب")}
             </button>
           </form>
         </>
       )}
 
-      <div className="mt-7 border-t border-[#e6ebe8] pt-5 text-center text-sm text-[#66746c]">
+      <div className="au-foot">
         {tr("لديك حساب بالفعل؟ ")}<Link href="/management/login" className="au-link">{tr("تسجيل الدخول")}</Link>
       </div>
     </AuthShell>

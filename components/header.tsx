@@ -17,12 +17,13 @@ import { Icons } from "@/components/ui/icons";
 import { QuickThemeToggle } from "@/components/theme/theme-toggle";
 import { LanguageToggle } from "@/components/i18n/language-toggle";
 import { DisplayModeMenu } from "@/components/workspace/display-mode-menu";
-import { Loader2, Building2, ChevronDown, ArrowLeftRight, ImagePlus, KeyRound, MapPin, CircleDollarSign } from "lucide-react";
+import { Loader2, Building2, ChevronDown, ArrowLeftRight, ImagePlus, KeyRound, Lock, MapPin, CircleDollarSign } from "lucide-react";
 import { ChangePasswordDialog } from "@/components/management/change-password-dialog";
 import { GlobalSearch } from "@/components/navigation/global-search";
 import { menuItems, SECTION_TITLES, type MenuItem } from "@/components/sidebar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { activateCompany } from "@/lib/tenant-client";
+import { lockScreen } from "@/lib/screen-lock";
 import { deviceLabel } from "@/lib/device-label";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { requestGuardedNavigation } from "@/lib/navigation-guard";
@@ -587,6 +588,11 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
             <DropdownMenuItem onSelect={() => setChangePasswordOpen(true)} className="justify-center cursor-pointer">
               <KeyRound className="me-2 h-4 w-4" />
               {tr("تغيير كلمة المرور")}
+            </DropdownMenuItem>
+
+            <DropdownMenuItem onSelect={() => window.setTimeout(() => lockScreen(true), 0)} className="justify-center cursor-pointer">
+              <Lock className="me-2 h-4 w-4" />
+              {tr("إقفال الشاشة")}
             </DropdownMenuItem>
 
             <DropdownMenuItem onClick={() => onSettingsClick?.()} className="justify-center cursor-pointer">

@@ -1,3 +1,5 @@
+import { BACKGROUND_FETCH_HEADER } from "@/components/common/record-loading-indicator"
+
 type AccountListCacheEntry = {
   accounts: any[]
   expiresAt: number
@@ -64,6 +66,34 @@ export async function getAccountList(url: string, forceRefresh = false): Promise
   return request
 }
 
+// حساب اختاره المستخدم للتو معروف بالكامل: لا يُعاد جلبه من الخادم في الحقل نفسه ولا في حقل آخر بالشاشة
+// («المقبوض منه» ثم «على حساب») — كان كل حقل يعيد جلبه فتتأخر الشاشة وتظهر نافذة «جارٍ التحميل».
+const pickedAccounts = new Map<string, { account: any; expiresAt: number }>()
+const accountRequests = new Map<string, Promise<any | null>>()
+
+export function rememberAccount(url: string, account: { id: number }) {
+  pickedAccounts.set(cacheKeyFor(`${url}/${account.id}`), { account, expiresAt: Date.now() + ACCOUNT_LIST_CACHE_TTL_MS })
+}
+
+/** حساب بمعرّفه: من آخر اختيار أو من القائمة المحمَّلة حديثاً، وإلا بطلب واحد مشترك بين الحقول (بلا نافذة التحميل). */
+export async function getAccountById(url: string, id: number): Promise<any | null> {
+  const key = cacheKeyFor(`${url}/${id}`)
+  const picked = pickedAccounts.get(key)
+  if (picked && picked.expiresAt > Date.now()) return picked.account
+  const list = accountListCache.get(cacheKeyFor(url))
+  const listed = list && list.expiresAt > Date.now() ? list.accounts.find((account) => Number(account.id) === id) : null
+  if (listed) return listed
+
+  const pending = accountRequests.get(key)
+  if (pending) return pending
+  const request = fetch(`${url}/${id}`, { headers: { [BACKGROUND_FETCH_HEADER]: "1" } })
+    .then((response) => (response.ok ? response.json() : null))
+    .finally(() => { accountRequests.delete(key) })
+  accountRequests.set(key, request)
+  return request
+}
+
 export function clearAccountListCache() {
   accountListCache.clear()
+  pickedAccounts.clear()
 }

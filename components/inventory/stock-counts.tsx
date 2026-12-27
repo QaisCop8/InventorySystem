@@ -257,7 +257,7 @@ function NewCountDialog({ open, onOpenChange, onCreated }: { open: boolean; onOp
   const selectClass = "mt-1 h-10 w-full rounded-lg border bg-background px-3"
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent dir={appDir()} className="max-w-lg">
+      <DialogContent dir={appDir()} className="txn-labels max-w-lg">
         <DialogHeader><DialogTitle className="flex items-center gap-2"><Warehouse className="h-5 w-5 text-emerald-600" />{tr("جرد مخزن جديد")}</DialogTitle></DialogHeader>
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
@@ -942,7 +942,7 @@ function SerialDialog({ line, countId, editable, hidden, onClose, onChanged }: {
   const systemCount = (line?.serials || []).filter((s) => s.in_system).length
   return (
     <Dialog open={!!line} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent dir={appDir()} className="max-w-2xl">
+      <DialogContent dir={appDir()} className="txn-labels max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><ScanLine className="h-5 w-5 text-violet-600" />{tr("الأرقام التسلسلية — ")}{line?.product_name}</DialogTitle>
         </DialogHeader>
@@ -1038,7 +1038,7 @@ function AddLotDialog({ countId, itemId, onClose, onAdded, beforeAdd }: {
 
   return (
     <Dialog open={!!itemId} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent dir={appDir()} className="max-w-lg">
+      <DialogContent dir={appDir()} className="txn-labels max-w-lg">
         <DialogHeader><DialogTitle className="flex items-center gap-2"><Layers className="h-5 w-5 text-emerald-600" />{tr("إضافة دفعة / مقاس للجرد")}</DialogTitle></DialogHeader>
         {!product ? <div className="py-10 text-center text-sm text-muted-foreground">{tr("جاري التحميل...")}</div> : (
           <div className="space-y-4">
@@ -1101,7 +1101,7 @@ export function PostDialog({ open, onOpenChange, summary, onPost }: {
   const uncountedLines = summary.total - summary.counted
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent dir={appDir()} className="max-w-lg">
+      <DialogContent dir={appDir()} className="txn-labels max-w-lg">
         <DialogHeader><DialogTitle className="flex items-center gap-2"><Send className="h-5 w-5 text-emerald-600" />{tr("ترحيل فروقات الجرد")}</DialogTitle></DialogHeader>
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3 text-sm">

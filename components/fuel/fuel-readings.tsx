@@ -294,7 +294,7 @@ export default function FuelReadings() {
 
       <Dialog open={form !== null} onOpenChange={(open) => { if (!open) close() }}>
         {/* نافذة وسطية كبيرة (النسخة المضمّنة inline ظهرت فارغة) — لا تُغلق بالضغط خارجها */}
-        <DialogContent className="flex h-auto max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-7xl flex-col gap-0 overflow-hidden p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+        <DialogContent className="txn-labels flex h-auto max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-7xl flex-col gap-0 overflow-hidden p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
           {/* شريط الأدوات ملاصق لأعلى النافذة وزر الإغلاق فوقه في زاويته (كسند القبض — globals.css universal-dialog-close) */}
           <UniversalToolbar
             currentRecord={currentIndex >= 0 ? currentIndex + 1 : navRows.length + 1}

@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react"
 import { Lock, LogOut, WifiOff } from "lucide-react"
 import { useAuth } from "@/components/auth/auth-context"
 import { hasOfflinePassword, offlineLockActive, reconnectAfterOfflineLogin, releaseOfflineLock, saveSessionSnapshot, verifyOfflinePassword, verifyPasswordOnline } from "@/lib/offline-unlock"
+import { lockScreen, touchActivity, unlockScreen } from "@/lib/screen-lock"
 
 // غلاف وضع التطبيق (مشغّل الكاشير/المطعم — lib/app-mode.ts): الشاشة وحدها بلا القائمة الجانبية ولا الشريط العلوي
 // ولا تبويبات الصفحات. يتولّى ما كان الشريط العلوي يفعله في الخلفية: اختيار الفرع النشط (الفرع الافتراضي للمستخدم
@@ -95,7 +96,7 @@ export function AppModeShell({ children }: { children: ReactNode }) {
   }, [activeBranchId, setActiveBranchContext, user?.branchId, user?.id, retry])
 
   if (locked && user) {
-    return <OfflineUnlock user={user} onUnlock={() => { releaseOfflineLock(); setLocked(false) }} onSwitchUser={() => logout()} />
+    return <OfflineUnlock user={user} onUnlock={(password) => { releaseOfflineLock(); touchActivity(); void unlockScreen(password).finally(() => setLocked(false)) }} onSwitchUser={() => logout()} />
   }
 
   return (
@@ -113,6 +114,15 @@ export function AppModeShell({ children }: { children: ReactNode }) {
           <LogOut className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">{loggingOut ? tr("جارٍ تسجيل الخروج...") : tr("تسجيل الخروج")}</span>
         </button>
+        <button
+          type="button"
+          title={tr("إقفال الشاشة")}
+          onClick={() => lockScreen(true)}
+          className="flex h-9 items-center gap-1.5 rounded-full bg-slate-700 px-2.5 text-xs font-bold text-white shadow-md transition hover:bg-slate-800 sm:h-8 sm:px-3"
+        >
+          <Lock className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">{tr("إقفال الشاشة")}</span>
+        </button>
         {syncWarning ? <span className="rounded-md bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-900 shadow">{tr("عاد الاتصال — سجّل الخروج ثم الدخول لمزامنة مبيعات دون الاتصال")}</span> : null}
         {blocked ? <span className="rounded-md bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-900 shadow">{blocked}</span> : null}
       </div>
@@ -121,7 +131,7 @@ export function AppModeShell({ children }: { children: ReactNode }) {
 }
 
 // شاشة فتح الجلسة عند تشغيل المشغّل: البصمة المحلية أولاً (دون اتصال)، وإلا الخادم متصلاً. 5 محاولات خاطئة ⇐ انتظار 30 ثانية.
-function OfflineUnlock({ user, onUnlock, onSwitchUser }: { user: { fullName?: string; email?: string; username?: string }; onUnlock: () => void; onSwitchUser: () => void }) {
+function OfflineUnlock({ user, onUnlock, onSwitchUser }: { user: { fullName?: string; email?: string; username?: string }; onUnlock: (password: string) => void; onSwitchUser: () => void }) {
   const identities = [user.email, user.username]
   const hasLocal = hasOfflinePassword(identities)
   const [password, setPassword] = useState("")
@@ -154,7 +164,7 @@ function OfflineUnlock({ user, onUnlock, onSwitchUser }: { user: { fullName?: st
       }
     }
     setChecking(false)
-    if (ok) return onUnlock()
+    if (ok) return onUnlock(password)
     const count = failures + 1
     setFailures(count >= 5 ? 0 : count)
     if (count >= 5) setWaitUntil(Date.now() + 30_000)

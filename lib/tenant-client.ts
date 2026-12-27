@@ -1,6 +1,8 @@
 // منطق اختيار شركة مشترك بين كل الأماكن التي تسمح للمستخدم بالتنقّل بين شركاته (شركاتي،
 // القائمة المنسدلة باختيار الشركة بالهيدر، وإعادة تعمير التبويب من رابط ?company=) — كي لا تتكرر
 // نفس خطوات ضبط sessionStorage (الخاصة بهذا التبويب فقط) وتسجيل الدخول التلقائي في أكثر من مكان.
+import { releaseScreenLock } from "@/lib/screen-lock"
+
 export interface ActivateCompanyResult {
   success: boolean
   error?: string
@@ -55,6 +57,8 @@ export async function loginWithCompanyCode(
     return { success: false, error: data.error || "تعذّر تسجيل الدخول", code: data.code, device: data.device, account: data.account }
   }
   storeCompanySession(data, Number(data.companyId))
+  // دخول بكلمة مرور: لا قفل سابق ولا مهلة قديمة
+  releaseScreenLock()
   return { success: true, dbName: data.dbName, companyId: Number(data.companyId) }
 }
 

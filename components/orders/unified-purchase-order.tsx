@@ -1005,7 +1005,7 @@ function UnifiedPurchaseOrder({
         pendingNavigation.current = close
         setShowUnsavedConfirm(true)
       }}>
-      <DialogContent className="max-w-[98vw] w-full h-[95vh] p-0 gap-0 flex flex-col" onEscapeKeyDown={(event) => { keepDialogOpenOnEscape(event, [showUnsavedConfirm]) }}>
+      <DialogContent className="txn-labels max-w-[98vw] w-full h-[95vh] p-0 gap-0 flex flex-col" onEscapeKeyDown={(event) => { keepDialogOpenOnEscape(event, [showUnsavedConfirm]) }}>
         <div className="sticky top-0 z-50 bg-background border-b px-6 py-4">
           <UniversalToolbar
             currentRecord={currentIndex}

@@ -380,7 +380,7 @@ export default function ProductionOrders() {
       <Dialog open={open} onOpenChange={(value) => { if (!value) void close() }}>
         <DialogContent
           dir={appDir()}
-          className="flex max-h-[calc(100%-1.5rem)] w-[calc(100vw-1.5rem)] max-w-6xl flex-col gap-0 overflow-hidden rounded-2xl p-0"
+          className="txn-labels flex max-h-[calc(100%-1.5rem)] w-[calc(100vw-1.5rem)] max-w-6xl flex-col gap-0 overflow-hidden rounded-2xl p-0"
           onPointerDownOutside={(event) => event.preventDefault()}
           onInteractOutside={(event) => event.preventDefault()}
           onFocusOutside={(event) => event.preventDefault()}
@@ -647,7 +647,7 @@ function SalesOrderLinesDialog({ onClose, onPick }: { onClose: () => void; onPic
   useEffect(() => { void run("") }, [run])
   return (
     <Dialog open onOpenChange={(value) => { if (!value) onClose() }}>
-      <DialogContent dir={appDir()} className="max-h-[calc(100%-1.5rem)] w-[calc(100vw-1.5rem)] max-w-4xl overflow-hidden" onPointerDownOutside={(event) => event.preventDefault()}>
+      <DialogContent dir={appDir()} className="txn-labels max-h-[calc(100%-1.5rem)] w-[calc(100vw-1.5rem)] max-w-4xl overflow-hidden" onPointerDownOutside={(event) => event.preventDefault()}>
         <DialogHeader className="text-start"><DialogTitle className="flex items-center gap-2"><ShoppingCart className="h-5 w-5 text-emerald-600" />{tr("طلبيات المبيعات المفتوحة")}</DialogTitle></DialogHeader>
         <div className="flex gap-2">
           <Input autoFocus value={q} onChange={(event) => setQ(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void run(q) } }} placeholder={tr("رقم الطلبية، العميل، الصنف")} />

@@ -343,7 +343,7 @@ export default function FuelSales() {
           </div>
           <Dialog open={couponOpen} onOpenChange={(value) => { if (!value) closeCoupon() }}>
             {/* تصميم 2026-12-08: أعرض وأقصر — شريط الأدوات الموحّد بدل الرأس وأزرار الحفظ/الإغلاق (F3 حفظ، F4/F5/F6 نوع البيع) */}
-            <DialogContent className="flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-6xl flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+            <DialogContent className="txn-labels flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-6xl flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
               {/* شريط الأدوات ملاصق لأعلى النافذة وزر الإغلاق فوقه في زاويته (كسند القبض — globals.css universal-dialog-close) */}
                   <UniversalToolbar
                     currentRecord={couponIndex >= 0 ? couponIndex + 1 : sales.length + 1}

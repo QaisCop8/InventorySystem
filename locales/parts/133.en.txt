@@ -1,0 +1,11 @@
+Could not save the company code
+Company code for username sign-in:
+Add a company
+Create a trial company
+License size
+per extra
+Decrease {0}
+Increase {0}
+Yearly total
+Company staff use it with their username and password. Leave it empty to use the company number as the code.
+English letters, digits, - and _ (2 to 30 characters)

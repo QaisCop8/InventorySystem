@@ -9,6 +9,8 @@ const PUBLIC_API_PREFIXES = [
   "/api/auth/login",
   "/api/auth/company-login", // رمز الشركة + اسم المستخدم (lib/company-login.ts)
   "/api/auth/logout",
+  "/api/auth/lock", // إقفال/فتح الشاشة: يعملان والجلسة مقفلة ويتحققان من الجلسة بنفسيهما (lib/session-lock.ts)
+  "/api/auth/unlock",
   "/api/auth/password-reset",
   "/api/management/",
   "/api/portal/", // بوابة العملاء: رابط برمز مُشفَّر
@@ -45,6 +47,8 @@ export async function middleware(request: NextRequest) {
     if (session?.ok) markLoggedOut(session.dbName, session.userId)
     forgetApiSession(request)
   }
+  // الجلسة المقفلة تُرفض من الطلب التالي بدل انتظار انتهاء ذاكرة البوابة
+  if (pathname === "/api/auth/lock" && request.method === "POST") forgetApiSession(request)
   // رفع بطيء (جوال): Next ينسخ جسم الطلب للـmiddleware، وإن أكملنا قبل وصوله كاملاً يصل للمسار مقطوعاً
   // («Failed to parse body as FormData» / «Unexpected end of JSON input»). قراءة نسختنا للنهاية تضمن اكتمال الجسم أولاً.
   if (request.body) await request.arrayBuffer().catch(() => undefined)
@@ -55,7 +59,7 @@ export async function middleware(request: NextRequest) {
     // x-session-ended (other_device / account_disabled): الواجهة (auth-context) تُخرج هذا الجهاز وتعرض السبب
     return NextResponse.json(
       { error: session.error, ...(session.code ? { code: session.code } : {}) },
-      { status: session.status, headers: session.code ? { "x-session-ended": session.code } : undefined },
+      { status: session.status, headers: session.code ? { "x-session-ended": session.code } : session.locked ? { "x-session-locked": "1" } : undefined },
     )
   }
   touchPresence(session.dbName, session.userId, clientIp(request))

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { ManagementLogin, type LoginCredentials } from "@/components/auth/management-login"
 import { loginOffline, rememberOfflinePassword } from "@/lib/offline-unlock"
+import { touchActivity } from "@/lib/screen-lock"
 import { activateCompany, loginWithCompanyCode } from "@/lib/tenant-client"
 
 export default function ManagementLoginPage() {
@@ -58,6 +59,8 @@ export default function ManagementLoginPage() {
     }
     // تطبيق الكاشير/المطعم: فتح القفل لاحقاً دون اتصال بنفس كلمة المرور
     await rememberOfflinePassword(credentials.username, credentials.password)
+    // إقفال الشاشة: كلمة المرور أُدخلت الآن — لا تُحسب مهلة عدم استخدام سابقة
+    touchActivity()
 
     // مسؤول المنصة ينتقل إلى لوحة الإدارة؛ بقية المستخدمين يختارون الشركة من "شركاتي".
     if (data.user?.is_platform_admin) { router.push("/management/admin"); return }

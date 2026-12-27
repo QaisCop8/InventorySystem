@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import AccountSearchDialog, { AccountItem, isParentAccount, PARENT_ACCOUNT_MESSAGE } from "@/components/customer/account-search-dialog"
 import AccountCostCenters, { type JournalCostCenterSelection } from "@/components/customer/account-cost-centers"
-import { getAccountList } from "@/components/customer/account-data"
+import { getAccountById, getAccountList, rememberAccount } from "@/components/customer/account-data"
 import { useToast } from "@/hooks/use-toast"
 
 const accountApiUrl = "/api/accounts"
@@ -224,6 +224,7 @@ export default function AutoCompleteAccount({
 
   const notifySelection = useCallback(
     (account: AccountItem | null) => {
+      if (account) rememberAccount(accountApiUrl, account)
       setSelectedAccount(account)
       onAccountSelect?.(account)
     },
@@ -254,10 +255,8 @@ export default function AutoCompleteAccount({
 
   const fetchAccountById = useCallback(async (numericId: number) => {
     try {
-      const response = await fetch(`${accountApiUrl}/${numericId}`)
-      if (!response.ok) return null
-      const data = await response.json()
-      return mapAccount(data)
+      const data = await getAccountById(accountApiUrl, numericId)
+      return data ? mapAccount(data) : null
     } catch (error) {
       console.error("Failed to fetch account by id:", error)
       return null

@@ -85,7 +85,7 @@ export function AssetActionDialog({ action, asset, lookups, onClose, onDone }: {
   const gainLoss = action === "dispose" ? n(form.disposal_type === "SALE" ? form.sale_amount : 0) - nbv : 0
 
   return <Dialog open={open} onOpenChange={next => { if (!next && !saving) onClose() }}>
-    <DialogContent dir={appDir()} className="max-h-[90dvh] w-[94vw] max-w-2xl overflow-y-auto" onInteractOutside={event => event.preventDefault()}>
+    <DialogContent dir={appDir()} className="txn-labels max-h-[90dvh] w-[94vw] max-w-2xl overflow-y-auto" onInteractOutside={event => event.preventDefault()}>
       <DialogHeader>
         <DialogTitle>{action ? ACTION_LABELS[action] : ""} — {asset?.asset_no} {asset?.name}</DialogTitle>
         <DialogDescription className="leading-6">{action ? DESCRIPTIONS[action] : ""}</DialogDescription>

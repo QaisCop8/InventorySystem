@@ -9,6 +9,8 @@ const MINUTE = 60_000
 const RULES: Rule[] = [
   { path: "/api/auth/login", limit: 10, windowMs: 5 * MINUTE },
   { path: "/api/auth/company-login", limit: 10, windowMs: 5 * MINUTE },
+  // مكتب كامل خلف عنوان واحد يفتح شاشاته معاً — الحد لكل مستخدم داخل المسار
+  { path: "/api/auth/unlock", limit: 200, windowMs: 5 * MINUTE },
   { path: "/api/ess/login", limit: 10, windowMs: 5 * MINUTE },
   { path: "/api/ess/password", limit: 10, windowMs: 15 * MINUTE },
   { path: "/api/management/auth/login", limit: 10, windowMs: 5 * MINUTE },

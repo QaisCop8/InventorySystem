@@ -1,0 +1,8 @@
+Enter the supplier
+Enter the supplier name
+Supplier order no.
+Purchase order — {0}
+Search for a supplier
+Cheque book
+New cheque book
+Book details

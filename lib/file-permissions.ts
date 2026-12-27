@@ -82,10 +82,20 @@ const LOOKUP_TRANSACTIONS: Record<FileFamily, TransactionFamily[]> = {
 }
 
 /** Shared pickers receive selector metadata; only primary-family query grants return full records. */
+// قراءة سجل واحد تتحقق مرتين (قبل الجلب، ثم بنوع السجل): سياق الصلاحيات نفسه للطلب نفسه، فيُقرأ من القاعدة مرة واحدة.
+const readContexts = new WeakMap<NextRequest, Map<boolean, Promise<AccessContext | Denied>>>()
+function readContext(request: NextRequest, branchSwitcher: boolean) {
+  let contexts = readContexts.get(request)
+  if (!contexts) readContexts.set(request, contexts = new Map())
+  let context = contexts.get(branchSwitcher)
+  if (!context) contexts.set(branchSwitcher, context = accessContext(request, { branchSwitcher }))
+  return context
+}
+
 export async function authorizeFileRead(request: NextRequest, families: FileFamily[]): Promise<(Granted & { lookupOnly: boolean }) | Denied> {
   const primary = families[0]
   if (!primary) return { ok: false, response: NextResponse.json({ error: "نوع الملف غير صالح" }, { status: 400 }) }
-  const context = await accessContext(request, { branchSwitcher: primary === "branches" })
+  const context = await readContext(request, primary === "branches")
   if ("ok" in context) return context
   const full = hasFilePermissionEntries(context.entries, primary, "view")
   const fileLookup = families.some(family => ["view", "create", "update"].some(action => hasFilePermissionEntries(context.entries, family, action as FileAction)))

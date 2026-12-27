@@ -29,7 +29,7 @@ type SetForm = {
 type SetRow = { id: number; ref_code: string; set_date: string; account_code: string; account_name: string; total_amount: number; paid_amount: number; bills_count: number; next_due: string | null; currency_name: string; issue_journal_code: string | null }
 
 // نافذة كبيرة كشاشات الألمنيوم (ALU_DIALOG_CLASS)
-const DIALOG_CLASS = "flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-7xl flex-col gap-0 overflow-hidden rounded-2xl p-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
+const DIALOG_CLASS = "txn-labels flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-7xl flex-col gap-0 overflow-hidden rounded-2xl p-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
 const today = () => new Date().toISOString().slice(0, 10)
 const newKey = () => Math.random().toString(36).slice(2)
 const num = (value: unknown) => Number(value) || 0

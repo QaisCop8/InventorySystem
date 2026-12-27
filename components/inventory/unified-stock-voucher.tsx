@@ -2389,7 +2389,7 @@ export default function UnifiedStockVoucher({
   // للإرسالية الداخلية التي لا تملك حقل عميل أصلاً).
   const priceCategoryBlock = (
     <div className="flex flex-wrap items-end gap-2">
-      <div className="grid flex-1 gap-1.5 invoice-currency-dropdown-wrap">
+      <div className="grid flex-[1_1_150px] gap-1.5 invoice-currency-dropdown-wrap">
         <Label>{tr("فئة السعر")}</Label>
         <NativeSelect
           value={priceCategoryId}

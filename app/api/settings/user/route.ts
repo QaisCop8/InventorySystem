@@ -83,6 +83,12 @@ async function usernameError(raw: unknown, excludeUserId: number | null): Promis
   return taken.length ? "اسم المستخدم مستخدَم لمستخدم آخر في هذه الشركة" : null
 }
 
+// «اقفال البرنامج بعد دقيقة»: 0 = بلا إقفال، حتى 24 ساعة (lib/screen-lock.ts). غير مُرسَل ⇐ null (يبقى كما هو)
+function autoLockMinutes(value: unknown): number | null {
+  const minutes = Number(value)
+  return value === undefined || value === null || !Number.isFinite(minutes) ? null : Math.min(1440, Math.max(0, Math.round(minutes)))
+}
+
 export async function GET(request: NextRequest) {
   try {
     console.log("[v0] User API GET request started")
@@ -134,6 +140,7 @@ export async function GET(request: NextRequest) {
         us.font_family,
         us.font_size,
         us.sidebar_collapsed,
+        us.auto_lock_minutes,
         us.dashboard_layout,
         us.permissions,
         us.branch_id,
@@ -233,6 +240,9 @@ export async function POST(request: NextRequest) {
       console.error("[v0] User creation failed:", result.error)
       return NextResponse.json({ error: result.error }, { status: 400 })
     }
+
+    const newAutoLock = autoLockMinutes(data.auto_lock_minutes)
+    if (newAutoLock) await sql`UPDATE user_settings SET auto_lock_minutes = ${newAutoLock} WHERE user_id = ${result.userId}`
 
     // Fetch the created user to return complete data
     const createdUser = await sql`
@@ -517,6 +527,7 @@ export async function PUT(request: NextRequest) {
         password_hash = COALESCE(${passwordHash}, password_hash),
         branch_id = ${data.branch_id ?? null},
         job_role_id = ${data.job_role_id ?? null},
+        auto_lock_minutes = COALESCE(${autoLockMinutes(data.auto_lock_minutes)}::int, auto_lock_minutes),
         updated_at = CURRENT_TIMESTAMP
       WHERE user_id = ${data.user_id}
       RETURNING *

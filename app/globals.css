@@ -1685,11 +1685,14 @@ td {
     min-width: 0;
   }
 
-  /* عناوين حقول رأس كل السندات بخط عريض (2026-12-25): الفاتورة/الطلبية/سندات المخزون/القيد/القبض والصرف/الإشعارات...
-     — لا داخل جداول الأصناف ولا محتوى التبويبات. !important لأن Label يحمل font-medium من طبقة utilities */
-  :is(.voucher-form, .stock-voucher-form, .sales-delivery-form, .sales-order-form) label:not(:is(table, [role="tabpanel"]) label),
-  .voucher-header-fields label {
+  /* عناوين حقول كل السندات والحركات (2026-12-27): عريضة 13px وبلون النص الكامل — الحجم الصغير (.75rem) واللون الباهت
+     كانا يخفيان الخط العريض. تشمل محتوى التبويبات، لا جداول الأصناف. !important لأن Label يحمل font-medium من طبقة utilities.
+     شاشة حركة جديدة لا تستعمل أصناف السندات ⇐ أضف txn-labels إلى DialogContent. */
+  :is(.voucher-form, .stock-voucher-form, .sales-delivery-form, .sales-order-form, .voucher-paper, .voucher-header-fields, .txn-labels) label:not(:is(table, [role="grid"], .wj-control) label) {
+    font-size: max(13px, .875rem) !important;
     font-weight: 700 !important;
+    line-height: 1.35 !important;
+    color: var(--foreground) !important;
   }
 
   .sales-delivery-form .voucher-header-grid > * {

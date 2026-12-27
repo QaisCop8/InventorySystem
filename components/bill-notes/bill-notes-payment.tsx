@@ -26,7 +26,7 @@ type Bill = {
 type Kind = "payment" | "endorse" | "protest" | "close"
 const MOVE_LABEL: Record<string, string> = { payment: "تسديد", endorse: "تجيير", protest: "ارتداد / احتجاج", close: "إغلاق" }
 // نافذة كبيرة كشاشة الإصدار (ALU_DIALOG_CLASS)
-const DIALOG_CLASS = "flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-6xl flex-col gap-0 overflow-hidden rounded-2xl p-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
+const DIALOG_CLASS = "txn-labels flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-6xl flex-col gap-0 overflow-hidden rounded-2xl p-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
 const today = () => new Date().toISOString().slice(0, 10)
 const num = (value: unknown) => Number(value) || 0
 const companyId = () => (typeof window !== "undefined" ? sessionStorage.getItem("active_company_id") : null)

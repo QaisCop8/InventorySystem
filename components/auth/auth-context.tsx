@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useState, useEffect, type ReactNode } from "react"
 import { ThemeLoader } from "@/components/theme-loader"
 import { isPublicPagePath } from "@/lib/public-pages"
+import { guardedFetch, releaseScreenLock } from "@/lib/screen-lock"
 import { beginSaving, isVoucherSaveRequest } from "@/lib/saving-lock"
 import { isEnglish, translatePayload, tr } from "@/lib/i18n"
 import { POS_RESUME_KEY, shouldResumePos } from "@/lib/pos-offline"
@@ -113,9 +114,10 @@ function installTenantFetchPatch() {
       // حفظ/تعديل/حذف سند: يُقفل المنيو الجانبي حتى انتهاء الطلب (lib/saving-lock.ts)
       if (isVoucherSaveRequest(input, init)) {
         const endSaving = beginSaving()
-        return originalFetch(input, init).then(handleSessionEnded).then((response) => translateApiResponse(input, response)).finally(endSaving)
+        return guardedFetch(input, init, () => originalFetch(input, init)).then(handleSessionEnded).then((response) => translateApiResponse(input, response)).finally(endSaving)
       }
-      return originalFetch(input, init).then(handleSessionEnded).then((response) => translateApiResponse(input, response))
+      // شاشة مقفلة: الطلب ينتظر فتحها (lib/screen-lock.ts)
+      return guardedFetch(input, init, () => originalFetch(input, init)).then(handleSessionEnded).then((response) => translateApiResponse(input, response))
     }) as typeof window.fetch
     ;(window as any).__tenantFetchPatched = true
   }
@@ -441,6 +443,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
           sessionStorage.setItem("erp_user", serializedUser)
           sessionStorage.setItem("erp_token", result.token)
           sessionStorage.setItem("erp_session", serializedSession)
+          releaseScreenLock()
           if (credentials.rememberMe) {
             localStorage.setItem("erp_user", serializedUser)
             localStorage.setItem("erp_token", result.token)

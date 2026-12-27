@@ -32,6 +32,7 @@ interface User {
   branch_name?: string | null
   job_role_id?: number | null
   is_active: boolean
+  auto_lock_minutes?: number
   last_login?: string
   dashboard_layout?: { default_screen: string; open_screens_fullscreen?: boolean }
   notifications_enabled?: boolean
@@ -339,6 +340,7 @@ export function UserSettings() {
             email_notifications: userData.email_notifications,
             is_active: userData.is_active,
             dashboard_layout: userData.dashboard_layout,
+            auto_lock_minutes: userData.auto_lock_minutes,
             password: userData.password,
           }),
         })
@@ -394,6 +396,7 @@ export function UserSettings() {
             email_notifications: userData.email_notifications,
             is_active: userData.is_active,
             dashboard_layout: userData.dashboard_layout,
+            auto_lock_minutes: userData.auto_lock_minutes,
           }),
         })
         console.log("responseresponseresponseresponseresponse ", response)
@@ -409,6 +412,8 @@ export function UserSettings() {
 
         setUsers(users.map((u) => (u.id === selectedUser?.id ? { ...u, ...userData } : u)))
         setShowUserDialog(false)
+        // إن عدّل المستخدم نفسه يُطبَّق فوراً (components/auth/screen-lock.tsx)
+        window.dispatchEvent(new Event("auto-lock-changed"))
       }
     } catch (error: any) {
       console.log("errorerrorerrorerror ", error)
@@ -652,6 +657,7 @@ export function UserSettings() {
                   email_notifications: formData.get("emailNotifications") === "on",
                   is_active: isPrimaryUser(selectedUser) ? true : formData.get("active") === "on",
                   dashboard_layout: dashboardLayout,
+                auto_lock_minutes: Number(formData.get("autoLockMinutes")) || 0,
                 }
                 saveUser(userData)
               }}
@@ -696,6 +702,9 @@ export function UserSettings() {
                           placeholder={tr("اختر الشاشة الافتراضية")}
                           onChange={(value) => setEditDefaultScreen(value)}
                         />
+                    </FieldBox>
+                    <FieldBox className="md:col-span-2" label={tr("اقفال البرنامج بعد دقيقة")} htmlFor="autoLockMinutes" hint={tr("عدد دقائق عدم الاستخدام قبل طلب كلمة المرور — 0 يعني بلا إقفال")}>
+                      <Input id="autoLockMinutes" name="autoLockMinutes" type="number" inputMode="numeric" min={0} max={1440} step={1} defaultValue={selectedUser.auto_lock_minutes ?? 0} className={FIELD_CLASS} dir="ltr" />
                     </FieldBox>
                     <ToggleTile className="md:col-span-2" id="openScreensFullscreen" title={tr("فتح الشاشة بشاشة كاملة")} description={tr("يُطبّق على شاشات السندات والحسابات والعملاء والأصناف والخدمات")}>
                       <Switch id="openScreensFullscreen" checked={editOpenScreensFullscreen} onCheckedChange={setEditOpenScreensFullscreen} />
@@ -817,6 +826,7 @@ export function UserSettings() {
                 email_notifications: true,
                 is_active: true,
                 dashboard_layout: dashboardLayout,
+                auto_lock_minutes: Number(formData.get("autoLockMinutes")) || 0,
               }
               saveUser(userData, true)
             }}
@@ -859,7 +869,10 @@ export function UserSettings() {
                           onChange={(value) => setNewDefaultScreen(value)}
                         />
                   </FieldBox>
-                  <ToggleTile className="md:col-span-2" id="newOpenScreensFullscreen" title={tr("فتح الشاشة بشاشة كاملة")} description={tr("يُطبّق على شاشات السندات والحسابات والعملاء والأصناف والخدمات")}>
+                  <FieldBox className="md:col-span-2" label={tr("اقفال البرنامج بعد دقيقة")} htmlFor="newAutoLockMinutes" hint={tr("عدد دقائق عدم الاستخدام قبل طلب كلمة المرور — 0 يعني بلا إقفال")}>
+                      <Input id="newAutoLockMinutes" name="autoLockMinutes" type="number" inputMode="numeric" min={0} max={1440} step={1} defaultValue={0} className={FIELD_CLASS} dir="ltr" />
+                    </FieldBox>
+                    <ToggleTile className="md:col-span-2" id="newOpenScreensFullscreen" title={tr("فتح الشاشة بشاشة كاملة")} description={tr("يُطبّق على شاشات السندات والحسابات والعملاء والأصناف والخدمات")}>
                     <Switch id="newOpenScreensFullscreen" checked={newOpenScreensFullscreen} onCheckedChange={setNewOpenScreensFullscreen} />
                   </ToggleTile>
                 </div>

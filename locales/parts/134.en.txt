@@ -1,0 +1,12 @@
+Screen locked
+Wrong password
+Too many attempts — try again in a minute
+Your session has ended — sign in again
+Could not reach the server — try again
+Unlock
+Lock screen
+Lock the program after (minutes)
+Minutes without use before the password is requested — 0 means never lock
+Screen locked — enter your password
+Could not lock the screen
+Could not check the password right now, try again

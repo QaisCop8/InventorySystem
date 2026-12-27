@@ -1,95 +1,34 @@
-/* صفحات الشيكات (الشيكات، عمليات الشيكات، الإيداع، التجيير، إخراج الصادرة): رأس بنفس تصميم رأس الصفحة
-   الرئيسية (.page-hero في app/globals.css) — تدرّج زمردي/فيروزي بلون النظام مع توهّج ونقش نقطي خفيف ونص أبيض. */
-.cheque-page-header {
-  background:
-    radial-gradient(rgb(255 255 255 / 12%) 1px, transparent 1px) 0 0 / 18px 18px,
-    radial-gradient(circle at 8% -10%, rgb(255 255 255 / 22%), transparent 42%),
-    radial-gradient(circle at 70% 120%, rgb(94 234 212 / 28%), transparent 45%),
-    linear-gradient(150deg, #137a68 0%, #16917a 50%, #1fae8e 100%) !important;
-  color: #ffffff !important;
-  border: 0 !important;
-  box-shadow: 0 8px 24px -12px color-mix(in srgb, var(--color-emerald-600) 45%, transparent) !important;
-}
+/* صفحات الشيكات (الشيكات، عمليات الشيكات، الإيداع، التجيير، إخراج الصادرة، بحث الشيكات) والقيود الآلية (auto-journals.tsx) — 2026-12-27:
+   لوحات بيضاء بإطار رفيع، جدول بخطوط أفقية، والحالة نص ملوّن بلا كبسولات. */
+.chq-panel { border: 1px solid var(--border); border-radius: 12px; background: var(--card, #fff); }
+/* قائمة بحث الحساب المفتوحة تبقى فوق اللوحة التالية */
+.chq-panel:focus-within { z-index: 20; }
+.chq-panel .chq-panel-title { font-size: 16px; font-weight: 700; line-height: 1.5; }
+.chq-error { padding: 9px 12px; border: 1px solid currentColor; border-radius: 8px; font-size: 14px; font-weight: 600; color: #b42318; }
+.chq-empty { padding: 40px 16px; text-align: center; font-size: 14px; color: var(--muted-foreground); }
 
-.dark .cheque-page-header {
-  background:
-    radial-gradient(rgb(255 255 255 / 8%) 1px, transparent 1px) 0 0 / 18px 18px,
-    linear-gradient(150deg, #0b4a3f 0%, #0e5c4d 50%, #117060 100%) !important;
-  box-shadow: none !important;
-}
+.chq-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.chq-table th { position: sticky; top: 0; z-index: 10; padding: 9px 12px; border-bottom: 1.5px solid var(--foreground); background: var(--card, #fff); text-align: start; font-weight: 600; white-space: nowrap; color: var(--muted-foreground); }
+.chq-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; font-variant-numeric: tabular-nums; }
+.chq-table td small { display: block; font-size: .88em; color: var(--muted-foreground); }
+[dir="rtl"] .chq-table td small[dir="ltr"] { text-align: end; }
+.chq-table td [dir="ltr"] { white-space: nowrap; }
+.chq-table tbody tr { cursor: pointer; }
+.chq-table tbody tr:hover { background: color-mix(in srgb, var(--primary) 5%, transparent); }
+.chq-table tbody tr.is-selected { background: color-mix(in srgb, var(--primary) 12%, transparent); }
+.chq-table .chq-num { font-weight: 700; white-space: nowrap; color: var(--primary); }
+.chq-table .chq-amount { font-weight: 700; white-space: nowrap; }
 
-.cheque-page-header :is(h1, h2, h3, svg) {
-  color: #ffffff !important;
-}
+.chq-status { font-size: inherit; font-weight: 700; white-space: nowrap; color: var(--primary); }
+.chq-status.is-wait { color: #8a5a00; }
+.chq-status.is-late { color: #b42318; }
+.chq-status.is-muted { color: var(--muted-foreground); }
+.dark .chq-status.is-wait { color: #e3b04b; }
+.dark :is(.chq-status.is-late, .chq-error) { color: #f08a7e; }
 
-.cheque-page-header :is(p, small, span) {
-  color: rgb(236 253 245 / 90%) !important;
-}
-
-/* شريط التبويبات داخل الرأس شفاف على التدرّج (كان أبيض فيختفي نص التبويب غير النشط الأبيض) */
-.cheque-page-header [role="tablist"] {
-  background: rgb(255 255 255 / 14%) !important;
-  border: 1px solid rgb(255 255 255 / 25%) !important;
-  box-shadow: none !important;
-}
-
-.cheque-page-header [role="tablist"] button:not([data-state="active"]) {
-  background: transparent !important;
-  border-color: transparent !important;
-}
-
-/* أزرار/تبويبات داخل الرأس: زجاجية بيضاء شفافة، والنشط أبيض بنص زمردي */
-.cheque-page-header button {
-  background: rgb(255 255 255 / 14%) !important;
-  color: #ffffff !important;
-  border-color: rgb(255 255 255 / 28%) !important;
-}
-
-.cheque-page-header button:hover {
-  background: rgb(255 255 255 / 24%) !important;
-}
-
-.cheque-page-header button[data-state="active"],
-.cheque-page-header button[aria-selected="true"] {
-  background: #ffffff !important;
-  color: var(--color-emerald-700) !important;
-  box-shadow: 0 6px 16px -8px rgb(0 0 0 / 35%);
-  font-weight: 700;
-}
-
-.cheque-page-header button[data-state="active"] :is(span, svg),
-.cheque-page-header button[aria-selected="true"] :is(span, svg) {
-  color: var(--color-emerald-700) !important;
-}
-
-/* رؤوس الجداول ولوحات العمليات بألوان النظام (زمردي) */
-.cheque-table-header,
-.cheque-table-header :is(th, tr) {
-  background: var(--color-emerald-50) !important;
-  color: var(--color-emerald-800) !important;
-  border-color: var(--color-emerald-200) !important;
-}
-
-.cheque-operation-panel {
-  background: #f0fdf9 !important;
-  color: var(--color-emerald-900) !important;
-  border: 1px solid var(--color-emerald-200);
-}
-
-.cheque-operation-panel :is(h2, p, small, label) {
-  color: var(--color-emerald-800) !important;
-}
-
-.cheque-operation-panel :is(input, textarea) {
-  background: #fff !important;
-  color: var(--color-emerald-900) !important;
-  border-color: var(--color-emerald-200) !important;
-}
-
-.dark .cheque-table-header,
-.dark .cheque-table-header :is(th, tr),
-.dark .cheque-operation-panel {
-  background: var(--color-emerald-950) !important;
-  color: var(--color-emerald-200) !important;
-  border-color: var(--color-emerald-800) !important;
-}
+/* زر الإغلاق فوق طرف رأس النافذة */
+.chq-dialog .vp-head { padding-inline-end: 52px; }
+.chq-choice { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 42px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px; text-align: start; font-size: 14px; font-weight: 600; }
+.chq-choice small { font-size: 12px; font-weight: 500; color: var(--muted-foreground); }
+.chq-choice:hover { border-color: var(--primary); }
+.chq-choice[aria-pressed="true"] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }

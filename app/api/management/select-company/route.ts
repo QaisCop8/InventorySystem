@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
       // إطلاقاً، خلافاً لمسار تسجيل الدخول المباشر في app/api/auth/login.
       if (result.success && result.user?.id) {
         try {
-          await createTenantSession(String(result.user.id), { ip, userAgent, replaceOtherDevices })
+          await createTenantSession(String(result.user.id), { ip, userAgent, replaceOtherDevices, keepLock: true })
         } catch (sessionError) {
           console.error("[management/select-company] Failed to create tenant session:", sessionError)
         }

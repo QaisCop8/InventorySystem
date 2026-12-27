@@ -678,7 +678,7 @@ export default function ProductionVouchers() {
       <Dialog open={open} onOpenChange={(value) => { if (!value) void close() }}>
         <DialogContent
           dir={appDir()}
-          className="flex max-h-[calc(100%-1.5rem)] w-[calc(100vw-1.5rem)] max-w-6xl flex-col gap-0 overflow-hidden p-0"
+          className="txn-labels flex max-h-[calc(100%-1.5rem)] w-[calc(100vw-1.5rem)] max-w-6xl flex-col gap-0 overflow-hidden p-0"
           // نافذة بحث الأصناف/النقل تُفتح خارج هذه النافذة: التركيز أو النقر فيها يُعدّ "خارجها" فكانت تُغلق السند
           onPointerDownOutside={(event) => event.preventDefault()}
           onInteractOutside={(event) => event.preventDefault()}
@@ -1002,7 +1002,7 @@ function TransferDialog({ production, warehouses, busy, onClose, onSubmit }: {
   }
   return (
     <Dialog open onOpenChange={(value) => { if (!value && !busy) onClose() }}>
-      <DialogContent dir={appDir()} className="max-h-[calc(100%-1.5rem)] w-[calc(100vw-1.5rem)] max-w-2xl overflow-y-auto" onPointerDownOutside={(event) => event.preventDefault()}>
+      <DialogContent dir={appDir()} className="txn-labels max-h-[calc(100%-1.5rem)] w-[calc(100vw-1.5rem)] max-w-2xl overflow-y-auto" onPointerDownOutside={(event) => event.preventDefault()}>
         <DialogHeader className="text-start"><DialogTitle className="flex items-center gap-2"><ArrowLeftRight className="h-5 w-5 text-sky-600" />{tr("نقل الى مستودع — ")}{production.code}</DialogTitle></DialogHeader>
         {error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-2 text-sm font-semibold text-rose-700">{error}</p>}
         <div className="grid gap-3 sm:grid-cols-3">

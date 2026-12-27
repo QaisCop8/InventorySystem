@@ -13,6 +13,7 @@ import { Toaster } from "@/components/ui/toaster"
 import { ConfirmHost } from "@/components/ui/confirm-host"
 import { PermissionApprovalHost } from "@/components/common/permission-approval-host"
 import { syncSystemSettingsToLocalStorage } from "@/lib/system-settings-sync"
+import { ScreenLock } from "@/components/auth/screen-lock"
 import { CompanyStatusGuard } from "@/components/auth/company-status-guard"
 import { ProductVariantProvider } from "@/components/products/product-variant-provider"
 import { NativeBackButton } from "@/components/native/native-back-button"
@@ -77,6 +78,7 @@ export default function ClientProviders({ children }: { children: React.ReactNod
                 {/* سحب نوافذ البحث من رأسها (data-search-popup) */}
                 <MovablePopups />
                 <CompanyStatusGuard />
+                <ScreenLock />
                 <ProductVariantProvider />
                 {/* زر الرجوع في تطبيق أندرويد: يغلق النافذة المفتوحة بدل مغادرة الصفحة */}
                 <NativeBackButton />

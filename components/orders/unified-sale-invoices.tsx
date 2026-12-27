@@ -3124,7 +3124,7 @@ function UnifiedSaleInvoices({
   return (
     // الإغلاق (ESC أو زر X) يمر بالتحقق من التغييرات
     <Dialog open={open} onOpenChange={(next) => { if (next) return; requestCloseWithCheck() }}>
-      <DialogContent className="
+      <DialogContent className="txn-labels 
           invoice-inline-labels
           w-full
           max-w-[95vw]

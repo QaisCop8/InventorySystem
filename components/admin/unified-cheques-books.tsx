@@ -4,12 +4,13 @@ import "@/components/accounting/cheque-theme.css"
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Search, Plus, Trash2 } from "lucide-react"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { UniversalToolbar } from "@/components/ui/universal-toolbar"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
+import { VoucherPaperHead } from "@/components/common/voucher-paper"
 import Messages from "@/components/common/Messages"
 import ProgressSpinner from "@/components/ProgressSpinner/ProgressSpinner"
 import DataGridView from "@/components/common/DataGridView"
@@ -481,7 +482,7 @@ export default function UnifiedChequesBooks({
         onOpenChange={onOpenChange}
       >
         <DialogContent
-          className="voucher-form flex w-[92vw] max-w-[920px] flex-col overflow-hidden p-0 max-h-[85vh]"
+          className="voucher-form voucher-paper flex w-[92vw] max-w-[920px] flex-col overflow-hidden p-0 max-h-[85vh]"
           dir={appDir()}
           onPointerDownOutside={(event) => {
             if (showUnsavedConfirm || showDeleteConfirm || bankSearchOpen) event.preventDefault()
@@ -510,19 +511,22 @@ export default function UnifiedChequesBooks({
             isLastRecord={isLastRecord}
           />
 
-          <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto rounded-b-3xl bg-background px-5 py-4" onKeyDown={handleFormEnterAsTab}>
+          <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pb-5" onKeyDown={handleFormEnterAsTab}>
             <ProgressSpinner loading={isSaving || isLoading || navLoading} />
 
-            <DialogHeader className="mb-2">
-              <DialogTitle className="text-lg font-semibold">
-                {tr("دفاتر الشيكات ")}{form.id > 0 ? "" : tr("(إضافة)")}
-              </DialogTitle>
-            </DialogHeader>
+            <VoucherPaperHead
+              title={form.id > 0 ? tr("دفتر شيكات") : tr("دفتر شيكات جديد")}
+              id={form.id}
+              code={form.code}
+              badges={[]}
+              totals={[{ label: tr("عدد الشيكات"), value: cheques.length.toLocaleString("en-US") }]}
+            />
 
             <Messages innerRef={messagesRef} />
 
-            <div className="grid gap-2 border-b pb-3">
-              <div className="grid grid-cols-2 gap-3 items-start">
+            <h3 className="vp-heading">{tr("بيانات الدفتر")}</h3>
+            <div className="grid gap-2 pt-3">
+              <div className="grid gap-3 items-start sm:grid-cols-2">
                 <div className="grid gap-1.5">
                   <Label htmlFor="cb-code">{tr("رقم الدفتر *")}</Label>
                   <Input
@@ -541,7 +545,7 @@ export default function UnifiedChequesBooks({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 items-start">
+              <div className="grid gap-3 items-start sm:grid-cols-2">
                 <div className="grid gap-1.5">
                   <Label>{tr("رقم الحساب البنكي *")}</Label>
                   <div className="flex gap-2">
@@ -573,7 +577,7 @@ export default function UnifiedChequesBooks({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 items-start">
+              <div className="grid gap-3 items-start sm:grid-cols-2">
                 <div className="grid gap-1.5">
                   <Label htmlFor="cb-date">{tr("تاريخ الاصدار")}</Label>
                   <Input
@@ -595,8 +599,8 @@ export default function UnifiedChequesBooks({
               </div>
             </div>
 
-            <div className="flex flex-col space-y-2 pt-3">
-              <h4 className="text-sm font-bold text-slate-500">{tr("الشيكات")}</h4>
+            <div className="flex flex-col space-y-3 pt-5">
+              <h3 className="vp-heading">{tr("الشيكات")}</h3>
               <div className="grid grid-cols-3 gap-2 items-end">
                 <div className="grid gap-1.5">
                   <Label>{tr("من رقم شيك *")}</Label>
@@ -649,7 +653,6 @@ export default function UnifiedChequesBooks({
                   dontConvertToCards={true}
                 />
               </div>
-              <div className="text-sm font-semibold text-slate-600">{tr("إجمالي الشيكات: ")}{cheques.length.toLocaleString("en-US")}</div>
             </div>
           </div>
         </DialogContent>
