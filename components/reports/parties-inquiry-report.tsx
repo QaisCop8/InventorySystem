@@ -1,6 +1,6 @@
 "use client"
 
-import { tr } from "@/lib/i18n"
+import { appDir, tr } from "@/lib/i18n"
 import { arabicWordsMatch } from "@/lib/arabic-search"
 import { amountNumberFormat } from "@/lib/decimals"
 import { readJsonResponse } from "@/lib/read-json-response"
@@ -11,7 +11,7 @@ import { Loader2, Printer, RefreshCcw, Search, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import Dropdown from "@/components/common/FocusDropdown"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { listToday } from "@/components/common/voucher-list-table"
 import { ReportMultiChoice, type ReportOption } from "@/components/reports/account-statement-report"
 import { ReportCurrencyFilter } from "@/components/reports/report-currency-filter"
@@ -71,7 +71,7 @@ function PartiesInquiryReport({ kind }: { kind: Kind }) {
     } finally { setLoading(false) }
   }
 
-  const base = data?.base_currency_code || ""
+  const base = data?.base_currency_code || meta.currencies[0]?.currency_code || ""
   const columns = useMemo<InquiryColumn[]>(() => {
     const basic = tr("البيانات الأساسية"), contact = tr("الاتصال والعنوان"), balance = tr("الرصيد"), moves = tr("الحركات"), account = tr("الحساب"), other = tr("أخرى")
     const later = { optional: true }
@@ -129,9 +129,9 @@ function PartiesInquiryReport({ kind }: { kind: Kind }) {
     return resultSearch.trim() ? list.filter((row) => arabicWordsMatch(visible.map((column) => row[column.key] ?? "").join(" "), resultSearch)) : list
   }, [data, resultSearch, visible])
   const sum = (key: "debit" | "credit") => rows.reduce((total, row) => total + Number(row[key] || 0), 0)
-  const choice = (key: "status" | "behavior" | "city", label: string, list: [string, string][]) => <div><Label>{label}</Label><Dropdown value={filters[key]} options={list.map(([value, name]) => ({ value, label: name }))} optionLabel="label" optionValue="value" onChange={(event: any) => set({ [key]: event.value })} className="w-full" aria-label={label} /></div>
-  const field = (key: "search" | "from_code" | "to_code" | "region", label: string, ltr = false) => <div><Label>{label}</Label><Input dir={ltr ? "ltr" : undefined} value={filters[key]} onChange={(event) => set({ [key]: event.target.value })} data-report-apply-on-enter onKeyDown={(event) => { if (event.key === "Enter") void load() }} /></div>
-  const date = (key: "to_date" | "idle_since", label: string) => <div><Label>{label}</Label><Input type="date" lang="en" dir="ltr" value={filters[key]} onChange={(event) => set({ [key]: event.target.value })} /></div>
+  const choice = (key: "status" | "behavior" | "city", label: string, list: [string, string][]) => <div className="space-y-2"><Label>{label}</Label><Select value={filters[key] || "all"} onValueChange={(value) => set({ [key]: value === "all" && key === "city" ? "" : value })} dir={appDir()}><SelectTrigger className="w-full rounded-xl" aria-label={label}><SelectValue /></SelectTrigger><SelectContent>{list.map(([value, name]) => <SelectItem key={value} value={value}>{name}</SelectItem>)}</SelectContent></Select></div>
+  const field = (key: "search" | "from_code" | "to_code" | "region", label: string, ltr = false) => <div className="space-y-2"><Label>{label}</Label><Input dir={ltr ? "ltr" : undefined} value={filters[key]} onChange={(event) => set({ [key]: event.target.value })} data-report-apply-on-enter onKeyDown={(event) => { if (event.key === "Enter") void load() }} /></div>
+  const date = (key: "to_date" | "idle_since", label: string) => <div data-no-period className="space-y-2"><Label>{label}</Label><Input type="date" lang="en" dir="ltr" value={filters[key]} onChange={(event) => set({ [key]: event.target.value })} /></div>
 
   return <ReportPage loading={loading || loadingMeta}>
     <ReportHeader icon={Users} category={tr("تقارير محاسبية")} title={title}
@@ -148,7 +148,7 @@ function PartiesInquiryReport({ kind }: { kind: Kind }) {
         {date("idle_since", tr("بلا حركة منذ"))}
         {choice("status", tr("الحالة"), [["all", tr("الكل")], ["active", tr("نشط")], ["inactive", tr("غير نشط")]])}
         <ReportMultiChoice label={tr("المندوب")} options={meta.salesmen} selected={filters.salesman_ids} onChange={(salesman_ids) => set({ salesman_ids })} placeholder={tr("جميع المندوبين")} />
-        {meta.cities.length > 0 && choice("city", tr("المدينة"), [["", tr("جميع المدن")], ...meta.cities.map((name): [string, string] => [name, name])])}
+        {meta.cities.length > 0 && choice("city", tr("المدينة"), [["all", tr("جميع المدن")], ...meta.cities.map((name): [string, string] => [name, name])])}
         {field("region", tr("المنطقة/العنوان"))}
         {meta.classifications.length > 0 && <ReportMultiChoice label={tr("التصنيف")} options={meta.classifications} selected={filters.classification_ids} onChange={(classification_ids) => set({ classification_ids })} placeholder={tr("جميع التصنيفات")} />}
         {!suppliers && <ReportMultiChoice label={tr("فئة السعر")} options={meta.price_categories} selected={filters.price_category_ids} onChange={(price_category_ids) => set({ price_category_ids })} placeholder={tr("جميع الفئات")} />}
@@ -174,7 +174,7 @@ function PartiesInquiryReport({ kind }: { kind: Kind }) {
           {picker}
         </div>
       </div>
-      <ReportGrid key={visible.map((column) => column.key).join()} rows={rows} columns={visible} exportFileName={title} emptyText={loading ? undefined : tr("لا توجد نتائج لعرضها")}
+      <ReportGrid fillWidth key={visible.map((column) => column.key).join()} rows={rows} columns={visible} exportFileName={title} emptyText={loading ? undefined : tr("لا توجد نتائج لعرضها")}
         onRowDoubleClick={(row: any) => openAccountStatement("receivables", Number(row.account_id), data?.to_date)} />
     </section>
   </ReportPage>

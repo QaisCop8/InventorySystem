@@ -1,6 +1,6 @@
 "use client"
 
-import { tr } from "@/lib/i18n"
+import { appDir, tr } from "@/lib/i18n"
 import { arabicWordsMatch } from "@/lib/arabic-search"
 import { amountNumberFormat } from "@/lib/decimals"
 import { openSectionInNewTab } from "@/lib/new-tab-handoff"
@@ -11,7 +11,7 @@ import { Loader2, PackageSearch, Printer, RefreshCcw, Search } from "lucide-reac
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import Dropdown from "@/components/common/FocusDropdown"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ReportMultiChoice, type ReportOption } from "@/components/reports/account-statement-report"
 import { ReportFilters } from "@/components/reports/report-filters"
 import { ReportGrid } from "@/components/reports/report-grid"
@@ -148,9 +148,8 @@ export function ItemsInquiryReport() {
     for (const row of rows) if (row.stock_value) map.set(row.cost_currency || "", (map.get(row.cost_currency || "") || 0) + row.stock_value)
     return [...map]
   }, [rows])
-  const option = (list: [string, string][]) => list.map(([value, label]) => ({ value, label }))
-  const choice = (key: "type" | "status" | "quantity", label: string, list: [string, string][]) => <div><Label>{label}</Label><Dropdown value={filters[key]} options={option(list)} optionLabel="label" optionValue="value" onChange={(event: any) => set({ [key]: event.value })} className="w-full" aria-label={label} /></div>
-  const field = (key: "search" | "from_code" | "to_code" | "shelf", label: string, ltr = false) => <div><Label>{label}</Label><Input dir={ltr ? "ltr" : undefined} value={filters[key]} onChange={(event) => set({ [key]: event.target.value })} data-report-apply-on-enter onKeyDown={(event) => { if (event.key === "Enter") void load() }} /></div>
+  const choice = (key: "type" | "status" | "quantity", label: string, list: [string, string][]) => <div className="space-y-2"><Label>{label}</Label><Select value={filters[key] || "all"} onValueChange={(value) => set({ [key]: value })} dir={appDir()}><SelectTrigger className="w-full rounded-xl" aria-label={label}><SelectValue /></SelectTrigger><SelectContent>{list.map(([value, name]) => <SelectItem key={value} value={value}>{name}</SelectItem>)}</SelectContent></Select></div>
+  const field = (key: "search" | "from_code" | "to_code" | "shelf", label: string, ltr = false) => <div className="space-y-2"><Label>{label}</Label><Input dir={ltr ? "ltr" : undefined} value={filters[key]} onChange={(event) => set({ [key]: event.target.value })} data-report-apply-on-enter onKeyDown={(event) => { if (event.key === "Enter") void load() }} /></div>
 
   return <ReportPage loading={loading || loadingMeta}>
     <ReportHeader icon={PackageSearch} category={tr("تقارير الأصناف")} title={tr("استعلام الأصناف")}
@@ -189,7 +188,7 @@ export function ItemsInquiryReport() {
           {picker}
         </div>
       </div>
-      <ReportGrid key={visible.map((column) => column.key).join()} rows={rows} columns={visible} exportFileName={tr("استعلام الأصناف")} emptyText={loading ? undefined : tr("لا توجد نتائج لعرضها")}
+      <ReportGrid fillWidth key={visible.map((column) => column.key).join()} rows={rows} columns={visible} exportFileName={tr("استعلام الأصناف")} emptyText={loading ? undefined : tr("لا توجد نتائج لعرضها")}
         onRowDoubleClick={(row: any) => { if (row.type === 1) openSectionInNewTab("item-card-report", { item_card_product_id: String(row.id) }) }} />
     </section>
   </ReportPage>

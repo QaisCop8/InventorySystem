@@ -49,8 +49,9 @@ function setNativeValue(input: HTMLInputElement, value: string) {
   valueSetter?.call(input, value)
   input.dispatchEvent(new Event("input", { bubbles: true }))
 }
+// data-no-period على حاوية الحقل: تاريخ مستقل ليس جزءاً من فترة «من/إلى» (استعلام الزبائن)
 function dateInputs(body: HTMLElement | null) {
-  return body ? [...body.querySelectorAll<HTMLInputElement>("input[type=date]")].filter((input) => !input.disabled) : []
+  return body ? [...body.querySelectorAll<HTMLInputElement>("input[type=date]")].filter((input) => !input.disabled && !input.closest("[data-no-period]")) : []
 }
 
 /** Mark explicit report actions with data-report-apply; live filter edits stay open. */
