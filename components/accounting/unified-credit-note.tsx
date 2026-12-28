@@ -518,13 +518,13 @@ export default function UnifiedCreditNote({
             <Messages innerRef={messagesRef} />
 
             <fieldset disabled={isLocked} className="contents">
-              <div className="grid items-start gap-x-9 gap-y-5 lg:grid-cols-2">
+              <div className="grid items-start gap-x-9 gap-y-5 @min-[1040px]:grid-cols-2">
                 {/* تفاصيل السند */}
                 <div className="min-w-0 space-y-3">
                   <h3 className="vp-heading">{tr("تفاصيل السند")}</h3>
                   <div className="grid gap-3">
                     {/* سطر 1: الفرع · دفتر السندات · رقم السند — سطر 2: تاريخ السند · العملة · سعر الصرف (نفس سند القبض) */}
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
+                    <div className="grid grid-cols-1 gap-3 @min-[380px]:grid-cols-2 @min-[520px]:grid-cols-3 [&>*]:min-w-0 [&>*]:grid-cols-1">
                       <TransactionBranchField voucherType={form.vch_type} action={form.id ? "update" : "create"} value={form.branch_id} onChange={(id) => onFormChange("branch_id", id)} disabled={isLocked} />
                       <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                         <Label>{tr("دفتر السندات *")}</Label>
@@ -606,7 +606,7 @@ export default function UnifiedCreditNote({
                         />
                       </div>
                     </div>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 @min-[480px]:grid-cols-2 [&>*]:min-w-0">
                       <div className="grid gap-1.5">
                         <Label htmlFor="vch-manual-code">{tr("سند يدوي")}</Label>
                         <Input
@@ -658,7 +658,7 @@ export default function UnifiedCreditNote({
                     )}
                   </div>
                   <div className="grid gap-3">
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 @min-[480px]:grid-cols-2 [&>*]:min-w-0">
                       <AutoCompleteAccount voucherCurrencyId={Number(form.currency_id) || null}
                         label={tr("العميل *")}
                         valueMode="id"
@@ -706,7 +706,7 @@ export default function UnifiedCreditNote({
               </div>
 
               {/* الضريبة والمبالغ */}
-              <div className="mt-5 grid items-start gap-x-9 gap-y-5 lg:grid-cols-2">
+              <div className="mt-5 grid items-start gap-x-9 gap-y-5 @min-[1040px]:grid-cols-2">
                 <div className="min-w-0 space-y-3">
                   <h3 className="vp-heading">{tr("المبالغ والضريبة")}</h3>
                   <div className="grid grid-cols-3 gap-3">
@@ -786,7 +786,7 @@ export default function UnifiedCreditNote({
                   <VoucherTabTrigger value="notes" icon={MessageSquare} dot={!!String(form.note || "").trim()}>{tr("ملاحظة عامة للسند")}</VoucherTabTrigger>
                 </TabsList>
               <TabsContent forceMount value="extra" className="mt-3 space-y-3 data-[state=inactive]:hidden">
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-3 @min-[480px]:grid-cols-2 [&>*]:min-w-0">
                   <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                     <Label>{tr("مندوب المبيعات")}</Label>
                     <PrimeDropdown

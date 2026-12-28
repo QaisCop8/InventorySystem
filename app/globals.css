@@ -284,7 +284,7 @@ html { font-size: calc(16px * var(--ui-scale)); }
   container-type: inline-size;
 }
 
-@container (max-width: 1050px) {
+@container (max-width: 519px) {
   .journal-voucher-form .journal-voucher-field-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
@@ -294,11 +294,13 @@ html { font-size: calc(16px * var(--ui-scale)); }
   }
 }
 
-@container (max-width: 640px) {
+@container (max-width: 379px) {
   .journal-voucher-form .journal-voucher-field-grid {
     grid-template-columns: minmax(0, 1fr) !important;
   }
+}
 
+@container (max-width: 640px) {
   .journal-voucher-form .journal-voucher-summary {
     align-items: stretch;
     flex-direction: column;

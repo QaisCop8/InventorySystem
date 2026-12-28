@@ -2482,7 +2482,7 @@ export default function UnifiedStockVoucher({
               <h3 className="vp-heading">{tr("تفاصيل السند")}</h3>
               <div className="grid gap-3">
                 {/* سطر 1: الفرع · دفتر السندات · رقم السند — سطر 2: تاريخ السند · العملة · سعر الصرف (نفس إرسالية المبيعات، بطلب صريح) */}
-                <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 [&>*]:min-w-0">
+                <div className="grid min-w-0 grid-cols-1 gap-3 @min-[380px]:grid-cols-2 @min-[520px]:grid-cols-3 [&>*]:min-w-0 [&>*]:grid-cols-1">
                   <TransactionBranchField voucherType={voucherType} action={form.id ? "update" : "create"} value={form.branch_id} onChange={(id) => {
                     // اختيار الفرع الافتراضي تلقائياً لسند جديد (الفرع فارغ) لا يُعدّ تعديلاً
                     if (form.branch_id == null && id != null) markAutoChangeIfClean()
@@ -2561,7 +2561,7 @@ export default function UnifiedStockVoucher({
                 {/* العميل يظهر لكل أنواع سندات الحركة (بما فيها الإرسالية الداخلية) — حقل اختياري
                     دوماً (validateVoucher لا يفرضه)، بينما من/الى مستودع تبقى خاصة بالإرسالية
                     الداخلية والمستودع خاص بسند الاستعمال، تُعرَض إضافةً للعميل لا بدلاً عنه. */}
-                <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+                <div className="grid min-w-0 gap-3 @min-[480px]:grid-cols-2 [&>*]:min-w-0">
                   <AutoCompleteAccount voucherCurrencyId={Number(form.currency_id) || null}
                     label={tr("العميل")}
                     value={form.account_id != null ? String(form.account_id) : ""}
@@ -2636,7 +2636,7 @@ export default function UnifiedStockVoucher({
                   )}
                 </div>
 
-                <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="grid min-w-0 grid-cols-1 gap-3 @min-[480px]:grid-cols-2 [&>*]:min-w-0">
                   <div className="grid gap-1.5">
                     <Label htmlFor="vch-manual-code">{tr("سند يدوي")}</Label>
                     <Input

@@ -1093,7 +1093,7 @@ export default function UnifiedJournal({
             <div className="grid shrink-0 gap-3">
               <h3 className="vp-heading">{tr("تفاصيل السند")}</h3>
               {/* الفرع · الدفتر · الرقم — التاريخ · العملة · السعر — سند يدوي · تاريخه · الملاحظة (نفس ترتيب إرسالية المبيعات) */}
-              <div className="journal-voucher-field-grid grid gap-3 md:grid-cols-3 [&>*]:min-w-0">
+              <div className="journal-voucher-field-grid grid grid-cols-3 gap-3 [&>*]:min-w-0 [&>*]:grid-cols-1">
                 <TransactionBranchField voucherType={1} action={form.id ? "update" : "create"} value={form.branch_id} onChange={(id) => onFormChange("branch_id", id)} disabled={isLocked} />
                 <div
                   className="grid gap-1.5"
@@ -1255,7 +1255,7 @@ export default function UnifiedJournal({
               </TabsContent>
 
               <TabsContent value="extra-data" className="mt-3 min-h-[240px] flex-none space-y-4">
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid gap-4 @min-[720px]:grid-cols-2">
                   <div
                     className="grid gap-1.5 invoice-currency-dropdown-wrap"
                     onKeyDownCapture={createDropdownKeyHandler(salesmen, "id", form.salesman_id, (value) =>

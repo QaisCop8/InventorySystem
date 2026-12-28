@@ -2236,13 +2236,13 @@ export default function UnifiedReceiptVoucher({
 
             <fieldset disabled={isLocked} className="contents">
             {/* تفاصيل السند + تفاصيل العميل */}
-            <div className="grid items-start gap-x-9 gap-y-5 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
+            <div className="grid items-start gap-x-9 gap-y-5 @min-[1040px]:grid-cols-2 @min-[1040px]:grid-rows-[auto_1fr]">
               <div className="min-w-0 space-y-3">
                 <h3 className="vp-heading">{tr("تفاصيل السند")}</h3>
                 <div className="grid gap-3">
                   {/* سطر 1: الفرع · دفتر السندات · رقم السند — سطر 2: تاريخ السند · العملة · سعر الصرف (نفس إرسالية المبيعات).
-                      عمودان بين lg و xl لأن البطاقة تصير نصف الشاشة هناك. */}
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
+                      الأعمدة حسب عرض النافذة نفسها (@min = حاوية voucher-paper) لا الشاشة: التقسيم إلى نصفين يجعلها أضيق. */}
+                  <div className="grid grid-cols-1 gap-3 @min-[380px]:grid-cols-2 @min-[520px]:grid-cols-3 [&>*]:min-w-0 [&>*]:grid-cols-1">
                     <TransactionBranchField voucherType={form.vch_type} action={form.id ? "update" : "create"} value={form.branch_id} onChange={handleBranchChange} disabled={isLocked} />
                     <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                       <Label>{tr("دفتر السندات *")}</Label>
@@ -2316,7 +2316,7 @@ export default function UnifiedReceiptVoucher({
                       />
                     </div>
                   </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid gap-3 @min-[480px]:grid-cols-2 [&>*]:min-w-0">
                     <div className="grid gap-1.5">
                       <Label htmlFor="vch-manual-code">{tr("سند يدوي")}</Label>
                       <Input
@@ -2339,7 +2339,7 @@ export default function UnifiedReceiptVoucher({
                 </div>
               </div>
 
-              <div className="min-w-0 space-y-3 lg:row-span-2">
+              <div className="min-w-0 space-y-3 @min-[1040px]:row-span-2">
                 <div className="vp-heading flex flex-wrap items-center justify-between gap-2">
                   <h3>{tr("تفاصيل العميل")}</h3>
                   {isReceipt && (
@@ -2367,7 +2367,7 @@ export default function UnifiedReceiptVoucher({
                   )}
                 </div>
                 <div className="grid gap-3">
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid gap-3 @min-[480px]:grid-cols-2 [&>*]:min-w-0">
                     <AutoCompleteAccount voucherCurrencyId={Number(form.currency_id) || null}
                       label={customerLabel}
                       valueMode="id"
@@ -2400,7 +2400,7 @@ export default function UnifiedReceiptVoucher({
                       />
                     </div>
                   </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid gap-3 @min-[480px]:grid-cols-2 [&>*]:min-w-0">
                     <AutoCompleteAccount voucherCurrencyId={Number(form.currency_id) || null}
                       label={tr("على حساب *")}
                       valueMode="id"
@@ -2413,7 +2413,7 @@ export default function UnifiedReceiptVoucher({
                     />
                     <AccountBalanceField accountId={form.to_account_id} refreshKey={`${form.id}-${form.status}`} onResult={setPartyBalance} />
                   </div>
-                  <div className={isPayment ? "grid gap-2 sm:grid-cols-3" : "grid gap-2 sm:grid-cols-4"}>
+                  <div className={isPayment ? "grid gap-2 @min-[480px]:grid-cols-3" : "grid gap-2 @min-[480px]:grid-cols-4"}>
                     <div className="grid gap-1.5">
                       <Label>{tr("المبلغ *")}</Label>
                       <Input
@@ -2472,7 +2472,7 @@ export default function UnifiedReceiptVoucher({
                     )}
                     {/* الخصم آخر الحقول (بعد البطاقات) — يُنشئ إشعار دائن على العميل عند الحفظ */}
                     {isReceipt && (
-                      <div className="grid gap-1.5 sm:col-span-2">
+                      <div className="grid gap-1.5 @min-[480px]:col-span-2">
                         <TooltipProvider delayDuration={150}>
                           <Tooltip>
                             <TooltipTrigger asChild>
@@ -2519,7 +2519,7 @@ export default function UnifiedReceiptVoucher({
               </div>
 
               {/* الملاحظة تحت تفاصيل السند مباشرة على الشاشات العريضة، وتبقى بعد تفاصيل العميل في ترتيب Tab (ومنها ينتقل إلى الشبكة) */}
-              <div className="grid min-w-0 gap-1.5 lg:col-start-1 lg:row-start-2 lg:-mt-2">
+              <div className="grid min-w-0 gap-1.5 @min-[1040px]:col-start-1 @min-[1040px]:row-start-2 @min-[1040px]:-mt-2">
                 <Label htmlFor="vch-note">{tr("الملاحظة")}</Label>
                 <Input
                   id="vch-note"
@@ -2563,7 +2563,7 @@ export default function UnifiedReceiptVoucher({
                 <div className="space-y-4">
                   <h3 className="vp-heading">{tr("الحسابات الافتراضية")}</h3>
                 {vanCar && <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">{tr("حساب الصندوق مقفل على صندوق السيارة «{0}»", vanCar.name)}</p>}
-                <div className={isPayment ? "grid gap-4 md:grid-cols-2" : "grid gap-4 md:grid-cols-3"}>
+                <div className={isPayment ? "grid gap-4 @min-[720px]:grid-cols-2" : "grid gap-4 @min-[720px]:grid-cols-3"}>
                   <AutoCompleteAccount voucherCurrencyId={Number(form.currency_id) || null}
                     label={tr("حساب الصندوق")}
                     valueMode="id"
@@ -2599,7 +2599,7 @@ export default function UnifiedReceiptVoucher({
                     />
                   )}
                 </div>
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid gap-4 @min-[720px]:grid-cols-2">
                   <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                     <Label>{tr("تصنيف الدفعة")}</Label>
                     <PrimeDropdown
@@ -2687,7 +2687,7 @@ export default function UnifiedReceiptVoucher({
               {!isPayment && (
               <TabsContent value="card" className="mt-4 min-h-[260px]">
                 <fieldset disabled={isLocked} className="min-w-0 space-y-4">
-                <div className="grid gap-3 md:grid-cols-3">
+                <div className="grid gap-3 @min-[720px]:grid-cols-3">
                   <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                     <Label>{tr("نوع البطاقة")}</Label>
                     <PrimeDropdown

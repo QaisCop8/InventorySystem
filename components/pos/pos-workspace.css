@@ -132,6 +132,12 @@
 .pos-layout[data-catalog=hidden] .pos-catalog-handle { inset-inline-end: auto; inset-inline-start: 0; margin-inline-end: 0; }
 [dir=ltr] .pos-catalog-handle svg { transform: scaleX(-1); }
 .dark .pos-catalog-handle { background: #13241f; }
+/* الفاتورة تحت الأصناف (نافذة مقسومة/لوحي): الزر صف مستقل بينهما، أفقي وسهمه لأعلى (إخفاء) أو لأسفل (إظهار) */
+@container cashier (max-width: 860px) {
+  .pos-catalog-handle, .pos-layout[data-catalog=hidden] .pos-catalog-handle { position: static; order: 1; justify-self: center; width: 72px; height: 28px; margin: -6px 0; transform: none; }
+  .pos-catalog-handle svg, [dir=ltr] .pos-catalog-handle svg { transform: rotate(-90deg); }
+  .pos-layout > .pos-sale { order: 2; }
+}
 @container cashier (max-width: 640px) { .pos-catalog-handle { display: none; } }
 .pos-categories-toggle { display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 1px solid var(--pos-glass-edge); border-radius: 999px; color: var(--pos-accent-strong); background: var(--pos-glass); font-size: 12px; font-weight: 800; white-space: nowrap; }
 .pos-categories-toggle[aria-pressed=false] { background: var(--pos-accent-soft); }
