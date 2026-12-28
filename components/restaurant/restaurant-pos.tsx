@@ -523,7 +523,7 @@ export default function RestaurantPos() {
 
   /** «تحويل إلى جاهز» بدل شاشة المطبخ — من شاشة الطلب أو من بطاقة الطاولة/السفري */
   const markReady = (orderId: number, locationId: number | null | undefined, seen: string | null, fromFloor = false) => gated("markReady", () => {
-    void act("mark_ready", { order_id: orderId, seen }, tr("تم تحويل الطلب إلى جاهز — يصل تنبيه بالصوت للزبون إن كانت صفحة QR مفتوحة لديه"), fromFloor)
+    void act("mark_ready", { order_id: orderId, seen }, tr("تم تحويل الطلب إلى جاهز"), fromFloor)
       .then((data) => { if (!data && fromFloor) void loadFloor(true) })
   }, locationId)()
 
