@@ -2481,9 +2481,8 @@ export default function UnifiedStockVoucher({
             <div className="stock-voucher-details-fields relative min-w-0 shrink-0 space-y-3">
               <h3 className="vp-heading">{tr("تفاصيل السند")}</h3>
               <div className="grid gap-3">
-                {/* الفرع ← دفتر السندات ← رقم السند ← تاريخ السند ← العملة ← سعر الصرف (ترتيب إرسالية المبيعات): بصف واحد بالسطر
-                    الأول من البطاقة (كانا سابقاً بصفَّين منفصلين: 3 حقول ثم 2) بناءً على طلب صريح. */}
-                <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+                {/* سطر 1: الفرع · دفتر السندات · رقم السند — سطر 2: تاريخ السند · العملة · سعر الصرف (نفس إرسالية المبيعات، بطلب صريح) */}
+                <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 [&>*]:min-w-0">
                   <TransactionBranchField voucherType={voucherType} action={form.id ? "update" : "create"} value={form.branch_id} onChange={(id) => {
                     // اختيار الفرع الافتراضي تلقائياً لسند جديد (الفرع فارغ) لا يُعدّ تعديلاً
                     if (form.branch_id == null && id != null) markAutoChangeIfClean()

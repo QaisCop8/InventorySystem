@@ -690,6 +690,17 @@ export const resolveVoucherBookName = async (bookId: number | null, branchId?: n
   return withBranchSymbol(String(rows[0]?.name || ""), branchId)
 }
 
+// مبلغ كل سطر بعملة الأساس يُقرّب وحده، فقد يختلف مجموع الطرفين بأغورة (33.33 مقابل 3 × 11.11 بسعر 3.7) فيختل ميزان
+// المراجعة. القيد المتوازن بعملة السند يُوازَن بعملة الأساس بوضع فرق التقريب على أكبر سطر في الطرف الدائن.
+export const balanceBaseAmounts = <T extends { credit_debit: number; amount: number; base_curr_amount: number }>(rows: T[]): T[] => {
+  const difference = (field: "amount" | "base_curr_amount") => rows.reduce((sum, row) => sum + (row.credit_debit === 1 ? row[field] : -row[field]), 0)
+  const gap = Math.round(difference("base_curr_amount") * 100) / 100
+  if (!gap || Math.abs(difference("amount")) >= 0.005 || Math.abs(gap) > rows.length * 0.01 + 0.001) return rows
+  const target = rows.filter((row) => row.credit_debit === 2).sort((a, b) => b.amount - a.amount)[0]
+  if (target) target.base_curr_amount = Math.round((target.base_curr_amount + gap) * 100) / 100
+  return rows
+}
+
 // Debit (credit_debit=1) / Credit (credit_debit=2) — matches the reference C# system
 // (VoucherJournalDetail: "case when credit_debit=1 then amount else 0 end as debit").
 // سند قبض: cash/check/card accounts are debited, the counter account(s) are credited.
@@ -771,12 +782,36 @@ export const buildJournalRows = (data: any, vchType: number) => {
     })
   }
 
-  return rows.map((row) => ({
+  return balanceBaseAmounts(rows.map((row) => ({
     ...row,
     currency_id: currencyId,
     rate,
     base_curr_amount: Math.round(row.amount * rate * 100) / 100,
-  }))
+  })))
+}
+
+/** سطر حسابات فيه مبلغ بلا حساب كان يُهمل بصمت عند الحفظ — يُرفض بدل ذلك. */
+export const validateJournalLines = (journal: any): string | null => {
+  const index = (Array.isArray(journal) ? journal : []).findIndex((row: any) =>
+    row && !Number(row.account_id) && (Number(row.amount || 0) > 0 || Number(row.debit || 0) > 0 || Number(row.credit || 0) > 0))
+  return index >= 0 ? `سطر الحسابات رقم ${index + 1} فيه مبلغ بلا حساب` : null
+}
+
+/** أطوال الأعمدة في القاعدة: نص أطول منها كان يُفشل الحفظ برسالة عامة لا توضّح السبب. */
+export const validateTextLengths = (data: any): string | null => {
+  const tooLong = (value: unknown, max: number) => String(value ?? "").length > max
+  const message = (label: string, max: number) => `${label} أطول من ${max} حرفاً`
+  if (tooLong(data?.note, 200)) return message("الملاحظة", 200)
+  if (tooLong(data?.customer_name, 150)) return message("الاسم", 150)
+  if (tooLong(data?.manual_voucher, 30)) return message("السند اليدوي", 30)
+  for (const row of Array.isArray(data?.journal) ? data.journal : []) if (Number(row?.account_id) && tooLong(row?.note, 70)) return message("ملاحظة سطر الحسابات", 70)
+  for (const row of Array.isArray(data?.notes) ? data.notes : []) if (tooLong(row?.note, 150)) return message("سطر الملاحظات", 150)
+  for (const row of Array.isArray(data?.cheques) ? data.cheques : []) {
+    if (tooLong(row?.cheq_num, 20)) return message("رقم الشيك", 20)
+    if (tooLong(row?.bank_account, 20)) return message("رقم الحساب في الشيك", 20)
+    if (tooLong(row?.cheq_owner_name, 70)) return message("اسم صاحب الشيك", 70)
+  }
+  return null
 }
 
 // خط دفاع ثانٍ خلف فحص الواجهة (checkAccountCurrencyCompatibility في unified-journal.tsx /
@@ -1032,11 +1067,42 @@ export const validateCheckAccount = (checkAmount: number, checkAccountId: number
 // خط دفاع ثانٍ خلف تحقق الواجهة (validateVoucher في receipts.tsx) — إجمالي مبالغ أسطر تبويب
 // الشيكات يجب أن يساوي مبلغ الشيكات (check_amount) في رأس السند.
 export const validateChequesTotal = (checkAmount: number, cheques: any[]): string | null => {
-  if (checkAmount <= 0) return null
+  // شيك له مبلغ بينما «شيكات» صفر كان يُحفظ في الشيكات بلا أي قيد
   const validCheques = (Array.isArray(cheques) ? cheques : []).filter((row) => row?.cheq_num && Number(row?.amount || 0) > 0)
   const chequesTotal = validCheques.reduce((sum, row) => sum + Number(row.amount || 0), 0)
   if (Math.round((chequesTotal - checkAmount) * 100) / 100 !== 0) {
     return "مبلغ الشيكات غير مساوي لاجمالي مبالغ الشيكات"
+  }
+  return null
+}
+
+// شيك عليه حركة لاحقة (إيداع/تجيير/إرجاع... أو حالة مرحّلة من الشامل): حالته وحسابه الحالي وسجل عملياته ملك تلك الحركة —
+// نفس قاعدة حذف فاتورة الكاشير (app/api/pos/_receipts.ts).
+const chequeHasOperations = (row: any) => Boolean(row.last_voucher_id || row.log_id || ![1, 2].includes(Number(row.status_id ?? 1)))
+const chequeKey = (row: any) => `${String(row?.bank_account || "").trim()}\u0000${String(row?.cheq_num || "").trim()}`
+
+/** سند شيكاته عليها حركات: لا يُلغى ولا يُحذف. */
+export const validateNoChequeOperations = async (voucherId: number): Promise<string | null> => {
+  const rows = (await sql`SELECT cheq_num, last_voucher_id, log_id, status_id FROM cheques_tbl WHERE voucher_id = ${voucherId} FOR UPDATE`) as any[]
+  const used = rows.find(chequeHasOperations)
+  return used ? `الشيك رقم ${used.cheq_num} عليه حركة لاحقة — ألغِ الحركة أولاً ثم ألغِ السند أو احذفه` : null
+}
+
+/** تعديل السند مسموح، لكن الشيك الذي عليه حركة لا يُحذف منه ولا يتغير بنكه أو مبلغه أو عملته أو حساب صندوقه. */
+export const validateOperatedCheques = async (voucherId: number, data: any): Promise<string | null> => {
+  const rows = (await sql`SELECT * FROM cheques_tbl WHERE voucher_id = ${voucherId} FOR UPDATE`) as any[]
+  const used = rows.filter(chequeHasOperations)
+  if (!used.length) return null
+  const incoming = new Map<string, any>((Array.isArray(data.cheques) ? data.cheques : []).map((row: any) => [chequeKey(row), row]))
+  const accounts = (await sql`SELECT account_id FROM voucher_journal_detail_tbl WHERE voucher_id = ${voucherId} AND journal_type_id = ${JOURNAL_TYPE_CHEQUE}`) as any[]
+  for (const row of used) {
+    const next = incoming.get(chequeKey(row))
+    if (!next || Math.abs(Number(next.amount || 0) - Number(row.amount || 0)) >= 0.005
+      || (Number(next.bank_id) || 0) !== (Number(row.bank_id) || 0) || (Number(next.branch_id) || 0) !== (Number(row.branch_id) || 0)
+      || (row.currency_id != null && Number(row.currency_id) !== Number(data.currency_id))
+      || (accounts.length > 0 && !accounts.some((item) => Number(item.account_id) === Number(data.check_account_id)))) {
+      return `الشيك رقم ${row.cheq_num} عليه حركة لاحقة — لا يمكن حذفه أو تغيير بياناته أو عملته أو حسابه قبل إلغاء الحركة`
+    }
   }
   return null
 }
@@ -1145,14 +1211,34 @@ const saveChequeImages = async (voucherId: number, rows: any[]) => {
 }
 
 export const saveChequeRows = async (voucherId: number, cheques: any[], ctx: ChequeContext) => {
-  await sql`DELETE FROM cheques_tbl WHERE voucher_id = ${voucherId}`
   const rows = (Array.isArray(cheques) ? cheques : []).filter((row) => row?.cheq_num || row?.bank_account)
+  // الشيك المحفوظ يُحدَّث مكانه ولا يُحذف ويُعاد إدراجه: الحذف كان يُرجع حالته «مستحق» ويمحو سجل عملياته (إيداع/تجيير...)
+  const savedByKey = new Map<string, any>(((await sql`SELECT * FROM cheques_tbl WHERE voucher_id = ${voucherId} ORDER BY id`) as any[]).map((row) => [chequeKey(row), row]))
+  const keptIds = rows.map((row) => Number(savedByKey.get(chequeKey(row))?.id) || 0).filter(Boolean)
+  await sql`DELETE FROM cheques_tbl WHERE voucher_id = ${voucherId} AND NOT (id = ANY(${keptIds}::int[]))`
   await saveChequeImages(voucherId, rows)
   // cheques_type_tbl: 1 = شيكات واردة (in, سند قبض), 2 = شيكات صادرة (out, سند صرف)
   const cheqType = ctx.vchType === RECEIPT_VCH_TYPE ? 1 : 2
 
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i]
+    const saved = savedByKey.get(chequeKey(row))
+    savedByKey.delete(chequeKey(row))
+    if (saved && chequeHasOperations(saved)) {
+      await sql`UPDATE cheques_tbl SET cheq_owner_name = ${row.cheq_owner_name || ""}, order_no = ${i + 1} WHERE id = ${saved.id}`
+      continue
+    }
+    if (saved) {
+      await sql`
+        UPDATE cheques_tbl SET bank_account_id = ${row.bank_account_id || null}, bank_id = ${row.bank_id || null}, branch_id = ${row.branch_id || null},
+          amount = ${Number(row.amount || 0)}, currency_id = ${ctx.currencyId}, rate = ${ctx.rate}, received_date = ${ctx.vchDate}, trans_date = ${ctx.vchDate},
+          due_date = ${row.due_date || null}, cheq_owner_name = ${row.cheq_owner_name || ""},
+          customer_id = (SELECT account_id FROM voucher_header_tbl WHERE id = ${voucherId}),
+          rec_cheq_account_id = ${ctx.checkAccountId}, current_account_id = ${ctx.checkAccountId}, manual_insert = ${row.cheque_book_cheque_id ? 0 : 1},
+          cheq_book_id = ${row.cheque_book_cheque_id || null}, order_no = ${i + 1}, last_update_date = CURRENT_TIMESTAMP
+        WHERE id = ${saved.id}`
+      continue
+    }
     await sql`
       INSERT INTO cheques_tbl (
         voucher_id, cheq_type, bank_account, bank_account_id, cheq_num, bank_id, branch_id, amount,
@@ -1329,6 +1415,8 @@ export const archiveAndDeleteVoucher = async (voucherId: number): Promise<{ erro
   if (Number(voucher.status) !== 1) {
     return { error: "لا يمكن الحذف الفعلي إلا لسند بحالة فعال (غير معتمد)" }
   }
+  const chequeError = await validateNoChequeOperations(voucherId)
+  if (chequeError) return { error: chequeError }
 
   const loggedHeader = await sql`
     INSERT INTO voucher_header_log_tbl (

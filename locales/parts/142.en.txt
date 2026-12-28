@@ -1,0 +1,12 @@
+Account line {0} has an amount but no account
+This voucher is cancelled and cannot be edited
+The note is longer than 200 characters
+The name is longer than 150 characters
+The manual voucher number is longer than 30 characters
+An account line note is longer than 70 characters
+A notes line is longer than 150 characters
+The cheque number is longer than 20 characters
+The account number on the cheque is longer than 20 characters
+The cheque owner name is longer than 70 characters
+Cheque {0} has a later operation. Cancel that operation first, then cancel or delete the voucher
+Cheque {0} has a later operation. It cannot be removed, and its details, currency or account cannot be changed, until that operation is cancelled

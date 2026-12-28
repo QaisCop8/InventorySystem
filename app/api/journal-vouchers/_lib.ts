@@ -9,6 +9,9 @@ import {
   markVoucherPrinted,
   validateJournalAccountCurrencies,
   validateJournalCostCenters,
+  validateJournalLines,
+  validateTextLengths,
+  balanceBaseAmounts,
   JOURNAL_TYPE_COUNTER_ACCOUNT,
 } from "../receipts/_lib"
 import { buildVoucherCode, normalizeVoucherPrefix } from "@/lib/voucher-code"
@@ -34,6 +37,8 @@ export {
   markVoucherPrinted,
   validateJournalAccountCurrencies,
   validateJournalCostCenters,
+  validateJournalLines,
+  validateTextLengths,
   JOURNAL_TYPE_COUNTER_ACCOUNT,
 }
 
@@ -110,7 +115,7 @@ export const buildJournalRows = (data: any): JournalRow[] => {
     return debit + credit > 0
   })
 
-  return journalRows.map((row: any, index: number): JournalRow => {
+  return balanceBaseAmounts(journalRows.map((row: any, index: number): JournalRow => {
     // Editor rows use debit/credit; rows returned from the API use credit_debit + amount.
     const storedAmount = Number(row.amount || 0)
     const debit = Number(row.debit || (Number(row.credit_debit) === 1 ? storedAmount : 0))
@@ -128,5 +133,5 @@ export const buildJournalRows = (data: any): JournalRow[] => {
       rate,
       base_curr_amount: Math.round(amount * rate * 100) / 100,
     }
-  })
+  }))
 }

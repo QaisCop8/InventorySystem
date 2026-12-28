@@ -94,18 +94,15 @@ export async function syncReceiptDiscountNote(request: NextRequest, receipt: any
   let created: any = null
   for (let attempt = 0; attempt < 10 && !created; attempt += 1) {
     const code = buildVoucherCode(settings.prefix, bookName, await nextVoucherSequence(CREDIT_NOTE_VCH_TYPE, `${settings.prefix}${bookName}`, settings.startNumber))
-    try {
-      created = (await sql`
+    // ON CONFLICT بدل التقاط 23505: الحفظ داخل معاملة والخطأ يُفسدها
+    created = (await sql`
         INSERT INTO voucher_header_tbl (
           vch_type, vch_code, vch_date, vch_book_id, branch_id, currency_id, rate, account_id, customer_name, debit_account_id,
           amount, amount_journal_type_8, vat, vat_percent, salesman_id, manual_voucher, note, status, vch_status, is_printed, insert_user
         ) VALUES (
           ${CREDIT_NOTE_VCH_TYPE}, ${code}, ${receipt.vch_date}, ${bookId}, ${receipt.branch_id ?? null}, ${note.currency_id}, ${note.rate}, ${party}, ${party_row?.name || ""}, ${discountAccount},
           ${discount}, ${discount}, 0, 0, ${receipt.salesman_id || null}, ${receipt.vch_code}, ${text}, ${status}, ${status === 2 ? 2 : 1}, 0, ${userId}
-        ) RETURNING id, vch_code`)[0]
-    } catch (error: any) {
-      if (String(error?.code || "") !== "23505") throw error
-    }
+        ) ON CONFLICT DO NOTHING RETURNING id, vch_code`)[0]
   }
   if (!created) throw new Error("تعذر توليد رقم إشعار دائن لخصم سند القبض")
   await saveJournalRows(Number(created.id), journalRows)

@@ -113,6 +113,7 @@ interface UnifiedJournalProps {
   isFirstRecord?: boolean
   isLastRecord?: boolean
   isNewMode?: boolean
+  newRecordKey?: number
   errorMessages?: string[]
 }
 
@@ -307,6 +308,7 @@ export default function UnifiedJournal({
   isFirstRecord,
   isLastRecord,
   isNewMode,
+  newRecordKey = 0,
   errorMessages = [],
 }: UnifiedJournalProps) {
   const workspaceTabActive = useWorkspaceTabActive()
@@ -396,11 +398,10 @@ export default function UnifiedJournal({
     }, 0)
     setActiveTab("journal")
     return () => window.clearTimeout(snapshotTimer)
-    // form.vch_code يتغيّر أيضاً عند إعادة تصفير النموذج لمسودة جديدة بعد حفظ ناجح (id يبقى 0 في
-    // الحالتين) — بدونه تبقى initialSnapshotRef محتفظة بلقطة المسودة القديمة (قبل الحفظ)، فتُقارَن
-    // المسودة الجديدة الفارغة بها وتظهر "تم تعديل البيانات، هل تريد الحفظ؟" رغم عدم لمس المستخدم لها.
+    // newRecordKey: مسودة جديدة بعد حفظ ناجح (id يبقى 0 في الحالتين). لا تُضف form.vch_code ولا isSaving: تغيير الفرع أو
+    // الرقم، أو حفظ رفضه الخادم، كان يعدّ ما أُدخل محفوظاً فيُغلق السند أو يُصفَّر بلا سؤال.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dialogOpen, form.id, form.vch_code, isNewMode, isSaving])
+  }, [dialogOpen, form.id, isNewMode, newRecordKey])
 
   const isFormDirty = () => journalDirtySignature(form) !== initialSnapshotRef.current
 
@@ -467,10 +468,9 @@ export default function UnifiedJournal({
     if (typeof window === "undefined" || !dialogOpen) return
     const t = setTimeout(() => dateInputRef.current?.focus(), 120)
     return () => clearTimeout(t)
-    // form.vch_code يتغيّر أيضاً عند الضغط على "جديد" مرتين متتاليتين قبل الحفظ (id يبقى 0 في
-    // الحالتين)، لذا نعتمد عليه أيضاً حتى تعمل إعادة تركيز التاريخ في هذه الحالة أيضاً.
+    // newRecordKey يتغيّر عند الضغط على "جديد" مرتين متتاليتين قبل الحفظ (id يبقى 0 في الحالتين)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dialogOpen, form.id, form.vch_code, isNewMode])
+  }, [dialogOpen, form.id, isNewMode, newRecordKey])
 
   const navigationPending = useRef(false)
   const handleNavigate = async (direction: "first" | "previous" | "next" | "last") => {
@@ -501,8 +501,11 @@ export default function UnifiedJournal({
 
   // كتابة يدوية في رقم السند تُعاد صياغتها دائماً كـ {بادئة}{رمز الدفتر}{تسلسل مبطّن} عبر
   // /resolve-code، ثم يُعرض السند إن كان موجوداً بهذا الرقم، أو تُصفَّر الحقول لسند جديد بهذا الرقم.
+  // الرقم لم يتغيّر ⇐ لا شيء: كان المرور على الحقل وحده في سند جديد يُصفّر كل ما أُدخل (الرقم الجديد «غير موجود»)
+  const codeAtFocusRef = useRef("")
   const handleCodeBlur = async (draftValue = voucherCodeDraft) => {
     const normalizedDraft = normalizeVoucherCode(draftValue)
+    if (normalizedDraft.trim() === normalizeVoucherCode(codeAtFocusRef.current).trim()) return
     if (normalizedDraft !== form.vch_code) onFormChange("vch_code", normalizedDraft)
     const raw = normalizedDraft.trim()
     if (!raw) return
@@ -519,9 +522,9 @@ export default function UnifiedJournal({
       if (data.code && data.code !== form.vch_code) onFormChange("vch_code", data.code)
       if (data.exists && data.id) {
         if (data.id === form.id) return
-        await onCodeResolved?.(data.id)
+        guardedAction(() => void onCodeResolved?.(data.id))
       } else if (!data.exists && data.code) {
-        onCodeNotFound?.(data.code)
+        guardedAction(() => onCodeNotFound?.(data.code))
       }
     } catch (error) {
       console.error("Failed to resolve journal voucher code", error)
@@ -579,8 +582,9 @@ export default function UnifiedJournal({
           if (!live?.rows?.length) return
           const safeRow = Math.max(0, Math.min(target.row, live.rows.length - 1))
           const colIndex = live.columns.findIndex((column: any) => column.binding === target.colName)
-          // لا يُعاد الفرض إن انتقل المستخدم بنفسه لخلية أخرى منذ ذلك الحين (هدف تركيز أحدث)
-          if (pendingJournalFocusRef.current && pendingJournalFocusRef.current !== target) return
+          // لا يُعاد الفرض إن وُجد هدف أحدث، أو ضغط المستخدم خلية بنفسه (يُلغى الهدف) — وإلا كُتب المبلغ
+          // في «مدين» بعد أن اختار «دائن»
+          if (pendingJournalFocusRef.current !== target) return
           if (live.selection?.row === safeRow && live.selection?.col === colIndex) return
           selectCell(live, safeRow, target.colName)
           live.focus()
@@ -633,6 +637,13 @@ export default function UnifiedJournal({
     journalRef.current = next
     onJournalChange(next)
     return next
+  }
+  // زر «إضافة سطر»: إن كان آخر سطر فارغاً ينتقل المؤشر إليه بدل إضافة سطر فارغ آخر
+  const handleAddRowClick = () => {
+    const last = journalRef.current.length - 1
+    const row = journalRef.current[last]
+    if (!row || row.account_id || Number(row.debit) || Number(row.credit) || String(row.note || "").trim()) addJournalRow()
+    focusGridCell(journalRef.current.length - 1, "account_code")
   }
   const deleteJournalRow = (index: number) => {
     if (isLocked) return
@@ -789,7 +800,7 @@ export default function UnifiedJournal({
         { header: tr("اسم الحساب"), name: "account_name", width: "*", minWidth: 180, isReadOnly: true },
         { header: tr("مدين"), name: "debit", width: 120, minWidth: 110, dataType: "Number", maxLength: 30, isReadOnly: isLocked },
         { header: tr("دائن"), name: "credit", width: 120, minWidth: 110, dataType: "Number", maxLength: 30, isReadOnly: isLocked },
-        { header: tr("ملاحظات"), name: "note", width: 220, minWidth: 180, maxLength: 100, isReadOnly: isLocked },
+        { header: tr("ملاحظات"), name: "note", width: 220, minWidth: 180, maxLength: 70, isReadOnly: isLocked },
         {
           name: "btnCostCenter",
           header: tr("مراكز التكلفة"),
@@ -1112,6 +1123,7 @@ export default function UnifiedJournal({
                     <Input
                       id="vch-code"
                       value={voucherCodeDraft}
+                      onFocus={() => { codeAtFocusRef.current = voucherCodeDraft }}
                       onChange={(e) => setVoucherCodeDraft(normalizeVoucherCode(e.target.value))}
                       onBlur={(e) => void handleCodeBlur(e.currentTarget.value)}
                       maxLength={10}
@@ -1215,12 +1227,12 @@ export default function UnifiedJournal({
 
               <TabsContent value="journal" className="mt-3 flex flex-none flex-col gap-3">
                 <div className="flex justify-end">
-                  <Button type="button" variant="outline" size="sm" disabled={isLocked} onClick={() => addJournalRow()}>
+                  <Button type="button" variant="outline" size="sm" disabled={isLocked} onClick={handleAddRowClick}>
                     <Plus className="me-1 h-4 w-4" />
                     {tr("إضافة سطر")}
                   </Button>
                 </div>
-                <div className="voucher-lines-grid h-[clamp(240px,38vh,440px)] min-h-0 w-full max-w-full overflow-auto">
+                <div onPointerDownCapture={() => { pendingJournalFocusRef.current = null }} className="voucher-lines-grid h-[clamp(240px,38vh,440px)] min-h-0 w-full max-w-full overflow-auto">
                   <DataGridView
                     innerRef={gridRef}
                     containerStyle={{ height: "100%", minHeight: 0, width: "100%", maxWidth: "100%", overflow: "auto" }}

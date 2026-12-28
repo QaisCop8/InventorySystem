@@ -15,6 +15,8 @@ import {
   fetchDetails,
   validateJournalAccountCurrencies,
   validateJournalCostCenters,
+  validateJournalLines,
+  validateTextLengths,
   type JournalRow,
   getVoucherNumberSettings,
   buildVoucherCode,
@@ -77,6 +79,8 @@ const validateBalance = (journalRows: JournalRow[]): string | null => {
 async function postHandler(request: NextRequest) {
   try {
     await ensureTables()
+    // الرأس والأسطر والملاحظات معاملة واحدة: فشل أي جزء لا يترك قيداً بلا أسطر
+    return await withTenantTransaction(async () => {
     const data = await request.json()
     const authorization = await authorizeTransaction(request, "journal", "create", data.branch_id)
     if (!authorization.ok) return authorization.response
@@ -92,6 +96,8 @@ async function postHandler(request: NextRequest) {
       return NextResponse.json({ error: "سعر الصرف يجب أن يكون أكبر من صفر" }, { status: 400 })
     }
 
+    const contentError = validateJournalLines(data.journal) || validateTextLengths(data)
+    if (contentError) return NextResponse.json({ error: contentError }, { status: 400 })
     const journalRows = buildJournalRows(data)
     const balanceError = validateBalance(journalRows)
     if (balanceError) return NextResponse.json({ error: balanceError }, { status: 400 })
@@ -112,8 +118,8 @@ async function postHandler(request: NextRequest) {
     for (let attempt = 0; attempt < 10; attempt += 1) {
       const existing = await sql`SELECT id FROM voucher_header_tbl WHERE vch_type = ${JOURNAL_VCH_TYPE} AND vch_code = ${voucherCode}`
       if (existing.length > 0) voucherCode = await generateNextCode()
-      try {
-        result = await sql`
+      // ON CONFLICT بدل التقاط الخطأ 23505: الخطأ داخل المعاملة يُفسدها كلها
+      result = await sql`
       INSERT INTO voucher_header_tbl (
         vch_type, vch_code, vch_date, vch_book_id, branch_id, currency_id, rate,
         amount, payment_classification_id, salesman_id, manual_voucher, manual_date, note, status, vch_status, is_printed,
@@ -123,13 +129,11 @@ async function postHandler(request: NextRequest) {
         ${amount}, ${data.payment_classification_id || null}, ${data.salesman_id || null}, ${data.manual_voucher || ""}, ${data.manual_date || null}, ${data.note || ""}, ${insertStatus}, ${insertStatus === 2 ? 2 : 1}, ${Number(data.is_printed || 0)},
         ${data.insert_user || null}
       )
+      ON CONFLICT DO NOTHING
       RETURNING *
         `
-        break
-      } catch (error: any) {
-        if (String(error?.code || "") !== "23505") throw error
-        voucherCode = await generateNextCode()
-      }
+      if (result.length) break
+      voucherCode = await generateNextCode()
     }
     if (!result.length) return NextResponse.json({ error: "تعذر توليد رقم سند متاح من دفتر السندات" }, { status: 409 })
 
@@ -139,6 +143,7 @@ async function postHandler(request: NextRequest) {
 
     const details = await fetchDetails(voucher.id)
     return NextResponse.json({ ...voucher, ...details }, { status: 201 })
+    })
   } catch (error) {
     console.error("Error creating journal voucher:", error)
     return NextResponse.json({ error: workingPeriodErrorMessage(error) || "Failed to create journal voucher" }, { status: workingPeriodErrorMessage(error) ? 400 : 500 })
@@ -177,7 +182,14 @@ async function putHandler(request: NextRequest) {
 
     // سند مُرحَّل (status=2) مقفل: التعديل العادي عليه ممنوع من الواجهة، ونمنعه هنا أيضاً كخط
     // دفاع ثانٍ — الاستثناء الوحيد هو إلغاؤه منطقياً (status=3) عبر تأكيد الحذف.
-    const currentRows = await sql`SELECT status, internal_voucher_id FROM voucher_header_tbl WHERE id = ${data.id} FOR UPDATE`
+    const currentRows = await sql`SELECT status, vch_type, branch_id, internal_voucher_id FROM voucher_header_tbl WHERE id = ${data.id} FOR UPDATE`
+    if (!currentRows.length || Number(currentRows[0].vch_type) !== JOURNAL_VCH_TYPE) return NextResponse.json({ error: "السند غير موجود" }, { status: 404 })
+    if (Number(currentRows[0].status) === 3) return NextResponse.json({ error: "السند ملغى ولا يمكن تعديله" }, { status: 400 })
+    // نقل السند لفرع آخر يحتاج الصلاحية على فرعه الحالي أيضاً
+    if (currentRows[0].branch_id != null && Number(currentRows[0].branch_id) !== authorization.branchId) {
+      const stored = await authorizeTransaction(request, "journal", action, currentRows[0].branch_id)
+      if (!stored.ok) return stored.response
+    }
     if (currentRows.length > 0 && Number(currentRows[0].status) === 2 && status !== 3) {
       return NextResponse.json({ error: "السند معتمد ولا يمكن تعديله" }, { status: 400 })
     }
@@ -196,6 +208,8 @@ async function putHandler(request: NextRequest) {
     let journalRows: JournalRow[] = []
     let amount = Number(data.amount || 0)
     if (status !== 3) {
+      const contentError = validateJournalLines(data.journal) || validateTextLengths(data)
+      if (contentError) return NextResponse.json({ error: contentError }, { status: 400 })
       journalRows = buildJournalRows(data)
       const balanceError = validateBalance(journalRows)
       if (balanceError) return NextResponse.json({ error: balanceError }, { status: 400 })

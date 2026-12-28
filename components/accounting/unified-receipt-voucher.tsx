@@ -1,5 +1,6 @@
 "use client"
 
+import { addMonthsIso, localIsoDate } from "@/lib/local-date"
 import { tr, appDir } from "@/lib/i18n"
 import NativeSelect from "@/components/common/native-select"
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react"
@@ -381,6 +382,11 @@ const validateChequeRow = (row: VoucherChequeRow | undefined): string | null => 
   return null
 }
 
+// سطر لم يُدخل فيه شيء — تاريخ الاستحقاق لا يُحسب لأنه يُعبّأ بتاريخ اليوم آلياً
+const isBlankChequeRow = (row: VoucherChequeRow) =>
+  !row.bank_account?.trim() && !row.cheq_num?.trim() && !row.bank_no?.trim() && !row.bank_id
+  && !row.branch_no?.trim() && !row.branch_id && !Number(row.amount) && !row.cheq_owner_name?.trim()
+
 const mapAccount = (item: any): AccountItem => ({
   id: Number(item.id),
   has_children: item.has_children == null ? undefined : Boolean(item.has_children),
@@ -682,7 +688,8 @@ export default function UnifiedReceiptVoucher({
   }, [dialogOpen, form.id, isNewMode, newRecordKey])
 
   useEffect(() => {
-    if (isSaving) return
+    // حفظ مرفوض: التغييرات ما زالت غير محفوظة — كانت تُعدّ محفوظة فيُغلق السند بعدها بلا سؤال
+    if (isSaving || errorMessages.length > 0) return
     const snapshotTimer = window.setTimeout(() => {
       initialFormHashRef.current = hashForm(latestFormRef.current)
     }, 350)
@@ -695,7 +702,7 @@ export default function UnifiedReceiptVoucher({
   const userTouchedRef = useRef(false)
   useEffect(() => {
     userTouchedRef.current = false
-  }, [dialogOpen, form.id, isNewMode, isSaving, newRecordKey])
+  }, [dialogOpen, form.id, isNewMode, newRecordKey])
   useEffect(() => {
     if (!dialogOpen || userTouchedRef.current) return
     initialFormHashRef.current = hashForm(form)
@@ -1048,7 +1055,7 @@ export default function UnifiedReceiptVoucher({
         },
         { header: tr("اسم الحساب"), name: "account_name", width: "*", minWidth: 180, isReadOnly: true },
         { header: tr("المبلغ"), name: "amount", width: 110, dataType: "Number" },
-        { header: tr("ملاحظات"), name: "note", width: 260, minWidth: 200 },
+        { header: tr("ملاحظات"), name: "note", width: 260, minWidth: 200, maxLength: 70 },
         {
           name: "btnCostCenter",
           header: tr("مراكز التكلفة"),
@@ -1180,6 +1187,14 @@ export default function UnifiedReceiptVoucher({
     }
   }
 
+  // زر «إضافة سطر»: إن كان آخر سطر فارغاً ينتقل المؤشر إليه بدل إضافة سطر فارغ آخر
+  const handleAddJournalClick = () => {
+    if (isLocked) return
+    const row = journalRef.current[journalRef.current.length - 1]
+    if (!row || row.account_id || Number(row.amount) || String(row.note || "").trim()) addJournalRow()
+    focusGridCell(journalRef.current.length - 1, "account_code")
+  }
+
   // ---- الشيكات grid ----
   const cheques = form.cheques || []
   const chequesTotal = cheques.reduce((sum, row) => sum + Number(row.amount || 0), 0)
@@ -1228,10 +1243,20 @@ export default function UnifiedReceiptVoucher({
   const addChequeRow = () => {
     if (isLocked) return
     // تاريخ الاستحقاق يبدأ بتاريخ اليوم دائماً بدل فارغ — المستخدم يعدّله يدوياً إن أراد.
-    const next = [...chequesRef.current, { ...emptyChequeRow, due_date: new Date().toISOString().slice(0, 10) }]
+    const next = [...chequesRef.current, { ...emptyChequeRow, due_date: localIsoDate() }]
     if (!pendingChequeFocusRef.current) pendingChequeFocusRef.current = { row: next.length - 1, col: "bank_account" }
     chequesRef.current = next
     onChequesChange(next)
+  }
+  // زر «إضافة شيك»: إن كان آخر سطر فارغاً ينتقل المؤشر إليه بدل إضافة سطر فارغ آخر
+  const handleAddChequeClick = () => {
+    if (isLocked) return
+    const last = chequesRef.current.length - 1
+    if (last >= 0 && isBlankChequeRow(chequesRef.current[last])) {
+      focusChequeGridCell(last, "bank_account")
+      return
+    }
+    addChequeRow()
   }
   const removeChequeRow = (index: number) => {
     if (isLocked) return
@@ -1277,7 +1302,7 @@ export default function UnifiedReceiptVoucher({
         }
         const index = next.findIndex((row) => row.cheq_num?.trim() === cheque.cheq_num && sameCode(row.bank_no, patch.bank_no))
         if (index >= 0) next = next.map((row, i) => (i === index ? { ...row, ...patch } : row))
-        else next = [...next, { ...emptyChequeRow, due_date: new Date().toISOString().slice(0, 10), ...patch }]
+        else next = [...next, { ...emptyChequeRow, due_date: localIsoDate(), ...patch }]
       }
       if (!next.length) next = [{ ...emptyChequeRow }]
       chequesRef.current = next
@@ -1617,7 +1642,7 @@ export default function UnifiedReceiptVoucher({
         patchChequeRow(row, { due_date: chequesRef.current[row]?.due_date || "" } as any)
         return
       }
-      patchChequeRow(row, { due_date: parsed.toISOString().slice(0, 10) } as any)
+      patchChequeRow(row, { due_date: localIsoDate(parsed) } as any)
     }
   }
 
@@ -1733,8 +1758,6 @@ export default function UnifiedReceiptVoucher({
         const nextChequeNum = previousRow.cheq_num && /^\d+$/.test(previousRow.cheq_num)
           ? String(Number(previousRow.cheq_num) + 1).padStart(previousRow.cheq_num.length, "0")
           : ""
-        const nextDate = previousRow.due_date ? new Date(previousRow.due_date) : new Date()
-        nextDate.setMonth(nextDate.getMonth() + 1)
         const nextRow: VoucherChequeRow = {
           ...emptyChequeRow,
           bank_account: previousRow.bank_account || "",
@@ -1747,7 +1770,7 @@ export default function UnifiedReceiptVoucher({
           branch_id: previousRow.branch_id ?? null,
           branch_name: previousRow.branch_name || "",
           cheq_num: nextChequeNum,
-          due_date: nextDate.toISOString().slice(0, 10),
+          due_date: addMonthsIso(previousRow.due_date, 1),
           amount: Math.min(Number(previousRow.amount || 0), remaining) || remaining,
         }
         const next = [...chequesRef.current.slice(0, lastIndex), nextRow]
@@ -1794,9 +1817,6 @@ export default function UnifiedReceiptVoucher({
           }
         }
 
-        const baseDate = lastRow?.due_date ? new Date(lastRow.due_date) : new Date()
-        baseDate.setMonth(baseDate.getMonth() + 1)
-
         const enteredTotal = chequesRef.current.reduce((sum, r) => sum + Number(r.amount || 0), 0)
         const remaining = Math.round((Number(form.check_amount || 0) - enteredTotal) * 100) / 100
         const nextAmount = remaining > 0 ? Math.min(Number(lastRow?.amount || remaining), remaining) : null
@@ -1814,7 +1834,7 @@ export default function UnifiedReceiptVoucher({
           branch_name: lastRow?.branch_name || "",
           cheq_num: nextChequeNum,
           cheque_book_cheque_id: nextLeafId,
-          due_date: baseDate.toISOString().slice(0, 10),
+          due_date: addMonthsIso(lastRow?.due_date, 1),
           amount: nextAmount,
         }
         const next = [...chequesRef.current, newRow]
@@ -2052,6 +2072,8 @@ export default function UnifiedReceiptVoucher({
   // نقدي/شيكات/بطاقات whenever one of the four is blurred, instead of just leaving them
   // to disagree until save-time validation catches it.
   const doCalculation = (type: "amount" | "cash" | "check" | "credit_card") => {
+    // طرح الكسور يترك بقايا (100.3 - 50.1 = 50.199999999999996) فتظهر وتُحفظ
+    const round = (value: number) => Math.round(value * 1000) / 1000
     const amount = Number(form.amount || 0)
     const amountCash = Number(form.cash_amount || 0)
     const amountCheck = Number(form.check_amount || 0)
@@ -2059,27 +2081,27 @@ export default function UnifiedReceiptVoucher({
 
     switch (type) {
       case "amount": {
-        const sum = amountCash + amountCheck + amountCreditCard
+        const sum = round(amountCash + amountCheck + amountCreditCard)
         if (amount > sum) {
           // Total grew beyond the split — the difference defaults to نقدي.
-          const nextCash = amount - amountCheck - amountCreditCard
+          const nextCash = round(amount - amountCheck - amountCreditCard)
           onFormChange("cash_amount", nextCash === 0 ? null : nextCash)
         } else if (amount < sum) {
           // Total shrank below the split — absorb the shortfall from نقدي first, then
           // شيكات, then بطاقات (same priority order as the reference implementation).
-          let minus = amount - sum + amountCash
-          let nextCash = amount - amountCheck - amountCreditCard
+          let minus = round(amount - sum + amountCash)
+          let nextCash = round(amount - amountCheck - amountCreditCard)
           let nextCheck = amountCheck
           let nextCard = amountCreditCard
           if (minus < 0 && nextCash < 0) nextCash = 0
           if (minus < 0) {
             const before = minus
             minus += amountCheck
-            nextCheck = amountCheck + before
+            nextCheck = round(amountCheck + before)
             if (nextCheck < 0) nextCheck = 0
           }
           if (minus < 0) {
-            nextCard = amountCreditCard + minus
+            nextCard = round(amountCreditCard + minus)
             if (nextCard < 0) nextCard = 0
           }
           onFormChange("cash_amount", nextCash === 0 ? null : nextCash)
@@ -2091,19 +2113,20 @@ export default function UnifiedReceiptVoucher({
       case "cash": {
         if (amountCash < amount) {
           // نقدي covers only part of the total — the remainder defaults to شيكات.
-          const cheqs = Math.max(0, amount - amountCash - amountCreditCard)
+          const cheqs = Math.max(0, round(amount - amountCash - amountCreditCard))
           onFormChange("check_amount", cheqs === 0 ? null : cheqs)
-        } else if (amountCash + amountCheck + amountCreditCard !== amount) {
-          onFormChange("amount", amountCash + amountCheck + amountCreditCard)
+        } else if (round(amountCash + amountCheck + amountCreditCard) !== amount) {
+          onFormChange("amount", round(amountCash + amountCheck + amountCreditCard))
         }
         break
       }
       case "check": {
-        const sum = amountCash + amountCheck + amountCreditCard
+        const sum = round(amountCash + amountCheck + amountCreditCard)
         if (sum !== amount) {
           if (sum <= amount) {
-            // Still room under the total — the remainder defaults to بطاقات.
-            onFormChange("credit_card_amount", amount - amountCash - amountCheck)
+            // المتبقي يذهب إلى بطاقات؛ سند الصرف لا بطاقات فيه (حقل مخفي يُفرَّغ) فيذهب إلى نقدي
+            if (isPayment) onFormChange("cash_amount", round(amount - amountCheck))
+            else onFormChange("credit_card_amount", round(amount - amountCash - amountCheck))
           } else {
             // شيكات pushed the split over the total — grow the total to match.
             onFormChange("amount", sum)
@@ -2112,7 +2135,7 @@ export default function UnifiedReceiptVoucher({
         break
       }
       case "credit_card": {
-        const sum = amountCash + amountCheck + amountCreditCard
+        const sum = round(amountCash + amountCheck + amountCreditCard)
         if (sum !== amount) onFormChange("amount", sum)
         break
       }
@@ -2630,7 +2653,7 @@ export default function UnifiedReceiptVoucher({
                         : tr("قراءة الشيكات")}
                     </Button>
                   )}
-                  <Button type="button" variant="outline" size="sm" onClick={addChequeRow}>
+                  <Button type="button" variant="outline" size="sm" onClick={handleAddChequeClick}>
                     <Plus className="me-1 h-4 w-4" />
                     {tr("إضافة شيك")}
                   </Button>
@@ -2760,7 +2783,7 @@ export default function UnifiedReceiptVoucher({
                   <p className="text-xs text-slate-500">
                     {tr("تُستخدم عند توزيع مبلغ السند على أكثر من حساب مقابل بدلاً من حقل \"على حساب\" وحده. اختيار حساب يفعّل زر مراكز التكلفة الخاص به.")}
                   </p>
-                  <Button type="button" variant="outline" size="sm" onClick={addJournalRow}>
+                  <Button type="button" variant="outline" size="sm" onClick={handleAddJournalClick}>
                     <Plus className="me-1 h-4 w-4" />
                     {tr("إضافة سطر")}
                   </Button>

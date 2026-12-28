@@ -1,5 +1,6 @@
 "use client"
 
+import { localIsoDate } from "@/lib/local-date"
 import { tr, appDir } from "@/lib/i18n"
 import { useVoucherDeepLink } from "@/hooks/use-voucher-deep-link"
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
@@ -50,13 +51,13 @@ const emptyJournalRow: JournalEntryRow = {
 const buildInitialForm = (): JournalVoucherRecord => ({
   id: 0,
   vch_code: "",
-  vch_date: new Date().toISOString().slice(0, 10),
+  vch_date: localIsoDate(),
   vch_book_id: null,
   branch_id: null,
   currency_id: null,
   rate: 1,
   manual_voucher: "",
-  manual_date: new Date().toISOString().slice(0, 10),
+  manual_date: localIsoDate(),
   payment_classification_id: null,
   salesman_id: null,
   note: "",
@@ -99,6 +100,8 @@ export default function Journal() {
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [isNewMode, setIsNewMode] = useState(false)
+  // يزيد مع كل سند جديد (جديد على جديد لا يغيّر form.id) ⇐ يعيد لقطة التغييرات غير المحفوظة والتركيز على التاريخ
+  const [newRecordKey, setNewRecordKey] = useState(0)
   const [form, setForm] = useState<JournalVoucherRecord>(buildInitialForm())
   const [isSaving, setIsSaving] = useState(false)
   const [currentIndex, setCurrentIndex] = useState(0)
@@ -278,7 +281,7 @@ export default function Journal() {
       vch_book_id: defaults.bookId,
       currency_id: defaults.currencyId,
     })
-    setIsNewMode(true)
+    setIsNewMode(true); setNewRecordKey((key) => key + 1)
     setErrorMessages([])
     setDialogOpen(true)
   }
@@ -290,9 +293,9 @@ export default function Journal() {
     const bookAllowed = voucherBooks.some((book) => Number(book.id) === Number(form.vch_book_id))
     const bookId = bookAllowed ? form.vch_book_id : (await fetchDefaults()).bookId ?? form.vch_book_id
     const code = await generateCode(bookId, "", form.branch_id)
-    const today = new Date().toISOString().slice(0, 10)
+    const today = localIsoDate()
     setForm((f) => ({ ...f, vch_book_id: bookId, id: 0, vch_code: code, vch_date: today, manual_date: today, status: 1, is_printed: 0 }))
-    setIsNewMode(true)
+    setIsNewMode(true); setNewRecordKey((key) => key + 1)
     setErrorMessages([])
   }
 
@@ -345,8 +348,11 @@ export default function Journal() {
       vch_code: code,
       vch_book_id: f.vch_book_id,
       currency_id: f.currency_id,
+      // يبقى الفرع والسعر: تفريغ الفرع كان يعيد اختياره آلياً فيُولَّد رقم جديد مكان الرقم المكتوب، والسعر يصير 1 لعملة أجنبية
+      branch_id: f.branch_id,
+      rate: f.rate,
     }))
-    setIsNewMode(true)
+    setIsNewMode(true); setNewRecordKey((key) => key + 1)
     setErrorMessages([])
   }
 
@@ -361,6 +367,8 @@ export default function Journal() {
     }
     if (!(Number(data.rate) > 0)) return tr("سعر الصرف يجب أن يكون أكبر من صفر")
 
+    const missingAccount = (data.journal || []).findIndex((row) => !row.account_id && (Number(row.debit || 0) > 0 || Number(row.credit || 0) > 0))
+    if (missingAccount >= 0) return tr("سطر الحسابات رقم {0} فيه مبلغ بلا حساب", missingAccount + 1)
     const journalRows = (data.journal || []).filter((row) => row.account_id && (Number(row.debit || 0) > 0 || Number(row.credit || 0) > 0))
     if (journalRows.length < 2) return tr("يجب أن يحتوي السند على قيدين محاسبيين على الأقل (طرف مدين وطرف دائن)")
     const totalDebit = journalRows.reduce((sum, row) => sum + Number(row.debit || 0), 0)
@@ -436,7 +444,7 @@ export default function Journal() {
       const bookId = form.vch_book_id ?? defaults.bookId
       const code = await generateCode(bookId)
       setForm({ ...buildInitialForm(), vch_code: code, vch_book_id: bookId, currency_id: defaults.currencyId })
-      setIsNewMode(true)
+      setIsNewMode(true); setNewRecordKey((key) => key + 1)
       setDialogOpen(true)
     } catch (error) {
       console.error(error)
@@ -508,7 +516,7 @@ export default function Journal() {
     const code = await generateCode(defaults.bookId)
     setForm({ ...buildInitialForm(), vch_code: code, vch_book_id: defaults.bookId, currency_id: defaults.currencyId })
     setCurrentIndex(0)
-    setIsNewMode(true)
+    setIsNewMode(true); setNewRecordKey((key) => key + 1)
     setDialogOpen(true)
   }
 
@@ -614,6 +622,7 @@ export default function Journal() {
       />
 
       <UnifiedJournal
+        newRecordKey={newRecordKey}
         dialogOpen={dialogOpen}
         currentIndex={navigationIndex}
         totalRecords={vouchers.length}

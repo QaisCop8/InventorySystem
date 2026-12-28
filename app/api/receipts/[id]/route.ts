@@ -1,8 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { cancelReceiptDiscountNote, receiptDiscountNoteCode } from "@/lib/receipt-discount"
+import { cancelReceiptDiscountNote, ensureReceiptDiscountSchema, receiptDiscountNoteCode } from "@/lib/receipt-discount"
 import { withVoucherAudit } from "@/lib/voucher-audit"
-import sql from "@/lib/database"
-import { ensureTables, fetchDetails, archiveAndDeleteVoucher, markVoucherPrinted } from "../_lib"
+import sql, { withTenantTransaction } from "@/lib/database"
+import { ensureTables, fetchDetails, archiveAndDeleteVoucher, markVoucherPrinted, validateNoChequeOperations } from "../_lib"
 import { authorizeStoredVoucher } from "@/lib/transaction-permissions"
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -40,14 +40,19 @@ async function deleteHandler(request: NextRequest, { params }: { params: Promise
     const authorization = await authorizeStoredVoucher(request, id, "delete")
     if (!authorization.ok) return authorization.response
 
-    // إشعار الدائن الناتج عن خصم السند يُلغى قبل حذف السند (الربط يُحذف مع السند)
-    await cancelReceiptDiscountNote(id).catch((error) => console.error("cancel receipt discount note failed:", error))
-    const result = await archiveAndDeleteVoucher(id)
-    if (result.error) {
-      return NextResponse.json({ error: result.error }, { status: 400 })
-    }
-
-    return NextResponse.json({ success: true })
+    await ensureReceiptDiscountSchema()
+    return await withTenantTransaction(async () => {
+      // الفحوص قبل أي كتابة: رفض الحذف لا يجوز أن يترك إشعار الخصم ملغى والسند باقياً
+      const [voucher] = await sql`SELECT status FROM voucher_header_tbl WHERE id = ${id} FOR UPDATE`
+      if (Number(voucher?.status) !== 1) return NextResponse.json({ error: "لا يمكن الحذف الفعلي إلا لسند بحالة فعال (غير معتمد)" }, { status: 400 })
+      const chequeError = await validateNoChequeOperations(id)
+      if (chequeError) return NextResponse.json({ error: chequeError }, { status: 409 })
+      // إشعار الدائن الناتج عن خصم السند يُلغى قبل حذف السند (الربط يُحذف مع السند)
+      await cancelReceiptDiscountNote(id)
+      const result = await archiveAndDeleteVoucher(id)
+      if (result.error) throw new Error(result.error)
+      return NextResponse.json({ success: true })
+    })
   } catch (error) {
     console.error("Error deleting voucher:", error)
     return NextResponse.json({ error: "Failed to delete voucher" }, { status: 500 })

@@ -2,7 +2,7 @@ import { validateAccountStops } from "@/lib/account-stops"
 import { enforceVanCash } from "@/lib/van-car"
 import { type NextRequest, NextResponse } from "next/server"
 import { withVoucherAudit } from "@/lib/voucher-audit"
-import sql from "@/lib/database"
+import sql, { withTenantTransaction } from "@/lib/database"
 import {
   ensureTables,
   buildJournalRows,
@@ -26,12 +26,17 @@ import {
   nextVoucherSequence,
   resolveVoucherBookName,
   validateReceiptParty,
+  validateTextLengths,
+  validateNoChequeOperations,
+  validateOperatedCheques,
+  RECEIPT_VCH_TYPE,
+  PAYMENT_VCH_TYPE,
 } from "./_lib"
 import { authorizeTransaction, transactionFamilyForVoucherType } from "@/lib/transaction-permissions"
 import { workingPeriodErrorMessage } from "@/lib/working-period"
 import { queueAutoSms, voucherDocKey } from "@/lib/sms"
 import { autoSettleReceipt } from "@/lib/invoice-settlements"
-import { syncReceiptDiscountNote, validateReceiptDiscount } from "@/lib/receipt-discount"
+import { ensureReceiptDiscountSchema, syncReceiptDiscountNote, validateReceiptDiscount } from "@/lib/receipt-discount"
 
 export async function GET(request: NextRequest) {
   try {
@@ -62,6 +67,10 @@ export async function GET(request: NextRequest) {
 async function postHandler(request: NextRequest) {
   try {
     await ensureTables()
+    await ensureReceiptDiscountSchema()
+    // رأس السند وقيده وشيكاته وبطاقاته وملاحظاته معاملة واحدة: فشل أي جزء لا يترك سنداً ناقصاً (رأس بلا قيد)
+    let afterSave: (() => Promise<unknown>) | null = null
+    const response = await withTenantTransaction(async () => {
     const data = await request.json()
     const family = transactionFamilyForVoucherType(Number(data.vch_type))
     if (!family) return NextResponse.json({ error: "نوع الحركة غير صالح" }, { status: 400 })
@@ -75,12 +84,14 @@ async function postHandler(request: NextRequest) {
     }
 
     const vchType = Number(data.vch_type)
-    if (!vchType || !data.vch_code || !data.vch_date) {
+    if (![RECEIPT_VCH_TYPE, PAYMENT_VCH_TYPE].includes(vchType) || !data.vch_code || !data.vch_date) {
       return NextResponse.json({ error: "بيانات السند غير مكتملة" }, { status: 400 })
     }
     if (!(Number(data.rate) > 0)) {
       return NextResponse.json({ error: "سعر الصرف يجب أن يكون أكبر من صفر" }, { status: 400 })
     }
+    const contentError = Number(data.status) === 3 ? null : validateTextLengths(data)
+    if (contentError) return NextResponse.json({ error: contentError }, { status: 400 })
 
     const cashAmount = Number(data.cash_amount || 0)
     const checkAmount = Number(data.check_amount || 0)
@@ -138,8 +149,8 @@ async function postHandler(request: NextRequest) {
         SELECT id FROM voucher_header_tbl WHERE vch_type = ${vchType} AND vch_code = ${voucherCode}
       `
       if (existing.length > 0) voucherCode = await generateNextCode()
-      try {
-        result = await sql`
+      // ON CONFLICT بدل التقاط الخطأ 23505: الخطأ داخل المعاملة يُفسدها كلها
+      result = await sql`
           INSERT INTO voucher_header_tbl (
             vch_type, vch_code, vch_date, vch_book_id, branch_id, currency_id, rate,
             account_id, customer_name, to_account_id,
@@ -151,13 +162,11 @@ async function postHandler(request: NextRequest) {
             ${amount}, ${data.payment_classification_id || null}, ${data.salesman_id || null}, ${data.manual_voucher || ""}, ${data.manual_date || null}, ${data.note || ""}, ${status}, ${status === 2 ? 2 : 1}, ${Number(data.is_printed || 0)},
             ${data.insert_user || null}
           )
+          ON CONFLICT DO NOTHING
           RETURNING *
         `
-        break
-      } catch (error: any) {
-        if (String(error?.code || "") !== "23505") throw error
-        voucherCode = await generateNextCode()
-      }
+      if (result.length) break
+      voucherCode = await generateNextCode()
     }
     if (!result.length) return NextResponse.json({ error: "تعذر توليد رقم سند متاح من دفتر السندات" }, { status: 409 })
 
@@ -174,13 +183,17 @@ async function postHandler(request: NextRequest) {
     await saveNoteRows(voucher.id, data.notes)
     await consumeChequeBookLeaves(voucher.id, data.vch_date, data.cheques)
 
-    // رسالة SMS تلقائية (سند قبض/صرف) إن فُعّلت لنوعه (lib/sms.ts)
-    await queueAutoSms(voucherDocKey(vchType), Number(voucher.id), String(authorization.userId))
     const discountNoteCode = await syncReceiptDiscountNote(request, voucher, data, Number(authorization.userId) || null)
-    // تسديد الفواتير الآلي حسب الإعداد (سند قبض معتمد فقط)
-    if (status === 2) await autoSettleReceipt(Number(voucher.id), Number(authorization.userId) || 0)
+    // بعد اكتمال الحفظ: رسالة SMS تلقائية إن فُعّلت لنوعه (lib/sms.ts)، وتسديد الفواتير الآلي حسب الإعداد (سند قبض معتمد فقط)
+    afterSave = async () => {
+      await queueAutoSms(voucherDocKey(vchType), Number(voucher.id), String(authorization.userId))
+      if (status === 2) await autoSettleReceipt(Number(voucher.id), Number(authorization.userId) || 0)
+    }
     const details = await fetchDetails(voucher.id)
     return NextResponse.json({ ...voucher, ...details, receipt_discount: Number(data.receipt_discount || 0) || null, discount_note_code: discountNoteCode }, { status: 201 })
+    })
+    if (afterSave) await (afterSave as () => Promise<unknown>)()
+    return response
   } catch (error) {
     console.error("Error creating voucher:", error)
     return NextResponse.json({ error: workingPeriodErrorMessage(error) || "Failed to create voucher" }, { status: workingPeriodErrorMessage(error) ? 400 : 500 })
@@ -190,6 +203,9 @@ async function postHandler(request: NextRequest) {
 async function putHandler(request: NextRequest) {
   try {
     await ensureTables()
+    await ensureReceiptDiscountSchema()
+    let afterSave: (() => Promise<unknown>) | null = null
+    const response = await withTenantTransaction(async () => {
     const data = await request.json()
     const family = transactionFamilyForVoucherType(Number(data.vch_type))
     if (!family) return NextResponse.json({ error: "نوع الحركة غير صالح" }, { status: 400 })
@@ -208,12 +224,14 @@ async function putHandler(request: NextRequest) {
     }
 
     const vchType = Number(data.vch_type)
-    if (!vchType || !data.vch_code || !data.vch_date) {
+    if (![RECEIPT_VCH_TYPE, PAYMENT_VCH_TYPE].includes(vchType) || !data.vch_code || !data.vch_date) {
       return NextResponse.json({ error: "بيانات السند غير مكتملة" }, { status: 400 })
     }
     if (!(Number(data.rate) > 0)) {
       return NextResponse.json({ error: "سعر الصرف يجب أن يكون أكبر من صفر" }, { status: 400 })
     }
+    const contentError = Number(data.status) === 3 ? null : validateTextLengths(data)
+    if (contentError) return NextResponse.json({ error: contentError }, { status: 400 })
 
     const duplicate = await sql`
       SELECT id FROM voucher_header_tbl WHERE vch_type = ${vchType} AND vch_code = ${data.vch_code} AND id != ${data.id}
@@ -234,10 +252,19 @@ async function putHandler(request: NextRequest) {
 
     // سند مُرحَّل (status=2) مقفل: التعديل العادي عليه ممنوع من الواجهة، ونمنعه هنا أيضاً كخط
     // دفاع ثانٍ — الاستثناء الوحيد هو إلغاؤه منطقياً (status=3) عبر تأكيد الحذف.
-    const currentRows = await sql`SELECT status FROM voucher_header_tbl WHERE id = ${data.id}`
-    if (currentRows.length > 0 && Number(currentRows[0].status) === 2 && status !== 3) {
+    const [current] = await sql`SELECT status, vch_type, branch_id FROM voucher_header_tbl WHERE id = ${data.id} FOR UPDATE`
+    if (!current || Number(current.vch_type) !== vchType) return NextResponse.json({ error: "السند غير موجود" }, { status: 404 })
+    if (Number(current.status) === 3) return NextResponse.json({ error: "السند ملغى ولا يمكن تعديله" }, { status: 400 })
+    if (Number(current.status) === 2 && status !== 3) {
       return NextResponse.json({ error: "السند معتمد ولا يمكن تعديله" }, { status: 400 })
     }
+    // نقل السند لفرع آخر يحتاج الصلاحية على فرعه الحالي أيضاً
+    if (current.branch_id != null && Number(current.branch_id) !== authorization.branchId) {
+      const stored = await authorizeTransaction(request, family, action, current.branch_id)
+      if (!stored.ok) return stored.response
+    }
+    const operationsError = status === 3 ? await validateNoChequeOperations(Number(data.id)) : await validateOperatedCheques(Number(data.id), data)
+    if (operationsError) return NextResponse.json({ error: operationsError }, { status: 409 })
 
     // Soft-deletes (status=3) skip the balance requirement — the record is being retired, not posted.
     let journalRows: any[] = []
@@ -322,10 +349,13 @@ async function putHandler(request: NextRequest) {
       await releaseChequeBookLeaves(voucher.id)
     }
     const discountNoteCode = await syncReceiptDiscountNote(request, voucher, data, Number(authorization.userId) || null)
-    if (status === 2) await autoSettleReceipt(Number(voucher.id), Number(authorization.userId) || 0)
+    if (status === 2) afterSave = () => autoSettleReceipt(Number(voucher.id), Number(authorization.userId) || 0)
 
     const details = await fetchDetails(voucher.id)
     return NextResponse.json({ ...voucher, ...details, receipt_discount: status === 3 ? null : Number(data.receipt_discount || 0) || null, discount_note_code: discountNoteCode })
+    })
+    if (afterSave) await (afterSave as () => Promise<unknown>)()
+    return response
   } catch (error) {
     console.error("Error updating voucher:", error)
     return NextResponse.json({ error: workingPeriodErrorMessage(error) || "Failed to update voucher" }, { status: workingPeriodErrorMessage(error) ? 400 : 500 })

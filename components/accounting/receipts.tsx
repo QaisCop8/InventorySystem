@@ -1,5 +1,6 @@
 "use client"
 
+import { localIsoDate } from "@/lib/local-date"
 import { tr, appDir } from "@/lib/i18n"
 import { useVoucherDeepLink } from "@/hooks/use-voucher-deep-link"
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
@@ -135,7 +136,7 @@ const buildInitialForm = (voucherType: 4 | 5): VoucherRecord => ({
   id: 0,
   vch_type: voucherType,
   vch_code: "",
-  vch_date: new Date().toISOString().slice(0, 10),
+  vch_date: localIsoDate(),
   vch_book_id: null,
   branch_id: null,
   currency_id: null,
@@ -156,12 +157,12 @@ const buildInitialForm = (voucherType: 4 | 5): VoucherRecord => ({
   payment_classification_id: null,
   salesman_id: null,
   manual_voucher: "",
-  manual_date: new Date().toISOString().slice(0, 10),
+  manual_date: localIsoDate(),
   note: "",
   status: 1,
   is_printed: 0,
   journal: [{ ...emptyJournalRow }],
-  cheques: [{ ...emptyChequeRow, due_date: new Date().toISOString().slice(0, 10) }],
+  cheques: [{ ...emptyChequeRow, due_date: localIsoDate() }],
   cards: [{ ...emptyCardRow }],
   notes: [],
 })
@@ -569,7 +570,7 @@ export default function Receipts({ voucherType }: ReceiptsProps) {
     const bookAllowed = voucherBooks.some((book) => Number(book.id) === Number(form.vch_book_id))
     const bookId = bookAllowed ? form.vch_book_id : (await fetchDefaults()).bookId ?? form.vch_book_id
     const code = await generateCode(bookId, "", form.branch_id)
-    const today = new Date().toISOString().slice(0, 10)
+    const today = localIsoDate()
     setForm((f) => ({
       ...f,
       vch_book_id: bookId,
@@ -579,6 +580,9 @@ export default function Receipts({ voucherType }: ReceiptsProps) {
       manual_date: today,
       status: 1,
       is_printed: 0,
+      // عملية جهاز البطاقات وإشعار الخصم يخصان السند الأصلي — النسخة لم تُسحب لها بطاقة
+      cards: (f.cards || []).map((card) => ({ ...card, card_entry: null, pinpad_machine_id: null, card_auth_code: null, card_trans_id: null, card_terminal_id: null, card_merchant: null })),
+      discount_note_code: null,
     }))
     setIsNewMode(true); setNewRecordKey((key) => key + 1)
     setErrorMessages([])
@@ -638,6 +642,12 @@ export default function Receipts({ voucherType }: ReceiptsProps) {
       vch_code: code,
       vch_book_id: f.vch_book_id,
       currency_id: f.currency_id,
+      // يبقى الفرع والسعر والحسابات: تفريغ الفرع كان يعيد اختياره آلياً فيُولَّد رقم جديد مكان الرقم المكتوب، والسعر يصير 1 لعملة أجنبية
+      branch_id: f.branch_id,
+      rate: f.rate,
+      cash_account_id: f.cash_account_id,
+      check_account_id: f.check_account_id,
+      credit_card_account_id: f.credit_card_account_id,
       cards: [{ ...emptyCardRow, currency_id: f.currency_id }],
     }))
     setIsNewMode(true); setNewRecordKey((key) => key + 1)
@@ -697,7 +707,8 @@ export default function Receipts({ voucherType }: ReceiptsProps) {
       }
     }
 
-    if (checkAmount > 0) {
+    // شيكات مُدخلة بمبالغ بينما حقل «شيكات» فارغ: كانت تُحفظ بلا قيد
+    if (checkAmount > 0 || (data.cheques || []).some((row) => Number(row.amount || 0) > 0)) {
       // أي سطر لمسه المستخدم فعلياً (مبلغ أو رقم شيك أو رقم حساب) يجب أن يحمل بياناته الأساسية
       // كاملة قبل الحفظ — إغفال أيٍّ منها يجعل الشيك غير قابل للتتبع لاحقاً (تحصيل/إرجاع/إيداع).
       const enteredCheques = (data.cheques || []).filter(
@@ -893,6 +904,8 @@ export default function Receipts({ voucherType }: ReceiptsProps) {
       setDialogOpen(true)
     } catch (error) {
       console.error(error)
+      setShowDeleteConfirm(false)
+      setErrorMessages([error instanceof Error ? error.message : tr("فشل في إلغاء السند")])
     } finally {
       setIsSaving(false)
     }
@@ -912,6 +925,8 @@ export default function Receipts({ voucherType }: ReceiptsProps) {
       await advanceAfterDelete()
     } catch (error) {
       console.error(error)
+      setShowDeleteConfirm(false)
+      setErrorMessages([error instanceof Error ? error.message : tr("فشل في حذف السند")])
     } finally {
       setIsSaving(false)
     }
