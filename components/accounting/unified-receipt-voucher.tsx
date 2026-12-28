@@ -2217,8 +2217,10 @@ export default function UnifiedReceiptVoucher({
               <div className="min-w-0 space-y-3">
                 <h3 className="vp-heading">{tr("تفاصيل السند")}</h3>
                 <div className="grid gap-3">
-                  {/* دفتر/رقم/تاريخ/فرع السند بشبكة 2×2 داخل "تفاصيل السند" — نفس ترتيب إرسالية المبيعات. */}
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {/* سطر 1: الفرع · دفتر السندات · رقم السند — سطر 2: تاريخ السند · العملة · سعر الصرف (نفس إرسالية المبيعات).
+                      عمودان بين lg و xl لأن البطاقة تصير نصف الشاشة هناك. */}
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
+                    <TransactionBranchField voucherType={form.vch_type} action={form.id ? "update" : "create"} value={form.branch_id} onChange={handleBranchChange} disabled={isLocked} />
                     <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                       <Label>{tr("دفتر السندات *")}</Label>
                       <PrimeDropdown
@@ -2263,9 +2265,6 @@ export default function UnifiedReceiptVoucher({
                         }}
                       />
                     </div>
-                    <TransactionBranchField voucherType={form.vch_type} action={form.id ? "update" : "create"} value={form.branch_id} onChange={handleBranchChange} disabled={isLocked} />
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
                     <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                       <Label>{tr("العملة *")}</Label>
                       <NativeSelect
