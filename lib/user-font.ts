@@ -4,6 +4,7 @@
 // الآن: كل من يغيّر النمط يعيد تطبيق خط المستخدم بعده (reapplyUserFont)، ويُطبَّق المحفوظ قبل أول رسم (USER_FONT_BOOT_SCRIPT).
 
 import { DESIGN, designFont, designFontSize, designGridHeaderColor, designPageBackground, designRowHeight, designSelectedRowColor, gridHeaderTextFor } from "@/lib/design-defaults"
+import { applyBrandColor, designBrandColor, BRAND_BOOT_SCRIPT } from "@/lib/brand-color"
 
 export const USER_FONT_STORAGE_KEY = "erp-font-settings"
 
@@ -20,6 +21,8 @@ export type UserFont = {
   gridSelectedRowColor?: string
   /** لون خلفية الشاشات (مساحة العمل) — الوضع الفاتح فقط */
   pageBackground?: string
+  /** «لون الأزرار والشريط» — lib/brand-color.ts */
+  brandColor?: string
 }
 
 export function readUserFont(): UserFont | null {
@@ -43,6 +46,7 @@ export function modernizeUserFont(font: UserFont): UserFont {
     gridRowHeight: designRowHeight(font.gridRowHeight),
     gridSelectedRowColor: designSelectedRowColor(font.gridSelectedRowColor),
     pageBackground: designPageBackground(font.pageBackground),
+    brandColor: designBrandColor(font.brandColor),
   }
 }
 
@@ -60,8 +64,11 @@ export function applyUserFont(font: UserFont) {
   if (font.gridHeaderColor) set("--datagrid-header-text", gridHeaderTextFor(String(font.gridHeaderColor)))
   set("--datagrid-header-font-family", font.gridHeaderFontFamily)
   if (Number(font.gridRowHeight) > 0) set("--datagrid-row-height", `${Number(font.gridRowHeight)}px`)
-  set("--datagrid-selected-row-color", font.gridSelectedRowColor)
+  // لون الصف المحدد الافتراضي (أخضر فاتح) يتبع «لون الأزرار والشريط» إن غيّره المستخدم، ولونه المخصص يبقى
+  const followBrand = designBrandColor(font.brandColor) !== DESIGN.primary && designSelectedRowColor(font.gridSelectedRowColor) === DESIGN.gridSelectedRowColor
+  set("--datagrid-selected-row-color", followBrand ? "var(--color-emerald-100)" : font.gridSelectedRowColor)
   set("--page-background-custom", font.pageBackground)
+  applyBrandColor(font.brandColor)
   // خط body يتبع المتغيرات (لا قيمة ثابتة من الثيم تتجاوزها)
   if (document.body) {
     document.body.style.fontFamily = `var(--font-family-custom), "${DESIGN.fontFamily}", sans-serif`
@@ -76,7 +83,7 @@ export function reapplyUserFont() {
 }
 
 /** يُضمَّن في <head> (app/layout.tsx): يطبّق الخط المحفوظ قبل أول رسم — بلا وميض الحجم الافتراضي وبلا انتظار الشبكة */
-export const USER_FONT_BOOT_SCRIPT = `
+export const USER_FONT_BOOT_SCRIPT = `${BRAND_BOOT_SCRIPT}
 try {
   var f = JSON.parse(localStorage.getItem(${JSON.stringify(USER_FONT_STORAGE_KEY)}) || "null");
   if (f) {

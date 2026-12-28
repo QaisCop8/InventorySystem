@@ -235,7 +235,7 @@
 .report-page table tfoot { background:color-mix(in srgb, var(--primary) 7%, var(--card)); color:var(--report-ink); }
 .report-page [role=tablist] { background:var(--muted); border-radius:9px; }
 .report-page [role=tab][data-state=active] { background:var(--report-surface); color:var(--report-accent); box-shadow:0 1px 4px #223e4c10; }
-.report-page .wj-flexgrid { --datagrid-header-color:#eef2f6; --datagrid-header-text:#2f3f4f; --datagrid-selected-row-color:#e4efe0; border-color:var(--report-border); }
+.report-page .wj-flexgrid { --datagrid-header-color:#eef2f6; --datagrid-header-text:#2f3f4f; --datagrid-selected-row-color:var(--color-emerald-100,#e4efe0); border-color:var(--report-border); }
 /* Chart cards share the same surface as tabular reports. */
 .report-page [data-slot=card] { border-color:var(--report-border); background:var(--report-surface); background-image:none; color:var(--report-ink); box-shadow:0 2px 8px #183c4805; }
 .report-page [data-slot=card-header] { background:transparent; color:var(--report-ink); }

@@ -1,9 +1,10 @@
-import sql, { memoInTransaction } from "@/lib/database"
+import sql, { inTenantTransaction, memoInTransaction } from "@/lib/database"
 import { withBranchSymbol } from "@/lib/branch-symbol"
 import { ensureTables as ensureCreditCardTables } from "../credit-cards/_lib"
 import { getSystemSettingValue } from "@/lib/system-settings"
 import { buildVoucherCode, normalizeVoucherPrefix } from "@/lib/voucher-code"
 import { runSchemaOnce } from "@/lib/schema-once"
+import { repairMigratedReceipts } from "@/lib/shamel-migration/receipt-repair"
 import { validateLeafAccounts } from "@/lib/leaf-accounts"
 
 export { buildVoucherCode, normalizeVoucherPrefix }
@@ -20,7 +21,7 @@ export const JOURNAL_TYPE_CHEQUE = 3
 export const JOURNAL_TYPE_CARD = 4
 export const JOURNAL_TYPE_COUNTER_ACCOUNT = 5
 
-export const ensureTables = async () => { return runSchemaOnce("app/api/receipts/_lib.ts#ensureTables", async () => {
+export const ensureTables = async () => { await runSchemaOnce("app/api/receipts/_lib.ts#ensureTables", async () => {
   await sql`
     CREATE TABLE IF NOT EXISTS voucher_header_tbl (
       id SERIAL PRIMARY KEY,
@@ -268,7 +269,8 @@ export const ensureTables = async () => { return runSchemaOnce("app/api/receipts
     FROM voucher_header_tbl vh
     WHERE vh.id = vjd.voucher_id AND vh.vch_type IN (4, 5)
       AND (vjd.note IS NULL OR vjd.note NOT IN ('نقدي', 'شيكات', 'بطاقات'))
-      AND vjd.journal_type_id IS DISTINCT FROM ${JOURNAL_TYPE_COUNTER_ACCOUNT}
+      -- نقدي/شيكات بملاحظة أخرى = سند مرحّل من الشامل (ملاحظته الأصلية): تصنيفه صحيح ولا يُعاد إلى «حساب»
+      AND COALESCE(vjd.journal_type_id, 0) NOT IN (${JOURNAL_TYPE_CASH}, ${JOURNAL_TYPE_CHEQUE}, ${JOURNAL_TYPE_COUNTER_ACCOUNT})
   `
 
   // One-time migration from the six legacy payment columns on voucher_header_tbl.
@@ -489,7 +491,7 @@ export const ensureTables = async () => { return runSchemaOnce("app/api/receipts
   await sql`
     UPDATE voucher_journal_detail_log_tbl SET journal_type_id = ${JOURNAL_TYPE_COUNTER_ACCOUNT}
     WHERE (note IS NULL OR note NOT IN ('نقدي', 'شيكات', 'بطاقات'))
-      AND journal_type_id IS DISTINCT FROM ${JOURNAL_TYPE_COUNTER_ACCOUNT}
+      AND COALESCE(journal_type_id, 0) NOT IN (${JOURNAL_TYPE_CASH}, ${JOURNAL_TYPE_CHEQUE}, ${JOURNAL_TYPE_COUNTER_ACCOUNT})
   `
 
   await sql`
@@ -630,7 +632,13 @@ export const ensureTables = async () => { return runSchemaOnce("app/api/receipts
   await sql`ALTER TABLE voucher_cards_detail_tbl ADD COLUMN IF NOT EXISTS card_trans_id VARCHAR(60)`
   await sql`ALTER TABLE voucher_cards_detail_tbl ADD COLUMN IF NOT EXISTS card_terminal_id VARCHAR(60)`
   await sql`ALTER TABLE voucher_cards_detail_tbl ADD COLUMN IF NOT EXISTS card_merchant VARCHAR(120)`
-}) }
+})
+  // بعد التهيئة: نقدي/شيكات/«على حساب» لسندات الشامل المرحّلة سابقاً — مرة لكل قاعدة، وفشله لا يوقف الشاشة
+  if (!inTenantTransaction()) {
+    await runSchemaOnce("app/api/receipts/_lib.ts#repairMigratedReceipts", repairMigratedReceipts)
+      .catch((error: unknown) => console.error("[shamel-migration] receipt repair failed:", error))
+  }
+}
 
 // vch_type values on voucher_header_tbl, per voucher_types_tbl.
 export const RECEIPT_VCH_TYPE = 4

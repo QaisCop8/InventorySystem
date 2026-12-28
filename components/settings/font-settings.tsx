@@ -4,7 +4,8 @@ import { tr, appDir } from "@/lib/i18n"
 import type React from "react"
 import { createContext, useContext, useState, useEffect, useRef } from "react"
 import { applyUserFont, readUserFont, USER_FONT_STORAGE_KEY } from "@/lib/user-font"
-import { DESIGN, designFont, designFontSize, designGridHeaderColor, designPageBackground, designRowHeight, designSelectedRowColor } from "@/lib/design-defaults"
+import { DESIGN, designFont, designFontSize, designGridHeaderColor, designPageBackground, designRowHeight, designSelectedRowColor, gridHeaderTextFor } from "@/lib/design-defaults"
+import { brandBarColor, designBrandColor, readableBrandColor } from "@/lib/brand-color"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -31,6 +32,7 @@ interface FontSettings {
   gridRowHeight: number
   gridSelectedRowColor: string
   pageBackground: string
+  brandColor: string
 }
 
 interface FontContextType {
@@ -53,6 +55,7 @@ const defaultSettings: FontSettings = {
   gridRowHeight: DESIGN.gridRowHeight,
   gridSelectedRowColor: DESIGN.gridSelectedRowColor,
   pageBackground: DESIGN.pageBackground,
+  brandColor: DESIGN.primary,
 }
 
 const toolbarTemplates = [
@@ -144,6 +147,7 @@ export const FontSettings: React.FC = () => {
           gridRowHeight: designRowHeight(data.datagrid_settings?.rowHeight),
           gridSelectedRowColor: designSelectedRowColor(data.datagrid_settings?.selectedRowColor),
           pageBackground: designPageBackground(data.datagrid_settings?.pageBackground),
+          brandColor: designBrandColor(data.datagrid_settings?.brandColor),
         })
       })
       .catch((error) => console.error("Failed to load user font settings", error))
@@ -168,6 +172,7 @@ export const FontSettings: React.FC = () => {
             rowHeight: settings.gridRowHeight,
             selectedRowColor: settings.gridSelectedRowColor,
             pageBackground: settings.pageBackground,
+            brandColor: designBrandColor(settings.brandColor),
           },
         }),
       })
@@ -356,6 +361,38 @@ export const FontSettings: React.FC = () => {
         </Card>
       </div>
 
+      {/* لون الأزرار والشريط العلوي — lib/brand-color.ts */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-start">{tr("لون الأزرار والشريط")}</CardTitle>
+          <CardDescription className="text-start">{tr("لون الشريط العلوي والأزرار والعناصر المختارة. اللون الفاتح يُغمَّق تلقائياً ليبقى النص الأبيض واضحاً. الكاشير والمطعم لهما ألوانهما الخاصة.")}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-end gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="brand-color" className="block text-start">{tr("لون الأزرار والشريط")}</Label>
+            <div className="flex items-center gap-2" dir="ltr">
+              <Input
+                id="brand-color"
+                type="color"
+                value={designBrandColor(settings.brandColor)}
+                onChange={(event) => updateSettings({ brandColor: event.target.value })}
+                className="h-10 w-16 cursor-pointer p-1"
+              />
+              <Input value={settings.brandColor} onChange={(event) => updateSettings({ brandColor: event.target.value })} aria-label={tr("لون الأزرار والشريط")} className="w-32 font-mono" />
+            </div>
+          </div>
+          <Button type="button" variant="outline" onClick={() => updateSettings({ brandColor: DESIGN.primary })} disabled={settings.brandColor === DESIGN.primary}>
+            <RotateCcw className="me-2 h-4 w-4" />{tr("اللون الافتراضي")}
+          </Button>
+          <div className="min-w-48 flex-1 overflow-hidden rounded-lg border">
+            <div className="flex h-9 items-center px-3 text-sm font-semibold text-white" style={{ backgroundColor: brandBarColor(settings.brandColor) }}>{tr("الشريط العلوي")}</div>
+            <div className="flex h-12 items-center bg-card px-3">
+              <span className="rounded-md px-4 py-1.5 text-sm font-semibold text-white" style={{ backgroundColor: readableBrandColor(settings.brandColor) }}>{tr("زر")}</span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* لون خلفية الشاشات (مساحة العمل خلف الصفحات) — الوضع الفاتح فقط */}
       <Card>
         <CardHeader>
@@ -460,8 +497,8 @@ export const FontSettings: React.FC = () => {
 
           <div className="overflow-hidden rounded-md border">
             <div
-              className="flex items-center px-3 font-semibold text-white"
-              style={{ height: settings.gridHeaderHeight, backgroundColor: settings.gridHeaderColor, fontFamily: settings.gridHeaderFontFamily }}
+              className="flex items-center px-3 font-semibold"
+              style={{ height: settings.gridHeaderHeight, backgroundColor: settings.gridHeaderColor, color: gridHeaderTextFor(settings.gridHeaderColor), fontFamily: settings.gridHeaderFontFamily }}
             >
               {tr("معاينة رأس الجدول")}
             </div>

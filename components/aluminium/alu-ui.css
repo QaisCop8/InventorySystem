@@ -1,6 +1,6 @@
 /* تصميم شاشات الألمنيوم الموحّد (2026-12-09) — انظر components/aluminium/alu-ui.tsx */
 
-:root { --alu-border: var(--border, #e1e6eb); --alu-head: #f1f4f7; --alu-sel: #e4efe0; }
+:root { --alu-border: var(--border, #e1e6eb); --alu-head: #f1f4f7; --alu-sel: var(--color-emerald-100, #e4efe0); }
 .dark { --alu-head: rgba(255, 255, 255, .04); --alu-sel: rgba(56, 132, 189, .18); }
 
 /* بطاقات المؤشرات */

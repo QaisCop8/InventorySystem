@@ -7,6 +7,7 @@ import { stageRows, voucherBookFor } from "@/lib/shamel-migration/balances"
 import { withYearOpened } from "@/lib/year-end-closing"
 import { ensureUsersCurrenciesDefaultTable } from "@/lib/users-currencies-default"
 import { SHAMEL_ORDER_TYPES } from "@/lib/shamel-migration/orders"
+import { repairMigratedReceipts } from "@/lib/shamel-migration/receipt-repair"
 import { JOURNAL_TYPE_CASH, JOURNAL_TYPE_CHEQUE, PAYMENT_VCH_TYPE, RECEIPT_VCH_TYPE } from "@/app/api/receipts/_lib"
 
 // السندات: بادئة رقم السند بالشامل تحدد نوعه (voucher_types_tbl بالشامل ويب) ⇐ نوعه هنا. يُنقل كل سند مرحّلاً كما هو:
@@ -438,6 +439,14 @@ function receiptLineTypes(vchType: number, lines: Row[], partyCode: string, cheq
   return types
 }
 
+// «على حساب» بسند القبض/الصرف: العميل/المورد إن كان بالطرف المقابل، وإلا أول حساب مقابل (سند مصروف بلا عميل)
+function receiptCounterAccount(vchType: number, journal: unknown[][], partyAccount: number | null) {
+  if (vchType !== RECEIPT_VCH_TYPE && vchType !== PAYMENT_VCH_TYPE) return null
+  const counterSide = vchType === RECEIPT_VCH_TYPE ? 2 : 1
+  const accounts = journal.filter((row) => row[3] === counterSide).map((row) => Number(row[2]))
+  return partyAccount && accounts.includes(partyAccount) ? partyAccount : accounts[0] ?? null
+}
+
 type PreparedVoucher = {
   code: string
   type: (typeof SHAMEL_VOUCHER_TYPES)[number]
@@ -557,7 +566,7 @@ async function prepareVoucher(code: string, lines: Row[], itemRows: Row[], ctx: 
     header: {
       vch_type: type.vchType, vch_code: vchCode, vch_date: vchDate, manual_date: vchDate, vch_book_id: bookId, branch_id: ctx.run.branch_id,
       currency_id: currency, rate, amount,
-      account_id: type.kind === "stock" ? null : partyAccount, customer_name: text(header.customer_name).slice(0, 150) || null,
+      account_id: type.kind === "stock" ? null : partyAccount, to_account_id: receiptCounterAccount(type.vchType, journal, partyAccount), customer_name: text(header.customer_name).slice(0, 150) || null,
       salesman_id: salesmanId, manual_voucher: (text(header.manual_vch) || code).slice(0, 50),
       note: [text(header.note), text(header.note1)].filter(Boolean).join(" - ").slice(0, 1000) || null,
       status: cancelled ? 3 : 2, vch_status: cancelled ? 3 : 2, is_printed: (flags & 4) !== 0 ? 1 : 0,
@@ -658,34 +667,8 @@ export async function fixMigratedVouchers() {
     FROM target t
     WHERE h.id = t.id
       AND NOT EXISTS (SELECT 1 FROM voucher_header_tbl o WHERE o.vch_type = t.vch_type AND o.vch_code = t.new_code AND o.id <> t.id)`
-  // قبض/صرف مرحّل قبل تصنيف طرف الدفع (كل أسطره «حسابات»): بيانات شيكات الشامل غير متاحة هنا، فحساب الشيكات
-  // = حساب الشيكات الواردة بإعدادات المستخدمين (قبض) أو حساب الشيكات المدفوعة لحساب بنكي (صرف)، وغيره نقدي
-  await sql`
-    WITH migrated AS (
-      SELECT h.id, h.vch_type, h.account_id AS party_id, CASE WHEN h.vch_type = ${RECEIPT_VCH_TYPE} THEN 1 ELSE 2 END AS payment_side
-      FROM voucher_header_tbl h
-      WHERE h.vch_type IN (${RECEIPT_VCH_TYPE}, ${PAYMENT_VCH_TYPE})
-        AND h.id IN (SELECT web_id FROM shamel_migration_map WHERE kind = 'voucher')
-        AND NOT EXISTS (SELECT 1 FROM voucher_journal_detail_tbl t WHERE t.voucher_id = h.id AND t.journal_type_id IN (${JOURNAL_TYPE_CASH}, ${JOURNAL_TYPE_CHEQUE}))
-    ),
-    cheque_accounts AS (
-      SELECT received_cheqs_account_id AS account_id, ${RECEIPT_VCH_TYPE}::int AS vch_type FROM users_currencies_default_account_tbl WHERE received_cheqs_account_id IS NOT NULL
-      UNION SELECT payed_checks_account_id, ${PAYMENT_VCH_TYPE}::int FROM bank_accounts WHERE payed_checks_account_id IS NOT NULL
-    ),
-    payment_lines AS (
-      SELECT j.id, j.voucher_id, j.account_id,
-        EXISTS (SELECT 1 FROM cheque_accounts ca WHERE ca.account_id = j.account_id AND ca.vch_type = m.vch_type) AS is_cheque
-      FROM voucher_journal_detail_tbl j JOIN migrated m ON m.id = j.voucher_id
-      WHERE j.credit_debit = m.payment_side AND j.account_id IS DISTINCT FROM m.party_id
-    ),
-    cash_account AS (
-      SELECT DISTINCT ON (voucher_id) voucher_id, account_id FROM payment_lines WHERE NOT is_cheque ORDER BY voucher_id, id
-    )
-    UPDATE voucher_journal_detail_tbl j
-    SET journal_type_id = CASE WHEN p.is_cheque THEN ${JOURNAL_TYPE_CHEQUE} ELSE ${JOURNAL_TYPE_CASH} END
-    FROM payment_lines p
-    LEFT JOIN cash_account c ON c.voucher_id = p.voucher_id
-    WHERE j.id = p.id AND (p.is_cheque OR c.account_id = p.account_id)`.catch((error: unknown) => console.error("[shamel-migration] receipt line repair failed:", error))
+  // قبض/صرف: نقدي/شيكات و«على حساب» للسندات المرحّلة قبل تعبئتها
+  await repairMigratedReceipts().catch((error: unknown) => console.error("[shamel-migration] receipt repair failed:", error))
   // مبلغ الرأس من الشامل عدد عشري طويل (36414.690650146375) ⇐ 3 خانات
   await sql`
     UPDATE voucher_header_tbl SET amount = ROUND(amount::numeric, 3)

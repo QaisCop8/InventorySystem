@@ -2,7 +2,7 @@ import type { MigrationRun, StepContext } from "@/lib/shamel-migration/core"
 import * as defs from "@/lib/shamel-migration/definitions"
 import { processAccountBalances, processStockBalances } from "@/lib/shamel-migration/balances"
 import { ordersSql, processOrders, runOrderPrefixes } from "@/lib/shamel-migration/orders"
-import { previousChequesSql, processPreviousCheques } from "@/lib/shamel-migration/cheques"
+import { chequeVoucherPrefixes, previousChequesSql, processPreviousCheques, processVoucherCheques, voucherChequesSql } from "@/lib/shamel-migration/cheques"
 import { campaignItemsSql, campaignsSql, processCampaignItems, processCampaigns } from "@/lib/shamel-migration/campaigns"
 import { SHAMEL_VOUCHER_TYPES, processVoucherItems, processVoucherLines, voucherItemsSql, voucherLinesSql } from "@/lib/shamel-migration/vouchers"
 
@@ -213,11 +213,16 @@ const STEPS: MigrationStep[] = [
     sql: (run) => voucherLinesSql(run),
     process: (rows, ctx, last) => processVoucherLines(rows, ctx, last),
   },
+  {
+    key: "voucher_cheques", title: "شيكات سندات القبض والصرف", group: "vouchers", batchSize: 200,
+    sql: (run) => voucherChequesSql(run),
+    process: (rows, ctx) => processVoucherCheques(rows, ctx),
+  },
 ]
 
 const hasVoucherSteps = (run: MigrationRun) => run.voucher_types.some((prefix) => !runOrderPrefixes(run).includes(prefix))
 const stepApplies = (step: MigrationStep, run: MigrationRun) =>
-  step.key === "orders" ? runOrderPrefixes(run).length > 0 : step.group !== "vouchers" || hasVoucherSteps(run)
+  step.key === "orders" ? runOrderPrefixes(run).length > 0 : step.key === "voucher_cheques" ? chequeVoucherPrefixes(run).length > 0 : step.group !== "vouchers" || hasVoucherSteps(run)
 
 export function stepsForRun(run: MigrationRun): MigrationStep[] {
   // «الموظفون فقط»: خطوة العملاء وحدها (تمر على حسابات الموظفين Attr 524288 فتنشئ سجلاتهم وتجعل نوع حساباتهم 6)

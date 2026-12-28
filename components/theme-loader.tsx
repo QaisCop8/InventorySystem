@@ -3,7 +3,8 @@
 import { useEffect } from "react"
 import { useTheme } from "next-themes"
 import { reapplyUserFont } from "@/lib/user-font"
-import { designAccent, designFont, designFontSize, designGridHeaderColor, designRowHeight, designSelectedRowColor, gridHeaderTextFor, primaryCss } from "@/lib/design-defaults"
+import { designBrandColor } from "@/lib/brand-color"
+import { designAccent, designFont, designFontSize, designGridHeaderColor, designPageBackground, designRowHeight, designSelectedRowColor, gridHeaderTextFor, primaryCss } from "@/lib/design-defaults"
 
 interface ThemeLoaderProps {
   userId?: string
@@ -55,6 +56,9 @@ export function ThemeLoader({ userId }: ThemeLoaderProps) {
               gridHeaderFontFamily: headerFont,
               gridRowHeight: rowHeight,
               gridSelectedRowColor: selectedColor,
+              // reapplyUserFont أدناه يطبّقهما — ليظهر اختيار المستخدم على أي جهاز
+              pageBackground: designPageBackground(gridSettings.pageBackground),
+              brandColor: designBrandColor(gridSettings.brandColor),
             }))
             window.dispatchEvent(new CustomEvent("datagrid-settings-updated", {
               detail: {

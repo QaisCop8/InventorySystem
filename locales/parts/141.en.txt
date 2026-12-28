@@ -1,0 +1,4 @@
+Buttons and bar colour
+Colour of the top bar, buttons and selected items. A light colour is darkened automatically so white text stays readable. The cashier and restaurant keep their own colours.
+Top bar
+Button
