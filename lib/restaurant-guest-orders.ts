@@ -257,15 +257,29 @@ export async function guestRequestsForDevice(table: GuestTable, device: string) 
   return rows.map((row) => ({
     id: Number(row.id), kind: row.kind, lines: row.lines, total: Number(row.total) || 0, created_at: row.created_at,
     reject_reason: row.reject_reason || null,
+    // الدفع وحده لا يعني «جاهز»: طلب مدفوع ما زال قيد التحضير يبقى كذلك حتى «تم» المطبخ أو «تحويل إلى جاهز»
     // للزبون: بانتظار التأكيد ← قيد التحضير ← جاهز (المطبخ أنهى) / مرفوض / تم (نداء نادل أو حساب)
     status: row.status === "rejected" ? "rejected"
       : row.status === "pending" ? "pending"
       : row.kind !== "order" ? "done"
-      : row.kitchen_status === "done" || row.order_status === "paid" ? "ready" : "preparing",
+      : row.kitchen_status === "done" || (row.order_status === "paid" && !["new", "changed"].includes(row.kitchen_status)) ? "ready" : "preparing",
   }))
 }
 
 // ───────── جانب الموظفين ─────────
+/** طلبات QR دُفعت بالكامل (أُغلقت) وزبونها ما زال ينتظر «جاهز» — تبقى على لوحة الطاولات بزر «تحويل إلى جاهز» */
+export async function paidWaitingOrders(branchId: number) {
+  await ensureGuestOrderTables()
+  const rows = await sql`
+    SELECT o.id AS order_id, o.order_no, o.takeaway_name, o.location_id, o.closed_at, o.kitchen_status, o.kitchen_changed_at,
+           (SELECT string_agg(DISTINCT t.name, ' + ') FROM restaurant_order_tables_tbl ot JOIN restaurant_tables_tbl t ON t.id = ot.table_id WHERE ot.order_id = o.id) AS table_names
+    FROM restaurant_orders_tbl o
+    WHERE o.branch_id = ${branchId} AND o.status = 'paid' AND o.kitchen_status IN ('new', 'changed') AND o.closed_at > NOW() - INTERVAL '12 hours'
+      AND EXISTS (SELECT 1 FROM restaurant_guest_requests_tbl r WHERE r.order_id = o.id AND r.kind = 'order')
+    ORDER BY o.closed_at
+    LIMIT 60` as any[]
+  return rows.map((row) => ({ ...row, order_id: Number(row.order_id), location_id: Number(row.location_id) }))
+}
 export async function pendingGuestRequests(branchId: number) {
   await ensureGuestOrderTables()
   const rows = await sql`

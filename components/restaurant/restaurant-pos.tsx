@@ -42,7 +42,7 @@ import {
   type Addon, type EditableLine, type FloorLocation, type FloorTable, type OrderItem,
 } from "./restaurant-dialogs"
 import { PosDiscountDialog } from "@/components/pos/pos-discount-dialog"
-import { RestaurantFloor, type FloorStatusFilter, type Takeaway } from "./restaurant-floor"
+import { RestaurantFloor, type FloorStatusFilter, type PaidWaiting, type Takeaway } from "./restaurant-floor"
 import { AssignWaiterDialog, SetPinDialog, SwitchWaiterDialog, WaiterHeaderControls, WaiterLockScreen } from "./restaurant-waiter"
 import { localPrintAvailable } from "@/lib/local-print"
 import { getWaiterSession, installWaiterFetch, setWaiterSession, WAITER_ENDED_EVENT, type WaiterSession } from "@/lib/restaurant-waiter-client"
@@ -52,7 +52,7 @@ import { GuestRequestsButton, type GuestRequest, type GuestRequestLine } from ".
 
 type Perms = Record<RestaurantPermission, boolean>
 type Floor = {
-  branch_id: number; permissions: Perms; locations: FloorLocation[]; tables: FloorTable[]; takeaways: Takeaway[]; server_time: string
+  branch_id: number; permissions: Perms; locations: FloorLocation[]; tables: FloorTable[]; takeaways: Takeaway[]; paid_waiting?: PaidWaiting[]; server_time: string
   me?: { id: string; name: string; switched: boolean }; kitchen_stuck?: number
 }
 type Catalog = {
@@ -1259,7 +1259,8 @@ export default function RestaurantPos() {
         { branchId: Number(point.branch_id || 0), warehouseId: Number(point.main_warehouse_id || 0), priceClassId: Number(point.price_category_id || 0) }, new Date(), catalog.campaignUsage)
       : null
     const receiptLines = payLines.lines.map(({ item, quantity }, index) => ({
-      name: item.product_name, code: item.product_code, unitName: item.unit_name || "", quantity, price: item.price, discount: item.discount,
+      // كبير/صغير والإضافات بجانب اسم الصنف — كما في «طباعة الحساب»
+      name: `${item.product_name}${item.addons?.length ? ` + ${addonsText(item.addons)}` : ""}`, productId: item.product_id, code: item.product_code, unitName: item.unit_name || "", quantity, price: item.price, discount: item.discount,
       campaign_discount: Number(campaign?.items[index]?.campaign_discount || 0), variant: addonsKey(item.addons),
     }))
     const itemsNet = receiptLines.reduce((sum, line) => sum + line.price * line.quantity * (1 - line.discount / 100) - line.campaign_discount, 0)
@@ -1268,7 +1269,7 @@ export default function RestaurantPos() {
     const customer = catalog?.customers.find((row) => row.id === payCustomerId)
     const receiptSnapshot: Omit<PosReceipt, "code"> = {
       total, pending: false, lines: groupOnPrint
-        ? groupPrintLines(receiptLines, (line) => [line.code, line.name, line.unitName, line.price, line.discount, line.variant], (first, next) => ({ ...first, quantity: round4(first.quantity + next.quantity), campaign_discount: round4(first.campaign_discount + next.campaign_discount) }))
+        ? groupPrintLines(receiptLines, (line) => [line.productId, line.unitName, line.price, line.discount, line.variant], (first, next) => ({ ...first, quantity: round4(first.quantity + next.quantity), campaign_discount: round4(first.campaign_discount + next.campaign_discount) }))
         : receiptLines, mode: "sale", date: nowText(), customerName: customer?.name || "عميل نقدي",
       note: `${order.location_name} - ${tableNames} - ${order.order_no}`,
       subtotal: round2(receiptLines.reduce((sum, line) => sum + line.price * line.quantity, 0)),
@@ -1615,12 +1616,12 @@ export default function RestaurantPos() {
     return (
       <>
         <RestaurantFloor
-          locations={locations} tables={tables} takeaways={floor?.takeaways || []} now={now} loading={loadingFloor} busy={busy} error={floorError}
+          locations={locations} tables={tables} takeaways={floor?.takeaways || []} paidWaiting={floor?.paid_waiting || []} now={now} loading={loadingFloor} busy={busy} error={floorError}
           locationFilter={locationFilter} onLocationFilter={setLocationFilter} statusFilter={statusFilter} onStatusFilter={setStatusFilter}
           canTakeaway canCustody={canCustody} meId={waiter?.user.id || floor?.me?.id || ""} headerExtra={headerExtra} kitchenStuck={Number(floor?.kitchen_stuck || 0)}
           onRefresh={() => void loadFloor()} onCustody={() => void openCustody()} onNewTakeaway={startTakeaway}
           onTable={clickTable} onOrder={(orderId) => void showOrder(orderId)}
-          onReady={(orderId, seen) => markReady(orderId, tables.find((table) => table.order_id === orderId)?.location_id ?? floor?.takeaways.find((row) => row.order_id === orderId)?.location_id, seen, true)} />
+          onReady={(orderId, seen) => markReady(orderId, tables.find((table) => table.order_id === orderId)?.location_id ?? floor?.takeaways.find((row) => row.order_id === orderId)?.location_id ?? floor?.paid_waiting?.find((row) => row.order_id === orderId)?.location_id, seen, true)} />
 
         <Dialog open={openTable !== null} onOpenChange={(value) => { if (!value) setOpenTable(null) }}>
           <DialogContent dir={appDir()} className="w-[calc(100vw-1rem)] max-w-xs">

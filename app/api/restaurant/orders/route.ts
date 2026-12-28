@@ -497,6 +497,13 @@ async function handlePrint(ctx: Ctx, order: any) {
   return { queued }
 }
 
+/** «جاهز» يُقبل أيضاً لطلب دُفع بالكامل قبل تجهيزه (سفري مدفوع مسبقاً) — بقية الإجراءات للطلب المفتوح فقط */
+async function lockPreparedOrder(orderId: number) {
+  const row = (await sql`SELECT * FROM restaurant_orders_tbl WHERE id = ${orderId} FOR UPDATE`)[0]
+  if (!row) throw fail("الطلب غير موجود", 404)
+  return row.status === ORDER_STATUS.paid ? row : lockOpenOrder(orderId)
+}
+
 /** «تحويل إلى جاهز» من شاشة الطلب بدل شاشة المطبخ: نفس «تم» المطبخ — صفحة QR عند الزبون تقرأ الحالة وتنبّهه بالصوت */
 async function handleMarkReady(ctx: Ctx, order: any) {
   await kitchenAction({
@@ -768,7 +775,7 @@ export async function POST(request: NextRequest) {
     const result = await withTenantTransaction(async () => {
       if (action === "open") return handleOpen(ctx)
       if (action === "open_takeaway") return handleOpenTakeaway(ctx)
-      const order = await lockOpenOrder(positiveId(data.order_id))
+      const order = action === "mark_ready" ? await lockPreparedOrder(positiveId(data.order_id)) : await lockOpenOrder(positiveId(data.order_id))
       if (OWNED_ACTIONS.has(action)) await assertOwns(ctx, order)
       const extra = await HANDLERS[action](ctx, order)
       // شاشة المطبخ: أول إرسال/تعديل بعد ما رآه المطبخ/إلغاء الطلب وهو قيد التحضير (lib/restaurant-kitchen.ts)

@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button"
 import { money, type FloorLocation, type FloorTable } from "./restaurant-dialogs"
 
 export type Takeaway = { order_id: number; order_no: string; takeaway_name: string | null; location_id: number; opened_at: string; opened_by_name: string | null; remaining: number; items_count: number; paid_amount: number; waiter_id?: string | null; waiter_name?: string | null; bill_requested_at?: string | null; kitchen_status?: string | null; kitchen_changed_at?: string | null; kitchen_reason?: string | null }
+/** طلب QR مدفوع بالكامل وزبونه ينتظر «جاهز» */
+export type PaidWaiting = { order_id: number; order_no: string; takeaway_name: string | null; location_id: number; closed_at: string; kitchen_status?: string | null; kitchen_changed_at?: string | null; table_names?: string | null }
 export type FloorStatusFilter = "all" | "free" | "busy" | "mine"
 
 export const elapsed = (from: string | null, now: number) => {
@@ -16,7 +18,7 @@ export const elapsed = (from: string | null, now: number) => {
 }
 
 type Props = {
-  locations: FloorLocation[]; tables: FloorTable[]; takeaways: Takeaway[]; now: number; loading: boolean; busy: boolean; error: string
+  locations: FloorLocation[]; tables: FloorTable[]; takeaways: Takeaway[]; paidWaiting: PaidWaiting[]; now: number; loading: boolean; busy: boolean; error: string
   locationFilter: number | "all"; onLocationFilter: (value: number | "all") => void
   statusFilter: FloorStatusFilter; onStatusFilter: (value: FloorStatusFilter) => void
   /** المستخدم الفعلي (النادل) — طاولاته مميّزة، وفلتر «طاولاتي» */
@@ -87,6 +89,7 @@ export function RestaurantFloor(p: Props) {
     .filter((location) => p.locationFilter === "all" || location.id === p.locationFilter)
     .map((location) => ({ location, tables: visible.filter((table) => table.location_id === location.id) }))
     .filter((group) => group.tables.length)
+  const shownPaid = p.paidWaiting.filter((row) => p.locationFilter === "all" || row.location_id === p.locationFilter)
   const unconfigured = locations.filter((location) => !location.configured)
 
   return (
@@ -171,6 +174,26 @@ export function RestaurantFloor(p: Props) {
                   <KitchenBadge status={row.kitchen_status} reason={row.kitchen_reason} />
                 </button>
                 <ReadyButton corner status={row.kitchen_status} disabled={p.busy} onClick={() => p.onReady(row.order_id, row.kitchen_changed_at ?? null)} />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {shownPaid.length > 0 && (
+          <section>
+            <h2 className="mb-2 flex items-center gap-2 text-sm font-extrabold text-emerald-700"><ChefHat className="h-4 w-4" />{tr("طلبات مدفوعة قيد التحضير")}</h2>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+              {shownPaid.map((row) => (
+                <div key={row.order_id} className="flex flex-col rounded-2xl border-2 border-emerald-200 bg-card shadow-sm">
+                  <div className="flex-1 p-3">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="truncate font-extrabold">{row.table_names || row.takeaway_name || tr("سفري")}</span>
+                      <span className="shrink-0 text-[11px] text-muted-foreground"><Clock className="me-0.5 inline h-3 w-3" />{elapsed(row.closed_at, now)}</span>
+                    </div>
+                    <div className="text-xs text-muted-foreground">{row.order_no}</div>
+                  </div>
+                  <ReadyButton status={row.kitchen_status} disabled={p.busy} onClick={() => p.onReady(row.order_id, row.kitchen_changed_at ?? null)} />
                 </div>
               ))}
             </div>

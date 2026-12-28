@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import sql from "@/lib/database"
 import { authorizeRestaurant, errorStatus } from "@/lib/restaurant"
 import { stuckTicketCount, waiterName } from "@/lib/restaurant-waiters"
-import { pendingGuestRequests } from "@/lib/restaurant-guest-orders"
+import { paidWaitingOrders, pendingGuestRequests } from "@/lib/restaurant-guest-orders"
 import { locationAccessChecker } from "@/lib/restaurant-location-users"
 
 // لوحة الطاولات للفرع النشط: المواقع النشطة وطاولاتها وحالة كل طاولة (الطلب المفتوح، المتبقي، الطاولات المدموجة)
@@ -80,6 +80,7 @@ export async function GET(request: NextRequest) {
       kitchen_stuck: await stuckTicketCount(auth.branchId).catch(() => 0),
       // طلبات الزبائن من QR الطاولة بانتظار التأكيد (lib/restaurant-guest-orders.ts)
       guest_requests: (await pendingGuestRequests(auth.branchId).catch(() => [])).filter((row: any) => canUse(row.location_id)),
+      paid_waiting: (await paidWaitingOrders(auth.branchId).catch(() => [])).filter((row: any) => canUse(row.location_id)),
       locations,
       tables: tables.map((row: any) => ({
         ...row,
