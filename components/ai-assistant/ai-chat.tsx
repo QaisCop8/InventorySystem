@@ -383,7 +383,7 @@ export function AIChat() {
           if (result.ok) {
             pushAssistant({
               kind: "success",
-              content: tr("تم حفظ سند القيد من المرفق (غير معتمد) — راجعه ثم رحّله"),
+              content: tr("تم حفظ سند القيد من المرفق (غير معتمد) — راجعه ثم اعتمده"),
               details: [
                 { label: tr("رقم السند"), value: result.code },
                 { label: tr("الأسطر"), value: String(lines.length) },

@@ -266,7 +266,7 @@ export function DeliveriesReport({ kind }: { kind: Kind }) {
               <Label>{tr("حالة السندات")}</Label>
               <Select value={filters.status} onValueChange={(status) => set({ status })}>
                 <SelectTrigger className="rounded-xl"><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="all">{tr("المحفوظ والمرحل")}</SelectItem><SelectItem value="posted">{tr("المعتمد فقط")}</SelectItem></SelectContent>
+                <SelectContent><SelectItem value="all">{tr("المحفوظ والمعتمد")}</SelectItem><SelectItem value="posted">{tr("المعتمد فقط")}</SelectItem></SelectContent>
               </Select>
             </div>
           )}

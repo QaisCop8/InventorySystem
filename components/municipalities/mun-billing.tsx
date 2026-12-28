@@ -20,7 +20,7 @@ type Row = Record<string, any>
 const str = (value: unknown) => (value == null ? "" : String(value))
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1)
 const money = (value: unknown) => Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const STATUS_LABEL: Record<string, string> = { draft: "مسودة", posted: "مرحّلة", failed: "فشل الترحيل", cancelled: "ملغاة", partial: "مرحّلة جزئياً" }
+const STATUS_LABEL: Record<string, string> = { draft: "مسودة", posted: "معتمدة", failed: "فشل الاعتماد", cancelled: "ملغاة", partial: "معتمدة جزئياً" }
 const STATUS_CLASS: Record<string, string> = {
   draft: "bg-slate-100 text-slate-700", posted: "bg-emerald-100 text-emerald-800", failed: "bg-rose-100 text-rose-700", cancelled: "bg-slate-200 text-slate-500", partial: "bg-amber-100 text-amber-800",
 }
@@ -85,14 +85,14 @@ export default function MunBilling() {
   const stats = useMemo(() => [
     { label: tr("دورات الفوترة"), value: String(runs.length) },
     { label: tr("فواتير مسودة"), value: String(runs.reduce((sum, row) => sum + Number(row.bills_count || 0) - Number(row.posted_count || 0), 0)) },
-    { label: tr("فواتير مرحّلة"), value: String(runs.reduce((sum, row) => sum + Number(row.posted_count || 0), 0)) },
+    { label: tr("فواتير معتمدة"), value: String(runs.reduce((sum, row) => sum + Number(row.posted_count || 0), 0)) },
     { label: tr("قيمة الفواتير"), value: money(runs.reduce((sum, row) => sum + Number(row.total_amount || 0), 0)) },
   ], [runs])
 
   return (
     <div dir={appDir()} className="space-y-4 p-3 md:p-5">
       <VoucherListHero title={tr("فوترة البلديات")} icon={Receipt} category={tr("البلديات")}
-        subtitle={tr("دورة فوترة لكل خدمة وشهر: مسودات للمراجعة، ثم ترحيل كل فاتورة كفاتورة مبيعات على حساب الاشتراك")}
+        subtitle={tr("دورة فوترة لكل خدمة وشهر: مسودات للمراجعة، ثم اعتماد كل فاتورة كفاتورة مبيعات على حساب الاشتراك")}
         addLabel={tr("دورة فوترة جديدة")} onNew={openNewRun}
         actions={<>
           <Button variant="outline" onClick={() => void openSettings()}><Settings2 className="me-2 h-4 w-4" />{tr("إعدادات الفوترة")}</Button>
@@ -119,7 +119,7 @@ export default function MunBilling() {
           { key: "due_date", label: tr("الاستحقاق"), width: 110, value: (row: Row) => str(row.due_date).slice(0, 10) },
           { key: "status", label: tr("الحالة"), width: 120, value: (row: Row) => tr(STATUS_LABEL[row.status] || row.status), render: (row: Row) => <StatusBadge status={row.status} /> },
           { key: "bills_count", label: tr("الفواتير"), type: "number", width: 90 },
-          { key: "posted_count", label: tr("مرحّلة"), type: "number", width: 90 },
+          { key: "posted_count", label: tr("معتمدة"), type: "number", width: 90 },
           { key: "failed_count", label: tr("فشلت"), type: "number", width: 80 },
           { key: "total_consumption", label: tr("الاستهلاك"), type: "number", width: 110 },
           { key: "total_amount", label: tr("القيمة"), type: "number", width: 120 },
@@ -226,7 +226,7 @@ function RunSheet({ runId, onClose, onDeleted }: { runId: number; onClose: () =>
     try {
       if (target.kind === "post") {
         const body = await munPost<{ posted: number; failed: { code: string; message: string }[] }>({ action: "run_post", id: runId, bill_ids: selected })
-        setNotice(body.failed.length ? tr("تم ترحيل {0} فاتورة، وفشلت {1}", body.posted, body.failed.length) : tr("تم ترحيل {0} فاتورة", body.posted))
+        setNotice(body.failed.length ? tr("تم اعتماد {0} فاتورة، وفشلت {1}", body.posted, body.failed.length) : tr("تم اعتماد {0} فاتورة", body.posted))
       } else if (target.kind === "delete_run") { await munDelete("run", runId); onDeleted(); return }
       else if (target.kind === "cancel_bill") { await munPost({ action: "bill_cancel", id: target.id }); setNotice(tr("تم إلغاء الفاتورة وفاتورة المبيعات")) }
       else { await munDelete("bill", target.id!); setNotice(tr("تم حذف المسودة")) }
@@ -280,8 +280,8 @@ function RunSheet({ runId, onClose, onDeleted }: { runId: number; onClose: () =>
           {bills.every((bill) => bill.status !== "posted") && <Button variant="outline" className="text-rose-600" disabled={busy} onClick={() => setConfirm({ kind: "delete_run", message: tr("حذف دورة الفوترة وكل مسوداتها؟ تعود القراءات والرسوم لإعادة الفوترة") })}><Trash2 className="me-2 h-4 w-4" />{tr("حذف الدورة")}</Button>}
           <span className="me-auto" />
           {open.length > 0 && <Button className="bg-emerald-600 hover:bg-emerald-700" disabled={busy}
-            onClick={() => setConfirm({ kind: "post", message: selected.length ? tr("ترحيل {0} فاتورة محددة كفواتير مبيعات؟", selected.length) : tr("ترحيل كل المسودات ({0}) كفواتير مبيعات؟", open.length) })}>
-            {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Send className="me-2 h-4 w-4" />}{selected.length ? tr("ترحيل المحدد ({0})", selected.length) : tr("ترحيل الكل ({0})", open.length)}</Button>}
+            onClick={() => setConfirm({ kind: "post", message: selected.length ? tr("اعتماد {0} فاتورة محددة كفواتير مبيعات؟", selected.length) : tr("اعتماد كل المسودات ({0}) كفواتير مبيعات؟", open.length) })}>
+            {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Send className="me-2 h-4 w-4" />}{selected.length ? tr("اعتماد المحدد ({0})", selected.length) : tr("اعتماد الكل ({0})", open.length)}</Button>}
           <Button variant="outline" onClick={onClose}>{tr("إغلاق")}</Button>
         </div>
       </DialogContent>

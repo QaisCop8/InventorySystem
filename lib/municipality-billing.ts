@@ -20,8 +20,8 @@ import { calculateCharge, num, round3, type ChargeLine } from "@/lib/municipalit
 
 export type BillingSettings = { book_id: number | null; branch_id: number | null; warehouse_id: number | null; fees_product_id: number | null; vat_percent: number; tax_account_id: number | null; due_days: number }
 const DEFAULT_SETTINGS: BillingSettings = { book_id: null, branch_id: null, warehouse_id: null, fees_product_id: null, vat_percent: 0, tax_account_id: null, due_days: 15 }
-export const BILL_STATUS_LABEL: Record<string, string> = { draft: "مسودة", posted: "مرحّلة", failed: "فشل الترحيل", cancelled: "ملغاة" }
-export const RUN_STATUS_LABEL: Record<string, string> = { draft: "مسودة", posted: "مرحّلة", partial: "مرحّلة جزئياً", cancelled: "ملغاة" }
+export const BILL_STATUS_LABEL: Record<string, string> = { draft: "مسودة", posted: "معتمدة", failed: "فشل الاعتماد", cancelled: "ملغاة" }
+export const RUN_STATUS_LABEL: Record<string, string> = { draft: "مسودة", posted: "معتمدة", partial: "معتمدة جزئياً", cancelled: "ملغاة" }
 const EVENT_FEE_LABEL: Record<string, string> = {
   connect: "رسوم وصل الخدمة", disconnect: "رسوم فصل الخدمة", stop: "رسوم إيقاف الاشتراك", prepaid: "رسوم التحويل لدفع مسبق",
   install_meter: "رسوم تركيب عداد", change_meter: "رسوم تبديل العداد", remove_meter: "رسوم فك العداد", category: "رسوم تغيير الفئة", close: "رسوم إغلاق الاشتراك",
@@ -345,7 +345,7 @@ export async function deleteRun(runId: number) {
     const run = (await sql`SELECT * FROM mun_billing_runs WHERE id = ${runId} FOR UPDATE`)[0] as any
     if (!run) throw new MunicipalityError("دورة الفوترة غير موجودة")
     const posted = (await sql`SELECT COUNT(*)::int AS n FROM mun_bills WHERE run_id = ${runId} AND status = 'posted'`)[0] as any
-    if (posted.n) throw new MunicipalityError(`في الدورة ${posted.n} فاتورة مرحّلة — ألغِها أولاً`)
+    if (posted.n) throw new MunicipalityError(`في الدورة ${posted.n} فاتورة معتمدة — ألغِها أولاً`)
     await releaseBills(sql`SELECT id FROM mun_bills WHERE run_id = ${runId}`)
     await sql`DELETE FROM mun_billing_runs WHERE id = ${runId}`
   })
@@ -363,7 +363,7 @@ export async function deleteDraftBill(billId: number) {
   return withTenantTransaction(async () => {
     const bill = (await sql`SELECT * FROM mun_bills WHERE id = ${billId} FOR UPDATE`)[0] as any
     if (!bill) throw new MunicipalityError("الفاتورة غير موجودة")
-    if (!["draft", "failed"].includes(bill.status)) throw new MunicipalityError("الفاتورة مرحّلة — ألغِها بدل حذفها")
+    if (!["draft", "failed"].includes(bill.status)) throw new MunicipalityError("الفاتورة معتمدة — ألغِها بدل حذفها")
     await releaseBills([{ id: billId }])
     await sql`DELETE FROM mun_bills WHERE id = ${billId}`
   })
@@ -402,7 +402,7 @@ export async function postRun(request: NextRequest, runId: number, userId: strin
     WHERE b.run_id = ${runId} AND b.status IN ('draft', 'failed') AND (${billIds?.length ? billIds : null}::int[] IS NULL OR b.id = ANY(${billIds?.length ? billIds : null}::int[]))
     ORDER BY b.id
   `) as any[]
-  if (!bills.length) throw new MunicipalityError("لا مسودات للترحيل في هذه الدورة")
+  if (!bills.length) throw new MunicipalityError("لا مسودات للاعتماد في هذه الدورة")
   const billDate = isoOf(run.bill_date)
   const period = `${String(run.period_month).padStart(2, "0")}/${run.period_year}`
   let posted = 0
@@ -460,7 +460,7 @@ export async function cancelBill(request: NextRequest, billId: number, userId: s
   return withTenantTransaction(async () => {
     const bill = (await sql`SELECT * FROM mun_bills WHERE id = ${billId} FOR UPDATE`)[0] as any
     if (!bill) throw new MunicipalityError("الفاتورة غير موجودة")
-    if (bill.status !== "posted") throw new MunicipalityError("الفاتورة غير مرحّلة — احذف المسودة بدل إلغائها")
+    if (bill.status !== "posted") throw new MunicipalityError("الفاتورة غير معتمدة — احذف المسودة بدل إلغائها")
     const later = (await sql`SELECT 1 FROM mun_bills WHERE subscription_id = ${bill.subscription_id} AND period_key > ${bill.period_key} AND status = 'posted' LIMIT 1`)[0]
     if (later) throw new MunicipalityError("يوجد فاتورة لاحقة لنفس الاشتراك — ألغِ الأحدث أولاً")
     if (bill.voucher_id) {

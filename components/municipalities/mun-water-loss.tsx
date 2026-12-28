@@ -139,7 +139,7 @@ function PeriodSheet() {
         { label: tr("الفاقد"), value: fmt(totals.loss) },
         { label: tr("نسبة الفاقد"), value: totals.percent == null ? "—" : `${totals.percent}%` },
       ]} />
-      <p className="text-xs text-slate-500">{tr("المزوّد = (الحالية − السابقة) × المعامل. عند دوران العداد أو استبداله اكتب الكمية المزوّدة يدوياً. المفوتر من الفواتير المرحّلة للشهر ووحدات الدفع المسبق المشحونة فيه.")}</p>
+      <p className="text-xs text-slate-500">{tr("المزوّد = (الحالية − السابقة) × المعامل. عند دوران العداد أو استبداله اكتب الكمية المزوّدة يدوياً. المفوتر من الفواتير المعتمدة للشهر ووحدات الدفع المسبق المشحونة فيه.")}</p>
       <div className="h-[min(60dvh,560px)] min-h-[240px] overflow-hidden rounded-lg border">
         {rows.length === 0 ? <p className="p-6 text-center text-sm text-slate-500">{tr("لا عدادات رئيسية — عرّفها من تبويب «العدادات الرئيسية»")}</p> : (
           <DataGridView innerRef={gridRef} containerStyle={{ height: "100%", minHeight: 0 }} style={{ height: "100%", minHeight: 0 }} scheme={scheme} dataSource={view}

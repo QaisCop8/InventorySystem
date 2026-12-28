@@ -416,7 +416,7 @@ export default function RestaurantLocations() {
                       {options.services.map((option) => <SelectItem key={option.id} value={String(option.id)}>{option.code ? `${option.code} — ` : ""}{option.name}</SelectItem>)}
                     </SelectContent>
                   </Select>
-                  <p className="text-[11px] text-muted-foreground">{tr("تُضاف تلقائياً عند فتح أي طاولة في هذا الموقع بسعرها في فئة السعر، وتُرحَّل على \"حساب المبيعات\" المعرّف في الخدمة.")}</p>
+                  <p className="text-[11px] text-muted-foreground">{tr("تُضاف تلقائياً عند فتح أي طاولة في هذا الموقع بسعرها في فئة السعر، وتُقيَّد على \"حساب المبيعات\" المعرّف في الخدمة.")}</p>
                 </div>
                 <div className="space-y-1 sm:col-span-2">
                   <Label>{tr("خدمة اضافات المطعم")}</Label>

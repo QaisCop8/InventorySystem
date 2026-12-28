@@ -16,7 +16,7 @@ export type VoucherAuditAction =
 export const VOUCHER_AUDIT_ACTION_LABELS: Record<VoucherAuditAction, string> = {
   create: "إدخال السند",
   update: "تعديل السند",
-  post: "ترحيل السند",
+  post: "اعتماد السند",
   cancel: "إلغاء السند",
   delete: "حذف السند",
   print: "طباعة",

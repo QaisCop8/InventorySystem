@@ -460,7 +460,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       if (!session) return jsonError(requested ? "الجلسة غير موجودة" : "لا توجد لديك جلسة جرد مفتوحة بهذه الوثيقة")
       if (String(session.user_id) !== userId) {
         const approver = await requireStockCountPermission(request, "post")
-        if (!approver.ok) return jsonError(`الجلسة رقم - ${session.session_no} تخص ${session.user_name || "مستخدماً آخر"} — يمكن لصاحبها فقط أو لمن له صلاحية ترحيل الجرد`, 403)
+        if (!approver.ok) return jsonError(`الجلسة رقم - ${session.session_no} تخص ${session.user_name || "مستخدماً آخر"} — يمكن لصاحبها فقط أو لمن له صلاحية اعتماد الجرد`, 403)
       }
       const sessionStatus = Number(session.status)
       if (action === "finish_session") {
@@ -508,7 +508,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     }
 
     if (action === "post") {
-      if (status !== STOCK_COUNT_STATUS.FINISHED) return jsonError("يجب إنهاء الجرد ومراجعة الفروقات قبل الترحيل")
+      if (status !== STOCK_COUNT_STATUS.FINISHED) return jsonError("يجب إنهاء الجرد ومراجعة الفروقات قبل الاعتماد")
       const openMessage = await openSessionsMessage(countId)
       if (openMessage) return jsonError(openMessage)
       return await postCount(request, countId, header, data, userId)
@@ -617,11 +617,11 @@ async function postCount(request: NextRequest, countId: number, header: any, dat
   }
 
   if (problems.length) {
-    return jsonError(`لا يمكن ترحيل: ${problems.slice(0, 5).join("، ")}${problems.length > 5 ? ` و${problems.length - 5} غيرها` : ""} — أضف الدفعة الصحيحة (الصلاحية/الرقم التشغيلي/المقاس) وأعد العدّ`)
+    return jsonError(`لا يمكن اعتماد: ${problems.slice(0, 5).join("، ")}${problems.length > 5 ? ` و${problems.length - 5} غيرها` : ""} — أضف الدفعة الصحيحة (الصلاحية/الرقم التشغيلي/المقاس) وأعد العدّ`)
   }
   if (!shortages.length && !surpluses.length) {
     await sql`UPDATE stock_counts SET status = ${STOCK_COUNT_STATUS.POSTED}, posted_at = CURRENT_TIMESTAMP, posted_by = ${userId}, updated_at = CURRENT_TIMESTAMP WHERE id = ${countId}`
-    return NextResponse.json({ ok: true, message: "لا توجد فروقات — رُحّل الجرد دون سندات تسوية" })
+    return NextResponse.json({ ok: true, message: "لا توجد فروقات — اعتُمد الجرد دون سندات تسوية" })
   }
 
   const outBookId = Number(data.out_book_id) || null

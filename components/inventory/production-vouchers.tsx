@@ -493,11 +493,11 @@ export default function ProductionVouchers() {
       if (data.post_error) {
         // حُفظ ولم يُرحَّل: يبقى السند مفتوحاً ليصحّح المستخدم السبب
         refresh(data)
-        setFormError(tr("حُفظ السند {0} لكن تعذر ترحيله: {1}", data.code, data.post_error))
+        setFormError(tr("حُفظ السند {0} لكن تعذر اعتماده: {1}", data.code, data.post_error))
         return
       }
       // كباقي السندات: بعد الحفظ يُفتح سند جديد بنفس الفرع
-      setNotice(tr("تم {0} سند الانتاج {1}{2}", post ? "حفظ وترحيل" : "حفظ", data.code, data.posted ? ` — سند الإخراج ${data.posted.out_voucher?.vch_code || ""} وسند الإدخال ${data.posted.in_voucher?.vch_code || ""}` : ""))
+      setNotice(tr("تم {0} سند الانتاج {1}{2}", post ? "حفظ واعتماد" : "حفظ", data.code, data.posted ? ` — سند الإخراج ${data.posted.out_voucher?.vch_code || ""} وسند الإدخال ${data.posted.in_voucher?.vch_code || ""}` : ""))
       if (print) handlePrint(fromServer(data))
       begin(newForm(form.branch_id), null)
       void loadList()
@@ -611,8 +611,8 @@ export default function ProductionVouchers() {
               </Button>
             )}
             {target === "produced" && (form.status === 2 || form.status === 4) && (
-              <Button type="button" size="sm" variant="outline" className="h-7 gap-1 px-2 text-xs" disabled={busy} onClick={() => void act("unpost", {}, tr("إلغاء ترحيل سند الانتاج؟ سيُلغى سند الإدخال وسند الإخراج المرتبطان ويعود السند غير معتمد."))}>
-                <Undo2 className="h-3.5 w-3.5" />{tr("إلغاء الترحيل")}
+              <Button type="button" size="sm" variant="outline" className="h-7 gap-1 px-2 text-xs" disabled={busy} onClick={() => void act("unpost", {}, tr("إلغاء اعتماد سند الانتاج؟ سيُلغى سند الإدخال وسند الإخراج المرتبطان ويعود السند غير معتمد."))}>
+                <Undo2 className="h-3.5 w-3.5" />{tr("إلغاء الاعتماد")}
               </Button>
             )}
             <span className="text-sm font-normal">{tr("الإجمالي: ")}<b dir="ltr" className="tabular-nums">{money(target === "produced" ? totals.produced : totals.raw)}</b></span>

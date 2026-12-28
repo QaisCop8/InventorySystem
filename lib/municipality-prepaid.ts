@@ -151,7 +151,7 @@ export async function deletePrepaidBatch(id: number) {
   await ensurePrepaidTables()
   const [batch] = (await sql`SELECT status FROM mun_prepaid_batches WHERE id = ${id}`) as any[]
   if (!batch) return
-  if (batch.status === "posted") throw new MunicipalityError("الدفعة مرحّلة — ألغِ قيدها من شاشة سند القيد أولاً")
+  if (batch.status === "posted") throw new MunicipalityError("الدفعة معتمدة — ألغِ قيدها من شاشة سند القيد أولاً")
   await sql`DELETE FROM mun_prepaid_batches WHERE id = ${id}`
 }
 
@@ -169,7 +169,7 @@ export async function postPrepaidBatch(id: number, input: any, userId: string) {
       WHERE b.id = ${id} FOR UPDATE OF b
     `) as any[]
     if (!batch) throw new MunicipalityError("الدفعة غير موجودة")
-    if (batch.status === "posted") throw new MunicipalityError("الدفعة مرحّلة سابقاً")
+    if (batch.status === "posted") throw new MunicipalityError("الدفعة معتمدة سابقاً")
     let revenueAccount = Number(input.revenue_account_id) || Number(batch.selling_account_id) || 0
     if (!revenueAccount) revenueAccount = Number((await loadStoredSettings()).default_selling_account_id) || 0
     if (!revenueAccount) throw new MunicipalityError("اختر حساب الإيراد (أو عرّف صنف الخدمة بحساب بيع في إعدادات الفوترة)")

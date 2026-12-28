@@ -724,7 +724,7 @@ export async function saveProduction(request: NextRequest, data: any, userId: st
   if (id) {
     previous = await loadProduction(id)
     if (!previous) throw new ProductionError("سند الانتاج غير موجود", 404)
-    if (previous.status !== PRODUCTION_STATUS.SAVED) throw new ProductionError("سند الانتاج معتمد أو ملغى ولا يمكن تعديله — ألغِ الترحيل أولاً")
+    if (previous.status !== PRODUCTION_STATUS.SAVED) throw new ProductionError("سند الانتاج معتمد أو ملغى ولا يمكن تعديله — ألغِ الاعتماد أولاً")
     code = previous.code
     await sql`UPDATE production_vouchers_tbl SET status = ${PRODUCTION_SYNCING_STATUS} WHERE id = ${id}`
   } else {
@@ -787,7 +787,7 @@ export async function saveProduction(request: NextRequest, data: any, userId: st
 export async function deleteProduction(request: NextRequest, id: number) {
   const production = await loadProduction(id)
   if (!production) throw new ProductionError("سند الانتاج غير موجود", 404)
-  if (production.status !== PRODUCTION_STATUS.SAVED) throw new ProductionError("سند الانتاج معتمد — ألغِ الترحيل أولاً ثم احذفه")
+  if (production.status !== PRODUCTION_STATUS.SAVED) throw new ProductionError("سند الانتاج معتمد — ألغِ الاعتماد أولاً ثم احذفه")
   await sql`UPDATE production_vouchers_tbl SET status = ${PRODUCTION_SYNCING_STATUS} WHERE id = ${id}`
   try {
     await removeLinked(request, production.branch_id, production.in_voucher_id)

@@ -52,7 +52,7 @@ function voucherEndpoint(vchType: number) {
 
 async function fetchVoucherDetails(voucher: Voucher) {
   const endpoint = voucherEndpoint(voucher.vch_type)
-  if (!endpoint) throw new Error(tr("نوع السند غير مدعوم للترحيل من هذه الشاشة"))
+  if (!endpoint) throw new Error(tr("نوع السند غير مدعوم للاعتماد من هذه الشاشة"))
   return responseData(await fetch(`/api/${endpoint}/${voucher.id}`, { cache: "no-store" }))
 }
 
@@ -68,7 +68,7 @@ async function postVoucher(voucher: Voucher, details?: any) {
   }
 
   const endpoint = voucherEndpoint(voucher.vch_type)
-  if (!endpoint) throw new Error(tr("نوع السند غير مدعوم للترحيل من هذه الشاشة"))
+  if (!endpoint) throw new Error(tr("نوع السند غير مدعوم للاعتماد من هذه الشاشة"))
 
   if (voucher.vch_type === 21) {
     const response = await fetch(`/api/${endpoint}/${voucher.id}`, {
@@ -181,14 +181,14 @@ export default function VoucherPostingTools() {
       for (let batchIndex = 0; batchIndex < batch.length; batchIndex += 1) {
         const voucher = batch[batchIndex]
         const index = offset + batchIndex
-        setProgress(`جاري ترحيل السند رقم ${voucher.vch_code}، يرجى الانتظار (${index + 1} من ${queue.length})`)
+        setProgress(`جاري اعتماد السند رقم ${voucher.vch_code}، يرجى الانتظار (${index + 1} من ${queue.length})`)
         try {
           const detail = detailsByKey.get(voucherKey(voucher))
           if (detail?.error) throw new Error(detail.error)
           await postVoucher(voucher, detail?.details)
           completed.push({ id: voucher.id, vch_type: voucher.vch_type, vch_code: voucher.vch_code, ok: true })
         } catch (reason) {
-          completed.push({ id: voucher.id, vch_type: voucher.vch_type, vch_code: voucher.vch_code, ok: false, error: reason instanceof Error ? reason.message : tr("تعذر الترحيل") })
+          completed.push({ id: voucher.id, vch_type: voucher.vch_type, vch_code: voucher.vch_code, ok: false, error: reason instanceof Error ? reason.message : tr("تعذر الاعتماد") })
         }
         setResults([...completed])
       }
@@ -205,8 +205,8 @@ export default function VoucherPostingTools() {
       <VoucherListHero
         icon={ClipboardList}
         category={tr("أدوات")}
-        title={tr("ترحيل السندات")}
-        subtitle={tr("اختر الفترة ونوع السند، ثم حدد السندات المراد ترحيلها.")}
+        title={tr("اعتماد السندات")}
+        subtitle={tr("اختر الفترة ونوع السند، ثم حدد السندات المراد اعتمادها.")}
         actions={<Button variant="outline" onClick={() => void load()} disabled={loading || posting} className="border-white/30 bg-white/15 text-white hover:bg-white/25 hover:text-white">
           {loading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <RefreshCw className="me-2 h-4 w-4" />}{tr("تحديث")}
         </Button>}
@@ -231,12 +231,12 @@ export default function VoucherPostingTools() {
             {allSelected ? tr("إلغاء تحديد الكل") : tr("تحديد الكل")}<span className="text-slate-500">({vouchers.length}{tr(" سند)")}</span>
           </label>
           <Button onClick={() => void postSelected()} disabled={!selectedCount || posting || loading} className="gap-2">
-            {posting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{tr("ترحيل المحدد (")}{selectedCount})
+            {posting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{tr("اعتماد المحدد (")}{selectedCount})
           </Button>
         </div>
 
         {vouchers.length === 0 ? (
-          <div className="p-10 text-center text-sm text-slate-500">{tr("لا توجد سندات غير مرحلة ضمن الفترة المحددة ولديك صلاحية ترحيلها.")}</div>
+          <div className="p-10 text-center text-sm text-slate-500">{tr("لا توجد سندات غير معتمدة ضمن الفترة المحددة ولديك صلاحية اعتمادها.")}</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">
@@ -253,7 +253,7 @@ export default function VoucherPostingTools() {
                     <td className="p-3 font-mono" dir="ltr">{voucher.vch_date}</td>
                     <td className="p-3">{voucher.branch_name || "—"}</td>
                     <td className="p-3 text-end font-mono" dir="ltr">{Number(voucher.amount || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                    <td className={`p-3 ${result ? result.ok ? "text-emerald-700" : "text-rose-700" : "text-slate-400"}`} title={result?.error}>{result ? result.ok ? <CheckCircle2 className="h-4 w-4" /> : result.error : tr("غير مرحل")}</td>
+                    <td className={`p-3 ${result ? result.ok ? "text-emerald-700" : "text-rose-700" : "text-slate-400"}`} title={result?.error}>{result ? result.ok ? <CheckCircle2 className="h-4 w-4" /> : result.error : tr("غير معتمد")}</td>
                   </tr>
                 })}
               </tbody>
@@ -263,15 +263,15 @@ export default function VoucherPostingTools() {
       </section>
 
       {results.length > 0 && <div className="rounded-lg border bg-white p-3 text-sm">
-        <b>{tr("نتيجة الترحيل:")}</b> {results.filter((result) => result.ok).length}{tr(" ناجح، ")}{results.filter((result) => !result.ok).length}{tr(" لم يترحل.")}
+        <b>{tr("نتيجة الاعتماد:")}</b> {results.filter((result) => result.ok).length}{tr(" ناجح، ")}{results.filter((result) => !result.ok).length}{tr(" لم يُعتمد.")}
         {results.some((result) => !result.ok) && <ul className="mt-2 list-inside list-disc space-y-1 text-rose-700">{results.filter((result) => !result.ok).map((result) => <li key={`${result.vch_type}:${result.id}`}>{result.vch_code}: {result.error}</li>)}</ul>}
       </div>}
       <ConfirmDialogYesNo
         visible={confirmPosting}
         useAppDialog
-        title={tr("تأكيد ترحيل السندات")}
-        message={tr("سيتم ترحيل {0} سند. هل تريد المتابعة؟", selectedCount)}
-        confirmLabel={tr("نعم، ترحيل")}
+        title={tr("تأكيد اعتماد السندات")}
+        message={tr("سيتم اعتماد {0} سند. هل تريد المتابعة؟", selectedCount)}
+        confirmLabel={tr("نعم، اعتماد")}
         cancelLabel={tr("إلغاء")}
         onConfirm={() => void confirmSelectedPosting()}
         onCancel={() => setConfirmPosting(false)}

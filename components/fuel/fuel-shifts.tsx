@@ -28,10 +28,10 @@ const isOpenShift = (row: any) => Number(row?.status) === 1 && !row?.closed_at
 const isPendingShift = (row: any) => Number(row?.status) === 1 && !!row?.closed_at
 
 function ShiftStatus({ status, pending }: { status: number; pending?: boolean }) {
-  if (pending) return <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-800 dark:bg-slate-800/50 dark:text-slate-200"><Lock className="h-3 w-3" />{tr("مغلق — بانتظار الترحيل")}</span>
+  if (pending) return <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-800 dark:bg-slate-800/50 dark:text-slate-200"><Lock className="h-3 w-3" />{tr("مغلق — بانتظار الاعتماد")}</span>
   return Number(status) === 1
     ? <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-950/50 dark:text-amber-200"><LockOpen className="h-3 w-3" />{tr("مفتوح")}</span>
-    : <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"><Lock className="h-3 w-3" />{tr("مغلق ومرحّل")}</span>
+    : <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"><Lock className="h-3 w-3" />{tr("مغلق ومعتمد")}</span>
 }
 
 export default function FuelShifts() {
@@ -136,7 +136,7 @@ export default function FuelShifts() {
       })
       if (!response.ok) throw new Error(await errorText(response, tr("تعذر إغلاق الشفت")))
       const data = await response.json()
-      setShift(data.shift); notice.success(data.pending_post ? tr("أُغلق الشفت — بانتظار الترحيل من «ترحيل الفواتير»") : undefined); void load()
+      setShift(data.shift); notice.success(data.pending_post ? tr("أُغلق الشفت — بانتظار الاعتماد من «اعتماد الفواتير»") : undefined); void load()
     } catch (reason) { setDialogError(reason instanceof Error ? reason.message : tr("تعذر إغلاق الشفت")); notice.failure(reason) } finally { setBusy(false) }
   }
   const reopen = async (row: any) => {
@@ -201,7 +201,7 @@ export default function FuelShifts() {
   return (
     <div dir={appDir()} className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-3 sm:p-4">
       {notice.element}
-      <VoucherListHero title={tr("الشفتات")} subtitle={tr("فتح شفت لبائع على عدادات محددة، الكوبونات تُفوتر فوراً، والإغلاق بالقراءات الختامية يرحّل الباقي النقدي")}
+      <VoucherListHero title={tr("الشفتات")} subtitle={tr("فتح شفت لبائع على عدادات محددة، الكوبونات تُفوتر فوراً، والإغلاق بالقراءات الختامية يعتمد الباقي النقدي")}
         category={tr("نظام ادارة محطات الوقود")} icon={Timer}
         actions={<div className="flex gap-2">
           <button type="button" onClick={() => void load()} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</button>
@@ -324,7 +324,7 @@ export default function FuelShifts() {
             canDelete={shiftDeletable && !busy}
             isFirstRecord={shiftIndex === 0}
             isLastRecord={shiftIndex === navRows.length - 1}
-            labels={toolbarLabels(tr("إغلاق الشفت وترحيله"))}
+            labels={toolbarLabels(tr("إغلاق الشفت واعتماده"))}
           />
           <div className="flex min-h-0 flex-1 flex-col gap-2 p-3 pt-2 sm:px-4 sm:pb-4">
           <DialogTitle className="flex flex-wrap items-center gap-2 px-1 text-base">{shiftOpen ? <Lock className="h-5 w-5 text-emerald-600" /> : <Eye className="h-5 w-5 text-emerald-600" />}
@@ -337,7 +337,7 @@ export default function FuelShifts() {
             busy={busy}
             title={tr("إغلاق الشفت")}
             visible={confirmClose && Boolean(shift)}
-            message={tr("إغلاق الشفت {0} وترحيله؟ تصدر فاتورة نقدية بالباقي ولا يمكن إضافة كوبونات بعدها.", String(shift?.code || ""))}
+            message={tr("إغلاق الشفت {0} واعتماده؟ تصدر فاتورة نقدية بالباقي ولا يمكن إضافة كوبونات بعدها.", String(shift?.code || ""))}
             onConfirm={() => void submitClose()}
             onCancel={() => setConfirmClose(false)}
             onDismiss={() => setConfirmClose(false)}

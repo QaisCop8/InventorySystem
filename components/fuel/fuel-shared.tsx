@@ -172,7 +172,7 @@ export function SwitchRow({ checked, disabled, onChange, title, hint }: { checke
 export function StatusPill({ status }: { status: number }) {
   const map: Record<number, [string, string]> = {
     1: [tr("مفتوحة"), "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200"],
-    2: [tr("مرحّلة"), "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"],
+    2: [tr("معتمدة"), "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"],
     3: [tr("ملغاة"), "bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-200"],
   }
   const [label, tone] = map[Number(status)] || map[1]

@@ -361,7 +361,7 @@ export default function AluContracts() {
                       ))}
                     </div>
                     <div className="grid gap-3 lg:grid-cols-2">
-                      <div className="alu-section"><b className="alu-section-title mb-2">{tr("سندات الإنتاج المرحّلة (أوامر التصنيع)")}</b>
+                      <div className="alu-section"><b className="alu-section-title mb-2">{tr("سندات الإنتاج المعتمدة (أوامر التصنيع)")}</b>
                         {!finance.production.length && <p className="p-2 text-xs text-muted-foreground">{tr("لا توجد")}</p>}
                         {finance.production.map((row: any) => <div key={row.id} className="flex gap-2 border-t py-1 text-sm"><span className="font-mono">{row.code}</span><span className="text-xs text-muted-foreground">{row.vch_date} · {row.wo_no}</span><span className="ms-auto">{money(row.cost)}</span></div>)}
                       </div>
@@ -372,7 +372,7 @@ export default function AluContracts() {
                         {finance.expenses.map((row: any) => <div key={row.account_id} className="flex gap-2 border-t py-1 text-sm"><span className="font-mono text-xs">{row.account_code}</span><span>{row.account_name}</span><span className="ms-auto">{money(row.amount)}</span></div>)}
                       </div>
                     </div>
-                    <p className="text-xs text-muted-foreground">{tr("التقديرية = تكلفة العرض المعتمد. الفعلية = تكلفة المنتجات في سندات الإنتاج المرحّلة + القيود المدينة على حسابات قائمة الدخل بمركز تكلفة المشروع (عدا فواتير المبيعات ومرتجعاتها). المبالغ بالعملة الأساسية.")}</p>
+                    <p className="text-xs text-muted-foreground">{tr("التقديرية = تكلفة العرض المعتمد. الفعلية = تكلفة المنتجات في سندات الإنتاج المعتمدة + القيود المدينة على حسابات قائمة الدخل بمركز تكلفة المشروع (عدا فواتير المبيعات ومرتجعاتها). المبالغ بالعملة الأساسية.")}</p>
                   </div>
                 )}
               </div>

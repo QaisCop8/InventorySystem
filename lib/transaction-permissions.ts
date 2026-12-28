@@ -5,6 +5,7 @@ import { ensurePermissionTables, getGrantedBranchIds, hasEffectivePermission, is
 import { getSessionUser } from "@/lib/tenant-auth"
 import {
   legacyTransactionPermissionName,
+  permissionDisplayName,
   TRANSACTION_ACTION_LABELS,
   transactionActionsFor,
   TRANSACTION_FAMILIES,
@@ -138,7 +139,7 @@ export async function authorizeTransaction(
     if (!branchIds.length) {
       return {
         ok: false,
-        response: NextResponse.json({ error: `لا توجد لديك صلاحية ${transactionPermissionName(family, action)}` }, { status: 403 }),
+        response: NextResponse.json({ error: `لا توجد لديك صلاحية ${permissionDisplayName(transactionPermissionName(family, action))}` }, { status: 403 }),
       }
     }
     const defaultBranch = Number(userRow?.branch_id)
@@ -161,7 +162,7 @@ export async function authorizeTransaction(
   if (!systemTransactionScope.getStore()?.has(family) && !(await hasEffectivePermission(user.user_id, accessId, branchId))) {
     return {
       ok: false,
-      response: NextResponse.json({ error: `لا توجد لديك صلاحية ${transactionPermissionName(family, action)} على هذا الفرع` }, { status: 403 }),
+      response: NextResponse.json({ error: `لا توجد لديك صلاحية ${permissionDisplayName(transactionPermissionName(family, action))} على هذا الفرع` }, { status: 403 }),
     }
   }
   return { ok: true, userId: user.user_id, branchId, branchIds: [branchId], accessId }

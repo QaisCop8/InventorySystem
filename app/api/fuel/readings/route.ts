@@ -116,7 +116,7 @@ async function saveReading(request: NextRequest, update: boolean) {
       const current = ((await sql`SELECT status, is_shift FROM fuel_readings_tbl WHERE id = ${readingId || 0} FOR UPDATE`) as any[])[0]
       if (!current) throw new FuelError("القراءة غير موجودة", 404)
       if (current.is_shift) throw new FuelError("هذه القراءة شفت — تُدار وتُغلق من شاشة «الشفتات»")
-      if (Number(current.status) !== FUEL_READING_STATUS.OPEN) throw new FuelError("هذه القراءة مرحّلة — ألغِ الترحيل أولاً لتعديلها")
+      if (Number(current.status) !== FUEL_READING_STATUS.OPEN) throw new FuelError("هذه القراءة معتمدة — ألغِ الاعتماد أولاً لتعديلها")
     }
     const duplicate = ((await sql`SELECT id FROM fuel_readings_tbl WHERE code = ${code} AND id <> ${readingId || 0}`) as any[])[0]
     if (duplicate) throw new FuelError("رقم القراءة مستخدم مسبقاً")
@@ -200,12 +200,12 @@ async function saveReading(request: NextRequest, update: boolean) {
 async function postAction(request: NextRequest, action: "post" | "unpost") {
   const data = await request.json().catch(() => ({}))
   const ids = [...new Set((Array.isArray(data.ids) ? data.ids : [data.id]).map((value: unknown) => id(value)).filter(Boolean))] as number[]
-  if (!ids.length) throw new FuelError(action === "post" ? "لا توجد قراءات مفتوحة للترحيل ضمن الفلاتر المحددة" : "القراءة مطلوبة")
+  if (!ids.length) throw new FuelError(action === "post" ? "لا توجد قراءات مفتوحة للاعتماد ضمن الفلاتر المحددة" : "القراءة مطلوبة")
   // الشفت يُرحَّل بإغلاقه من شاشة الشفتات — لا يدخل الترحيل الدفعي
   if (action === "post") {
     // شفت مغلق «بانتظار الترحيل» (إعداد الترحيل التلقائي عند الإغلاق موقوف) يُرحَّل من هنا؛ المفتوح لا
     const shifts = (await sql`SELECT code FROM fuel_readings_tbl WHERE id = ANY(${ids}::int[]) AND is_shift AND closed_at IS NULL`) as any[]
-    if (shifts.length) throw new FuelError(`شفتات مفتوحة لا تُرحَّل من هنا — أغلقها من شاشة «الشفتات»: ${shifts.map((row) => row.code).join("، ")}`)
+    if (shifts.length) throw new FuelError(`شفتات مفتوحة لا تُعتمد من هنا — أغلقها من شاشة «الشفتات»: ${shifts.map((row) => row.code).join("، ")}`)
   }
   const rows = (await sql`SELECT DISTINCT branch_id FROM fuel_readings_tbl WHERE id = ANY(${ids}::int[])`) as any[]
   if (!rows.length) throw new FuelError("القراءة غير موجودة", 404)
@@ -246,7 +246,7 @@ export async function DELETE(request: NextRequest) {
     if (!row) throw new FuelError("القراءة غير موجودة", 404)
     const auth = await authorizeTransaction(request, "fuel_reading", "delete", Number(row.branch_id))
     if (!auth.ok) return auth.response
-    if (Number(row.status) !== FUEL_READING_STATUS.OPEN) throw new FuelError("القراءة مرحّلة — ألغِ الترحيل أولاً")
+    if (Number(row.status) !== FUEL_READING_STATUS.OPEN) throw new FuelError("القراءة معتمدة — ألغِ الاعتماد أولاً")
     const later = ((await sql`
       SELECT r.code FROM fuel_reading_lines_tbl l JOIN fuel_readings_tbl r ON r.id = l.reading_id
       WHERE r.status <> 3 AND r.id <> ${readingId} AND l.counter_id IN (SELECT counter_id FROM fuel_reading_lines_tbl WHERE reading_id = ${readingId})

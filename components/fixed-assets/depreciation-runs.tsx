@@ -49,13 +49,13 @@ export function DepreciationRuns({ lookups, onChanged }: { lookups: Lookups; onC
     setError("")
     try {
       const result = await api<Row>("/api/fixed-assets/depreciation", { method: "POST", json: { period, posting_date: postingDate, branch_ids: branchIds, notes } })
-      const message = tr("تم ترحيل {0}: {1} لعدد {2} أصل", result.runNo, money(result.total), result.assetCount)
+      const message = tr("تم اعتماد {0}: {1} لعدد {2} أصل", result.runNo, money(result.total), result.assetCount)
       setSuccess(message)
       setPreview(null)
       onChanged(message)
       await loadRuns()
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : tr("تعذر الترحيل"))
+      setError(reason instanceof Error ? reason.message : tr("تعذر الاعتماد"))
     } finally {
       setBusy("")
     }
@@ -104,28 +104,28 @@ export function DepreciationRuns({ lookups, onChanged }: { lookups: Lookups; onC
 
     <SectionCard title={tr("تشغيل الإهلاك الشهري")} icon={<Calculator className="h-4 w-4" />}>
       <div className="mb-4 flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500">
-        {["احتساب", "مراجعة", "ترحيل", "قيد محاسبي"].map((step, index) => <span key={step} className="flex items-center gap-2">
+        {["احتساب", "مراجعة", "اعتماد", "قيد محاسبي"].map((step, index) => <span key={step} className="flex items-center gap-2">
           <span className={`grid h-6 w-6 place-items-center rounded-full ${index === 0 || (preview && index === 1) ? "bg-teal-600 text-white" : "bg-slate-200 text-slate-600 dark:bg-slate-700"}`}>{index + 1}</span>{step}{index < 3 && <span className="text-slate-300">—</span>}
         </span>)}
       </div>
       <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Field label={tr("الفترة")} htmlFor="fa-run-period"><Input id="fa-run-period" type="month" value={period} onChange={event => { setPeriod(event.target.value); setPostingDate(periodEnd(event.target.value)); setPreview(null) }} /></Field>
         <Field label={tr("الدفتر")}><Input value="الدفتر المحاسبي" disabled /></Field>
-        <Field label={tr("تاريخ الترحيل")} htmlFor="fa-run-date"><Input id="fa-run-date" type="date" value={postingDate} onChange={event => setPostingDate(event.target.value)} /></Field>
+        <Field label={tr("تاريخ الاعتماد")} htmlFor="fa-run-date"><Input id="fa-run-date" type="date" value={postingDate} onChange={event => setPostingDate(event.target.value)} /></Field>
         <Field label={tr("ملاحظات")} htmlFor="fa-run-notes"><Input id="fa-run-notes" value={notes} onChange={event => setNotes(event.target.value)} /></Field>
         <Button onClick={() => void calculate()} disabled={busy !== "" || !period}>{busy === "preview" ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Calculator className="me-2 h-4 w-4" />}{tr("احتساب")}</Button>
       </div>
       <p className="mt-2 text-[11px] text-slate-500">{tr("يشمل التشغيل كل الإهلاك المخطط غير المعتمد حتى الفترة المختارة (بما فيها الأشهر السابقة الفائتة) لأصول الفرع الحالي، ويُنشئ قيد إهلاك واحداً مجمّعاً حسب الحسابات ومراكز التكلفة.")}</p>
     </SectionCard>
 
-    {preview && <SectionCard title={tr("مراجعة قبل الترحيل")} actions={<>
+    {preview && <SectionCard title={tr("مراجعة قبل الاعتماد")} actions={<>
       <CsvButton onClick={() => exportCsv(`depreciation-${period}`, previewColumns, preview)} disabled={!preview.length} />
-      <Button className="bg-teal-600 hover:bg-teal-700" onClick={() => void post()} disabled={busy !== "" || !preview.length}>{busy === "post" ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Send className="me-2 h-4 w-4" />}{tr("ترحيل وإنشاء القيد")}</Button>
+      <Button className="bg-teal-600 hover:bg-teal-700" onClick={() => void post()} disabled={busy !== "" || !preview.length}>{busy === "post" ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Send className="me-2 h-4 w-4" />}{tr("اعتماد وإنشاء القيد")}</Button>
     </>}>
       <div className="mb-3 grid gap-3 sm:grid-cols-3">
         <Stat label={tr("إجمالي الإهلاك")} value={money(total)} tone="teal" />
         <Stat label={tr("عدد الأصول")} value={assets} />
-        <Stat label={tr("أشهر سابقة غير معتمدة")} value={catchUp} tone={catchUp ? "amber" : "slate"} hint={catchUp ? tr("ستُرحّل ضمن هذا التشغيل") : undefined} />
+        <Stat label={tr("أشهر سابقة غير معتمدة")} value={catchUp} tone={catchUp ? "amber" : "slate"} hint={catchUp ? tr("ستُعتمد ضمن هذا التشغيل") : undefined} />
       </div>
       <DataTable rows={preview} columns={previewColumns} maxHeight="45dvh" empty={tr("لا يوجد إهلاك مخطط غير معتمد حتى هذه الفترة")} />
     </SectionCard>}
@@ -134,14 +134,14 @@ export function DepreciationRuns({ lookups, onChanged }: { lookups: Lookups; onC
       <DataTable rows={runs} footer={false} maxHeight="45dvh" onRowClick={row => void openDetail(row)} columns={[
         { key: "run_no", label: tr("الرقم") },
         { key: "period", label: tr("الفترة") },
-        { key: "posting_date", label: tr("تاريخ الترحيل"), render: row => day(row.posting_date) },
+        { key: "posting_date", label: tr("تاريخ الاعتماد"), render: row => day(row.posting_date) },
         { key: "asset_count", label: tr("الأصول") },
         { key: "total_amount", label: tr("المبلغ"), numeric: true },
         { key: "status", label: tr("الحالة"), render: row => <StatusBadge status={row.status} /> },
         { key: "journal_codes", label: tr("القيود"), render: row => (row.journal_codes ?? []).join("، ") },
         { key: "reversal_codes", label: tr("قيود العكس"), render: row => (row.reversal_codes ?? []).join("، ") },
         { key: "actions", label: "", render: row => row.status === "POSTED" ? <Button size="sm" variant="ghost" className="text-rose-600" disabled={busy !== ""} onClick={event => { event.stopPropagation(); setReverseRun(row) }}><RotateCcw className="me-1 h-4 w-4" />{tr("عكس")}</Button> : null },
-      ]} empty={tr("لم يتم ترحيل أي إهلاك بعد")} />
+      ]} empty={tr("لم يتم اعتماد أي إهلاك بعد")} />
     </SectionCard>
 
     <ConfirmDialogYesNo useAppDialog visible={reverseRun !== null} message={tr("عكس تشغيل الإهلاك {0}؟ سيُنشأ قيد عكسي وتعود الفترات إلى \"مخطط\".", reverseRun?.run_no ?? "")} onConfirm={() => void reverse()} onCancel={() => setReverseRun(null)} />

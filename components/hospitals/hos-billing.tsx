@@ -39,13 +39,13 @@ export default function HosBilling() {
   }
   return (
     <div dir={appDir()} className="space-y-3 p-3 md:p-5">
-      <VoucherListHero title={tr("فواتير ومقبوضات المستشفى")} icon={Receipt} category={tr("المستشفيات")} subtitle={tr("فاتورة المستشفى تُرحَّل كفاتورة مبيعات لحصة المريض وأخرى لحصة التأمين، والقبض سند قبض")} />
+      <VoucherListHero title={tr("فواتير ومقبوضات المستشفى")} icon={Receipt} category={tr("المستشفيات")} subtitle={tr("فاتورة المستشفى تُعتمد كفاتورة مبيعات لحصة المريض وأخرى لحصة التأمين، والقبض سند قبض")} />
       <HosTabs value={tab} onChange={setTab} tabs={[{ key: "invoices", label: tr("الفواتير") }, { key: "payments", label: tr("المقبوضات") }]} />
       <div className="flex flex-wrap items-end gap-2">
         <label className="grid gap-1 text-xs font-bold">{tr("من")}<input type="date" className={cn(INPUT_CLASS, `w-40`)} value={from} onChange={(e) => setFrom(e.target.value)} /></label>
         <label className="grid gap-1 text-xs font-bold">{tr("إلى")}<input type="date" className={cn(INPUT_CLASS, `w-40`)} value={to} onChange={(e) => setTo(e.target.value)} /></label>
         {tab === "invoices" && <label className="grid gap-1 text-xs font-bold">{tr("الحالة")}<select className={cn(SELECT_CLASS, `w-36`)} value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="">{tr("الكل")}</option><option value="posted">{tr("مرحّلة")}</option><option value="cancelled">{tr("ملغاة")}</option></select></label>}
+          <option value="">{tr("الكل")}</option><option value="posted">{tr("معتمدة")}</option><option value="cancelled">{tr("ملغاة")}</option></select></label>}
         <Button variant="outline" data-report-apply onClick={() => void load()}><RefreshCw className="me-1.5 h-4 w-4" />{tr("عرض")}</Button>
       </div>
       <FormErrorMessages error={error} />
@@ -61,9 +61,9 @@ export default function HosBilling() {
               { key: "insurer_name", label: tr("التأمين"), width: 120 }, { key: "insurance_share", label: tr("حصة التأمين"), width: 100, type: "number", total: true },
               { key: "patient_share", label: tr("حصة المريض"), width: 100, type: "number", total: true }, { key: "paid", label: tr("المقبوض"), width: 95, type: "number", total: true },
               { key: "patient_vch_code", label: tr("فاتورة المريض"), width: 120 }, { key: "insurer_vch_code", label: tr("فاتورة التأمين"), width: 120 },
-              { key: "status", label: tr("الحالة"), width: 80, value: (r) => (r.status === "cancelled" ? tr("ملغاة") : tr("مرحّلة")) }, { key: "user_name", label: tr("المستخدم"), width: 120 },
+              { key: "status", label: tr("الحالة"), width: 80, value: (r) => (r.status === "cancelled" ? tr("ملغاة") : tr("معتمدة")) }, { key: "user_name", label: tr("المستخدم"), width: 120 },
             ]} />
-          <p className="text-xs text-slate-500">{tr("نقرتان على فاتورة مرحّلة لإلغائها")}</p>
+          <p className="text-xs text-slate-500">{tr("نقرتان على فاتورة معتمدة لإلغائها")}</p>
         </>
       ) : (
         <>

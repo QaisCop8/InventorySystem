@@ -60,7 +60,7 @@ const CONFIG: Record<Resource, Config> = {
       { key: "name_en", label: tr("الاسم بالانجليزي"), kind: "text", group: "main" },
       { key: "branch_id", label: tr("الفرع"), kind: "select", options: "branches", required: true, group: "main", link: "branches" },
       { key: "warehouse_id", label: tr("المستودع (الخزانات)"), kind: "select", options: "warehouses", required: true, group: "link", link: "warehouses" },
-      { key: "sales_book_id", label: tr("دفتر فواتير المبيعات"), kind: "select", options: "books", hint: tr("مطلوب للترحيل وإصدار الفواتير"), group: "link" },
+      { key: "sales_book_id", label: tr("دفتر فواتير المبيعات"), kind: "select", options: "books", hint: tr("مطلوب للاعتماد وإصدار الفواتير"), group: "link" },
       { key: "cash_account_id", label: tr("حساب الصندوق"), kind: "account", hint: tr("حساب الفاتورة النقدية للمحطة"), group: "link" },
       { key: "tax_account_id", label: tr("حساب الضريبة"), kind: "account", group: "link" },
       { key: "cost_center_id", label: tr("مركز التكلفة"), kind: "select", options: "costCenters", optional: true, group: "link" },

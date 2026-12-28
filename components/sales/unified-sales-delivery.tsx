@@ -2799,7 +2799,7 @@ export default function UnifiedSalesDelivery({
         }
         const saved = await onSave("save", true)
         if (saved && isMountedRef.current) {
-          messagesRef.current?.show?.([{ severity: "success", summary: "", detail: tr("حُفظت الفاتورة من المرفق غير معتمدة ({0} صنف) — راجعها ثم رحّلها.", ordered.length), life: 8000 }])
+          messagesRef.current?.show?.([{ severity: "success", summary: "", detail: tr("حُفظت الفاتورة من المرفق غير معتمدة ({0} صنف) — راجعها ثم اعتمدها.", ordered.length), life: 8000 }])
         }
       } catch (error) {
         console.error("Failed to apply AI invoice prefill", error)
@@ -4574,7 +4574,7 @@ export default function UnifiedSalesDelivery({
             <AlertDialogHeader>
               <AlertDialogTitle>{tr("تأكيد الحذف")}</AlertDialogTitle>
               <AlertDialogDescription className="text-start">
-                {form.status === 2 ? tr("السند مرحل، هل تريد إلغاءه منطقياً؟") : tr("هل تريد حذف هذا {0}؟", TITLE)}
+                {form.status === 2 ? tr("السند معتمد، هل تريد إلغاءه منطقياً؟") : tr("هل تريد حذف هذا {0}؟", TITLE)}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter className="gap-2 sm:justify-start">

@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
     const requestedTypeIds = [...new Set(params.getAll("vch_type").map(Number).filter((id) => Number.isInteger(id) && id > 0))]
     const allowedTypeIds = new Set(allowedTypes.map((type) => type.id))
     if (requestedTypeIds.some((id) => !allowedTypeIds.has(id))) {
-      return NextResponse.json({ error: "لا توجد صلاحية لترحيل هذا النوع من السندات" }, { status: 403 })
+      return NextResponse.json({ error: "لا توجد صلاحية لاعتماد هذا النوع من السندات" }, { status: 403 })
     }
     const selectedTypes = allowedTypes.filter((type) => !requestedTypeIds.length || requestedTypeIds.includes(type.id))
 
@@ -108,6 +108,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ types: allowedTypes, vouchers: vouchers.slice(0, 2000) })
   } catch (error) {
     console.error("[voucher-posting-tools] GET failed", error)
-    return NextResponse.json({ error: "تعذر تحميل السندات غير المرحلة" }, { status: 500 })
+    return NextResponse.json({ error: "تعذر تحميل السندات غير المعتمدة" }, { status: 500 })
   }
 }

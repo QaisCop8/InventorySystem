@@ -92,7 +92,7 @@ async function save(request: NextRequest, update: boolean) {
     const auth = await authorizeTransaction(request, "fuel_sale", update ? "update" : "create", Number(reading.branch_id))
     if (!auth.ok) return auth.response
     const isShift = reading.is_shift === true
-    if (Number(reading.status) !== FUEL_READING_STATUS.OPEN || (isShift && reading.closed_at)) throw new FuelError(isShift ? "الشفت مغلق — لا يمكن إضافة أو تعديل كوبوناته (افتح شفتاً جديداً)" : "القراءة مرحّلة — لا يمكن تعديل مبيعاتها (ألغِ الترحيل أولاً)")
+    if (Number(reading.status) !== FUEL_READING_STATUS.OPEN || (isShift && reading.closed_at)) throw new FuelError(isShift ? "الشفت مغلق — لا يمكن إضافة أو تعديل كوبوناته (افتح شفتاً جديداً)" : "القراءة معتمدة — لا يمكن تعديل مبيعاتها (ألغِ الاعتماد أولاً)")
     const saleType = Number(data.sale_type)
     if (![FUEL_SALE_TYPES.CREDIT, FUEL_SALE_TYPES.CASH, FUEL_SALE_TYPES.CHECK].includes(saleType as any)) throw new FuelError("نوع السند غير صالح")
 
@@ -216,7 +216,7 @@ export async function DELETE(request: NextRequest) {
     if (!row) throw new FuelError("السند غير موجود", 404)
     const auth = await authorizeTransaction(request, "fuel_sale", "delete", Number(row.branch_id))
     if (!auth.ok) return auth.response
-    if (Number(row.status) !== FUEL_READING_STATUS.OPEN || (row.is_shift && row.closed_at)) throw new FuelError(row.is_shift ? "الشفت مغلق — لا يمكن حذف كوبوناته" : "القراءة مرحّلة — لا يمكن حذف مبيعاتها")
+    if (Number(row.status) !== FUEL_READING_STATUS.OPEN || (row.is_shift && row.closed_at)) throw new FuelError(row.is_shift ? "الشفت مغلق — لا يمكن حذف كوبوناته" : "القراءة معتمدة — لا يمكن حذف مبيعاتها")
     // كوبون الشفت المفوتر: تُلغى فاتورته مع الحذف (معاً أو لا شيء)
     return await withTenantTransaction(async () => {
       if (Number(row.voucher_id) > 0) await cancelFuelSaleInvoice(request, saleId!)

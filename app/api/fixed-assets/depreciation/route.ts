@@ -35,5 +35,5 @@ export async function POST(request: NextRequest) {
       branchIds: branches,
       notes: body.notes,
     }, userId)
-  }, { branch: () => branches[0], fallback: "تعذر ترحيل الإهلاك" })
+  }, { branch: () => branches[0], fallback: "تعذر اعتماد الإهلاك" })
 }

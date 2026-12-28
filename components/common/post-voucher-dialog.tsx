@@ -22,16 +22,16 @@ type Option = { action: PostVoucherAction; key: string; title: string; hint: str
 const OPTIONS: Option[] = [
   { action: "save", key: "1", title: tr("حفظ"), hint: tr("يبقى السند مسودة قابلة للتعديل"), icon: Save,
     tile: "hover:border-primary/40 hover:bg-primary/5 focus-visible:border-primary focus-visible:ring-primary/15", iconTone: "bg-muted text-muted-foreground group-hover:bg-primary group-hover:text-primary-foreground group-focus-visible:bg-primary group-focus-visible:text-primary-foreground", keyTone: "text-muted-foreground" },
-  { action: "save_print", key: "2", title: tr("حفظ وطباعة"), hint: tr("طباعة نسخة غير معتمدة دون ترحيل"), icon: Printer,
+  { action: "save_print", key: "2", title: tr("حفظ وطباعة"), hint: tr("طباعة نسخة غير معتمدة"), icon: Printer,
     tile: "hover:border-primary/40 hover:bg-primary/5 focus-visible:border-primary focus-visible:ring-primary/15", iconTone: "bg-muted text-muted-foreground group-hover:bg-primary group-hover:text-primary-foreground group-focus-visible:bg-primary group-focus-visible:text-primary-foreground", keyTone: "text-muted-foreground" },
-  { action: "post", key: "3", title: tr("حفظ وترحيل"), hint: tr("اعتماد السند نهائياً"), icon: Send,
+  { action: "post", key: "3", title: tr("حفظ واعتماد"), hint: tr("اعتماد السند نهائياً"), icon: Send,
     tile: "hover:border-primary/40 hover:bg-primary/5 focus-visible:border-primary focus-visible:ring-primary/15", iconTone: "bg-muted text-muted-foreground group-hover:bg-primary group-hover:text-primary-foreground group-focus-visible:bg-primary group-focus-visible:text-primary-foreground", keyTone: "text-muted-foreground" },
-  { action: "post_print", key: "4", title: tr("ترحيل وطباعة"), hint: tr("اعتماد السند وطباعة النسخة الأصلية"), icon: FileCheck2,
+  { action: "post_print", key: "4", title: tr("اعتماد وطباعة"), hint: tr("اعتماد السند وطباعة النسخة الأصلية"), icon: FileCheck2,
     tile: "hover:border-primary/40 hover:bg-primary/5 focus-visible:border-primary focus-visible:ring-primary/15", iconTone: "bg-muted text-muted-foreground group-hover:bg-primary group-hover:text-primary-foreground group-focus-visible:bg-primary group-focus-visible:text-primary-foreground", keyTone: "text-muted-foreground" },
 ]
 const GROUPS: { title: string; hint: string; options: Option[] }[] = [
   { title: tr("مسودة"), hint: tr("قابل للتعديل"), options: OPTIONS.slice(0, 2) },
-  { title: tr("ترحيل"), hint: tr("اعتماد نهائي"), options: OPTIONS.slice(2) },
+  { title: tr("اعتماد"), hint: tr("غير قابل للتعديل"), options: OPTIONS.slice(2) },
 ]
 
 // يظهر عند الضغط على "حفظ" (F3) قبل تنفيذ الحفظ فعلياً — حفظ عادي، حفظ وطباعة نسخة غير معتمدة، ترحيل،

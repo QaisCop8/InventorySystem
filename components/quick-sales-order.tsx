@@ -17,6 +17,8 @@ import ProductSearchPopup from "./products/ProductSearchPopup"
 import { useAuth } from "./auth/auth-context"
 import MeasurementInputDialog from "./common/MeasurementInputDialog"
 import { useWorkspaceTabActive } from "@/contexts/workspace-tab-context"
+import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
+import { useNavigationGuard } from "@/lib/navigation-guard"
 
 // نوع طلبية المبيعات ثابت في هذه النافذة السريعة — لا يُعرض للمستخدم ولا يمكن تغييره
 const SALES_ORDER_TYPE = 1
@@ -100,9 +102,14 @@ export function QuickSalesOrder({ open, onOpenChange, onOrderSaved }: QuickSales
   const [items, setItems] = useState<QuickOrderItem[]>([emptyItem()])
   const [defaultItemWarehouseId, setDefaultItemWarehouseId] = useState<number | null>(null)
   const [defaultWarehouseLoading, setDefaultWarehouseLoading] = useState(false)
+  const [showUnsavedConfirm, setShowUnsavedConfirm] = useState(false)
+  const pendingActionRef = useRef<(() => void) | null>(null)
+  const initialDateRef = useRef(orderDate)
 
   const resetForm = () => {
-    setOrderDate(new Date().toISOString().split("T")[0])
+    const today = new Date().toISOString().split("T")[0]
+    initialDateRef.current = today
+    setOrderDate(today)
     setNotes("")
     setCustomer(null)
     setItems([emptyItem()])
@@ -111,7 +118,20 @@ export function QuickSalesOrder({ open, onOpenChange, onOrderSaved }: QuickSales
 
   useEffect(() => {
     if (open) resetForm()
+    setShowUnsavedConfirm(false)
+    pendingActionRef.current = null
   }, [open])
+
+  // تغييرات غير محفوظة: الإغلاق (X/إلغاء/Escape) وتبديل الشاشة/التبويب يسألان أولاً كبقية الحركات
+  const isDirty = () => Boolean(customer || notes.trim() || orderDate !== initialDateRef.current || items.some((item) => item.product_id || item.product_name))
+  const guardedAction = (action: () => void) => {
+    if (showUnsavedConfirm || isSubmitting) return
+    if (!isDirty()) { action(); return }
+    pendingActionRef.current = action
+    setShowUnsavedConfirm(true)
+  }
+  useNavigationGuard(() => open && isDirty(), guardedAction)
+  const requestClose = () => guardedAction(() => onOpenChange(false))
 
   useEffect(() => {
     const loadDefaultWarehouse = async () => {
@@ -300,15 +320,15 @@ export function QuickSalesOrder({ open, onOpenChange, onOrderSaved }: QuickSales
     return { validItems }
   }
 
-  const handleSaveOrder = async (e: React.FormEvent) => {
-    e.preventDefault()
-
+  /** true = حُفظت الطلبية (وأُغلقت النافذة) */
+  const saveOrder = async (): Promise<boolean> => {
+    if (isSubmitting) return false
     const validated = validateOrder()
-    if (!validated) return
+    if (!validated) return false
 
     if (!user?.id) {
       Util.showErrorToast(toast.current, tr("المستخدم غير معرف يرجى تسجيل الدخول من جديد"))
-      return
+      return false
     }
 
     setIsSubmitting(true)
@@ -370,7 +390,7 @@ export function QuickSalesOrder({ open, onOpenChange, onOrderSaved }: QuickSales
           errorData = { error: `HTTP ${response.status}: ${responseText}` }
         }
         Util.showErrorToast(toast.current, errorData.error || tr("فشل في حفظ طلبية المبيعات"))
-        return
+        return false
       }
 
       const result = await response.json()
@@ -397,16 +417,18 @@ export function QuickSalesOrder({ open, onOpenChange, onOrderSaved }: QuickSales
       onOrderSaved?.(result)
       resetForm()
       onOpenChange(false)
+      return true
     } catch (err) {
       console.error("Error saving quick sales order:", err)
       Util.showErrorToast(toast.current, tr("حدث خطأ أثناء حفظ البيانات"))
+      return false
     } finally {
       setIsSubmitting(false)
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !isSubmitting && onOpenChange(next)}>
+    <Dialog open={open} onOpenChange={(next) => { if (next) onOpenChange(true); else requestClose() }}>
       <DialogContent
         className="flex max-h-[92vh] max-w-4xl flex-col gap-0 overflow-hidden rounded-3xl p-0"
         dir={appDir()}
@@ -419,26 +441,27 @@ export function QuickSalesOrder({ open, onOpenChange, onOrderSaved }: QuickSales
         // 2026-11-24: النقر خارج النافذة لا يغلق الطلبية (الإغلاق بزر X/إلغاء/Escape فقط)
         onPointerDownOutside={(e) => e.preventDefault()}
         onInteractOutside={(e) => e.preventDefault()}
-        onEscapeKeyDown={(e) => { if (showProductSearch || showCustomerSearch || measurementItem) e.preventDefault() }}
+        onEscapeKeyDown={(e) => { if (showProductSearch || showCustomerSearch || measurementItem || showUnsavedConfirm) e.preventDefault() }}
       >
         <Toast ref={toast} position="top-left" className="erp-toast-host" style={{ top: 100, whiteSpace: "pre-line" }} />
 
         {/* 2026-11-24: تصميم جديد — ترويسة بتدرّج النظام، بطاقة العميل، جدول أصناف مضغوط، وشريط إجمالي ثابت */}
-        <DialogHeader className="shrink-0 px-6 pb-5 pt-5 border-b bg-card text-card-foreground">
+        <DialogHeader className="shrink-0 px-4 py-3 border-b sm:px-6 sm:py-5 bg-card text-card-foreground">
           <div className="flex flex-wrap items-center gap-3 pe-10">
             <div className="min-w-0 flex-1">
               <DialogTitle className="text-start text-xl font-bold">{tr("طلبية مبيعات سريعة")}</DialogTitle>
-              <p className="mt-0.5 text-xs text-muted-foreground">{tr("اختر الحساب وأضف الأصناف ثم احفظ")}</p>
+              <p className="mt-0.5 text-start text-xs text-muted-foreground">{tr("اختر الحساب وأضف الأصناف ثم احفظ")}</p>
             </div>
-            <div className="flex items-center gap-1.5">
+            {/* اختصارات لوحة المفاتيح: لا معنى لها على الجوال */}
+            <div className="hidden items-center gap-1.5 sm:flex">
               <span className="rounded-full border border-border bg-muted px-2.5 py-1 text-[11px] font-bold">{tr("F2: بحث عميل")}</span>
               <span className="rounded-full border border-border bg-muted px-2.5 py-1 text-[11px] font-bold">{tr("F3: بحث صنف")}</span>
             </div>
           </div>
         </DialogHeader>
 
-        <form onSubmit={handleSaveOrder} className="flex min-h-0 flex-1 flex-col">
-          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
+        <form onSubmit={(e) => { e.preventDefault(); void saveOrder() }} className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3 sm:space-y-5 sm:px-6 sm:py-5">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
               <button
                 type="button"
@@ -530,16 +553,16 @@ export function QuickSalesOrder({ open, onOpenChange, onOrderSaved }: QuickSales
             </div>
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-6 py-3.5 dark:border-slate-700 dark:bg-slate-950">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-bold text-slate-500">{tr("الإجمالي:")}</span>
-              <span className="text-2xl font-black tabular-nums text-emerald-700 dark:text-emerald-400">{totalAmount.toFixed(2)}</span>
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-slate-200 bg-white px-4 py-2.5 sm:px-6 sm:py-3.5 dark:border-slate-700 dark:bg-slate-950">
+            <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-2">
+              <span className="text-xs font-bold text-slate-500 sm:text-sm">{tr("الإجمالي:")}</span>
+              <span className="text-xl font-black tabular-nums sm:text-2xl text-emerald-700 dark:text-emerald-400">{totalAmount.toFixed(2)}</span>
             </div>
             <div className="flex gap-2">
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting} className="h-10 rounded-xl px-5">
+              <Button type="button" variant="outline" onClick={requestClose} disabled={isSubmitting} className="h-10 rounded-xl px-4 sm:px-5">
                 {tr("إلغاء")}
               </Button>
-              <Button type="submit" disabled={isSubmitting} className="h-10 gap-2 rounded-xl bg-emerald-600 px-6 font-bold hover:bg-emerald-700">
+              <Button type="submit" disabled={isSubmitting} className="h-10 gap-2 rounded-xl bg-emerald-600 px-4 font-bold sm:px-6 hover:bg-emerald-700">
                 <Save className="h-4 w-4" />
                 {isSubmitting ? tr("جاري الحفظ...") : tr("حفظ الطلبية")}
               </Button>
@@ -584,6 +607,26 @@ export function QuickSalesOrder({ open, onOpenChange, onOrderSaved }: QuickSales
               ? { ...item, ...values, qty: quantity }
               : item))
           }}
+        />
+        <ConfirmDialogYesNo useAppDialog
+          visible={showUnsavedConfirm}
+          message={tr("تم تعديل البيانات، هل تريد الحفظ؟")}
+          showBack
+          onConfirm={() => {
+            const action = pendingActionRef.current
+            pendingActionRef.current = null
+            setShowUnsavedConfirm(false)
+            // التنقل المطلوب يكتمل فقط إن حُفظت الطلبية فعلاً (وإلا تبقى النافذة ورسالة النقص)
+            void saveOrder().then((saved) => { if (saved) action?.() })
+          }}
+          onCancel={() => {
+            const action = pendingActionRef.current
+            pendingActionRef.current = null
+            setShowUnsavedConfirm(false)
+            action?.()
+          }}
+          onBack={() => { pendingActionRef.current = null; setShowUnsavedConfirm(false) }}
+          onDismiss={() => { pendingActionRef.current = null; setShowUnsavedConfirm(false) }}
         />
       </DialogContent>
     </Dialog>

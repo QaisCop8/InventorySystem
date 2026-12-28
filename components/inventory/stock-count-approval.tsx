@@ -50,7 +50,7 @@ function ApprovalList({ onOpen }: { onOpen: (id: number) => void }) {
   return (
     <div className="space-y-5" dir={appDir()}>
       <VoucherListHero title={tr("مطابقة الجرد")} category={tr("ادارة الاصناف")}
-        subtitle={tr("مراجعة جلسات الجرد وتجميع كمياتها ثم ترحيل الفروقات — بعد إنهاء كل الجلسات")}
+        subtitle={tr("مراجعة جلسات الجرد وتجميع كمياتها ثم اعتماد الفروقات — بعد إنهاء كل الجلسات")}
         actions={<button type="button" onClick={() => void load()} disabled={loading}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</button>} />
 
       <VoucherStats stats={[
@@ -194,7 +194,7 @@ function ApprovalDetail({ countId, onBack }: { countId: number; onBack: () => vo
               <>
                 <HeaderButton icon={RefreshCw} label={tr("تحديث الدفترية")} disabled={busy} onClick={() => void run("refresh", {}, "أُعيد احتساب الكميات الدفترية بتاريخ القطع")} />
                 {count.status === 2 && <HeaderButton icon={RotateCcw} label={tr("إعادة فتح الجرد")} disabled={busy} onClick={() => void run("reopen", {}, "أُعيد فتح الجرد للعدّ")} />}
-                <HeaderButton icon={Send} label={tr("اعتماد وترحيل الفروقات")} primary disabled={busy} onClick={startApprove} />
+                <HeaderButton icon={Send} label={tr("اعتماد الفروقات")} primary disabled={busy} onClick={startApprove} />
               </>
             )}
             {count.status === 3 && (

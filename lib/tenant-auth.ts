@@ -4,6 +4,7 @@ import { NextResponse } from "next/server"
 import crypto from "crypto"
 import sql, { memoInTransaction, resolveCurrentDbName } from "./database"
 import { ensurePermissionTables, hasEffectivePermission, syncPermissionDefinitions } from "./permissions"
+import { permissionDisplayName } from "./transaction-permission-definitions"
 import { shouldUseSecureCookies } from "./cookie-security"
 import { SESSION_COOKIE, isCompanySessionCookie, sessionCookieFor, sessionTokenCandidates, userSessionCookieFor } from "./session-cookies"
 
@@ -232,7 +233,7 @@ export async function requirePermissionByName(
   await syncPermissionDefinitions(await resolveCurrentDbName())
   const access = (await sql`SELECT id FROM access_list WHERE name = ${permissionName} ORDER BY id LIMIT 1`)[0]
   if (!access) {
-    return { ok: false, response: NextResponse.json({ error: `صلاحية ${permissionName} غير معرفة` }, { status: 403 }) }
+    return { ok: false, response: NextResponse.json({ error: `صلاحية ${permissionDisplayName(permissionName)} غير معرفة` }, { status: 403 }) }
   }
   const headerBranchId = Number(request.headers.get("x-branch-id"))
   const branchId = Number.isInteger(branchIdOverride) && Number(branchIdOverride) > 0
@@ -240,7 +241,7 @@ export async function requirePermissionByName(
     : Number.isInteger(headerBranchId) && headerBranchId > 0 ? headerBranchId : null
   const granted = await hasEffectivePermission(user.user_id, Number(access.id), branchId)
   if (!granted) {
-    return { ok: false, response: NextResponse.json({ error: `لا يوجد لديك صلاحية ${permissionName}` }, { status: 403 }) }
+    return { ok: false, response: NextResponse.json({ error: `لا يوجد لديك صلاحية ${permissionDisplayName(permissionName)}` }, { status: 403 }) }
   }
   return { ok: true, user }
 }

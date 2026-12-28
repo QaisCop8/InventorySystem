@@ -19,7 +19,7 @@ import {
 import { REPORT_DEFINITIONS, reportPermissionNameForTitle, type ReportPermissionAction } from "@/lib/report-permission-definitions"
 import {
   POS_CASHIER_PERMISSION_CATEGORY, RESTAURANT_PERMISSION_CATEGORY, TRANSACTION_FAMILIES, TRANSACTION_PERMISSION_NAME_OVERRIDES, TRANSACTION_SECTIONS,
-  type TransactionFamily,
+  permissionDisplayName, type TransactionFamily,
 } from "@/lib/transaction-permission-definitions"
 
 // فئات تبويب "كاشير نقطة البيع والمطاعم" (كانت ضمن الشاشات والصلاحيات العامة)
@@ -55,7 +55,7 @@ const ACTIONS: { key: Action; label: string; tone: string }[] = [
   { key: "create", label: tr("إدخال"), tone: "emerald" },
   { key: "update", label: tr("تعديل"), tone: "amber" },
   { key: "delete", label: tr("حذف"), tone: "rose" },
-  { key: "post", label: tr("ترحيل"), tone: "violet" },
+  { key: "post", label: tr("اعتماد"), tone: "violet" },
 ]
 const REPORT_ACTIONS: { key: ReportPermissionAction; label: string; tone: string }[] = [
   { key: "access", label: tr("الدخول إلى التقرير"), tone: "teal" },
@@ -178,6 +178,9 @@ const ACTION_PREFIXES: { action: Action; prefixes: string[] }[] = [
 const VOUCHER_MATCHERS = VOUCHER_SECTIONS.flatMap((section) => section.vouchers.map((voucher) => ({ name: voucher.name, key: normalize(voucher.name) })))
   .sort((a, b) => b.key.length - a.key.length)
 
+// البحث بالاسم المخزَّن («ترحيل») وبالمعروض («اعتماد») معاً
+const searchText = (name: string | null) => `${normalize(name || "")} ${normalize(permissionDisplayName(name || ""))}`
+
 type VoucherRow = { name: string; cells: Partial<Record<Action, PermissionItem[]>>; extras: { key: string; label: string; items: PermissionItem[] }[] }
 export type FileRow = { family: FileFamily; cells: Partial<Record<FileAction, PermissionItem[]>> }
 type ReportRow = { definition: (typeof REPORT_DEFINITIONS)[number]; cells: Partial<Record<ReportPermissionAction, PermissionItem[]>> }
@@ -272,11 +275,11 @@ type Filter = "all" | "granted" | "denied"
 // الشاشة "التسوية البنكية" (قسم المحاسبة العامة)، العملية "تعديل". الفئات المحددة أصلاً (الإعدادات، العملاء والذمم...) تبقى كما هي.
 const GENERIC_CATEGORIES = new Set(["صلاحيات الحركات", "الحركات", "أخرى"])
 const SCREEN_ACTION_PREFIXES: [string, string][] = [
-  ["ترحيل وإلغاء ترحيل", "ترحيل"], ["الدخول لشاشة", "الدخول"], ["استعلام ومعالجة", "استعلام ومعالجة"], ["حذف مرفقات", "حذف المرفقات"],
+  ["ترحيل وإلغاء ترحيل", "اعتماد"], ["الدخول لشاشة", "الدخول"], ["استعلام ومعالجة", "استعلام ومعالجة"], ["حذف مرفقات", "حذف المرفقات"],
   ["إضافة مسودة", "إضافة مسودة"], ["تعديل مسودة", "تعديل مسودة"], ["استعلام مسودة", "استعلام مسودة"],
   ["اعتماد", "اعتماد"], ["استعلام", "استعلام"], ["إدخال", "إدخال"], ["ادخال", "إدخال"], ["تعديل", "تعديل"], ["حذف", "حذف"], ["تنفيذ", "تنفيذ"], ["نسخ", "نسخ"], ["طباعة", "طباعة"],
 ]
-const ACTION_ORDER = ["الدخول", "استعلام", "إدخال", "تعديل", "حذف", "ترحيل", "اعتماد", "تنفيذ"]
+const ACTION_ORDER = ["الدخول", "استعلام", "إدخال", "تعديل", "حذف", "اعتماد", "تنفيذ"]
 // أسماء مخصّصة (TRANSACTION_PERMISSION_NAME_OVERRIDES) لا تنتهي باسم شاشتها ("تنفيذ إغلاق الرواتب وقيد الراتب") ⇐ شاشتها صراحةً
 const OVERRIDE_SCREENS = new Map((Object.entries(TRANSACTION_PERMISSION_NAME_OVERRIDES) as [TransactionFamily, Record<string, string>][])
   .flatMap(([family, names]) => Object.values(names).map((name) => [normalize(name), TRANSACTION_FAMILIES[family] as string] as const)))
@@ -377,7 +380,7 @@ export function BranchPermissionEditor({ items, values, onChange, search, onSear
       .filter((entry): entry is typeof entry & { row: VoucherRow } => Boolean(entry.row))
       .filter((entry) => {
         const all = rowAll(entry.row)
-        if (term && !normalize(entry.name).includes(term) && !all.some((item) => normalize(item.access_name || "").includes(term))) return false
+        if (term && !normalize(entry.name).includes(term) && !all.some((item) => searchText(item.access_name).includes(term))) return false
         if (filter === "granted") return all.some((item) => values[item.access_id])
         if (filter === "denied") return all.some((item) => !values[item.access_id])
         return true
@@ -391,7 +394,7 @@ export function BranchPermissionEditor({ items, values, onChange, search, onSear
       .filter((entry): entry is typeof entry & { row: FileRow } => Boolean(entry.row))
       .filter((entry) => {
         const all = fileRowAll(entry.row)
-        if (term && !normalize(entry.name).includes(term) && !normalize(section.title).includes(term) && !normalize(FILE_PERMISSION_CATEGORY).includes(term) && !all.some((item) => normalize(item.access_name || "").includes(term))) return false
+        if (term && !normalize(entry.name).includes(term) && !normalize(section.title).includes(term) && !normalize(FILE_PERMISSION_CATEGORY).includes(term) && !all.some((item) => searchText(item.access_name).includes(term))) return false
         if (filter === "granted") return all.some((item) => values[item.access_id])
         if (filter === "denied") return all.some((item) => !values[item.access_id])
         return true
@@ -403,7 +406,7 @@ export function BranchPermissionEditor({ items, values, onChange, search, onSear
     .filter((row): row is ReportRow => Boolean(row))
     .filter((row) => {
       const all = reportRowAll(row)
-      if (term && !normalize(row.definition.title).includes(term) && !all.some((item) => normalize(item.access_name || "").includes(term))) return false
+      if (term && !normalize(row.definition.title).includes(term) && !all.some((item) => searchText(item.access_name).includes(term))) return false
       if (filter === "granted") return all.some((item) => values[item.access_id])
       if (filter === "denied") return all.some((item) => !values[item.access_id])
       return true
@@ -417,7 +420,7 @@ export function BranchPermissionEditor({ items, values, onChange, search, onSear
         unique.set(key, [...(unique.get(key) || []), item])
       })
       const entries = Array.from(unique.values())
-        .filter((group) => !term || normalize(group[0].access_name || "").includes(term) || normalize(category).includes(term))
+        .filter((group) => !term || searchText(group[0].access_name).includes(term) || normalize(category).includes(term))
         .filter((group) => filter === "all" || (filter === "granted" ? isOn(group) : !isOn(group)))
       return { category, entries }
     })
@@ -633,7 +636,7 @@ export function BranchPermissionEditor({ items, values, onChange, search, onSear
                                       return (
                                         <button key={extra.key} type="button" onClick={() => toggleExtra(row, extra.items)} aria-pressed={on}
                                           className={cn("rounded-full border px-2.5 py-1 text-[11px] font-semibold transition", on ? "border-primary/40 bg-primary/10 text-primary" : "border-border bg-background text-muted-foreground hover:border-primary/50")}
-                                        >{on && <Check className="-mt-0.5 me-1 inline h-3 w-3" />}{extra.label}</button>
+                                        >{on && <Check className="-mt-0.5 me-1 inline h-3 w-3" />}{permissionDisplayName(extra.label)}</button>
                                       )
                                     })}
                                     {!row.extras.length && <span className="text-muted-foreground/40">—</span>}
@@ -825,7 +828,7 @@ export function BranchPermissionEditor({ items, values, onChange, search, onSear
                   <header className="flex items-center justify-between gap-3 border-b bg-muted/30 px-4 py-2.5">
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><LayoutGrid className="h-4 w-4" /></span>
-                      <div className="min-w-0"><h3 className="truncate text-sm font-bold">{group.module}</h3><p className="text-[11px] text-muted-foreground tabular-nums">{group.screens.length}{tr(" شاشة · ")}{groupGranted}/{groupItems.length}{tr(" مفعّلة")}</p></div>
+                      <div className="min-w-0"><h3 className="truncate text-sm font-bold">{permissionDisplayName(group.module)}</h3><p className="text-[11px] text-muted-foreground tabular-nums">{group.screens.length}{tr(" شاشة · ")}{groupGranted}/{groupItems.length}{tr(" مفعّلة")}</p></div>
                     </div>
                     <Button type="button" variant="outline" size="sm" className="h-7 shrink-0 text-xs" onClick={() => onChange(set(groupItems, !allOn))}>
                       {allOn ? <X className="me-1 h-3.5 w-3.5" /> : <CheckCheck className="me-1 h-3.5 w-3.5" />}{allOn ? tr("إلغاء الكل") : tr("تفعيل الكل")}
@@ -838,22 +841,22 @@ export function BranchPermissionEditor({ items, values, onChange, search, onSear
                       const single = screen.actions.length === 1 && !screen.actions[0].action
                       return (
                         <li key={screen.screen} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2">
-                          <p className="min-w-0 flex-1 basis-40 text-[13px] font-medium">{screen.screen}</p>
+                          <p className="min-w-0 flex-1 basis-40 text-[13px] font-medium">{permissionDisplayName(screen.screen)}</p>
                           {!single && (
                             <div className="flex flex-wrap gap-1">
                               {screen.actions.map((action) => {
                                 const on = isOn(action.items)
                                 const source = SOURCE_LABELS[action.items[0].permission_source || ""]
                                 return (
-                                  <button key={action.action || "main"} type="button" aria-pressed={on} title={`${action.items[0].access_name}${source ? ` — ${source}` : ""}`}
+                                  <button key={action.action || "main"} type="button" aria-pressed={on} title={`${permissionDisplayName(action.items[0].access_name || "")}${source ? ` — ${source}` : ""}`}
                                     onClick={() => onChange(set(action.items, !on))}
                                     className={cn("rounded-full border px-2 py-0.5 text-[11px] font-medium transition", on ? "border-primary/40 bg-primary/10 text-primary" : "border-border bg-background text-muted-foreground hover:border-primary/40")}
-                                  >{on && <Check className="-mt-0.5 me-0.5 inline h-3 w-3" />}{action.action || tr("تفعيل")}</button>
+                                  >{on && <Check className="-mt-0.5 me-0.5 inline h-3 w-3" />}{action.action ? permissionDisplayName(action.action) : tr("تفعيل")}</button>
                                 )
                               })}
                             </div>
                           )}
-                          <Switch checked={screenOn} onCheckedChange={(value) => onChange(set(screenItems, value))} aria-label={tr("كل صلاحيات {0}", screen.screen)} className="scale-90" />
+                          <Switch checked={screenOn} onCheckedChange={(value) => onChange(set(screenItems, value))} aria-label={tr("كل صلاحيات {0}", permissionDisplayName(screen.screen))} className="scale-90" />
                         </li>
                       )
                     })}
@@ -889,10 +892,10 @@ export function BranchPermissionEditor({ items, values, onChange, search, onSear
                     return (
                       <li key={entry[0].access_id} className={cn("flex items-center justify-between gap-3 px-4 py-2 transition", on && "bg-primary/[0.03]")}>
                         <div className="min-w-0">
-                          <p className="truncate text-[13px] font-medium">{entry[0].access_name}</p>
+                          <p className="truncate text-[13px] font-medium">{permissionDisplayName(entry[0].access_name || "")}</p>
                           {source && <p className="text-[11px] text-muted-foreground">{source}</p>}
                         </div>
-                        <Switch checked={on} onCheckedChange={(value) => onChange(set(entry, value))} aria-label={tr("صلاحية {0}", entry[0].access_name)} />
+                        <Switch checked={on} onCheckedChange={(value) => onChange(set(entry, value))} aria-label={tr("صلاحية {0}", permissionDisplayName(entry[0].access_name || ""))} />
                       </li>
                     )
                   })}

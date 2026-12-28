@@ -20,7 +20,7 @@ const money = (value: unknown) => Number(value || 0).toLocaleString(undefined, {
 const str = (value: unknown) => (value == null ? "" : String(value))
 const day = (value: unknown) => str(value).slice(0, 10)
 const COLUMNS = { key: ["رقم العداد", "رقم الاشتراك"], date: ["التاريخ", "تاريخ الشحن"], amount: ["المبلغ"], units: ["الوحدات", "الكمية"], token: ["رقم الرمز", "رقم الإيصال"], ref: ["المرجع"] }
-const STATUS: Record<string, string> = { draft: "مسودة", posted: "مرحّلة" }
+const STATUS: Record<string, string> = { draft: "مسودة", posted: "معتمدة" }
 
 export default function MunPrepaid() {
   const { setup } = useMunSetup()
@@ -41,7 +41,7 @@ export default function MunPrepaid() {
   return (
     <div dir={appDir()} className="space-y-4 p-3 md:p-5">
       <VoucherListHero title={tr("الدفع المسبق")} icon={Banknote} category={tr("البلديات")}
-        subtitle={tr("استيراد مبيعات شحن العدادات مسبقة الدفع من نظام البيع وترحيلها بقيد")}
+        subtitle={tr("استيراد مبيعات شحن العدادات مسبقة الدفع من نظام البيع واعتمادها بقيد")}
         actions={<>
           <Button variant="outline" onClick={() => void load()} disabled={busy}><RefreshCw className={`me-2 h-4 w-4 ${busy ? "animate-spin" : ""}`} />{tr("تحديث")}</Button>
           <Button onClick={() => setImporting(true)}><Upload className="me-2 h-4 w-4" />{tr("استيراد ملف مبيعات")}</Button>
@@ -144,7 +144,7 @@ function BatchDialog({ id, branches, onClose, onChanged, onDeleted }: { id: numb
     const kind = confirm
     setConfirm(null); setBusy(true); setError("")
     try {
-      if (kind === "post") { const body = await munPost<{ journal_code: string }>({ action: "prepaid_post", id, ...post }); onChanged(tr("تم ترحيل الدفعة بالقيد {0}", body.journal_code)); await load() }
+      if (kind === "post") { const body = await munPost<{ journal_code: string }>({ action: "prepaid_post", id, ...post }); onChanged(tr("تم اعتماد الدفعة بالقيد {0}", body.journal_code)); await load() }
       else if (kind === "delete") { await munDelete("prepaid_batch", id); onDeleted() }
     } catch (cause) { setError(errorText(cause, tr("تعذر تنفيذ العملية"))) } finally { setBusy(false) }
   }
@@ -182,11 +182,11 @@ function BatchDialog({ id, branches, onClose, onChanged, onDeleted }: { id: numb
         <div className="flex flex-wrap justify-end gap-2 border-t px-5 py-3">
           {draft && <Button variant="outline" className="text-rose-600" disabled={busy} onClick={() => setConfirm("delete")}><Trash2 className="me-2 h-4 w-4" />{tr("حذف الدفعة")}</Button>}
           <span className="me-auto" />
-          {draft && <Button className="bg-emerald-600 hover:bg-emerald-700" disabled={busy} onClick={() => setConfirm("post")}>{busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Send className="me-2 h-4 w-4" />}{tr("ترحيل الدفعة")}</Button>}
+          {draft && <Button className="bg-emerald-600 hover:bg-emerald-700" disabled={busy} onClick={() => setConfirm("post")}>{busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Send className="me-2 h-4 w-4" />}{tr("اعتماد الدفعة")}</Button>}
           <Button variant="outline" onClick={onClose}>{tr("إغلاق")}</Button>
         </div>
       </DialogContent>
-      <ConfirmDialogYesNo useAppDialog visible={confirm === "post"} message={tr("ترحيل الدفعة {0} بقيد بمبلغ {1}؟", id, money(batch?.total))} busy={busy}
+      <ConfirmDialogYesNo useAppDialog visible={confirm === "post"} message={tr("اعتماد الدفعة {0} بقيد بمبلغ {1}؟", id, money(batch?.total))} busy={busy}
         onConfirm={() => void run()} onCancel={() => setConfirm(null)} onDismiss={() => setConfirm(null)} />
       <ConfirmDialogYesNo useAppDialog visible={confirm === "delete"} message={tr("حذف الدفعة {0} وكل أسطرها؟", id)} busy={busy}
         onConfirm={() => void run()} onCancel={() => setConfirm(null)} onDismiss={() => setConfirm(null)} />

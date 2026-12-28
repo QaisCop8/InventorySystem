@@ -3,7 +3,7 @@ import sql, { withTenantTransaction } from "@/lib/database"
 import { runSchemaOnce } from "@/lib/schema-once"
 import { createNotification } from "@/lib/notifications"
 import { hasNamedPermission, isSystemAdmin } from "@/lib/permissions"
-import { TRANSACTION_PERMISSION_CATEGORY, transactionPermissionName, type TransactionAction, type TransactionFamily } from "@/lib/transaction-permission-definitions"
+import { TRANSACTION_PERMISSION_CATEGORY, permissionDisplayName, transactionPermissionName, type TransactionAction, type TransactionFamily } from "@/lib/transaction-permission-definitions"
 import {
   ASSIGNMENT_MODES, CONDITION_OPS, HOLD_REASONS, ITEM_GROUP_ATTRIBUTE, ITEM_QTY_ATTRIBUTE, matchingTransitions,
   type AssignmentMode, type ConditionOp,
@@ -453,7 +453,7 @@ async function hasTaskPermission(userId: string, family: TransactionFamily, acti
 }
 
 async function assertTaskPermission(userId: string, family: TransactionFamily, action: TransactionAction) {
-  if (!(await hasTaskPermission(userId, family, action))) throw new Error(`لا توجد لديك صلاحية ${transactionPermissionName(family, action)}`)
+  if (!(await hasTaskPermission(userId, family, action))) throw new Error(`لا توجد لديك صلاحية ${permissionDisplayName(transactionPermissionName(family, action))}`)
 }
 
 // ------------------------------------------------------------------

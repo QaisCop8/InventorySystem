@@ -88,7 +88,7 @@ export default function PeriodLocks() {
         icon={CalendarX2}
         category={tr("أدوات")}
         title={tr("إقفال الفترات")}
-        subtitle={tr("بعد إقفال فترة لا يمكن إضافة أو تعديل أو ترحيل أو إلغاء أو حذف أي سند بتاريخ داخلها — لفرع محدد أو لكل الفروع.")}
+        subtitle={tr("بعد إقفال فترة لا يمكن إضافة أو تعديل أو اعتماد أو إلغاء أو حذف أي سند بتاريخ داخلها — لفرع محدد أو لكل الفروع.")}
         actions={<Button variant="outline" onClick={() => void load()} disabled={loading} className="border-white/30 bg-white/15 text-white hover:bg-white/25 hover:text-white"><RefreshCw className={`me-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</Button>}
       />
 

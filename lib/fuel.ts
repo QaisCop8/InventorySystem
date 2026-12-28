@@ -422,11 +422,11 @@ async function loadProductInfo(productIds: number[], settings: any) {
 export async function postFuelReadings(request: NextRequest, readingIds: number[], userId: string) {
   await ensureSalesTables()
   const ids = [...new Set(readingIds.filter((value) => Number.isInteger(value) && value > 0))]
-  if (!ids.length) throw new FuelError("لا توجد قراءات مفتوحة للترحيل ضمن الفلاتر المحددة")
+  if (!ids.length) throw new FuelError("لا توجد قراءات مفتوحة للاعتماد ضمن الفلاتر المحددة")
   const locked = (await sql`SELECT id, status, station_id, code FROM fuel_readings_tbl WHERE id = ANY(${ids}::int[]) ORDER BY reading_date, id FOR UPDATE`) as any[]
   if (locked.length !== ids.length) throw new FuelError("بعض القراءات غير موجودة — حدّث الشاشة", 404)
   const notOpen = locked.filter((row) => Number(row.status) !== FUEL_READING_STATUS.OPEN)
-  if (notOpen.length) throw new FuelError(`قراءات مرحّلة مسبقاً: ${notOpen.map((row) => row.code).join("، ")} — حدّث الشاشة`)
+  if (notOpen.length) throw new FuelError(`قراءات معتمدة مسبقاً: ${notOpen.map((row) => row.code).join("، ")} — حدّث الشاشة`)
 
   // عداد لم يُقرأ = لم يعمل ⇐ الحالية = السابقة (كمية صفر)
   await sql`
@@ -583,7 +583,7 @@ export async function cancelFuelSaleInvoice(request: NextRequest, saleId: number
 export async function unpostFuelReading(request: NextRequest, readingId: number) {
   const locked = ((await sql`SELECT id, status, posting_id FROM fuel_readings_tbl WHERE id = ${readingId} FOR UPDATE`) as any[])[0]
   if (!locked) throw new FuelError("القراءة غير موجودة", 404)
-  if (Number(locked.status) !== FUEL_READING_STATUS.POSTED) throw new FuelError("القراءة غير مرحّلة")
+  if (Number(locked.status) !== FUEL_READING_STATUS.POSTED) throw new FuelError("القراءة غير معتمدة")
   const postingId = Number(locked.posting_id) || null
   const batch = postingId ? ((await sql`SELECT id, code FROM fuel_readings_tbl WHERE posting_id = ${postingId} FOR UPDATE`) as any[]) : [{ id: readingId }]
   const batchIds = batch.map((row) => Number(row.id))
@@ -592,7 +592,7 @@ export async function unpostFuelReading(request: NextRequest, readingId: number)
     WHERE r.status = 2 AND NOT (r.id = ANY(${batchIds}::int[])) AND l.counter_id IN (SELECT counter_id FROM fuel_reading_lines_tbl WHERE reading_id = ANY(${batchIds}::int[]))
       AND (r.reading_date, r.id) > (SELECT MAX(reading_date), MAX(id) FROM fuel_readings_tbl WHERE id = ANY(${batchIds}::int[]))
     LIMIT 1`) as any[])[0]
-  if (later) throw new FuelError(`توجد قراءة مرحّلة لاحقة لنفس العدادات (${later.code}) — ألغِ ترحيلها أولاً`)
+  if (later) throw new FuelError(`توجد قراءة معتمدة لاحقة لنفس العدادات (${later.code}) — ألغِ اعتمادها أولاً`)
   if (postingId) {
     const invoices = (await sql`SELECT voucher_id FROM fuel_posting_invoices_tbl WHERE posting_id = ${postingId}`) as any[]
     await cancelInvoices(request, invoices.map((row) => Number(row.voucher_id)))

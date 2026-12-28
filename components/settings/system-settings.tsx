@@ -1150,8 +1150,8 @@ export function SystemSettings({ initialSection }: { initialSection?: SettingsSe
             </div>
             <CardContent className="grid gap-3 py-4 md:grid-cols-2">
               {([
-                { key: "fuelAutoPostOnShiftClose", title: "ترحيل الفواتير تلقائيا عند اغلاق الشفت في المحروقات", hint: "عند الإيقاف: يُغلق الشفت «بانتظار الترحيل» ويُرحَّل لاحقاً من شاشة «ترحيل الفواتير»" },
-                { key: "fuelAutoInvoiceOnCoupon", title: "ترحيل الفواتير تلقائيا عند ادخال كوبون في المحروقات", hint: "عند الإيقاف: تُحفظ كوبونات الشفت بلا فاتورة وتُفوتر عند ترحيل الشفت" },
+                { key: "fuelAutoPostOnShiftClose", title: "اعتماد الفواتير تلقائيا عند اغلاق الشفت في المحروقات", hint: "عند الإيقاف: يُغلق الشفت «بانتظار الاعتماد» ويُعتمد لاحقاً من شاشة «اعتماد الفواتير»" },
+                { key: "fuelAutoInvoiceOnCoupon", title: "اعتماد الفواتير تلقائيا عند ادخال كوبون في المحروقات", hint: "عند الإيقاف: تُحفظ كوبونات الشفت بلا فاتورة وتُفوتر عند اعتماد الشفت" },
               ] as const).map((item) => (
                 <label key={item.key} className={`flex cursor-pointer items-start justify-between gap-3 rounded-xl border px-3.5 py-3 transition ${settings[item.key] ? "border-emerald-300 bg-emerald-50/60 dark:border-emerald-800 dark:bg-emerald-950/30" : "bg-background"}`}>
                   <span className="min-w-0">

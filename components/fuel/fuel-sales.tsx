@@ -337,7 +337,7 @@ export default function FuelSales() {
           {/* الكوبونات تُضاف/تُعدَّل في نافذة منفصلة — زر «إضافة كوبون» */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3 shadow-sm">
             <div className="flex items-center gap-2 text-sm"><ReceiptText className="h-4 w-4 text-emerald-600" />{isShift ? tr("كوبونات الشفت") : tr("كوبونات القراءة")}: <b>{sales.length}</b>
-              {!open && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">{isShift ? tr("الشفت مغلق — لا يمكن إضافة أو تعديل كوبوناته") : tr("القراءة مرحّلة — لا يمكن تعديل مبيعاتها")}</span>}
+              {!open && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">{isShift ? tr("الشفت مغلق — لا يمكن إضافة أو تعديل كوبوناته") : tr("القراءة معتمدة — لا يمكن تعديل مبيعاتها")}</span>}
               {open && isShift && <span className="rounded-full bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-800 dark:bg-slate-800/40 dark:text-slate-200">{tr("شفت مفتوح — كوبون الذمم/النقدي يُفوتر فوراً عند الحفظ")}</span>}</div>
             {open && canCreate && <Button onClick={openNewCoupon}><Plus className="me-2 h-4 w-4" />{tr("إضافة كوبون")}</Button>}
           </div>

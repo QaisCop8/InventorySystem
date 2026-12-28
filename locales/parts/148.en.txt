@@ -1,0 +1,130 @@
+{0} unapproved vouchers in the year
+Choose the period and voucher type, then select the vouchers to approve.
+Remove the asset from the books. Depreciation must be approved up to the month before the disposal date first.
+Import prepaid meter top-up sales from the vending system and approve them with a journal
+Approve {0} selected bills as sales invoices?
+Approve batch
+Approve batch {0} with a journal of {1}?
+Voucher approval
+Approve the voucher immediately
+Approve the voucher directly (it appears in the customer's account statement immediately)
+Approve vouchers
+Approve all ({0})
+Approve selected ({0})
+Approve count differences
+Approve the acquisition entry on activation
+Approve all drafts ({0}) as sales invoices?
+Approve and cancel approval
+Approve and cancel approval
+Approve and create the entry
+Approve the differences
+Approve and print
+Approve several due outgoing cheques, creating a separate voucher for each cheque.
+Close and approve shift
+Delivery {0} isn't approved — approve it first then save the invoice
+Delivery {0} is cancelled — choose an approved delivery again or delete its lines from the invoice
+Balances, movement, batches and expiry dates from approved vouchers
+Approval and invoicing
+Estimated = approved quote cost. Actual = product cost in approved production vouchers + debit entries on income-statement accounts with the project's cost center (excluding sales invoices and returns). Amounts in base currency.
+Estimated = approved quote cost. Actual = product cost in approved production vouchers + debit entries on income-statement accounts with the project's cost center (excluding sales invoices and returns). Amounts in base currency.
+Session no. - {0} belongs to {1} — only its owner or someone with the permission to approve counts can do it
+Municipal prepaid (import top-up sales, approve = journal)
+The batch is approved — cancel its journal from the journal voucher screen first
+The batch is already approved
+Serial number {0} has an unapproved transaction in voucher {1} — that voucher must be approved or deleted first
+Serial number {0} has an unapproved transaction in voucher {1} — that voucher must be approved or deleted first
+The voucher is not approved — it can be settled after it is approved.
+The voucher is not approved — it can be settled after it is approved.
+The voucher is approved; do you want to cancel it logically?
+Approved vouchers of the same branch and currency with a remaining amount
+The order is approved in the accounting system; it won't be deleted
+The order is approved in the accounting system; it won't be saved
+Cancel approval of the production voucher? The linked receipt and issue vouchers will be cancelled and the voucher returns to unapproved.
+Cancel approval
+Cancel approval of the production voucher? The linked receipt and issue vouchers will be cancelled and the voucher returns to unapproved.
+Cancel the count document? No differences will be approved.
+The bill is not approved — delete the draft instead of cancelling it
+The invoice is not approved or has no salesman
+The bill is approved — cancel it instead of deleting it
+The invoice is approved in the accounting system; it won't be deleted
+The invoice is approved in the accounting system; it won't be saved
+The entry is not balanced: total debit {0}, total credit {1}. Both sides must be equal before approval.
+Saved and approved
+Supplied = (current − previous) × multiplier. On meter rollover or replacement, type the supplied quantity manually. Billed comes from the month's approved bills plus prepaid units topped up in it.
+first, then choose an approved delivery, and use the arrows to add or remove items from the list.
+first, then choose an approved order, and use the arrows to add or remove items from the list.
+Awaiting approval of differences from the «Approve count» screen
+Awaiting approval of differences from the «Approve count» screen
+Awaiting review and approval
+After a period is locked, no voucher dated inside it can be added, edited, approved, cancelled or deleted — for a specific branch or for all branches.
+The approval date must be within the period or after it
+Confirm voucher approval
+Approval failed
+Unable to load unapproved vouchers
+{0} bills approved
+{0} bills approved, {1} failed
+{0} approved: {1} for {2} assets
+The transaction, inventory and payments were approved
+Batch approved with journal {0}
+Received into stock with production voucher {0} (approved)
+The asset was activated and the acquisition entry approved
+The journal voucher was saved from the attachment (unapproved) — review it then approve it
+The journal voucher was saved from the attachment (unapproved) — review it then approve it
+Approving...
+An error occurred during approval
+Voucher {0} was saved but couldn't be approved: {1}
+Production voucher {0} saved (not approved)
+Production voucher {0} was saved but could not be approved: {1}
+Save and approve
+The invoice was saved from the attachment unapproved ({0} items) — review it then approve it.
+The invoice was saved from the attachment unapproved ({0} items) — review it then approve it.
+A billing run per service and month: drafts for review, then each bill is approved as a sales invoice on the subscription's account
+Will be approved in this run
+The production voucher is approved — cancel its approval first then delete it
+The production voucher is approved — cancel its approval first then delete it
+The production voucher is approved or cancelled and can't be edited — cancel its approval first
+The production voucher is approved or cancelled and can't be edited — cancel its approval first
+The receipt does not exist or is not approved
+Approved production vouchers (work orders)
+{0} vouchers will be approved. Do you want to continue?
+Print a review copy without approval
+A physical count for each branch and warehouse at a cut-off date — by lots, sizes and serial numbers — then approving the differences with adjustment vouchers
+On approval: book serial numbers not counted are issued with the issue voucher, and extra numbers are received with the receipt voucher.
+When an approved receipt is saved, its amount is allocated automatically to the customer’s open sales invoices
+A hospital invoice is approved as a sales invoice for the patient share and another for the insurance share; the payment is a receipt voucher
+Approval failed
+Approved bills
+The run has {0} approved bills — cancel them first
+Two linked approved entries
+All periods — approved receipts of customers with open salesman invoices. No accounting entry is created
+Everything that happened on the vouchers: entry, edit, approval, cancellation, deletion, printing (original/copy/review) and copying — with a copy of the voucher before the edit or deletion.
+There are no unapproved vouchers in the selected period that you have permission to approve.
+No permission to approve this type of voucher
+No approved invoices with a salesman in this period — choose the salesman on the sales invoice to see performance here
+No drafts to approve in this run
+Can't approve: {0}{1} — add the lot with its correct size and count again
+No approved payment voucher is available for this branch and currency. Create and approve a payment voucher for the salesman, then come back.
+No depreciation has been approved yet
+not approved.
+Saved (not approved)
+Review vouchers, their values, approval status and linked accounts
+Review the count sessions and sum their quantities, then approve the differences — after all sessions are finished
+Review before approval
+Partially approved
+Approval result:
+Yes, approve
+Double-click an approved invoice to cancel it
+This voucher type is not supported for approval from this screen
+This voucher was created from production voucher {0} — edit it (or cancel its approval or delete it) from the production voucher screen
+Choose an approved payment voucher of the same branch and currency
+All vouchers must be approved or cancelled before closing the fiscal year
+The count must be finished and the differences reviewed before approval
+Saved as a draft, then activated to approve the acquisition entry and generate the depreciation schedule
+Prevents adding/editing/approving/deleting any voucher dated within the year for all branches (shown in period locks)
+A goods issue voucher for the shortage and a goods receipt voucher for the surplus are created on the count branch at the cut-off date and approved, at the item's average cost on that date — each line with its lot (expiry/lot number/variant), size, piece count and serial numbers.
+There is unapproved depreciation since period {0} — approve the depreciation up to the previous month first
+There is unapproved depreciation since period {0} — approve the depreciation up to the previous month first
+first, then choose an approved delivery, and use the arrows to add or remove items from the list.
+first, then choose an approved order, and use the arrows to add or remove items from the list.
+Unable to load unapproved vouchers
+No differences — the count was approved without adjustment vouchers

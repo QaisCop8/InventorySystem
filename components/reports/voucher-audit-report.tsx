@@ -36,7 +36,7 @@ type Snapshot = { header: Record<string, any>; items: any[]; journal?: any[] }
 type AuditDetail = AuditRow & { before_data: Snapshot | null; after_data: Snapshot | null; names?: Record<string, string> }
 
 const ACTION_LABELS: Record<string, string> = {
-  create: tr("إدخال السند"), update: tr("تعديل السند"), post: tr("ترحيل السند"), cancel: tr("إلغاء السند"), delete: tr("حذف السند"),
+  create: tr("إدخال السند"), update: tr("تعديل السند"), post: tr("اعتماد السند"), cancel: tr("إلغاء السند"), delete: tr("حذف السند"),
   print: tr("طباعة"), print_original: tr("طباعة نسخة أصلية"), print_copy: tr("طباعة نسخة"), print_review: tr("طباعة نسخة غير معتمدة"),
   clone: tr("نسخ السند"), whatsapp: tr("إرسال واتساب"), pdf: tr("حفظ PDF"),
 }
@@ -146,7 +146,7 @@ export default function VoucherAuditReport() {
 
   return <ReportPage loading={loading}>
     <ReportHeader title={tr("تقرير ارشفة السندات")} icon={Archive} category={tr("الرقابة والتدقيق")}
-      description={tr("كل ما حدث على السندات: الإدخال، التعديل، الترحيل، الإلغاء، الحذف، الطباعة (أصلية/نسخة/للتدقيق) والنسخ — مع نسخة السند قبل التعديل أو الحذف.")}
+      description={tr("كل ما حدث على السندات: الإدخال، التعديل، الاعتماد، الإلغاء، الحذف، الطباعة (أصلية/نسخة/للتدقيق) والنسخ — مع نسخة السند قبل التعديل أو الحذف.")}
       actions={<Button onClick={() => void load()} disabled={loading}><RefreshCw className={`me-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</Button>} />
 
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

@@ -138,7 +138,7 @@ export function FuelReport({ view }: { view: View }) {
           <ReportMultiChoice label={tr("الصنف")} options={meta.products} selected={filters.productIds} onChange={(productIds) => setFilters({ ...filters, productIds })} placeholder={tr("كل الأصناف")} />
           {usesSalesman && <ReportMultiChoice label={tr("البائع")} options={meta.salesmen} selected={filters.salesmanIds} onChange={(salesmanIds) => setFilters({ ...filters, salesmanIds })} placeholder={tr("الكل")} />}
           {config.dates !== "to" && (
-            <label className="flex items-center gap-2 self-end pb-2 text-sm"><Checkbox checked={filters.posted} onCheckedChange={(checked) => setFilters({ ...filters, posted: checked === true })} />{tr("القراءات المرحّلة فقط")}</label>
+            <label className="flex items-center gap-2 self-end pb-2 text-sm"><Checkbox checked={filters.posted} onCheckedChange={(checked) => setFilters({ ...filters, posted: checked === true })} />{tr("القراءات المعتمدة فقط")}</label>
           )}
         </div>
         <div className="mt-4 flex justify-end">

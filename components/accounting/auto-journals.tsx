@@ -430,7 +430,7 @@ export function CurrencyTransferJournalPage() {
           </>)}
         </div>
         <ExecutePanel
-          title={tr("تنفيذ التحويل")} subtitle={tr("قيدان مترابطان مرحّلان")} saving={saving}
+          title={tr("تنفيذ التحويل")} subtitle={tr("قيدان مترابطان معتمدان")} saving={saving}
           disabled={!fromAccountId || !toAccountId || !convertAccountId || !(Number(fromAmount) > 0) || !(Number(toAmount) > 0)}
           onExecute={() => void execute()} journals={journals}
           summary={<><PanelLine label={tr("التحويل من")} value={fmt(Number(fromAmount) * Number(fromRate))} /><PanelLine label={tr("التحويل إلى")} value={fmt(Number(toAmount) * Number(toRate))} /><p className="vp-hint">{tr("بعملة الأساس")}</p></>}

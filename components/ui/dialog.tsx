@@ -83,6 +83,15 @@ const classMaxWidth = (className: unknown) => {
   return found || responsive
 }
 
+// الارتفاع كذلك: max-h-[92vh] من ارتفاع المتصفح كله أطول من مساحة التبويب (رأس النظام + شريط التبويبات) فكان أسفل النافذة
+// (زر الحفظ على الجوال) يُقصّ — يبقى حدّ الشاشة لكن لا يتجاوز المساحة
+const confinedMaxHeight = (className: unknown) => {
+  const text = typeof className === "string" ? className : ""
+  const area = /(?:^|\s)!?top-0(?:\s|$)/.test(text) ? "100%" : "calc(100% - 1.5rem)"
+  const match = /(?:^|\s)!?max-h-\[([0-9.]+(?:px|rem|vh|dvh|svh|%))\](?=\s|$)/.exec(text)
+  return match ? `min(${match[1]}, ${area})` : area
+}
+
 interface DialogContentProps extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
   hideCloseButton?: boolean
   inline?: boolean
@@ -137,7 +146,7 @@ const DialogContent = React.forwardRef<
       style={{
         // داخل مساحة الشاشة (confined): لا تتجاوز النافذة عرض المساحة أبداً — w-[96vw] من عرض المتصفح كله (نموذج العملاء)
         // كان أعرض من المساحة بجانب القائمة فيُقصّ طرفاه ويختفي يمينه تحت القائمة الجانبية
-        ...(confined ? { maxWidth: classMaxWidth(className) ? `min(${classMaxWidth(className)}, calc(100% - 1.5rem))` : "calc(100% - 1.5rem)" } : {}),
+        ...(confined ? { maxWidth: classMaxWidth(className) ? `min(${classMaxWidth(className)}, calc(100% - 1.5rem))` : "calc(100% - 1.5rem)", maxHeight: confinedMaxHeight(className) } : {}),
         ...(confined && isLargeTransactionDialog
           ? {
               width: "calc(100% - 1.5rem)",

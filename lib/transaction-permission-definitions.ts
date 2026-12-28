@@ -538,6 +538,13 @@ export const TRANSACTION_PERMISSION_NAME_OVERRIDES: Partial<Record<TransactionFa
   fuel_shift: { create: "فتح شفت محروقات", post: "إغلاق شفت المحروقات وترحيله / إعادة فتحه", delete: "حذف شفت محروقات مفتوح" },
 }
 
+/** اسم الصلاحية كما يُعرض: «ترحيل» صارت «اعتماد» في كل النظام (2026-12-28). الاسم المخزَّن في access_list يبقى كما هو لأن
+ *  المنح يُطابَق بالاسم — لا تُغيِّر الأسماء أعلاه، بل اعرضها عبر هذه الدالة. */
+export const permissionDisplayName = (name: string) => name
+  .replace("(الاعتماد والإغلاق = ترحيل)", "(الاعتماد والإغلاق)")
+  .replace(/(?<![\u0621-\u0652])للترحيل/g, "للاعتماد")
+  .replace(/ترحيل/g, "اعتماد")
+
 export const transactionActionsFor = (family: TransactionFamily): TransactionAction[] =>
   TRANSACTION_FAMILY_ACTIONS[family] ?? (Object.keys(TRANSACTION_ACTION_LABELS) as TransactionAction[])
 

@@ -27,7 +27,7 @@ const errorText = async (response: Response, fallback: string) => String((await 
 const TONES: Record<string, string> = { planned: "slate", in_progress: "amber", completed: "emerald", cancelled: "rose" }
 const isLateOrder = (row: any) => Boolean(row.due_date) && String(row.due_date).slice(0, 10) < today() && ["planned", "in_progress"].includes(row.status)
 const ROLE_LABELS: Record<string, string> = { profile: "قطاع", gasket: "مطاط / جوان", glass: "زجاج", mesh: "شبك", accessory: "إكسسوار", sealant: "سيليكون / عزل", consumable: "مواد استهلاكية" }
-const PRODUCTION_STATUS: Record<number, string> = { 1: "محفوظ (غير مرحّل)", 2: "مرحّل", 3: "ملغى", 4: "قيد المعالجة", 5: "قيد المعالجة" }
+const PRODUCTION_STATUS: Record<number, string> = { 1: "محفوظ (غير معتمد)", 2: "معتمد", 3: "ملغى", 4: "قيد المعالجة", 5: "قيد المعالجة" }
 function Pill({ status }: { status: string }) {
   const label = ALU_WO_STATUSES.find((row) => row.value === status)?.label || status
   return <AluPill tone={TONES[status] || TONES.planned}>{tr(label)}</AluPill>
@@ -96,7 +96,7 @@ export default function AluProduction() {
       applyOrder(data.order); setDraft(null)
       if (body.action === "receive") {
         const code = data.production?.code || ""
-        setNotice(data.post_error ? tr("حُفظ سند الانتاج {0} لكن تعذر ترحيله: {1}", code, data.post_error) : Number(data.production?.status) === 2 ? tr("تم الاستلام للمخزون بسند الانتاج {0} (مرحّل)", code) : tr("حُفظ سند الانتاج {0} (غير مرحّل)", code))
+        setNotice(data.post_error ? tr("حُفظ سند الانتاج {0} لكن تعذر اعتماده: {1}", code, data.post_error) : Number(data.production?.status) === 2 ? tr("تم الاستلام للمخزون بسند الانتاج {0} (معتمد)", code) : tr("حُفظ سند الانتاج {0} (غير معتمد)", code))
       } else if (done) setNotice(done)
       void load()
       return true
@@ -447,7 +447,7 @@ export default function AluProduction() {
                         </div>
                         <div className="flex flex-wrap items-end gap-3">
                           <div className="grid gap-0.5"><Label className="text-[10px]">{tr("تاريخ السند")}</Label><Input type="date" value={receipt.vch_date} onChange={(event) => setReceipt({ ...receipt, vch_date: event.target.value })} className="h-8 w-40" /></div>
-                          {canPostProduction && <label className="flex items-center gap-1.5 pb-1.5 text-xs"><Switch checked={receipt.post} onCheckedChange={(value) => setReceipt({ ...receipt, post: value })} />{tr("ترحيل السند مباشرة")}</label>}
+                          {canPostProduction && <label className="flex items-center gap-1.5 pb-1.5 text-xs"><Switch checked={receipt.post} onCheckedChange={(value) => setReceipt({ ...receipt, post: value })} />{tr("اعتماد السند مباشرة")}</label>}
                           <Button size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700" disabled={!!busy} onClick={() => void receive()}>{busy === "receive" ? <Loader2 className="me-1 h-3.5 w-3.5 animate-spin" /> : <PackageCheck className="me-1 h-3.5 w-3.5" />}{tr("استلام للمخزون")}</Button>
                         </div>
                       </div>

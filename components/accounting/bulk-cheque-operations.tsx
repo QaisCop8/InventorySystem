@@ -24,7 +24,7 @@ const money=amountNumberFormat("ar")
 const config:Record<Mode,{title:string;description:string;operation:string;type:number;targetLabel?:string}>={
  deposit:{title:tr("إيداع الشيكات الواردة"),description:tr("حدد عدة شيكات مستحقة وأودعها بحساب البنك، مع إنشاء سند مستقل لكل شيك."),operation:"deposit",type:1,targetLabel:tr("حساب البنك")},
  endorse:{title:tr("تجيير الشيكات"),description:tr("اختر الشيكات الواردة وحساب المستفيد، وسيُنشأ سند مستقل لكل شيك."),operation:"endorse",type:1,targetLabel:tr("حساب المستفيد")},
- clear_outgoing:{title:tr("إخراج الشيكات الصادرة"),description:tr("رحّل عدة شيكات صادرة مستحقة، مع إنشاء سند مستقل لكل شيك."),operation:"clear_outgoing",type:2},
+ clear_outgoing:{title:tr("إخراج الشيكات الصادرة"),description:tr("اعتمد عدة شيكات صادرة مستحقة، مع إنشاء سند مستقل لكل شيك."),operation:"clear_outgoing",type:2},
 }
 
 function BulkChequeOperation({mode}:{mode:Mode}){

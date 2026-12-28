@@ -16,7 +16,7 @@ import { ReadingSummary } from "./fuel-readings"
 // الترحيل وإصدار الفواتير (كالشامل: ترحيل حسب الفترة والمحطة) — زر واحد يرحّل كل القراءات المفتوحة الظاهرة حسب الفلاتر:
 // لكل محطة فاتورة نقدية واحدة (صافي كل العدادات والقراءات) + فاتورة ذمم واحدة لكل زبون (كل مبيعاته في هذه القراءات).
 // العداد بلا قراءة حالية (لم يعمل) يُرحَّل بكمية صفر. إلغاء ترحيل قراءة يُلغي دفعتها كاملة (الفواتير مشتركة).
-const STATUS_OPTIONS = [{ id: 1, label: tr("مفتوحة (للترحيل)") }, { id: 2, label: tr("مرحّلة") }, { id: 0, label: tr("الكل") }]
+const STATUS_OPTIONS = [{ id: 1, label: tr("مفتوحة (للاعتماد)") }, { id: 2, label: tr("معتمدة") }, { id: 0, label: tr("الكل") }]
 
 type Align = "start" | "center"
 const COLUMNS: { label: string; align: Align }[] = [
@@ -70,7 +70,7 @@ export default function FuelPosting() {
 
   const postAll = async () => {
     if (!openRows.length) return
-    const question = tr("ترحيل {0} قراءة ({1}) وإصدار الفواتير: فاتورة نقدية واحدة لكل محطة + فاتورة واحدة لكل زبون ذمم؟ العدادات بلا قراءة حالية تُرحَّل بكمية صفر.",
+    const question = tr("اعتماد {0} قراءة ({1}) وإصدار الفواتير: فاتورة نقدية واحدة لكل محطة + فاتورة واحدة لكل زبون ذمم؟ العدادات بلا قراءة حالية تُعتمد بكمية صفر.",
       String(openRows.length), openRows.map((row) => row.code).join("، "))
     if (!(await confirmYesNo(question))) return
     setBusy(true); setMessage(null)
@@ -78,7 +78,7 @@ export default function FuelPosting() {
       const response = await fetch("/api/fuel/readings?action=post", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: openRows.map((row) => Number(row.id)) }) })
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(String(data.error || tr("تعذر التنفيذ")))
-      setMessage({ type: "success", text: tr("تم الترحيل وإصدار الفواتير: {0}", (data.invoices || []).map((invoice: any) => `${invoice.vch_code} (${invoice.kind === "cash" ? tr("نقدية") : tr("ذمم")})`).join("، ") || "—") })
+      setMessage({ type: "success", text: tr("تم الاعتماد وإصدار الفواتير: {0}", (data.invoices || []).map((invoice: any) => `${invoice.vch_code} (${invoice.kind === "cash" ? tr("نقدية") : tr("ذمم")})`).join("، ") || "—") })
       notice.success()
       setSelected(null)
       await load()
@@ -87,7 +87,7 @@ export default function FuelPosting() {
 
   const unpost = async () => {
     if (!selected) return
-    const question = tr("إلغاء ترحيل القراءة {0}؟ الفواتير مشتركة مع قراءات الدفعة نفسها فتُلغى كلها وتعود قراءاتها مفتوحة. الفواتير: {1}", selected.code, (selected.invoices || []).map((invoice: any) => invoice.vch_code).join("، ") || "—")
+    const question = tr("إلغاء اعتماد القراءة {0}؟ الفواتير مشتركة مع قراءات الدفعة نفسها فتُلغى كلها وتعود قراءاتها مفتوحة. الفواتير: {1}", selected.code, (selected.invoices || []).map((invoice: any) => invoice.vch_code).join("، ") || "—")
     if (!(await confirmYesNo(question))) return
     setBusy(true); setMessage(null)
     try {
@@ -95,7 +95,7 @@ export default function FuelPosting() {
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(String(data.error || tr("تعذر التنفيذ")))
       setSelected(data.reading)
-      setMessage({ type: "success", text: tr("تم إلغاء الترحيل وإلغاء الفواتير — القراءات المفتوحة: {0}", (data.reopened || []).filter(Boolean).join("، ") || selected.code) })
+      setMessage({ type: "success", text: tr("تم إلغاء الاعتماد وإلغاء الفواتير — القراءات المفتوحة: {0}", (data.reopened || []).filter(Boolean).join("، ") || selected.code) })
       notice.success()
       await load()
     } catch (reason) { setMessage({ type: "error", text: reason instanceof Error ? reason.message : tr("تعذر التنفيذ") }); notice.failure(reason instanceof Error ? reason : tr("تعذر التنفيذ")) } finally { setBusy(false) }
@@ -107,7 +107,7 @@ export default function FuelPosting() {
   return (
     <div dir={appDir()} className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-3 sm:p-4">
       {notice.element}
-      <VoucherListHero title={tr("الترحيل وإصدار الفواتير")} subtitle={tr("ترحيل قراءات الفترة: فاتورة نقدية واحدة لكل محطة، وفاتورة واحدة لكل زبون ذمم لكل القراءات والعدادات")}
+      <VoucherListHero title={tr("الاعتماد وإصدار الفواتير")} subtitle={tr("اعتماد قراءات الفترة: فاتورة نقدية واحدة لكل محطة، وفاتورة واحدة لكل زبون ذمم لكل القراءات والعدادات")}
         category={tr("نظام ادارة محطات الوقود")} icon={FileCheck2}
         actions={<button type="button" onClick={() => void load()} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</button>} />
 
@@ -121,7 +121,7 @@ export default function FuelPosting() {
       {/* دفعة الترحيل: كل القراءات المفتوحة حسب الفلاتر */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3 shadow-sm">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
-          <span>{tr("قراءات مفتوحة للترحيل")}: <b>{openRows.length}</b></span>
+          <span>{tr("قراءات مفتوحة للاعتماد")}: <b>{openRows.length}</b></span>
           {openRows.length > 0 && <>
             <span>{tr("المحطات")}: <b>{openTotals.stations}</b></span>
             <span>{tr("كمية العدادات")}: <b>{num(openTotals.quantity, "qty")}</b></span>
@@ -130,7 +130,7 @@ export default function FuelPosting() {
           </>}
         </div>
         {canPost && <Button onClick={() => void postAll()} disabled={busy || !openRows.length}>
-          {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <FileCheck2 className="me-2 h-4 w-4" />}{tr("ترحيل وإصدار الفواتير")}{openRows.length ? ` (${openRows.length})` : ""}</Button>}
+          {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <FileCheck2 className="me-2 h-4 w-4" />}{tr("اعتماد وإصدار الفواتير")}{openRows.length ? ` (${openRows.length})` : ""}</Button>}
       </div>
       {message && <p role="alert" className={`rounded-xl px-4 py-3 text-sm font-semibold ${message.type === "error" ? "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-200" : "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"}`}>{message.text}</p>}
 
@@ -146,7 +146,7 @@ export default function FuelPosting() {
                   <td className="px-3 py-2 text-center"><span dir="ltr" className="font-mono">{row.reading_date}</span></td>
                   <td className="px-3 py-2 text-center">{row.period}</td>
                   <td className="px-3 py-2">{row.station_name}</td>
-                  <td className="px-3 py-2 text-center">{num(row.counter_quantity, "qty")}{Number(row.missing_count) > 0 && <span className="ms-1 text-xs text-amber-600" title={tr("عدادات بلا قراءة حالية — تُرحَّل بكمية صفر")}>({tr("بلا قراءة")}: {row.missing_count})</span>}</td>
+                  <td className="px-3 py-2 text-center">{num(row.counter_quantity, "qty")}{Number(row.missing_count) > 0 && <span className="ms-1 text-xs text-amber-600" title={tr("عدادات بلا قراءة حالية — تُعتمد بكمية صفر")}>({tr("بلا قراءة")}: {row.missing_count})</span>}</td>
                   <td className="px-3 py-2 text-center">{num(row.counter_amount, "money")}</td>
                   <td className="px-3 py-2 text-center">{num(row.credit_amount, "money")}</td>
                   <td className="px-3 py-2 text-center">{num(row.check_amount, "money")}</td>
@@ -169,7 +169,7 @@ export default function FuelPosting() {
                 <span>{tr("الفترة")}: <b>{selected.period}</b></span>
                 <span>{tr("عدد المبيعات")}: <b>{selected.sales?.length || 0}</b></span>
               </div>
-              {canPost && Number(selected.status) === 2 && <Button variant="outline" onClick={() => void unpost()} disabled={busy} className="border-rose-300 text-rose-700 hover:bg-rose-50">{busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Undo2 className="me-2 h-4 w-4" />}{tr("إلغاء الترحيل")}</Button>}
+              {canPost && Number(selected.status) === 2 && <Button variant="outline" onClick={() => void unpost()} disabled={busy} className="border-rose-300 text-rose-700 hover:bg-rose-50">{busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Undo2 className="me-2 h-4 w-4" />}{tr("إلغاء الاعتماد")}</Button>}
             </div>
             {(selected.invoices || []).length > 0 && (
               <div className="mt-3 overflow-x-auto">

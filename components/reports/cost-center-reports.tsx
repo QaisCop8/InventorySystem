@@ -281,7 +281,7 @@ export function CostCenterReport({ kind }: { kind: CostCenterReportKind }) {
             <Label>{tr("حالة السندات")}</Label>
             <Select value={filters.status} onValueChange={(status) => set({ status })}>
               <SelectTrigger className="rounded-xl"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="all">{tr("المحفوظ والمرحل")}</SelectItem><SelectItem value="posted">{tr("المعتمد فقط")}</SelectItem></SelectContent>
+              <SelectContent><SelectItem value="all">{tr("المحفوظ والمعتمد")}</SelectItem><SelectItem value="posted">{tr("المعتمد فقط")}</SelectItem></SelectContent>
             </Select>
           </div>
           {showsAccountLevel && <div className="space-y-2"><Label>{tr("مستوى الحساب")}</Label><Input type="number" min={0} dir="ltr" value={filters.level} onChange={(event) => set({ level: event.target.value })} className="rounded-xl text-start" placeholder={tr("0 = بدون تحديد")} /></div>}

@@ -558,7 +558,7 @@ export const menuItems: MenuItem[] = [
           { title: tr("الشفتات (فتح / إغلاق)"), section: "fuel-shifts", icon: Timer },
           { title: tr("قراءات العدادات"), section: "fuel-readings", icon: Gauge },
           { title: tr("المبيعات النقدية / الذمم / فحص عداد"), section: "fuel-sales", icon: ReceiptText },
-          { title: tr("الترحيل وإصدار الفواتير"), section: "fuel-posting", icon: FileCheck2 },
+          { title: tr("الاعتماد وإصدار الفواتير"), section: "fuel-posting", icon: FileCheck2 },
         ],
       },
       {
@@ -792,7 +792,7 @@ export const menuItems: MenuItem[] = [
       { title: tr("اختصارات الصفحات"), section: "page-shortcuts", icon: Keyboard },
       { title: tr("إقفال الفترات"), section: "period-locks", icon: Lock },
       { title: tr("إقفال السنة المالية"), section: "year-end-closing", icon: CalendarCheck2 },
-      { title: tr("ترحيل السندات"), section: "voucher-posting-tools", icon: ClipboardList },
+      { title: tr("اعتماد السندات"), section: "voucher-posting-tools", icon: ClipboardList },
       { title: tr("صلاحيات المستخدمين على الحسابات"), section: "account-access", icon: KeyRound },
       { title: tr("تعديل الأصناف"), section: "bulk-items", icon: ListChecks },
       { title: tr("ترحيل من انظمة اخرى"), section: "data-migration", icon: DatabaseZap },

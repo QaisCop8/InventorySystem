@@ -34,7 +34,7 @@ const firstDate = () => `${currentDate().slice(0,4)}-01-01`
 const formatter = amountNumberFormat("ar")
 const emptyMeta:Meta={accounts:[],currencies:[],branches:[],salesmen:[],voucher_types:[],shifts:[]}
 const configs:Record<FinancialReportType,{title:string;description:string;icon:any;accent:string}>={
-  vouchers:{title:tr("تقرير السندات"),description:tr("مراجعة السندات وقيمها وحالة ترحيلها والحسابات المرتبطة بها"),icon:FileText,accent:"bg-emerald-700"},
+  vouchers:{title:tr("تقرير السندات"),description:tr("مراجعة السندات وقيمها وحالة اعتمادها والحسابات المرتبطة بها"),icon:FileText,accent:"bg-emerald-700"},
   transactions:{title:tr("تقرير الحركات"),description:tr("تفاصيل جميع الأسطر المحاسبية مع الحساب المقابل والعملة والفرع"),icon:Activity,accent:"bg-emerald-700"},
   "trial-balance":{title:tr("ميزان المراجعة"),description:tr("الأرصدة الافتتاحية وحركة المدين والدائن والرصيد النهائي لكل حساب"),icon:Scale,accent:"bg-emerald-700"},
   "balance-sheet":{title:tr("الميزانية العمومية"),description:tr("عرض الأصول والالتزامات بحسب البنود المعرفة في شجرة الحسابات"),icon:Landmark,accent:"bg-emerald-700"},

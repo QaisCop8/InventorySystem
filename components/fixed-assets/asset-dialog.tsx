@@ -126,7 +126,7 @@ export function AssetDialog({ open, assetId, assets, lookups, onClose, onChanged
       else id = Number((await api<Row>("/api/fixed-assets", { method: "POST", json: form })).id)
       if (activate) await api(`/api/fixed-assets/${id}/actions`, { method: "POST", json: { action: "activate" } })
       baseline.current = snapshot(form)
-      onChanged(activate ? "تم تفعيل الأصل وترحيل قيد الاقتناء" : "تم حفظ الأصل")
+      onChanged(activate ? "تم تفعيل الأصل واعتماد قيد الاقتناء" : "تم حفظ الأصل")
       if (id !== assetId) onNavigate(id)
       else await load(id)
       return true
@@ -188,7 +188,7 @@ export function AssetDialog({ open, assetId, assets, lookups, onClose, onChanged
             <span className="hidden rounded-lg bg-teal-600 p-1.5 text-white sm:block"><Landmark className="h-4 w-4" /></span>
             <div className="min-w-0 flex-1">
               <DialogTitle className="truncate text-base font-black">{card ? `${card.asset_no} — ${card.name}` : tr("أصل ثابت جديد")}</DialogTitle>
-              <DialogDescription className="truncate text-xs">{card ? `${card.category_name} · ${card.branch_name ?? ""}` : tr("يُحفظ كمسودة ثم يُفعَّل لترحيل قيد الاقتناء وتوليد جدول الإهلاك")}</DialogDescription>
+              <DialogDescription className="truncate text-xs">{card ? `${card.category_name} · ${card.branch_name ?? ""}` : tr("يُحفظ كمسودة ثم يُفعَّل لاعتماد قيد الاقتناء وتوليد جدول الإهلاك")}</DialogDescription>
             </div>
             <StatusBadge status={status} />
             {editable && <Button size="sm" className="shrink-0 bg-teal-600 hover:bg-teal-700" disabled={saving || !form.name || !form.category_id} onClick={() => void save(true)}>
@@ -259,7 +259,7 @@ export function AssetDialog({ open, assetId, assets, lookups, onClose, onChanged
                   <AccountField value={form.credit_account_id} disabled={!editable} onChange={value => set({ credit_account_id: value })} />
                 </Field>
                 <label className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm @3xl:col-span-2">
-                  <span><b className="block">{tr("ترحيل قيد الاقتناء عند التفعيل")}</b><small className="text-slate-500">{tr("أوقفه إذا كانت التكلفة مسجلة مسبقاً على حساب الأصل")}</small></span>
+                  <span><b className="block">{tr("اعتماد قيد الاقتناء عند التفعيل")}</b><small className="text-slate-500">{tr("أوقفه إذا كانت التكلفة مسجلة مسبقاً على حساب الأصل")}</small></span>
                   <Switch checked={form.post_acquisition_journal !== false} disabled={!editable} onCheckedChange={value => set({ post_acquisition_journal: value })} />
                 </label>
               </div>

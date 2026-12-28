@@ -115,7 +115,7 @@ export default function YearEndClosing() {
         icon={CalendarCheck2}
         category={tr("أدوات")}
         title={tr("إقفال السنة المالية")}
-        subtitle={tr("يرحّل صافي الإيرادات والمصروفات إلى حساب الأرباح المدورة، ويقفل سندات السنة، وتنتقل أرصدة الميزانية للسنة الجديدة.")}
+        subtitle={tr("ينقل صافي الإيرادات والمصروفات إلى حساب الأرباح المدورة، ويقفل سندات السنة، وتنتقل أرصدة الميزانية للسنة الجديدة.")}
         actions={<Button variant="outline" onClick={() => void loadHistory()} className="border-white/30 bg-white/15 text-white hover:bg-white/25 hover:text-white"><RefreshCw className="me-2 h-4 w-4" />{tr("تحديث")}</Button>}
       />
 
@@ -144,7 +144,7 @@ export default function YearEndClosing() {
             </div>
             <label className="flex items-start gap-2 rounded-xl border p-3 text-sm">
               <input type="checkbox" className="mt-0.5 h-4 w-4" checked={lockYear} onChange={(event) => setLockYear(event.target.checked)} />
-              <span><b>{tr("إقفال سندات السنة")}</b><span className="block text-xs text-muted-foreground">{tr("يمنع إضافة/تعديل/ترحيل/حذف أي سند بتاريخ داخل السنة لكل الفروع (يظهر في إقفال الفترات)")}</span></span>
+              <span><b>{tr("إقفال سندات السنة")}</b><span className="block text-xs text-muted-foreground">{tr("يمنع إضافة/تعديل/اعتماد/حذف أي سند بتاريخ داخل السنة لكل الفروع (يظهر في إقفال الفترات)")}</span></span>
             </label>
             <label className="flex items-start gap-2 rounded-xl border p-3 text-sm">
               <input type="checkbox" className="mt-0.5 h-4 w-4" checked={advanceYear} onChange={(event) => setAdvanceYear(event.target.checked)} />
@@ -249,7 +249,7 @@ export default function YearEndClosing() {
             <CheckCircle2 className="h-12 w-12 text-emerald-500" />
             <div className="text-lg font-bold">{tr("تم إقفال السنة المالية ")}{year}</div>
             <div className="text-sm text-muted-foreground">
-              {result.net_result >= 0 ? tr("صافي الربح") : tr("صافي الخسارة")} <b className="font-mono">{money(Math.abs(result.net_result))}</b>{tr(" رُحّل لحساب الأرباح المدورة — القيود: ")}{result.journals.map((journal) => `${journal.code} (${journal.branch_name})`).join("، ")}
+              {result.net_result >= 0 ? tr("صافي الربح") : tr("صافي الخسارة")} <b className="font-mono">{money(Math.abs(result.net_result))}</b>{tr(" نُقل لحساب الأرباح المدورة — القيود: ")}{result.journals.map((journal) => `${journal.code} (${journal.branch_name})`).join("، ")}
             </div>
             <Button variant="outline" onClick={restart}>{tr("إقفال سنة أخرى")}</Button>
           </CardContent>

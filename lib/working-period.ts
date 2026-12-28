@@ -51,7 +51,7 @@ export async function ensureWorkingPeriodGuard() { return runSchemaOnce("lib/wor
           AND (l.branch_id IS NULL OR l.branch_id = p_branch)
         ORDER BY l.branch_id NULLS FIRST, l.from_date LIMIT 1;
       IF NOT FOUND THEN RETURN NULL; END IF;
-      RETURN format('الفترة من %s إلى %s مقفلة%s — لا يمكن إضافة أو تعديل أو ترحيل أو حذف سند بتاريخ %s (إقفال الفترات)',
+      RETURN format('الفترة من %s إلى %s مقفلة%s — لا يمكن إضافة أو تعديل أو اعتماد أو حذف سند بتاريخ %s (إقفال الفترات)',
         to_char(v_lock.from_date, 'YYYY-MM-DD'), to_char(v_lock.to_date, 'YYYY-MM-DD'),
         CASE WHEN v_lock.branch_id IS NULL THEN ' لكل الفروع' ELSE ' للفرع ' || COALESCE(v_lock.branch_name, v_lock.branch_id::text) END,
         to_char(p_date, 'YYYY-MM-DD'));
@@ -144,7 +144,7 @@ export async function ensureWorkingPeriodGuard() { return runSchemaOnce("lib/wor
       IF TG_OP IN ('INSERT', 'UPDATE') THEN
         v_error := COALESCE(working_period_violation(NEW.vch_date::date), period_lock_violation(NEW.vch_date::date, NEW.branch_id));
         IF v_error IS NOT NULL THEN RAISE EXCEPTION '%', v_error USING ERRCODE = 'P0001'; END IF;
-        -- ملاحظة السند: عند الإنشاء والتعديل فقط (الترحيل/الإلغاء يغيّران الحالة فلا يُفحصان)
+        -- ملاحظة السند: عند الإنشاء والتعديل فقط (الاعتماد/الإلغاء يغيّران الحالة فلا يُفحصان)
         IF COALESCE(NEW.status, 1) <> 3 AND (TG_OP = 'INSERT' OR COALESCE(OLD.status, 1) = COALESCE(NEW.status, 1)) THEN
           v_error := voucher_note_violation(to_jsonb(NEW));
           IF v_error IS NOT NULL THEN RAISE EXCEPTION '%', v_error USING ERRCODE = 'P0001'; END IF;

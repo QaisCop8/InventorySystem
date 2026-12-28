@@ -132,7 +132,7 @@ function StockCountList({ onOpen }: { onOpen: (id: number) => void }) {
     <div className="space-y-5" dir={appDir()}>
       <VoucherListHero
         title={tr("جرد المخازن")}
-        subtitle={tr("عدّ فعلي لكل فرع ومستودع بتاريخ قطع — بالدفعات والمقاسات والأرقام التسلسلية — ثم ترحيل الفروقات بسندات تسوية")}
+        subtitle={tr("عدّ فعلي لكل فرع ومستودع بتاريخ قطع — بالدفعات والمقاسات والأرقام التسلسلية — ثم اعتماد الفروقات بسندات تسوية")}
         category={tr("ادارة الاصناف")}
         icon={ClipboardCheck}
         addLabel={tr("جرد جديد")}
@@ -142,7 +142,7 @@ function StockCountList({ onOpen }: { onOpen: (id: number) => void }) {
 
       <VoucherStats stats={[
         { label: tr("قيد الجرد"), value: totals.open },
-        { label: tr("بانتظار المراجعة والترحيل"), value: totals.review },
+        { label: tr("بانتظار المراجعة والاعتماد"), value: totals.review },
         { label: tr("معتمدة"), value: totals.posted },
       ]} />
 
@@ -622,7 +622,7 @@ function StockCountEditor({ countId, onBack }: { countId: number; onBack: () => 
               </>
             )}
             {(count.status === 1 || count.status === 2) && (
-              <HeaderButton icon={XCircle} label={tr("إلغاء الجرد")} onClick={() => setConfirm({ message: tr("إلغاء وثيقة الجرد؟ لن تُرحَّل أي فروقات."), run: () => void runAction("cancel", {}, "أُلغي الجرد") })} disabled={busy} />
+              <HeaderButton icon={XCircle} label={tr("إلغاء الجرد")} onClick={() => setConfirm({ message: tr("إلغاء وثيقة الجرد؟ لن تُعتمد أي فروقات."), run: () => void runAction("cancel", {}, "أُلغي الجرد") })} disabled={busy} />
             )}
             {count.status !== 3 && (
               <HeaderButton icon={Trash2} label={tr("حذف")} onClick={() => setConfirm({
@@ -654,7 +654,7 @@ function StockCountEditor({ countId, onBack }: { countId: number; onBack: () => 
           </span>
         ))}
         {!count.sessions.length && <span className="text-muted-foreground">{tr("لا توجد جلسات بعد")}</span>}
-        {count.status === 2 && <span className="ms-auto font-bold text-[#8a5a00] dark:text-[#e3b04b]">{tr("بانتظار الاعتماد وترحيل الفروقات من شاشة «اعتماد الجرد»")}</span>}
+        {count.status === 2 && <span className="ms-auto font-bold text-[#8a5a00] dark:text-[#e3b04b]">{tr("بانتظار اعتماد الفروقات من شاشة «اعتماد الجرد»")}</span>}
       </div>
 
       {/* شريط المسح + الملخص */}
@@ -971,7 +971,7 @@ function SerialDialog({ line, countId, editable, hidden, onClose, onChanged }: {
               </label>
             )) : <div className="py-8 text-center text-sm text-muted-foreground">{hidden ? tr("لم يُمسح أي رقم بعد") : tr("لا توجد أرقام")}</div>}
           </div>
-          <p className="text-xs text-muted-foreground">{tr("عند الترحيل: الأرقام الدفترية غير المجرودة تُخرَج بسند الإخراج، والأرقام الزائدة تُدخَل بسند الإدخال.")}</p>
+          <p className="text-xs text-muted-foreground">{tr("عند الاعتماد: الأرقام الدفترية غير المجرودة تُخرَج بسند الإخراج، والأرقام الزائدة تُدخَل بسند الإدخال.")}</p>
         </div>
       </DialogContent>
     </Dialog>
@@ -1095,7 +1095,7 @@ export function PostDialog({ open, onOpenChange, summary, onPost }: {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent dir={appDir()} className="txn-labels max-w-lg">
-        <DialogHeader><DialogTitle className="text-lg font-bold">{tr("ترحيل فروقات الجرد")}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle className="text-lg font-bold">{tr("اعتماد فروقات الجرد")}</DialogTitle></DialogHeader>
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 rounded-xl bg-muted/40 p-3 text-sm">
             <div>{tr("زيادة: ")}<b className="text-primary">{summary.surplusLines}{tr(" سطر — ")}{money(summary.surplusValue)}</b></div>
@@ -1122,7 +1122,7 @@ export function PostDialog({ open, onOpenChange, summary, onPost }: {
               <label className="flex cursor-pointer items-center gap-2"><input type="radio" className="accent-primary" checked={uncounted === "zero"} onChange={() => setUncounted("zero")} />{tr("اعتبار كميتها صفراً (تُخرَج كعجز)")}</label>
             </div>
           )}
-          <p className="text-xs text-muted-foreground">{tr("يُنشأ سند اخراج بضاعة للعجز وسند ادخال بضاعة للزيادة على فرع الجرد وبتاريخ القطع ومرحّلين، بتكلفة متوسط الصنف بذلك التاريخ — كل سطر بدفعته (صلاحية/رقم تشغيلي/متغير) ومقاسه وعدد قطعه وأرقامه التسلسلية.")}</p>
+          <p className="text-xs text-muted-foreground">{tr("يُنشأ سند اخراج بضاعة للعجز وسند ادخال بضاعة للزيادة على فرع الجرد وبتاريخ القطع ومعتمدين، بتكلفة متوسط الصنف بذلك التاريخ — كل سطر بدفعته (صلاحية/رقم تشغيلي/متغير) ومقاسه وعدد قطعه وأرقامه التسلسلية.")}</p>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>{tr("إلغاء")}</Button>
             <Button disabled={saving}
@@ -1131,7 +1131,7 @@ export function PostDialog({ open, onOpenChange, summary, onPost }: {
                 try { await onPost({ in_book_id: Number(inBook) || null, out_book_id: Number(outBook) || null, uncounted }) }
                 finally { setSaving(false) }
               }}>
-              {saving ? tr("جاري الترحيل...") : tr("ترحيل")}
+              {saving ? tr("جاري الاعتماد...") : tr("اعتماد")}
             </Button>
           </div>
         </div>

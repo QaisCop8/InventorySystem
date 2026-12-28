@@ -562,7 +562,7 @@ async function requireDepreciationPostedBefore(bookId: number, period: string) {
     SELECT COUNT(*)::int AS count, MIN(period) AS first FROM fa_depreciation_schedule_tbl
     WHERE book_id = ${bookId} AND status = 'PLANNED' AND period < ${period}
   `)[0]
-  if (Number(pending?.count) > 0) fail(`يوجد إهلاك غير معتمد منذ الفترة ${pending.first} — رحّل الإهلاك حتى الشهر السابق أولاً`)
+  if (Number(pending?.count) > 0) fail(`يوجد إهلاك غير معتمد منذ الفترة ${pending.first} — اعتمد الإهلاك حتى الشهر السابق أولاً`)
 }
 
 export async function disposeAsset(id: number, input: AssetInput, userId: string) {
@@ -632,8 +632,8 @@ export async function depreciationCandidates(filter: RunFilter) {
 }
 
 export async function postDepreciationRun(filter: RunFilter & { postingDate: string; notes?: string }, userId: string) {
-  const postingDate = requireDate(filter.postingDate, "تاريخ الترحيل")
-  if (periodOf(postingDate) < filter.period) fail("تاريخ الترحيل يجب أن يكون ضمن الفترة أو بعدها")
+  const postingDate = requireDate(filter.postingDate, "تاريخ الاعتماد")
+  if (periodOf(postingDate) < filter.period) fail("تاريخ الاعتماد يجب أن يكون ضمن الفترة أو بعدها")
   await sql`SELECT pg_advisory_xact_lock(hashtext(${`fixed-assets-depreciation:${filter.bookType ?? "ACCOUNTING"}`}))`
   const lines = await depreciationCandidates(filter)
   if (!lines.length) fail("لا يوجد إهلاك مخطط غير معتمد حتى هذه الفترة")

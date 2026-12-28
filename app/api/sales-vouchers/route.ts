@@ -295,8 +295,8 @@ const validateSourceInvoice = async (itemsOrData: any, maybeData?: any, excludeV
       for (const row of linked) {
         const code = row.vch_code || `#${row.voucher_id}`
         if (!allowedTypes.includes(Number(row.vch_type))) return `السند ${code} ليس ${vchType === PURCHASE_INVOICE_VCH_TYPE ? "إرسالية مشتريات" : "إرسالية مبيعات"} — لا يمكن الفوترة منه بهذا النوع من الفواتير`
-        if (Number(row.status) === 3) return `الإرسالية ${code} ملغاة — أعد اختيار إرسالية مرحّلة أو احذف أسطرها من الفاتورة`
-        if (Number(row.status) !== 2) return `الإرسالية ${code} غير مرحّلة — رحّلها أولاً ثم احفظ الفاتورة`
+        if (Number(row.status) === 3) return `الإرسالية ${code} ملغاة — أعد اختيار إرسالية معتمدة أو احذف أسطرها من الفاتورة`
+        if (Number(row.status) !== 2) return `الإرسالية ${code} غير معتمدة — اعتمدها أولاً ثم احفظ الفاتورة`
         if (Number(row.account_id) !== Number(data.account_id)) return `الإرسالية ${code} لعميل/مورد آخر — حساب الفاتورة يجب أن يطابق حساب الإرسالية (لا تغيّر العميل بعد اختيار الإرسالية)`
         if (Number(row.branch_id) !== Number(data.branch_id)) return `الإرسالية ${code} من فرع آخر — فرع الفاتورة يجب أن يطابق فرع الإرسالية`
       }

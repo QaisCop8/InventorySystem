@@ -394,7 +394,7 @@ export default function InvoiceFromOrderPopup({
         }}
       >
         <div className="flex h-full min-h-0 flex-col bg-slate-50" dir={appDir()}>
-          <SearchDialogHeader title={title} subtitle={<>{tr("اختر ")}{isSalesInvoice ? tr("العميل") : tr("المورد")}{tr(" أولاً ثم حدد طلبية مرحَلة، ثم استخدم الأسهم لإضافة أو إزالة العناصر من القائمة.")}</>} onClose={() => handleClose()} />
+          <SearchDialogHeader title={title} subtitle={<>{tr("اختر ")}{isSalesInvoice ? tr("العميل") : tr("المورد")}{tr(" أولاً ثم حدد طلبية معتمدة، ثم استخدم الأسهم لإضافة أو إزالة العناصر من القائمة.")}</>} onClose={() => handleClose()} />
 
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-slate-50/70 p-3 sm:p-5">
             <div className="grid gap-3 sm:grid-cols-2">

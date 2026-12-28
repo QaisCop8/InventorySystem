@@ -1,0 +1,108 @@
+{0} unposted vouchers in the year
+Lab/radiology fees are posted in a separate journal once the item is billed and has a final result.
+Choose the period and voucher type, then select the vouchers to post.
+Remove the asset from the books. Depreciation must be posted up to the month before the disposal date first.
+Import prepaid meter top-up sales from the vending system and post them with a journal
+Approve the differences
+Close and post shift
+Delivery {0} isn't posted — post it first then save the invoice
+Delivery {0} is cancelled — choose a posted delivery again or delete its lines from the invoice
+Balances, movement, batches and expiry dates from posted vouchers
+Posting and invoicing
+Estimated = approved quote cost. Actual = product cost in posted production vouchers + debit entries on income-statement accounts with the project's cost center (excluding sales invoices and returns). Amounts in base currency.
+Session no. - {0} belongs to {1} — only its owner or someone with the post count permission can do it
+Municipal prepaid (import top-up sales, post = journal)
+The batch is posted — cancel its journal from the journal voucher screen first
+The batch is already posted
+Serial number {0} has an unapproved transaction in voucher {1} — that voucher must be posted or deleted first
+The voucher is not approved — it can be settled after it is posted.
+The voucher is posted; do you want to cancel it logically?
+Unpost
+Unpost the production voucher? The linked receipt and issue vouchers will be cancelled and the voucher returns to unapproved.
+Cancel the count document? No differences will be posted.
+The bill is not posted — delete the draft instead of cancelling it
+The bill is posted — cancel it instead of deleting it
+The entry is not balanced: total debit {0}, total credit {1}. Both sides must be equal before posting.
+Saved and posted
+Supplied = (current − previous) × multiplier. On meter rollover or replacement, type the supplied quantity manually. Billed comes from the month's posted bills plus prepaid units topped up in it.
+Awaiting approval and posting of differences from the «Approve count» screen
+Awaiting review and posting
+After a period is locked, no voucher dated inside it can be added, edited, posted, cancelled or deleted — for a specific branch or for all branches.
+The posting date must be within the period or after it
+Confirm voucher posting
+Post {0} selected bills as sales invoices?
+Post batch
+Post batch {0} with a journal of {1}?
+Voucher posting
+Post the voucher immediately
+Post the voucher directly (it appears in the customer's account statement immediately)
+Post vouchers
+Post all ({0})
+Post selected ({0})
+Post count differences
+Post the acquisition entry on activation
+Post all drafts ({0}) as sales invoices?
+Post and unpost
+Post and unpost
+Post and create the entry
+Post and print
+Added automatically when any table in this location is opened, at its price in the price category, and posted to the "sales account" defined in the service.
+Posting failed
+Received into stock with production voucher {0} (posted)
+{0} bills posted
+{0} bills posted, {1} failed
+{0} posted: {1} for {2} assets
+The transaction, inventory and payments were posted
+Batch posted with journal {0}
+The asset was activated and the acquisition entry posted
+The journal voucher was saved from the attachment (unapproved) — review it then post it
+Posting...
+An error occurred while posting
+Voucher {0} was saved but couldn't be posted: {1}
+Production voucher {0} saved (not posted)
+Production voucher {0} was saved but could not be posted: {1}
+Save and post
+The invoice was saved from the attachment unapproved ({0} items) — review it then post it.
+A billing run per service and month: drafts for review, then each bill is posted as a sales invoice on the subscription's account
+Post several due outgoing cheques, creating a separate voucher for each cheque.
+Will be posted in this run
+The production voucher is approved — unpost it first then delete it
+The production voucher is approved or cancelled and can't be edited — unpost it first
+Posted production vouchers (work orders)
+{0} vouchers will be posted. Do you want to continue?
+Print a review copy without posting
+A physical count for each branch and warehouse at a cut-off date — by lots, sizes and serial numbers — then posting the differences with adjustment vouchers
+On posting: book serial numbers not counted are issued with the issue voucher, and extra numbers are received with the receipt voucher.
+When a visit is billed an automatic journal is posted: debit the doctor fees expense account / credit the doctor's account. The percentage applies to the line value before invoice discount; the fixed amount applies to new consultations only (not follow-ups).
+A hospital invoice is posted as a sales invoice for the patient share and another for the insurance share; the payment is a receipt voucher
+Posting failed
+Posted bills
+The run has {0} posted bills — cancel them first
+Two linked posted entries
+Everything that happened on the vouchers: entry, edit, posting, cancellation, deletion, printing (original/copy/review) and copying — with a copy of the voucher before the edit or deletion.
+There are no unposted vouchers in the selected period that you have permission to post.
+No permission to post this type of voucher
+No drafts to post in this run
+Can't post: {0}{1} — add the lot with its correct size and count again
+not posted.
+No depreciation has been posted yet
+Saved (not posted)
+Review vouchers, their values, posting status and linked accounts
+Review the count sessions and sum their quantities, then post the differences — after all sessions are finished
+Review before posting
+Partially posted
+Posting result:
+Yes, post
+Double-click a posted invoice to cancel it
+This voucher type is not supported for posting from this screen
+This voucher was created from production voucher {0} — edit it (or unpost/delete it) from the production voucher screen
+The count must be finished and the differences reviewed before posting
+All vouchers must be posted or cancelled before closing the fiscal year
+Saved as a draft, then activated to post the acquisition entry and generate the depreciation schedule
+Posts net revenue and expenses to the retained earnings account, locks the year's vouchers, and carries balance-sheet balances to the new year.
+Prevents adding/editing/posting/deleting any voucher dated within the year for all branches (shown in period locks)
+A goods issue voucher for the shortage and a goods receipt voucher for the surplus are created on the count branch at the cut-off date and posted, at the item's average cost on that date — each line with its lot (expiry/lot number/variant), size, piece count and serial numbers.
+There is unapproved depreciation since period {0} — post the depreciation up to the previous month first
+Not editable
+No differences — the count was posted without adjustment vouchers
+Posted to the retained earnings account — entries:

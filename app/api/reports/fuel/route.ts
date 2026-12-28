@@ -122,7 +122,7 @@ export async function GET(request: NextRequest) {
             COALESCE(sm.name, 'بلا بائع') AS salesman_name, COALESCE(co.quantity, 0)::float AS counter_quantity, COALESCE(co.amount, 0)::float AS counter_amount,
             COALESCE(sa.credit_amount, 0)::float AS credit_amount, COALESCE(sa.check_amount, 0)::float AS check_amount, COALESCE(sa.cash_amount, 0)::float AS cash_coupons_amount,
             (COALESCE(co.amount, 0) - COALESCE(sa.credit_amount, 0) - COALESCE(sa.check_amount, 0) + COALESCE(sa.outside_cash, 0))::float AS net_cash,
-            CASE WHEN rd.status = 2 THEN 'مرحّلة' ELSE 'مفتوحة' END AS status_name
+            CASE WHEN rd.status = 2 THEN 'معتمدة' ELSE 'مفتوحة' END AS status_name
           FROM keys k JOIN rd ON rd.id = k.reading_id JOIN fuel_stations_tbl s ON s.id = rd.station_id
           LEFT JOIN counter co ON co.reading_id = k.reading_id AND co.salesman_id IS NOT DISTINCT FROM k.salesman_id
           LEFT JOIN sales sa ON sa.reading_id = k.reading_id AND sa.salesman_id IS NOT DISTINCT FROM k.salesman_id
@@ -206,7 +206,7 @@ export async function GET(request: NextRequest) {
             CASE f.sale_type WHEN 1 THEN 'ذمم' WHEN 2 THEN 'نقدي' ELSE 'فحص عداد' END AS sale_type_name, f.coupon_no, f.manual_no, COALESCE(c.name, 'خارج العداد') AS counter_name,
             p.product_name, a.code AS account_code, COALESCE(a.name, f.customer_name) AS account_name, f.car_no, f.car_type, f.driver,
             f.quantity::float AS quantity, f.list_price::float AS list_price, f.price::float AS price, f.amount::float AS amount, sm.name AS salesman_name,
-            CASE WHEN rd.status = 2 THEN 'مرحّلة' ELSE 'مفتوحة' END AS status_name
+            CASE WHEN rd.status = 2 THEN 'معتمدة' ELSE 'مفتوحة' END AS status_name
           ${saleBase} WHERE TRUE${view === "outside" ? " AND f.counter_id IS NULL" : ""}${productFilter("f")}${salesmanFilter("f.salesman_id")}
           ORDER BY f.sale_date, rd.id, f.id`
         break

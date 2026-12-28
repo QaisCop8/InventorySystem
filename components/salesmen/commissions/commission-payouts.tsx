@@ -12,7 +12,7 @@ import { printReportFrom } from "@/lib/voucher-print/report-print"
 import { CommissionPage, commissionGet, commissionPost, Empty, errorText, Field, FilterBar, FormDialog, money, NumberInput, openSection, Panel, SOURCE_LABELS, today, useCommissionMeta, useCommissionView, useFilters, type Row } from "./commission-shared"
 
 // كشوف وصرف العمولات: رصيد كل مندوب (كل الفترات)، صرف ينشئ سند صرف جديداً لحساب المندوب ومبلغه يُوزَّع تلقائياً على أقدم العمولات، وكشف حساب للطباعة.
-const ACTIONS: Record<string, string> = { approve: "اعتماد", post: "ترحيل", pay: "صرف", cancel: "إلغاء" }
+const ACTIONS: Record<string, string> = { approve: "اعتماد", post: "اعتماد السند", pay: "صرف", cancel: "إلغاء" }
 
 function PayDialog({ row, onClose, onPaid }: { row: Row; onClose: () => void; onPaid: (notice: string) => void }) {
   const { user } = useAuth()

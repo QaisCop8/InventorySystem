@@ -288,7 +288,7 @@ export function ProductReports() {
         icon={Package}
         category={tr("تقارير الأصناف")}
         title={tr("تقارير الأصناف والمخزون")}
-        description={tr("الأرصدة والحركة والدفعات والصلاحيات من السندات المرحّلة")}
+        description={tr("الأرصدة والحركة والدفعات والصلاحيات من السندات المعتمدة")}
         actions={<>
           <Button variant="outline" onClick={() => openSectionInNewTab("stock-counts")}><ClipboardList className="me-2 h-4 w-4" />{tr("جرد المخزون")}</Button>
           {canUse(SECTIONS[tab], "export") && <Button variant="outline" onClick={() => void exportRows()} disabled={!rows.length || loading}><Download className="me-2 h-4 w-4" />{tr("تصدير Excel")}</Button>}
