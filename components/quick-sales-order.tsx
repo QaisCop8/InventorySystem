@@ -483,7 +483,7 @@ export function QuickSalesOrder({ open, onOpenChange, onOrderSaved }: QuickSales
               <div className="md:col-span-2">
                 <div className="relative">
                   <StickyNote className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={tr("ملاحظات")} className="h-11 rounded-xl ps-9 text-start" />
+                  <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={tr("ملاحظات")} className="h-11 !max-w-none rounded-xl ps-9 text-start" />
                 </div>
               </div>
             </div>
