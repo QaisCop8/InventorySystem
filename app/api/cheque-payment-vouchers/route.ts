@@ -1,5 +1,6 @@
 import { NextResponse,type NextRequest } from "next/server"
 import { validateLeafAccounts } from "@/lib/leaf-accounts"
+import { accountLimitsResponse } from "@/lib/account-limits"
 import { validateAccountStops } from "@/lib/account-stops"
 import { withVoucherAudit } from "@/lib/voucher-audit"
 import sql,{withTenantTransaction} from "@/lib/database"
@@ -80,6 +81,9 @@ async function postHandler(request:NextRequest){
     const currencyId=Number(chosen[0].currency_id),rate=Number(chosen[0].rate||1)
     // allow_trans_with_diff_curr: 0 = مسموح بلا تنبيه، 1 = مسموح مع تنبيه، 2 = ممنوع (كان الفحص معكوساً: يمنع 0 ويسمح 2)
     if(account.currency_id!=null&&Number(account.currency_id)!==currencyId&&Number(account.allow_trans_with_diff_curr)===2)return NextResponse.json({error:"عملة الحساب تختلف عن عملة الشيكات ولا يسمح الحساب بالحركة بعملة مختلفة"},{status:400})
+    const movement=(account_id:number,credit_debit:number,amount:number)=>({account_id,credit_debit,amount,currency_id:currencyId,rate})
+    const limitResponse=await accountLimitsResponse({request,rows:chosen.flatMap((c:any)=>[movement(accountId,1,Number(c.amount||0)),movement(Number(c.current_account_id),2,Number(c.amount||0))]),userId:authorization.userId,branchId:authorization.branchId})
+    if(limitResponse)return limitResponse
     const bookId=Number(data.vch_book_id)||0
     if(!await resolveVoucherBookName(bookId))return NextResponse.json({error:"يجب اختيار دفتر السندات"},{status:400})
     const code=String(data.vch_code||"").trim().toUpperCase()

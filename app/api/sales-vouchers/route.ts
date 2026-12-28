@@ -30,6 +30,7 @@ import {
   DELIVERY_PAY_VCH_TYPE,
   validateItemAccounts,
   buildSalesVoucherJournalRows,
+  balanceInvoiceBaseAmounts,
   saveJournalRows,
   linkSalesVoucherItemsToJournals,
   validateJournalAccountCurrencies,
@@ -49,6 +50,7 @@ import { validateNegativeStock } from "@/lib/negative-stock-guard"
 import { allocateOutgoingLots, fillReturnLots, validateIncomingLots, validateLotAvailability, validateLotRemoval } from "@/lib/expiry-lot-guard"
 import { computeVoucherTax } from "@/lib/item-vat"
 import { itemLevelVatEnabled, itemVatRates } from "@/lib/item-vat-server"
+import { accountLimitsResponse } from "@/lib/account-limits"
 import { creditIncreasesFromJournal, validateCustomerCreditLimit } from "@/lib/credit-limit"
 import { queueAutoSms, voucherDocKey } from "@/lib/sms"
 
@@ -528,6 +530,7 @@ async function postHandler(request: NextRequest) {
           ]
         }
       }
+      balanceInvoiceBaseAmounts(journalRows, journalTypes.itemJournalType)
       const currencyError = await validateJournalAccountCurrencies(journalRows, data.currency_id ? Number(data.currency_id) : null)
       if (currencyError) return NextResponse.json({ error: currencyError }, { status: 400 })
       const stopError = await validateAccountStops([data.account_id, ...journalRows.map((row: any) => row.account_id)], vchType, data.vch_date)
@@ -545,6 +548,8 @@ async function postHandler(request: NextRequest) {
         })
         if (creditError) return NextResponse.json({ error: creditError }, { status: 400 })
       }
+      const limitResponse = await accountLimitsResponse({ request, rows: journalRows, userId: authorization.userId, branchId: authorization.branchId, checkCustomers: vchType !== SALES_INVOICE_VCH_TYPE })
+      if (limitResponse) return limitResponse
     }
 
     const amount = Math.round(breakdown.total * 100) / 100
@@ -799,6 +804,7 @@ async function putHandler(request: NextRequest) {
           breakdown.discount,
           breakdown.total,
         )
+        balanceInvoiceBaseAmounts(journalRows, journalTypes.itemJournalType)
         const currencyError = await validateJournalAccountCurrencies(journalRows, data.currency_id ? Number(data.currency_id) : null)
         if (currencyError) return NextResponse.json({ error: currencyError }, { status: 400 })
         const stopError = await validateAccountStops([data.account_id, ...journalRows.map((row: any) => row.account_id)], vchType, data.vch_date)
@@ -813,6 +819,8 @@ async function putHandler(request: NextRequest) {
           })
           if (creditError) return NextResponse.json({ error: creditError }, { status: 400 })
         }
+        const limitResponse = await accountLimitsResponse({ request, rows: journalRows, excludeVoucherId: Number(data.id), userId: authorization.userId, branchId: authorization.branchId, checkCustomers: vchType !== SALES_INVOICE_VCH_TYPE })
+        if (limitResponse) return limitResponse
       }
     }
 

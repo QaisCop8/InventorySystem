@@ -125,7 +125,7 @@ const ConfirmDialogYesNo: React.FC<ConfirmDialogProps> = ({
       <DialogContent dir={appDir()} hideCloseButton className="top-1/2 z-[1100] max-w-md -translate-y-1/2 rounded-2xl p-6 text-center" style={{ maxWidth: "min(28rem, calc(100% - 1.5rem))" }} onPointerDownOutside={event => event.preventDefault()} onEscapeKeyDown={event => event.preventDefault()}>
         <ShieldAlert className="mx-auto h-10 w-10 text-rose-600" aria-hidden="true" />
         <DialogTitle>{tr(title)}</DialogTitle>
-        <DialogDescription className="text-center leading-7">{message}</DialogDescription>
+        <DialogDescription className="whitespace-pre-line text-center leading-7">{message}</DialogDescription>
         {footer}
       </DialogContent>
     </AppDialog>
@@ -153,7 +153,7 @@ const ConfirmDialogYesNo: React.FC<ConfirmDialogProps> = ({
         {showBack ? <SaveAll className="mb-3 text-primary" size={isCompact ? 28 : 36} /> : <ShieldAlert className="mb-3 text-[#b42318] dark:text-[#f08a7e]" size={isCompact ? 28 : 36} />}
 
         <div className={`px-4 ${isCompact ? "max-w-[340px]" : "max-w-[420px]"}`}>
-          <p className={`${isCompact ? "text-sm" : "text-base"} leading-7 text-foreground`}>{message}</p>
+          <p className={`${isCompact ? "text-sm" : "text-base"} whitespace-pre-line leading-7 text-foreground`}>{message}</p>
         </div>
       </div>
     </Dialog>

@@ -13,7 +13,8 @@ import {
   withAllowedChequeOperations,
   type ChequeOperation,
 } from "@/app/api/cheques/_lib"
-import { createChequeOperationJournal } from "@/app/api/cheques/_journal"
+import { accountLimitsResponse } from "@/lib/account-limits"
+import { chequeOperationChecksCredit, chequeOperationLimitRows, createChequeOperationJournal } from "@/app/api/cheques/_journal"
 
 const validDate = (value: unknown) => /^\d{4}-\d{2}-\d{2}$/.test(String(value || "")) ? String(value) : null
 const today = () => new Date().toISOString().slice(0,10)
@@ -222,6 +223,11 @@ export async function POST(request: NextRequest) {
         if (!createAuthorization.ok) return createAuthorization.response
         const postAuthorization = await authorizeTransaction(request,"journal","post",branchId)
         if (!postAuthorization.ok) return postAuthorization.response
+        const limitResponse = await accountLimitsResponse({
+          request,rows:chequeOperationLimitRows({...movement,amount:Number(cheque.amount || 0),currencyId:Number(cheque.currency_id) || null,rate:Number(cheque.rate || 1)}),
+          userId:String(user.user_id),branchId,checkCustomers:chequeOperationChecksCredit(operation.code),
+        })
+        if (limitResponse) return limitResponse
         const journalResult = await createChequeOperationJournal({
           userId:String(user.user_id),branchId,chequeNumber:String(cheque.cheq_num || chequeId),
           operationName:operation.name,operationDate,

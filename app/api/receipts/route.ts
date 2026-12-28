@@ -1,3 +1,4 @@
+import { accountLimitsResponse } from "@/lib/account-limits"
 import { validateAccountStops } from "@/lib/account-stops"
 import { enforceVanCash } from "@/lib/van-car"
 import { type NextRequest, NextResponse } from "next/server"
@@ -128,6 +129,8 @@ async function postHandler(request: NextRequest) {
     if (manualChequeError) return NextResponse.json({ error: manualChequeError }, { status: 400 })
     const chequeLeavesError = await validateChequeBookLeaves(null, data.cheques)
     if (chequeLeavesError) return NextResponse.json({ error: chequeLeavesError }, { status: 400 })
+    const limitResponse = await accountLimitsResponse({ request, rows: journalRows, userId: authorization.userId, branchId: authorization.branchId })
+    if (limitResponse) return limitResponse
 
     // خصم سند القبض ⇐ إشعار دائن (lib/receipt-discount.ts)
     const discountError = await validateReceiptDiscount(request, data, authorization.branchId, amount)
@@ -299,6 +302,8 @@ async function putHandler(request: NextRequest) {
       if (manualChequeError) return NextResponse.json({ error: manualChequeError }, { status: 400 })
       const chequeLeavesError = await validateChequeBookLeaves(data.id, data.cheques)
       if (chequeLeavesError) return NextResponse.json({ error: chequeLeavesError }, { status: 400 })
+      const limitResponse = await accountLimitsResponse({ request, rows: journalRows, excludeVoucherId: Number(data.id), userId: authorization.userId, branchId: authorization.branchId })
+      if (limitResponse) return limitResponse
     }
 
     const result = await sql`

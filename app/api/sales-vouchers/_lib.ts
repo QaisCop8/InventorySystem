@@ -417,6 +417,16 @@ export const buildSalesVoucherJournalRows = (
   }))
 }
 
+// كل سطر يُقيَّم بعملة الأساس ويُقرَّب وحده، فقد يختلف مجموع الطرفين بأغورات في فاتورة بعملة أجنبية ⇐ فرق التقريب يوضع
+// على أكبر سطر صنف (لا على العميل ولا الضريبة). يُستدعى بعد استبدال سطر العميل بدفعات نقطة البيع.
+export const balanceInvoiceBaseAmounts = (rows: any[], itemJournalType: number) => {
+  const difference = (field: "amount" | "base_curr_amount") => rows.reduce((sum, row) => sum + (row.credit_debit === 1 ? 1 : -1) * Number(row[field] || 0), 0)
+  const gap = Math.round(difference("base_curr_amount") * 100) / 100
+  if (!gap || Math.abs(difference("amount")) >= 0.005 || Math.abs(gap) > rows.length * 0.01 + 0.001) return
+  const target = rows.filter((row) => row.journal_type_id === itemJournalType).sort((a, b) => b.amount - a.amount)[0]
+  if (target) target.base_curr_amount = Math.round((target.base_curr_amount + (target.credit_debit === 1 ? -gap : gap)) * 100) / 100
+}
+
 // يعيد حسابي الضريبة والصندوق من أسطر القيد نفسها بدل الاعتماد على رأس السند. أرقام الأنواع
 // تُحل ديناميكياً من voucher_journal_type_tbl، مع fallback بالملاحظة للسجلات القديمة.
 export const fetchSalesVoucherJournalAccounts = async (voucherId: number, vchType: number, hasCustomerAccount: boolean) => {

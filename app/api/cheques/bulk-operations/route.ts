@@ -6,7 +6,8 @@ import {authorizeChequeOperation} from "@/lib/cheque-permissions"
 import {ensureTables as ensureVoucherTables} from "@/app/api/receipts/_lib"
 import {ensureTables as ensureVoucherBookTables} from "@/app/api/voucher-book-permissions/_lib"
 import {CHEQUE_OPERATIONS,ensureChequeOperationsTable,isChequeOperationAllowed} from "@/app/api/cheques/_lib"
-import {createChequeOperationJournal} from "@/app/api/cheques/_journal"
+import {accountLimitsResponse} from "@/lib/account-limits"
+import {chequeOperationChecksCredit,chequeOperationLimitRows,createChequeOperationJournal} from "@/app/api/cheques/_journal"
 
 const supported={deposit:{type:1,name:"إيداع الشيكات الواردة"},endorse:{type:1,name:"تجيير الشيكات"},clear_outgoing:{type:2,name:"إخراج الشيكات الصادرة"}} as const
 const dateValue=(value:unknown)=>/^\d{4}-\d{2}-\d{2}$/.test(String(value||""))?String(value):new Date().toISOString().slice(0,10)
@@ -40,11 +41,18 @@ export async function POST(request:NextRequest){
    }else if(code==="endorse"){
     if(!requestedAccountId)return NextResponse.json({error:"اختر حساب المستفيد من التجيير"},{status:400});const account=(await sql`SELECT id FROM account_tbl WHERE id=${requestedAccountId} AND type>1 AND COALESCE(status,1)<>3`)[0];if(!account)return NextResponse.json({error:"حساب المستفيد غير موجود أو غير فعال"},{status:400});targetAccountId=Number(account.id)
    }
-  const journals:{id:number;code:string}[]=[]
+  // تُحسب أطراف كل الشيكات وتُفحص قبل أي كتابة: رفض شيك واحد بعد حفظ ما قبله كان يترك العملية منفذة جزئياً
+  const plan:{cheque:any;debitAccountId:number;creditAccountId:number;amount:number;currencyId:number|null;rate:number}[]=[]
   for(const cheque of cheques){const current=Number(cheque.current_account_id||cheque.rec_cheq_account_id),rate=Number(cheque.rate||1),amount=Number(cheque.amount||0),currencyId=Number(cheque.currency_id)||null;if(!current||amount<=0)return NextResponse.json({error:`تعذر تحديد حساب أو قيمة الشيك ${cheque.cheq_num}`},{status:400})
    let debitAccountId:number,creditAccountId:number
    if(code==="deposit"||code==="endorse"){debitAccountId=Number(targetAccountId);creditAccountId=current}
    else{const bankId=Number(cheque.bank_account_id);if(!bankId)return NextResponse.json({error:`لا يوجد حساب بنك مرتبط بالشيك ${cheque.cheq_num}`},{status:400});const bank=(await sql`SELECT jary_account_id FROM bank_accounts WHERE id=${bankId} AND COALESCE(status,1)<>3`)[0];if(!bank?.jary_account_id)return NextResponse.json({error:`الحساب الجاري غير معرّف للشيك ${cheque.cheq_num}`},{status:400});cheque.target_account_id=Number(bank.jary_account_id);debitAccountId=current;creditAccountId=Number(bank.jary_account_id)}
+   plan.push({cheque,debitAccountId,creditAccountId,amount,currencyId,rate})
+  }
+  const limitResponse=await accountLimitsResponse({request,vouchers:plan.map(chequeOperationLimitRows),userId:String(user.user_id),branchId:branchIds[0],checkCustomers:chequeOperationChecksCredit(code)})
+  if(limitResponse)return limitResponse
+  const journals:{id:number;code:string}[]=[]
+  for(const {cheque,debitAccountId,creditAccountId,amount,currencyId,rate} of plan){
    const journal=await createChequeOperationJournal({userId:String(user.user_id),branchId:Number(cheque.source_branch_id),chequeNumber:String(cheque.cheq_num),operationName:config.name,operationDate,debitAccountId,creditAccountId,amount,currencyId,rate,note:note||config.name})
    if(!journal.ok)throw new Error(journal.error)
    journals.push({id:journal.id,code:journal.code})

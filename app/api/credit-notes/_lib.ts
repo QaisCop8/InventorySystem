@@ -1,3 +1,4 @@
+import { balanceInvoiceBaseAmounts } from "@/app/api/sales-vouchers/_lib"
 import sql from "@/lib/database"
 import {
   ensureTables as ensureReceiptsTables,
@@ -105,12 +106,15 @@ export const buildCreditNoteJournalRows = (data: any, vchType: number) => {
     cost_centers: [],
   })
 
-  return rows.map((row) => ({
+  const journalRows = rows.map((row) => ({
     ...row,
     currency_id: currencyId,
     rate,
     base_curr_amount: Math.round(row.amount * rate * 100) / 100,
   }))
+  // إشعار بعملة أجنبية: فرق تقريب عملة الأساس على الحساب المقابل، لا على العميل ولا الضريبة
+  balanceInvoiceBaseAmounts(journalRows, isCredit ? CONTRA_JOURNAL_TYPE.credit : CONTRA_JOURNAL_TYPE.debit)
+  return journalRows
 }
 
 export const fetchCreditNoteDetails = async (voucherId: number) => {

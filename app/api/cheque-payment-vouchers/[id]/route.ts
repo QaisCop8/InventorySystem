@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server"
+import { accountLimitsResponse } from "@/lib/account-limits"
 import { withVoucherAudit } from "@/lib/voucher-audit"
 import sql, { withTenantTransaction } from "@/lib/database"
 import { authorizeStoredVoucher } from "@/lib/transaction-permissions"
@@ -81,6 +82,9 @@ async function patchHandler(request: NextRequest, { params }: { params: Promise<
         return NextResponse.json({ error: "السند غير موجود أو معتمد أو ملغي" }, { status: 409 })
       }
       if (posting) {
+        const journalRows = (await sql`SELECT account_id,credit_debit,amount,base_curr_amount,currency_id,rate FROM voucher_journal_detail_tbl WHERE voucher_id=${id}`) as any[]
+        const limitResponse = await accountLimitsResponse({ request, rows: journalRows, excludeVoucherId: id, userId: authorization.userId, branchId: authorization.branchId })
+        if (limitResponse) return limitResponse
         await sql`UPDATE voucher_header_tbl SET status=2,vch_status=2,is_printed=${action === "post_print" ? 1 : 0},last_update_date=CURRENT_TIMESTAMP WHERE id=${id}`
       }
       return NextResponse.json(await fetchChequePaymentVoucher(id))

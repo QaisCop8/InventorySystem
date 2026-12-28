@@ -6,6 +6,7 @@ import { ArrowRight, KeyRound, Loader2, Mail, MailCheck, RotateCw, ShieldCheck, 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { installAccountLimitFetch } from "@/lib/account-limit-client"
 import { installPermissionApprovalFetch, registerApprovalAsker, storeApprovalToken, type PermissionRequest } from "@/lib/permission-approval-client"
 
 // نافذة "لا يوجد لديك صلاحية - اسم الصلاحية" للكاشير والمطعم (lib/permission-approval-client.ts يفتحها قبل الإجراء أو
@@ -30,6 +31,7 @@ export function PermissionApprovalHost() {
 
   useEffect(() => {
     installPermissionApprovalFetch()
+    installAccountLimitFetch()
     return registerApprovalAsker((request) => new Promise<boolean>((resolve) => {
       setMode("choose"); setApprovalId(null); setSentTo([]); setCode(""); setPin(""); setError(""); setBusy(false)
       setState({ request, resolve })

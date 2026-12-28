@@ -1,3 +1,4 @@
+import { accountLimitsResponse } from "@/lib/account-limits"
 import { validateAccountStops } from "@/lib/account-stops"
 import { unlinkPayrollJournal } from "./_lib"
 import { withVoucherAudit } from "@/lib/voucher-audit"
@@ -107,6 +108,8 @@ async function postHandler(request: NextRequest) {
     if (costCenterError) return NextResponse.json({ error: costCenterError }, { status: 400 })
     const stopError = await validateAccountStops(journalRows.map((row: any) => row.account_id), JOURNAL_VCH_TYPE, data.vch_date)
     if (stopError) return NextResponse.json({ error: stopError }, { status: 400 })
+    const limitResponse = await accountLimitsResponse({ request, rows: journalRows, userId: authorization.userId, branchId: authorization.branchId })
+    if (limitResponse) return limitResponse
     const amount = journalRows.filter((r) => r.credit_debit === 1).reduce((s, r) => s + r.amount, 0)
 
     const insertStatus = Number(data.status || 1)
@@ -219,6 +222,8 @@ async function putHandler(request: NextRequest) {
       if (costCenterError) return NextResponse.json({ error: costCenterError }, { status: 400 })
       const stopError = await validateAccountStops(journalRows.map((row: any) => row.account_id), JOURNAL_VCH_TYPE, data.vch_date)
       if (stopError) return NextResponse.json({ error: stopError }, { status: 400 })
+      const limitResponse = await accountLimitsResponse({ request, rows: journalRows, excludeVoucherId: Number(data.id), userId: authorization.userId, branchId: authorization.branchId })
+      if (limitResponse) return limitResponse
       amount = journalRows.filter((r) => r.credit_debit === 1).reduce((s, r) => s + r.amount, 0)
     }
 

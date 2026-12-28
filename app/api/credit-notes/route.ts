@@ -1,3 +1,4 @@
+import { accountLimitsResponse } from "@/lib/account-limits"
 import { validateAccountStops } from "@/lib/account-stops"
 import { type NextRequest, NextResponse } from "next/server"
 import { withVoucherAudit } from "@/lib/voucher-audit"
@@ -83,6 +84,8 @@ async function postHandler(request: NextRequest) {
     if (currencyError) return NextResponse.json({ error: currencyError }, { status: 400 })
     const stopError = await validateAccountStops(journalRows.map((row: any) => row.account_id), vchType, data.vch_date)
     if (stopError) return NextResponse.json({ error: stopError }, { status: 400 })
+    const limitResponse = await accountLimitsResponse({ request, rows: journalRows, userId: authorization.userId, branchId: authorization.branchId })
+    if (limitResponse) return limitResponse
 
     const status = Number(data.status || 1)
     const settings = await getCreditNoteNumberSettings(request.url, vchType)
@@ -192,6 +195,8 @@ async function putHandler(request: NextRequest) {
       if (currencyError) return NextResponse.json({ error: currencyError }, { status: 400 })
       const stopError = await validateAccountStops(journalRows.map((row: any) => row.account_id), vchType, data.vch_date)
       if (stopError) return NextResponse.json({ error: stopError }, { status: 400 })
+      const limitResponse = await accountLimitsResponse({ request, rows: journalRows, excludeVoucherId: Number(data.id), userId: authorization.userId, branchId: authorization.branchId })
+      if (limitResponse) return limitResponse
     }
 
     const result = await sql`

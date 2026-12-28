@@ -30,6 +30,16 @@ export type ChequeJournalResult =
   | { ok: true; id: number; code: string }
   | { ok: false; error: string }
 
+// أسطر قيد العملية كما سيُحفظ — لفحص محددات الحساب قبل الكتابة (lib/account-limits.ts)
+export const chequeOperationLimitRows = (input: { debitAccountId: unknown; creditAccountId: unknown; amount: number; currencyId: number | null; rate: number }) =>
+  [input.debitAccountId, input.creditAccountId].map((accountId, index) => ({
+    account_id: accountId, credit_debit: index + 1, amount: input.amount, currency_id: input.currencyId, rate: input.rate > 0 ? input.rate : 1,
+  }))
+
+// إرجاع شيك يعيد الدين على العميل: واقعة حصلت ويجب تسجيلها ⇐ لا يمنعها حد الائتمان
+const RETURN_OPERATIONS = ["return_source", "return_bank", "undo_endorse", "bank_return_supplier", "retrieve_supplier"]
+export const chequeOperationChecksCredit = (code: string) => !RETURN_OPERATIONS.includes(code)
+
 type BulkJournalLine = {
   accountId:number
   creditDebit:1|2
