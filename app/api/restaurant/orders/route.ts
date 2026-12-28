@@ -21,7 +21,7 @@ import {
   touchOrder,
   restaurantPermissionsFor,
 } from "@/lib/restaurant"
-import { mergeKitchen, splitKitchen, syncKitchen } from "@/lib/restaurant-kitchen"
+import { kitchenAction, mergeKitchen, splitKitchen, syncKitchen } from "@/lib/restaurant-kitchen"
 import { enqueueTickets, ownsOrder, waiterName, type QueuedTicket } from "@/lib/restaurant-waiters"
 import type { RestaurantPermission } from "@/lib/transaction-permission-definitions"
 import { savePosSaleCore } from "@/app/api/pos/_sale-core"
@@ -71,6 +71,7 @@ const ACTION_PERMISSIONS: Record<string, RestaurantPermission[]> = {
   pay: ["pay"],
   print: ["printBill"],
   assign_waiter: ["assignWaiter"],
+  mark_ready: ["markReady"],
   // تسجيل حركات الشاشة (مراقبة المطعم) — لأي مستخدم يعمل على الطلب
   log: [],
 }
@@ -79,7 +80,7 @@ const CLIENT_LOG_EVENTS = new Set(["pending_remove", "pending_reduce", "pending_
 // إجراءات تخص صاحب الطاولة (النادل): بلا «العمل على طاولات النوادل الآخرين» تُرفض على طاولة نادل آخر.
 // الدفع والإغلاق للكاشير على أي طاولة؛ تحويل الطاولة لنادل آخر بصلاحيته المستقلة.
 const KITCHEN_SYNC_ACTIONS = new Set(["add_items", "update_item", "remove_item", "merge", "split", "cancel"])
-const OWNED_ACTIONS = new Set(["update_order", "add_items", "update_item", "remove_item", "transfer", "merge", "unmerge", "split", "cancel", "print"])
+const OWNED_ACTIONS = new Set(["update_order", "add_items", "update_item", "remove_item", "transfer", "merge", "unmerge", "split", "cancel", "print", "mark_ready"])
 
 
 /**
@@ -496,6 +497,14 @@ async function handlePrint(ctx: Ctx, order: any) {
   return { queued }
 }
 
+/** «تحويل إلى جاهز» من شاشة الطلب بدل شاشة المطبخ: نفس «تم» المطبخ — صفحة QR عند الزبون تقرأ الحالة وتنبّهه بالصوت */
+async function handleMarkReady(ctx: Ctx, order: any) {
+  await kitchenAction({
+    orderId: Number(order.id), branchId: Number(order.branch_id), action: "done", userId: ctx.userId,
+    seen: ctx.data.seen === undefined ? undefined : ctx.data.seen ?? null,
+  })
+}
+
 /** تحويل الطاولة لنادل آخر (مدير/مشرف): الهدف مستخدم فعّال لديه الدخول لشاشة المطعم على فرع الطلب */
 async function handleAssignWaiter(ctx: Ctx, order: any) {
   const waiterId = String(ctx.data.waiter_id || "").trim()
@@ -697,6 +706,7 @@ const HANDLERS: Record<string, (ctx: Ctx, order: any) => Promise<any>> = {
   pay: handlePay,
   print: handlePrint,
   assign_waiter: handleAssignWaiter,
+  mark_ready: handleMarkReady,
 }
 
 export async function POST(request: NextRequest) {

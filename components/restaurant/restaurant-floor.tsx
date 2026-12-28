@@ -2,11 +2,11 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import type { ReactNode } from "react"
-import { AlertTriangle, Clock, Combine, LayoutGrid, Loader2, Plus, ReceiptText, RefreshCw, ShoppingBag, UserRound, Users, UtensilsCrossed, Wallet, ChefHat } from "lucide-react"
+import { AlertTriangle, BellRing, Clock, Combine, LayoutGrid, Loader2, Plus, ReceiptText, RefreshCw, ShoppingBag, UserRound, Users, UtensilsCrossed, Wallet, ChefHat } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { money, type FloorLocation, type FloorTable } from "./restaurant-dialogs"
 
-export type Takeaway = { order_id: number; order_no: string; takeaway_name: string | null; location_id: number; opened_at: string; opened_by_name: string | null; remaining: number; items_count: number; paid_amount: number; waiter_id?: string | null; waiter_name?: string | null; bill_requested_at?: string | null; kitchen_status?: string | null; kitchen_reason?: string | null }
+export type Takeaway = { order_id: number; order_no: string; takeaway_name: string | null; location_id: number; opened_at: string; opened_by_name: string | null; remaining: number; items_count: number; paid_amount: number; waiter_id?: string | null; waiter_name?: string | null; bill_requested_at?: string | null; kitchen_status?: string | null; kitchen_changed_at?: string | null; kitchen_reason?: string | null }
 export type FloorStatusFilter = "all" | "free" | "busy" | "mine"
 
 export const elapsed = (from: string | null, now: number) => {
@@ -25,6 +25,8 @@ type Props = {
   kitchenStuck: number
   canTakeaway: boolean; canCustody: boolean
   onRefresh: () => void; onCustody: () => void; onNewTakeaway: () => void; onTable: (table: FloorTable) => void; onOrder: (orderId: number) => void
+  /** «تحويل إلى جاهز» على البطاقة دون فتح الطلب */
+  onReady: (orderId: number, seen: string | null) => void
 }
 
 /** شكل الطاولة: دائرية/مربعة/مستطيلة بلون حالتها، مع كراسي حولها بعدد المقاعد (حتى 8) */
@@ -155,8 +157,8 @@ export function RestaurantFloor(p: Props) {
             <h2 className="mb-2 flex items-center gap-2 text-sm font-extrabold text-violet-700"><ShoppingBag className="h-4 w-4" />{tr("طلبات سفري مفتوحة")}</h2>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
               {shownTakeaways.map((row) => (
-                <button key={row.order_id} type="button" disabled={p.busy} onClick={() => p.onOrder(row.order_id)}
-                  className={`rounded-2xl border-2 border-violet-200 bg-card p-3 text-start shadow-sm transition hover:border-violet-400 active:scale-[0.98] ${mine(row.waiter_id) ? "ring-2 ring-rose-500 ring-offset-1" : ""}`}>
+                <div key={row.order_id} className={`relative flex flex-col rounded-2xl border-2 border-violet-200 bg-card shadow-sm transition hover:border-violet-400 ${mine(row.waiter_id) ? "ring-2 ring-rose-500 ring-offset-1" : ""}`}>
+                <button type="button" disabled={p.busy} onClick={() => p.onOrder(row.order_id)} className="flex-1 rounded-2xl p-3 text-start transition active:scale-[0.98]">
                   <div className="flex items-center justify-between gap-1">
                     <span className="truncate font-extrabold">{row.takeaway_name || tr("سفري")}</span>
                     <span className="shrink-0 text-[11px] text-muted-foreground"><Clock className="me-0.5 inline h-3 w-3" />{elapsed(row.opened_at, now)}</span>
@@ -168,6 +170,8 @@ export function RestaurantFloor(p: Props) {
                   {row.bill_requested_at && <div className="mt-1 inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"><ReceiptText className="h-3 w-3" />{tr("طُلب الحساب")}</div>}
                   <KitchenBadge status={row.kitchen_status} reason={row.kitchen_reason} />
                 </button>
+                <ReadyButton corner status={row.kitchen_status} disabled={p.busy} onClick={() => p.onReady(row.order_id, row.kitchen_changed_at ?? null)} />
+                </div>
               ))}
             </div>
           </section>
@@ -189,8 +193,8 @@ export function RestaurantFloor(p: Props) {
                   const occupied = Boolean(table.order_id)
                   const billRequested = occupied && Boolean(table.bill_requested_at)
                   return (
-                    <button key={table.id} type="button" disabled={p.busy} onClick={() => p.onTable(table)}
-                      className={`flex flex-col rounded-2xl border-2 bg-card p-2 text-center shadow-sm transition active:scale-[0.97] ${billRequested ? "border-indigo-400 hover:border-indigo-600" : occupied ? "border-amber-300 hover:border-amber-500" : "border-transparent hover:border-emerald-400"} ${occupied && mine(table.waiter_id) ? "ring-2 ring-rose-500 ring-offset-1" : ""}`}>
+                    <div key={table.id} className={`flex flex-col rounded-2xl border-2 bg-card shadow-sm transition ${billRequested ? "border-indigo-400 hover:border-indigo-600" : occupied ? "border-amber-300 hover:border-amber-500" : "border-transparent hover:border-emerald-400"} ${occupied && mine(table.waiter_id) ? "ring-2 ring-rose-500 ring-offset-1" : ""}`}>
+                    <button type="button" disabled={p.busy} onClick={() => p.onTable(table)} className="flex flex-1 flex-col rounded-2xl p-2 text-center transition active:scale-[0.97]">
                       <TableShape table={table} occupied={occupied} color={location.color} />
                       {occupied ? (
                         <div className="space-y-0.5">
@@ -209,6 +213,8 @@ export function RestaurantFloor(p: Props) {
                         <div className="flex items-center justify-center gap-1 text-sm font-bold text-emerald-700"><Plus className="h-4 w-4" />{tr("فتح · ")}{table.seats}{tr(" مقاعد")}</div>
                       )}
                     </button>
+                    {table.order_id ? <ReadyButton status={table.kitchen_status} disabled={p.busy} onClick={() => p.onReady(Number(table.order_id), table.kitchen_changed_at ?? null)} /> : null}
+                    </div>
                   )
                 })}
               </div>
@@ -218,6 +224,17 @@ export function RestaurantFloor(p: Props) {
         {!p.loading && locations.length > 0 && !groups.length && <div className="rounded-2xl border border-dashed p-10 text-center text-muted-foreground">{tr("لا توجد طاولات مطابقة")}</div>}
       </div>
     </div>
+  )
+}
+
+/** يظهر فقط لطلب أُرسل ولم يجهز بعد (لمطاعم بلا شاشة مطبخ) */
+function ReadyButton({ status, disabled, onClick, corner = false }: { /** بطاقة السفري: زاوية البطاقة السفلى (على الجوال أسفلها) */ corner?: boolean; status?: string | null; disabled: boolean; onClick: () => void }) {
+  if (status !== "new" && status !== "changed") return null
+  return (
+    <button type="button" disabled={disabled} onClick={onClick}
+      className={`mb-2 flex min-h-8 items-center justify-center gap-1 self-center whitespace-nowrap rounded-lg bg-emerald-600 px-2.5 text-xs font-bold text-white transition hover:bg-emerald-700 active:scale-[0.97] disabled:opacity-60 ${corner ? "sm:absolute sm:bottom-2 sm:end-2 sm:mb-0" : ""}`}>
+      <BellRing className="h-3.5 w-3.5 shrink-0" />{tr("تحويل إلى جاهز")}
+    </button>
   )
 }
 

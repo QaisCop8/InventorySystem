@@ -1,5 +1,6 @@
 "use client"
 
+import { itemGroupingMode } from "@/lib/print-grouping"
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
@@ -37,7 +38,7 @@ const PRINT_MODES = [{ id: "0", name: "عدم الطباعة" }, { id: "1", name
 type Form = {
   id: number; code: string; name: string; branch_id: string; warehouse_id: string; currency_id: string; price_category_id: string; takeaway_price_category_id: string; sales_book_id: string
   cash_account_id: string; walk_in_account_id: string; card_account_id: string; cheque_account_id: string; tax_account_id: string
-  max_discount_percent: string; invoice_print_mode: string; print_by_item_group: boolean; kitchen_print_confirm: boolean; related_on_demand: boolean; auto_production: boolean; takeaway_only: boolean; takeaway_skip_customer_info: boolean; takeaway_direct_pay: boolean; guest_ordering: boolean; sort_order: string; color: string; notes: string; active: boolean
+  max_discount_percent: string; invoice_print_mode: string; item_grouping_mode: string; print_by_item_group: boolean; kitchen_print_confirm: boolean; related_on_demand: boolean; auto_production: boolean; takeaway_only: boolean; takeaway_skip_customer_info: boolean; takeaway_direct_pay: boolean; guest_ordering: boolean; sort_order: string; color: string; notes: string; active: boolean
   admin_email: string; manager_email: string
   // خدمة الطاولات: "" = بدون خدمة
   table_service_id: string
@@ -51,7 +52,7 @@ const str = (value: unknown) => (value == null || value === "" ? "" : String(val
 const emptyForm = (branchId: number | null, code = ""): Form => ({
   id: 0, code, name: "", branch_id: str(branchId), warehouse_id: "", currency_id: "", price_category_id: "", takeaway_price_category_id: "", sales_book_id: "",
   cash_account_id: "", walk_in_account_id: "", card_account_id: "", cheque_account_id: "", tax_account_id: "",
-  max_discount_percent: "100", invoice_print_mode: "1", print_by_item_group: true, kitchen_print_confirm: false, related_on_demand: false, auto_production: false, takeaway_only: false, takeaway_skip_customer_info: false, takeaway_direct_pay: false, guest_ordering: false, sort_order: "0", color: "#0f766e", notes: "", active: true,
+  max_discount_percent: "100", invoice_print_mode: "1", item_grouping_mode: "on_entry", print_by_item_group: true, kitchen_print_confirm: false, related_on_demand: false, auto_production: false, takeaway_only: false, takeaway_skip_customer_info: false, takeaway_direct_pay: false, guest_ordering: false, sort_order: "0", color: "#0f766e", notes: "", active: true,
   table_service_id: "",
   extras_service_id: "",
   admin_email: "", manager_email: "", admin_pin: "", manager_pin: "", has_admin_pin: false, has_manager_pin: false, clear_admin_pin: false, clear_manager_pin: false,
@@ -61,7 +62,7 @@ const toForm = (row: Location): Form => ({
   id: row.id, code: row.code, name: row.name, branch_id: str(row.branch_id), warehouse_id: str(row.warehouse_id), currency_id: str(row.currency_id),
   price_category_id: str(row.price_category_id), takeaway_price_category_id: str(row.takeaway_price_category_id), sales_book_id: str(row.sales_book_id), cash_account_id: str(row.cash_account_id),
   walk_in_account_id: str(row.walk_in_account_id), card_account_id: str(row.card_account_id), cheque_account_id: str(row.cheque_account_id),
-  tax_account_id: str(row.tax_account_id), max_discount_percent: str(row.max_discount_percent ?? 100), invoice_print_mode: str(row.invoice_print_mode ?? 1),
+  tax_account_id: str(row.tax_account_id), max_discount_percent: str(row.max_discount_percent ?? 100), invoice_print_mode: str(row.invoice_print_mode ?? 1), item_grouping_mode: itemGroupingMode((row as any).item_grouping_mode),
   print_by_item_group: row.print_by_item_group !== false, kitchen_print_confirm: row.kitchen_print_confirm === true, related_on_demand: (row as any).related_on_demand === true, auto_production: (row as any).auto_production === true, takeaway_only: (row as any).takeaway_only === true, takeaway_skip_customer_info: (row as any).takeaway_skip_customer_info === true, takeaway_direct_pay: (row as any).takeaway_direct_pay === true, guest_ordering: (row as any).guest_ordering === true, sort_order: str(row.sort_order ?? 0), color: row.color || "#0f766e", notes: row.notes || "",
   active: Number(row.status) !== 2,
   admin_email: row.admin_email || "", manager_email: row.manager_email || "", table_service_id: str(row.table_service_id), extras_service_id: str((row as any).extras_service_id),
@@ -394,6 +395,17 @@ export default function RestaurantLocations() {
                 <div className="space-y-1">
                   <Label>{tr("طباعة الفاتورة بعد الدفع")}</Label>
                   <OptionSelect value={form.invoice_print_mode} disabled={readOnly} onChange={(value) => set({ invoice_print_mode: value })} options={PRINT_MODES.map((mode) => ({ id: Number(mode.id), name: mode.name }))} placeholder={tr("اختر")} />
+                </div>
+                <div className="space-y-1">
+                  <Label>{tr("تجميع الاصناف")}</Label>
+                  <Select value={form.item_grouping_mode} disabled={readOnly} onValueChange={(value) => set({ item_grouping_mode: value })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">{tr("عدم التجميع")}</SelectItem>
+                      <SelectItem value="on_entry">{tr("تجميع عند الادخال")}</SelectItem>
+                      <SelectItem value="on_print">{tr("تجميع عند الطباعة")}</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="space-y-1 sm:col-span-2">
                   <Label>{tr("خدمة الطاولات")}</Label>

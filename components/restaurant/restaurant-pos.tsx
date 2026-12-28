@@ -12,7 +12,7 @@ import {
   applyOffline, cacheCustody, cachedCustody, cacheFloor, cacheOrder, discardFailedOps, hasOfflineChanges, hasQueuedOps, isNetworkError, OFFLINE_ACTIONS,
   offlineFloor, offlineOps, offlineOrder, setRestaurantOfflineScope, syncRestaurantOffline, type OfflineOp,
 } from "@/lib/restaurant-offline"
-import { ArrowRightLeft, Ban, Crown, Combine, ListPlus, Loader2, Lock, Minus, Palette, Plus, Printer, RefreshCw, Split, UserCog, Wallet } from "lucide-react"
+import { ArrowRightLeft, Ban, BellRing, Crown, Combine, ListPlus, Loader2, Lock, Minus, Palette, Plus, Printer, RefreshCw, Split, UserCog, Wallet } from "lucide-react"
 import { PosThemeDialog } from "@/components/pos/pos-theme-dialog"
 import { DEFAULT_POS_THEME, applyPosThemeVars, cachePosTheme, readCachedPosTheme, sanitizePosTheme, type PosTheme } from "@/lib/pos-theme"
 import { Button } from "@/components/ui/button"
@@ -27,6 +27,7 @@ import { loadVoucherPrintSettings, printVoucherWithSettings } from "@/lib/vouche
 import type { PrintDocument } from "@/lib/voucher-print/document"
 import { RESTAURANT_PERMISSIONS, type RestaurantPermission } from "@/lib/transaction-permission-definitions"
 import { askPermissionApproval, setApprovalScopeProvider } from "@/lib/permission-approval-client"
+import { addonsKey, groupPrintLines, itemGroupingMode, mergeVariantLine } from "@/lib/print-grouping"
 import { printPosReceipt, receiptLoyaltyFrom, type PosReceipt } from "@/lib/pos-receipt-print"
 import { PosPrintPreview } from "@/components/pos/pos-print-preview"
 import { useAuth } from "@/components/auth/auth-context"
@@ -477,7 +478,7 @@ export default function RestaurantPos() {
   /** تنفيذ إجراء على الطلب؛ الاستجابة تحمل الطلب المحدَّث */
   /** آخر خطأ أعاده act — نافذة الدفع تعرضه بدل «راجع الرسالة» */
   const lastActError = useRef("")
-  const act = useCallback(async (action: string, body: Record<string, unknown>, success?: string): Promise<any> => {
+  const act = useCallback(async (action: string, body: Record<string, unknown>, success?: string, stayOnFloor = false): Promise<any> => {
     setBusy(true)
     // دون اتصال (أو طلب عليه عمليات لم تُزامن): يُطبَّق محلياً ويُحفظ في طابور المزامنة — lib/restaurant-offline.ts
     const runLocal = () => {
@@ -504,7 +505,8 @@ export default function RestaurantPos() {
         if (response.status === 409 && order) void showOrder(order.id)
         throw new Error(String(data?.error || "تعذر تنفيذ العملية"))
       }
-      if (data.order && data.order.status === "open") setOrder(data.order)
+      if (stayOnFloor) { /* إجراء من بطاقة الطاولة: لا يُفتح الطلب */ }
+      else if (data.order && data.order.status === "open") setOrder(data.order)
       else if (data.order) { setOrder(null); setPending([]) }
       if (success) setMessage({ type: "success", text: success })
       void loadFloor(true)
@@ -518,6 +520,12 @@ export default function RestaurantPos() {
       setBusy(false)
     }
   }, [floor, loadFloor, order, refreshQueue, showOrder, user?.fullName, user?.username])
+
+  /** «تحويل إلى جاهز» بدل شاشة المطبخ — من شاشة الطلب أو من بطاقة الطاولة/السفري */
+  const markReady = (orderId: number, locationId: number | null | undefined, seen: string | null, fromFloor = false) => gated("markReady", () => {
+    void act("mark_ready", { order_id: orderId, seen }, tr("تم تحويل الطلب إلى جاهز — يصل تنبيه بالصوت للزبون إن كانت صفحة QR مفتوحة لديه"), fromFloor)
+      .then((data) => { if (!data && fromFloor) void loadFloor(true) })
+  }, locationId)()
 
   // المزامنة: عند عودة الاتصال، ودورياً ما دام في الطابور عمليات
   const runSync = useCallback(async () => {
@@ -883,6 +891,8 @@ export default function RestaurantPos() {
       }),
     ]
     // تابع له خصائص وميزات: سطر مستقل (لا يُدمج مع سطر سابق) وتُفتح نافذة الاختيار بعد إضافته
+    // «تجميع الاصناف» في الموقع: الدمج مع سطر سابق مطابق عند الإدخال فقط — غير ذلك كل اختيار سطر مستقل
+    const groupOnEntry = itemGroupingMode(catalog?.point?.item_grouping_mode) === "on_entry"
     const hasAddons = (row: Product) => (row.addonGroups || []).length > 0
     const firstWithAddons = lines.find((line) => line.key !== parentKey && hasAddons(line.product))
     setPending((rows) => {
@@ -890,11 +900,14 @@ export default function RestaurantPos() {
       for (const line of lines) {
         // صنف بإضافات مطعم: سطر مستقل بإضافاته «مع ...» وتحته سطر «اضافات» بمجموع أسعارها (يتبع كميته)
         if (line.key === parentKey && (extras.length || parentGroups.length)) {
+          // نفس الاختيار (كبير + كبير) يُجمع، والمختلف (كبير / صغير) سطر مستقل
+          const merged = groupOnEntry ? mergeVariantLine(next, { productId: line.product.id, unitId: line.product.unitId, price: parentPrice, note: attrs?.note || "", addons: parentAddons, extrasTotal }) : null
+          if (merged) { next = merged; continue }
           next = [...next, { key: line.key, productId: line.product.id, name: line.product.name, unitId: line.product.unitId, unitName: line.product.unitName, price: parentPrice, quantity: 1, discount: 0, note: attrs?.note || "", addons: parentAddons, groupPrinter: line.product.groupPrinter, category: line.product.category }]
           if (extrasTotal > 0 && service) next = [...next, { key: `${parentKey}-extras`, productId: service.id, name: tr("اضافات"), unitId: service.unitId, unitName: service.unitName, price: extrasTotal, quantity: 1, discount: 0, note: "", addons: [], groupPrinter: "", category: line.product.category, relatedOf: line.product.name, noKitchenPrint: true, extrasOf: parentKey }]
           continue
         }
-        const index = hasAddons(line.product) ? -1 : next.findIndex((row) => row.productId === line.product.id && row.unitId === line.unitId && row.price === line.price && !row.note && !row.discount && !row.addons.length && row.relatedOf === line.relatedOf && Boolean(row.noKitchenPrint) === Boolean(line.noKitchenPrint))
+        const index = !groupOnEntry || hasAddons(line.product) ? -1 : next.findIndex((row) => row.productId === line.product.id && row.unitId === line.unitId && row.price === line.price && !row.note && !row.discount && !row.addons.length && row.relatedOf === line.relatedOf && Boolean(row.noKitchenPrint) === Boolean(line.noKitchenPrint))
         next = index >= 0
           ? next.map((row, i) => i === index ? { ...row, quantity: round4(row.quantity + line.quantity) } : row)
           : [...next, { key: line.key, productId: line.product.id, name: line.product.name, unitId: line.unitId, unitName: line.unitName, price: line.price, quantity: line.quantity, discount: 0, note: "", addons: [], groupPrinter: line.product.groupPrinter, category: line.product.category, relatedOf: line.relatedOf, noKitchenPrint: line.noKitchenPrint }]
@@ -971,7 +984,12 @@ export default function RestaurantPos() {
 
   // قسائم المطبخ: ورقة بالأصناف والكميات والملاحظات (بلا أسعار) — كما في كاشير نقطة البيع. الأولوية لطابعة الصنف
   // (الطابعة الافتراضية في ملف الصنف): أصنافها تُجمع على ورقة واحدة لكل طابعة؛ وإلا حسب مجموعة الصنف وطابعتها.
-  const kitchenTickets = (lines: Pending[]): KitchenTicket[] => {
+  const groupOnPrint = itemGroupingMode(catalog?.point?.item_grouping_mode) === "on_print"
+  const kitchenTickets = (allLines: Pending[]): KitchenTicket[] => {
+    // «تجميع عند الطباعة»: نفس الصنف والوحدة والإضافات والملاحظة = سطر واحد بمجموع الكمية
+    const lines = groupOnPrint
+      ? groupPrintLines(allLines, (line) => [line.productId, line.name, line.unitId, line.unitName, line.note, addonsKey(line.addons), line.groupPrinter, line.category, Boolean(line.noKitchenPrint)], (first, next) => ({ ...first, quantity: round4(first.quantity + next.quantity) }))
+      : allLines
     const groups = new Map<string, { name: string; printer: string; lines: Pending[] }>()
     const products = new Map((catalog?.products || []).map((product) => [product.id, product]))
     for (const line of lines) {
@@ -1242,14 +1260,16 @@ export default function RestaurantPos() {
       : null
     const receiptLines = payLines.lines.map(({ item, quantity }, index) => ({
       name: item.product_name, code: item.product_code, unitName: item.unit_name || "", quantity, price: item.price, discount: item.discount,
-      campaign_discount: Number(campaign?.items[index]?.campaign_discount || 0),
+      campaign_discount: Number(campaign?.items[index]?.campaign_discount || 0), variant: addonsKey(item.addons),
     }))
     const itemsNet = receiptLines.reduce((sum, line) => sum + line.price * line.quantity * (1 - line.discount / 100) - line.campaign_discount, 0)
     // خصم الطلب بعد تقريب الإجمالي لخانة عشرية (lib/discount-rounding.ts) — نسبته الفعلية تُرسل للخادم
     const orderDiscount = roundedPercentDiscount(itemsNet, Number(order.discount_percent || 0), Number(campaign?.invoiceDiscount || 0))
     const customer = catalog?.customers.find((row) => row.id === payCustomerId)
     const receiptSnapshot: Omit<PosReceipt, "code"> = {
-      total, pending: false, lines: receiptLines, mode: "sale", date: nowText(), customerName: customer?.name || "عميل نقدي",
+      total, pending: false, lines: groupOnPrint
+        ? groupPrintLines(receiptLines, (line) => [line.code, line.name, line.unitName, line.price, line.discount, line.variant], (first, next) => ({ ...first, quantity: round4(first.quantity + next.quantity), campaign_discount: round4(first.campaign_discount + next.campaign_discount) }))
+        : receiptLines, mode: "sale", date: nowText(), customerName: customer?.name || "عميل نقدي",
       note: `${order.location_name} - ${tableNames} - ${order.order_no}`,
       subtotal: round2(receiptLines.reduce((sum, line) => sum + line.price * line.quantity, 0)),
       itemDiscount: round2(receiptLines.reduce((sum, line) => sum + line.price * line.quantity * line.discount / 100, 0)),
@@ -1294,11 +1314,14 @@ export default function RestaurantPos() {
     if (!order) return
     try {
       const lines = order.items.filter((item) => item.remaining_quantity > 0)
+      const printed = groupOnPrint
+        ? groupPrintLines(lines, (item) => [item.product_id, item.product_name, item.unit_id, item.price, item.discount, addonsKey(item.addons)], (first, next) => ({ ...first, remaining_quantity: round4(first.remaining_quantity + next.remaining_quantity) }))
+        : lines
       const document: PrintDocument = {
         noAudit: true, voucherTypeId: 12, title: tr("حساب طاولة"), code: order.order_no, date: nowText(),
         fields: [{ label: tr("الموقع"), value: order.location_name }, { label: isTakeaway ? tr("النوع") : tr("الطاولة"), value: tableNames }, ...(isTakeaway ? [] : [{ label: tr("عدد الأشخاص"), value: String(order.guests) }]), ...(isTakeaway && order.takeaway_mobile ? [{ label: tr("الجوال"), value: order.takeaway_mobile }] : []), ...(isTakeaway && order.takeaway_address ? [{ label: tr("العنوان"), value: order.takeaway_address }] : [])],
         columns: [{ key: "name", label: tr("الصنف"), weight: 3 }, { key: "quantity", label: tr("الكمية"), align: "center", weight: 1 }, { key: "price", label: tr("السعر"), align: "center", weight: 1.2 }, { key: "total", label: tr("المجموع"), align: "center", weight: 1.3 }],
-        rows: lines.map((item) => ({ name: `${item.product_name}${item.addons?.length ? ` + ${addonsText(item.addons)}` : ""}`, quantity: qtyText(item.remaining_quantity), price: money(item.price), total: money(item.price * item.remaining_quantity * (1 - item.discount / 100)) })),
+        rows: printed.map((item) => ({ name: `${item.product_name}${item.addons?.length ? ` + ${addonsText(item.addons)}` : ""}`, quantity: qtyText(item.remaining_quantity), price: money(item.price), total: money(item.price * item.remaining_quantity * (1 - item.discount / 100)) })),
         totals: [
           ...(order.totals.paid > 0 ? [{ label: tr("مدفوع سابقاً"), value: money(order.totals.paid) }] : []),
           ...(order.discount_percent > 0 ? [{ label: tr("خصم"), value: `${money(round2(amountFor(lines.map((item) => ({ item, quantity: item.remaining_quantity })), false) - remainingTotal))} (${Math.round(order.discount_percent * 100) / 100}%)` }] : []),
@@ -1596,7 +1619,8 @@ export default function RestaurantPos() {
           locationFilter={locationFilter} onLocationFilter={setLocationFilter} statusFilter={statusFilter} onStatusFilter={setStatusFilter}
           canTakeaway canCustody={canCustody} meId={waiter?.user.id || floor?.me?.id || ""} headerExtra={headerExtra} kitchenStuck={Number(floor?.kitchen_stuck || 0)}
           onRefresh={() => void loadFloor()} onCustody={() => void openCustody()} onNewTakeaway={startTakeaway}
-          onTable={clickTable} onOrder={(orderId) => void showOrder(orderId)} />
+          onTable={clickTable} onOrder={(orderId) => void showOrder(orderId)}
+          onReady={(orderId, seen) => markReady(orderId, tables.find((table) => table.order_id === orderId)?.location_id ?? floor?.takeaways.find((row) => row.order_id === orderId)?.location_id, seen, true)} />
 
         <Dialog open={openTable !== null} onOpenChange={(value) => { if (!value) setOpenTable(null) }}>
           <DialogContent dir={appDir()} className="w-[calc(100vw-1rem)] max-w-xs">
@@ -1650,6 +1674,9 @@ export default function RestaurantPos() {
     { key: "merge", label: tr("دمج"), icon: Combine, show: !isTakeaway, onClick: gated("merge", () => setPicker("merge"), order.location_id) },
     { key: "split", label: tr("فصل"), icon: Split, show: true, disabled: !hasRemaining, onClick: gated("split", () => { setSplitQty({}); setSplitOpen(true) }, order.location_id) },
     { key: "print", label: tr("طباعة الحساب"), icon: Printer, show: true, disabled: !hasRemaining, onClick: gated("printBill", () => void printBill(), order.location_id) },
+    { key: "ready", label: order.kitchen_status === "done" ? tr("جاهز") : tr("تحويل إلى جاهز"), icon: BellRing, show: true, tone: "text-emerald-700",
+      disabled: busy || (order.kitchen_status !== "new" && order.kitchen_status !== "changed"),
+      onClick: () => markReady(order.id, order.location_id, order.kitchen_changed_at ?? null) },
     { key: "cancel", label: order.payments.length ? tr("إغلاق") : tr("إلغاء"), icon: Ban, show: order.payments.length ? !hasRemainingValue : true, tone: "text-red-600",
       onClick: gated(order.payments.length ? "pay" : "cancelOrder", () => { if (order.payments.length) void act("close", { order_id: order.id }, tr("تم إغلاق الطاولة")); else { setCancelReason(""); setCancelOpen(true) } }, order.location_id) },
     { key: "refresh", label: refreshing ? tr("جاري التحديث...") : tr("تحديث"), icon: RefreshCw, show: true, disabled: refreshing, onClick: () => void refreshNow() },

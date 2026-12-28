@@ -1,0 +1,3 @@
+Mark as ready
+Order marked as ready — the customer gets a sound alert if the QR page is open
+Mark order as ready - Restaurants

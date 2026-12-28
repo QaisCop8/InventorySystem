@@ -2,6 +2,7 @@ import { APPROVAL_HEADER, hasPermissionApproval, permissionRequiredBody } from "
 import { NextResponse, type NextRequest } from "next/server"
 import sql from "@/lib/database"
 import { runSchemaOnce } from "@/lib/schema-once"
+import { itemGroupingMode } from "@/lib/print-grouping"
 import { ensureNamedPermission, LEGACY_FULL_ACCESS_SQL } from "@/lib/permissions"
 import { getSessionUser } from "@/lib/tenant-auth"
 import { resolvePosAccounts } from "@/lib/pos-accounts"
@@ -44,6 +45,8 @@ export async function ensureRestaurantTables() {
       "warehouse_id INTEGER", "currency_id INTEGER", "price_category_id INTEGER", "sales_book_id INTEGER",
       "cash_account_id INTEGER", "walk_in_account_id INTEGER", "card_account_id INTEGER", "cheque_account_id INTEGER", "tax_account_id INTEGER",
       "max_discount_percent NUMERIC(7,3) NOT NULL DEFAULT 100", "invoice_print_mode INTEGER NOT NULL DEFAULT 1", "print_by_item_group BOOLEAN NOT NULL DEFAULT TRUE", "kitchen_print_confirm BOOLEAN NOT NULL DEFAULT FALSE",
+      // 2026-12-28 «تجميع الاصناف» كنقطة البيع: none / on_entry / on_print (lib/print-grouping.ts)
+      "item_grouping_mode VARCHAR(16) NOT NULL DEFAULT 'on_entry'",
       // 2026-11-20 «اظهار الاصناف التابعة بعد اختيار الصنف»: الصنف يُضاف وحده، والتوابع تُختار يدوياً بزر «الاضافات»
       "related_on_demand BOOLEAN NOT NULL DEFAULT FALSE",
       // 2026-11-29 «عمل سند انتاج تلقائياً عند حفظ الفاتورة»: الأصناف ذات مكونات التصنيع تُنتج من مكوناتها عند الدفع (lib/restaurant-auto-production.ts)
@@ -420,6 +423,7 @@ export async function locationSalePoint(location: any, userId: string, orderType
     // "اظهار رسالة طباعة عند ارسال الطلب الى المطبخ" — يسأل قبل طباعة قسائم المطبخ
     kitchen_print_confirm: location.kitchen_print_confirm === true,
     related_on_demand: location.related_on_demand === true,
+    item_grouping_mode: itemGroupingMode(location.item_grouping_mode),
   }, userId)
 }
 

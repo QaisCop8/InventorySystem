@@ -21,6 +21,8 @@ export type Order = {
   items: OrderItem[]; payments: { id: number; vch_code: string; amount: number; created_at: string }[]
   totals: { gross: number; remaining: number; paid: number }
   waiter_id?: string | null; waiter_name?: string | null; bill_requested_at?: string | null
+  /** حالة المطبخ: new/changed = قيد التحضير، done = جاهز (lib/restaurant-kitchen.ts) */
+  kitchen_status?: string | null; kitchen_changed_at?: string | null
 }
 export type Product = {
   id: number; code: string; name: string; price: number; unitId: number | null; unitName: string; category: string
