@@ -59,9 +59,9 @@
   }
 }
 
-/* الشاشات العريضة / الدقة العالية: الحقل لا يمتد على عرض الشاشة كله */
+/* الشاشات العريضة / الدقة العالية: الحقل لا يمتد على عرض الشاشة كله؛ يُستثنى الحقل الذي بجانبه أزرار (relative flex-1) كي لا يبقى فراغ بينه وبين زر البحث */
 @media (min-width: 1800px) {
-  :is(input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color], [type=hidden]), select, button[role=combobox]):not(:is(.pos-workspace, .ro-root, .au-root, .wj-control, [data-ui-free], table, [role=toolbar]) *):not([data-ui-free]) {
+  :is(input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color], [type=hidden]), select, button[role=combobox]):not(:is(.pos-workspace, .ro-root, .au-root, .wj-control, [data-ui-free], table, [role=toolbar]) *):not([data-ui-free], .relative.flex-1 > *) {
     max-width: 48rem;
   }
 }
