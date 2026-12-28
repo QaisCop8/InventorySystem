@@ -16,13 +16,13 @@ export type CrmSetup = { stages: CrmStage[]; sources: CrmLookup[]; lost_reasons:
 export type CrmActivity = Record<string, any>
 
 export const SELECT_CLASS = "h-9 w-full min-w-0 rounded-md border bg-white px-2 text-sm dark:bg-slate-950"
-export const CRM_DIALOG_CLASS = "flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-4xl flex-col gap-0 overflow-hidden rounded-2xl p-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
+export const CRM_DIALOG_CLASS = "flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-4xl flex-col gap-0 overflow-hidden rounded-xl p-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
 
 export const LEAD_STATUS_OPTIONS = [
   { id: "new", name: "جديد", cls: "bg-slate-100 text-slate-700" },
-  { id: "contacted", name: "تم التواصل", cls: "bg-sky-100 text-sky-800" },
-  { id: "qualified", name: "مؤهَّل", cls: "bg-violet-100 text-violet-800" },
-  { id: "converted", name: "أصبح عميلاً", cls: "bg-emerald-100 text-emerald-800" },
+  { id: "contacted", name: "تم التواصل", cls: "bg-amber-100 text-amber-800" },
+  { id: "qualified", name: "مؤهَّل", cls: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-300" },
+  { id: "converted", name: "أصبح عميلاً", cls: "bg-emerald-700 text-white" },
   { id: "lost", name: "خسارة", cls: "bg-rose-100 text-rose-700" },
 ] as const
 
@@ -137,7 +137,7 @@ export function ActivityDialog({ open, activity, target, setup, onClose, onSaved
   }
   const isNote = form?.kind === "note"
   return <Dialog open={open} onOpenChange={(value) => { if (!value) onClose() }}>
-    <DialogContent dir={appDir()} className="max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-xl overflow-y-auto rounded-2xl" onInteractOutside={(event) => event.preventDefault()}>
+    <DialogContent dir={appDir()} className="max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-xl overflow-y-auto rounded-xl" onInteractOutside={(event) => event.preventDefault()}>
       <DialogTitle className="flex items-center gap-2"><CalendarClock className="h-5 w-5 text-emerald-600" />{form?.id ? tr("تعديل النشاط") : tr("نشاط جديد")}</DialogTitle>
       {(target?.label || activity?.contact_name) && <p className="-mt-2 text-sm text-slate-500">{target?.label || activity?.deal_title || activity?.contact_name}</p>}
       <FormErrorMessages error={error} />
@@ -179,7 +179,7 @@ export function ActivityTimeline({ rows, onEdit, onToggle, onDelete }: {
       const Icon = row.kind === "stage" ? ArrowLeftRight : kind?.icon || ClipboardList
       const late = !row.done_at && isOverdue(row.due_at)
       return <li key={row.id} className={`flex items-start gap-3 rounded-xl border p-3 ${row.done_at ? "bg-slate-50/60 dark:bg-slate-900/40" : "bg-white dark:bg-slate-950"} ${late ? "border-rose-200" : ""}`}>
-        <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${row.kind === "stage" ? "bg-violet-50 text-violet-700" : row.done_at ? "bg-slate-100 text-slate-500" : "bg-emerald-50 text-emerald-700"}`}><Icon className="h-4 w-4" /></span>
+        <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${row.kind === "stage" ? "bg-slate-50 text-slate-700" : row.done_at ? "bg-slate-100 text-slate-500" : "bg-emerald-50 text-emerald-700"}`}><Icon className="h-4 w-4" /></span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <b className={`text-sm ${row.done_at && row.kind !== "stage" ? "text-slate-500 line-through decoration-slate-300" : ""}`}>{row.kind === "stage" ? row.subject : row.subject}</b>

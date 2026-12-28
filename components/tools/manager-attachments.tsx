@@ -123,12 +123,10 @@ export default function ManagerAttachments() {
 
   return (
     <div className="space-y-4 p-4" dir={appDir()}>
-      <header className="page-hero relative overflow-hidden rounded-2xl px-5 py-5 sm:px-7">
-        <div className="pointer-events-none absolute -end-16 -top-24 h-64 w-64 rounded-full bg-white/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-28 start-1/3 h-56 w-56 rounded-full bg-teal-300/25 blur-3xl" />
+      <header className="page-hero relative overflow-hidden rounded-xl px-5 py-5 sm:px-7">
         <div className="pointer-events-none absolute inset-0 opacity-[0.12] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:18px_18px]" />
         <div className="relative flex items-center gap-4">
-          <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur"><Send /></div>
+          <div className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur"><Send /></div>
           <div>
             <p className="text-xs font-semibold text-emerald-50/90">{tr("أدوات")}</p>
             <h1 className="truncate text-2xl font-black text-white drop-shadow-sm sm:text-3xl">{tr("التواصل مع الإدارة")}</h1>
@@ -140,7 +138,7 @@ export default function ManagerAttachments() {
       <Messages innerRef={messagesRef} />
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <section className="space-y-4 rounded-2xl border bg-background p-4 shadow-sm">
+        <section className="space-y-4 rounded-xl border bg-background p-4 shadow-sm">
           <div className="grid gap-1.5">
             <Label>{tr("نوع المستند *")}</Label>
             <div className="flex flex-wrap gap-2">
@@ -179,7 +177,7 @@ export default function ManagerAttachments() {
               onClick={() => fileInputRef.current?.click()}
               onDragOver={(event) => event.preventDefault()}
               onDrop={(event) => { event.preventDefault(); void addFiles(event.dataTransfer.files) }}
-              className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-blue-300 bg-blue-50/50 px-4 py-8 text-sm text-blue-800 transition hover:bg-blue-50 dark:border-blue-800 dark:bg-blue-950/20 dark:text-blue-300"
+              className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/50 px-4 py-8 text-sm text-slate-800 transition hover:bg-emerald-50 dark:border-slate-700 dark:bg-slate-800/20 dark:text-slate-300"
             >
               <ImagePlus className="h-8 w-8" />
               {tr("اضغط لاختيار صورة أو التقاطها بالكاميرا، أو اسحب الملفات هنا")}
@@ -211,7 +209,7 @@ export default function ManagerAttachments() {
           </div>
         </section>
 
-        <aside className="rounded-2xl border bg-background p-4 shadow-sm">
+        <aside className="rounded-xl border bg-background p-4 shadow-sm">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-bold"><Paperclip className="h-4 w-4" />{tr("آخر ما أرسلته")}</h2>
           {sent.length === 0
             ? <p className="text-sm text-muted-foreground">{tr("لا توجد مرفقات مرسلة.")}</p>

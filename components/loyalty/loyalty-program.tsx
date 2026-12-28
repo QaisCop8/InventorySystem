@@ -136,7 +136,7 @@ function MembersTab({ canCreate, canUpdate, canDelete, newSignal }: { canCreate:
       <div className="grid gap-3 sm:grid-cols-3">
         <Stat icon={Users} label={tr("الأعضاء الفعالون")} value={fmt(totals.members, 0)} />
         <Stat icon={Coins} label={tr("مجموع النقاط القائمة")} value={fmt(totals.points)} />
-        <div className="flex items-center gap-2 rounded-2xl border bg-white p-3">
+        <div className="flex items-center gap-2 rounded-xl border bg-white p-3">
           <Input value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void load(query) }} placeholder={tr("بحث بالاسم أو الجوال أو البطاقة")} />
           <Button variant="outline" onClick={() => void load(query)} disabled={loading}>{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button>
           <Button variant="outline" onClick={() => { setQuery(""); void load("") }} disabled={loading} title={tr("تحديث")} aria-label={tr("تحديث")}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /></Button>
@@ -444,7 +444,7 @@ function ReportsTab() {
 
   return (
     <div className="space-y-3">
-      <div className="report-filters flex flex-wrap items-end gap-3 rounded-2xl border bg-white p-3">
+      <div className="report-filters flex flex-wrap items-end gap-3 rounded-xl border bg-white p-3">
         <Field label={tr("التقرير")}>
           <select className="h-10 rounded-md border bg-white px-2 text-sm" value={view} onChange={(e) => setView(e.target.value as typeof view)}>
             {REPORT_VIEWS.map((item) => <option key={item.key} value={item.key}>{tr(item.label)}</option>)}
@@ -500,7 +500,7 @@ function Field({ label, hint, className = "", children }: { label: string; hint?
 
 function Card({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border bg-white p-4 shadow-sm">
+    <section className="rounded-xl border bg-white p-4 shadow-sm">
       <h3 className="mb-1 text-sm font-extrabold text-emerald-800">{title}</h3>
       {hint && <p className="mb-3 whitespace-normal break-words text-xs leading-5 text-slate-500">{hint}</p>}
       {children}
@@ -510,7 +510,7 @@ function Card({ title, hint, children }: { title: string; hint?: string; childre
 
 function Stat({ icon: Icon, label, value, hint }: { icon: typeof Coins; label: string; value: string; hint?: string }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border bg-white p-3 shadow-sm">
+    <div className="flex items-center gap-3 rounded-xl border bg-white p-3 shadow-sm">
       <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><Icon className="h-5 w-5" /></div>
       <div className="min-w-0">
         <p className="text-xs text-slate-500">{label}</p>

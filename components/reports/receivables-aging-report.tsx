@@ -255,7 +255,7 @@ export function ReceivablesAgingReport() {
       </section>
 
       {hasRun && totalAbs > 0 && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <p className="mb-2 text-xs font-bold text-slate-500">{tr("توزيع الأرصدة على الفترات")}</p>
           <div className="flex h-3 overflow-hidden rounded-full bg-slate-100" dir="ltr">
             {bucketTotals.map((value, index) => Math.abs(value) > 0 && (

@@ -32,7 +32,7 @@ const AXIS = { stroke: "var(--viz-axis)", fontSize: 11, tickLine: false } as con
 // ── قطع مشتركة ──
 function Card({ title, subtitle, children, className = "", legend }: { title: string; subtitle?: string; children: ReactNode; className?: string; legend?: { label: string; color: string; dashed?: boolean }[] }) {
   return (
-    <section className={`viz-card flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950 ${className}`}>
+    <section className={`viz-card flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950 ${className}`}>
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-bold text-slate-900 dark:text-slate-100">{tr(title)}</h3>
@@ -57,7 +57,7 @@ function Card({ title, subtitle, children, className = "", legend }: { title: st
 function Kpi({ label, value, hint, tone, icon: Icon }: { label: string; value: string; hint?: ReactNode; tone?: "good" | "bad" | "warn"; icon?: any }) {
   const toneClass = tone === "good" ? "text-emerald-700 dark:text-emerald-400" : tone === "bad" ? "text-rose-700 dark:text-rose-400" : tone === "warn" ? "text-amber-700 dark:text-amber-400" : "text-slate-500 dark:text-slate-400"
   return (
-    <div className="report-summary-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950">
+    <div className="report-summary-card rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950">
       <div className="flex items-center justify-between gap-2">
         <p className="report-summary-label text-xs font-semibold text-slate-500 dark:text-slate-400">{tr(label)}</p>
         {Icon && <Icon className="h-4 w-4 text-slate-400" />}
@@ -170,7 +170,7 @@ function DashboardShell({ kind, auxKind, children }: { kind: Kind; auxKind?: str
     <ReportPage loading={loading && !data}>
       <ReportHeader icon={meta.icon} category={tr("تقارير احصائية")} title={<>{tr(meta.title)}</>} description={<>{tr(meta.description)}</>}
         actions={<Button className="bg-white text-emerald-800 hover:bg-emerald-50" onClick={(event) => void printReportFrom(event.currentTarget)} disabled={!data}><Printer className="me-2 h-4 w-4" />{tr("طباعة")}</Button>} />
-      <div className="report-filters viz-filters flex shrink-0 flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950">
+      <div className="report-filters viz-filters flex shrink-0 flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950">
         <div className="space-y-1.5"><Label>{tr("من تاريخ")}</Label><Input type="date" value={filters.from} onChange={(event) => setFilters({ ...filters, from: event.target.value })} className="w-44 max-w-full rounded-xl" /></div>
         <div className="space-y-1.5"><Label>{tr("إلى تاريخ")}</Label><Input type="date" value={filters.to} onChange={(event) => setFilters({ ...filters, to: event.target.value })} className="w-44 max-w-full rounded-xl" /></div>
         <div className="w-64 max-w-full"><ReportMultiChoice label={tr("الفروع")} options={branches} selected={filters.branchIds} onChange={(branchIds) => setFilters({ ...filters, branchIds })} placeholder={tr("جميع الفروع المتاحة")} /></div>

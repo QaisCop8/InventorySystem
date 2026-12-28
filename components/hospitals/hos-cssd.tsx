@@ -13,7 +13,7 @@ import {
 // التعقيم المركزي (lib/hospital-support.ts): الأطقم وحالتها، دورة تعقيم (نفس الطريقة، المؤشر الكيميائي)، صرف المعقّم غير المنتهي
 // لعملية أو قسم، الاسترجاع، نتيجة المؤشر الحيوي (الفشل يحجز الأطقم غير المستخدمة) وقائمة الاستدعاء.
 const SET_STATUS: Record<string, string> = { dirty: "يحتاج تعقيم", sterile: "معقّم", issued: "مصروف", quarantine: "محجوز" }
-const SET_TONE: Record<string, string> = { dirty: "bg-amber-100 text-amber-800", sterile: "bg-emerald-100 text-emerald-800", issued: "bg-sky-100 text-sky-800", quarantine: "bg-rose-100 text-rose-700" }
+const SET_TONE: Record<string, string> = { dirty: "bg-amber-100 text-amber-800", sterile: "bg-emerald-100 text-emerald-800", issued: "bg-slate-100 text-slate-800", quarantine: "bg-rose-100 text-rose-700" }
 const METHOD: Record<string, string> = { steam: "بخار", eto: "أكسيد الإيثيلين", plasma: "بلازما" }
 const BIO: Record<string, string> = { pending: "بانتظار النتيجة", pass: "سليم", fail: "فشل" }
 

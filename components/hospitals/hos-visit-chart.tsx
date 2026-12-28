@@ -113,7 +113,7 @@ export function VisitChart({ visitId, mode, onChanged }: { visitId: number; mode
       <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-white p-3 dark:bg-slate-950">
         <div className="flex h-11 w-11 items-center justify-center rounded-full bg-teal-100 text-lg font-bold text-teal-700">{String(patient.full_name).slice(0, 1)}</div>
         <div className="min-w-0 grow">
-          <div className="flex flex-wrap items-center gap-2"><b className="text-lg">{patient.full_name}</b><Badge value={visit.status} labels={VISIT_STATUS} />{visit.is_followup && <Badge value={tr("مراجعة")} tone="bg-violet-100 text-violet-700" />}</div>
+          <div className="flex flex-wrap items-center gap-2"><b className="text-lg">{patient.full_name}</b><Badge value={visit.status} labels={VISIT_STATUS} />{visit.is_followup && <Badge value={tr("مراجعة")} tone="bg-slate-100 text-slate-700" />}</div>
           <div className="flex flex-wrap gap-x-4 text-xs text-slate-500">
             <span>{tr("ملف")} <b>{patient.mrn}</b></span><span>{tr("تسجيل")} <b>{visit.visit_no}</b></span><span>{genderName(patient.gender)} {patient.age ?? ""}</span>
             {patient.blood_type && <span>{tr("فصيلة")} {patient.blood_type}</span>}<span>{visit.doctor_name}</span>{patient.insurer_name && <span>{patient.insurer_name}</span>}

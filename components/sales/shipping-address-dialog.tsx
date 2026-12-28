@@ -101,7 +101,7 @@ export function ShippingAddressDialog({ open, onOpenChange, value, onSave, readO
   return (
     <WorkspaceDialogProvider container={null} confined={false}>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="z-[3001] w-[min(640px,calc(100vw-1.5rem))] max-w-none gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()}>
+        <DialogContent className="z-[3001] w-[min(640px,calc(100vw-1.5rem))] max-w-none gap-0 overflow-hidden rounded-xl p-0" dir={appDir()}>
           <div className="flex items-center gap-3 px-5 py-3 border-b bg-card text-card-foreground">
             <div className="text-start">
               <DialogTitle className="text-base font-bold">{tr("عنوان الشحن")}</DialogTitle>

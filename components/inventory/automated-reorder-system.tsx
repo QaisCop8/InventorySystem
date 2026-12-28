@@ -321,7 +321,7 @@ export function AutomatedReorderSystem() {
       return <Badge className="bg-red-100 text-red-800">{tr("نفد المخزون")}</Badge>
     }
     if (product.current_stock <= product.reorder_point) {
-      return <Badge className="bg-orange-100 text-orange-800">{tr("مخزون منخفض")}</Badge>
+      return <Badge className="bg-amber-100 text-amber-800">{tr("مخزون منخفض")}</Badge>
     }
     return <Badge className="bg-green-100 text-green-800">{tr("متوفر")}</Badge>
   }
@@ -387,7 +387,7 @@ export function AutomatedReorderSystem() {
 
       {/* System Status */}
       <Card
-        className={`border-2 ${state.settings.enabled ? "border-green-200 bg-green-50" : "border-orange-200 bg-orange-50"}`}
+        className={`border-2 ${state.settings.enabled ? "border-green-200 bg-green-50" : "border-amber-200 bg-amber-50"}`}
       >
         <CardContent className="p-6">
           <div className="flex items-center justify-between">
@@ -395,7 +395,7 @@ export function AutomatedReorderSystem() {
               {state.settings.enabled ? (
                 <Play className="h-6 w-6 text-green-600" />
               ) : (
-                <Pause className="h-6 w-6 text-orange-600" />
+                <Pause className="h-6 w-6 text-amber-600" />
               )}
               <div>
                 <h3 className="font-semibold text-lg">{state.settings.enabled ? tr("النظام مفعل") : tr("النظام متوقف")}</h3>
@@ -421,20 +421,20 @@ export function AutomatedReorderSystem() {
 
       {/* Statistics */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
-        <Card className="bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200">
+        <Card className="bg-slate-50 border-emerald-200">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-blue-600">{tr("قواعد إعادة الطلب")}</p>
-                <p className="text-3xl font-bold text-blue-900">{statistics.totalRules}</p>
-                <p className="text-xs text-blue-600">{tr("نشط: ")}{statistics.activeRules}</p>
+                <p className="text-sm font-medium text-emerald-700">{tr("قواعد إعادة الطلب")}</p>
+                <p className="text-3xl font-bold text-foreground">{statistics.totalRules}</p>
+                <p className="text-xs text-emerald-700">{tr("نشط: ")}{statistics.activeRules}</p>
               </div>
-              <Settings className="h-8 w-8 text-blue-600" />
+              <Settings className="h-8 w-8 text-emerald-700" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="bg-gradient-to-r from-red-50 to-red-100 border-red-200">
+        <Card className="bg-rose-50 border-red-200">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
@@ -447,33 +447,33 @@ export function AutomatedReorderSystem() {
           </CardContent>
         </Card>
 
-        <Card className="bg-gradient-to-r from-orange-50 to-orange-100 border-orange-200">
+        <Card className="bg-amber-50 border-amber-200">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-orange-600">{tr("مخزون منخفض")}</p>
-                <p className="text-3xl font-bold text-orange-900">{statistics.lowStock}</p>
-                <p className="text-xs text-orange-600">{tr("تحت نقطة إعادة الطلب")}</p>
+                <p className="text-sm font-medium text-amber-600">{tr("مخزون منخفض")}</p>
+                <p className="text-3xl font-bold text-amber-900">{statistics.lowStock}</p>
+                <p className="text-xs text-amber-600">{tr("تحت نقطة إعادة الطلب")}</p>
               </div>
-              <TrendingDown className="h-8 w-8 text-orange-600" />
+              <TrendingDown className="h-8 w-8 text-amber-600" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="bg-gradient-to-r from-purple-50 to-purple-100 border-purple-200">
+        <Card className="bg-slate-50 border-emerald-200">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-purple-600">{tr("طلبات معلقة")}</p>
-                <p className="text-3xl font-bold text-purple-900">{statistics.pendingOrders}</p>
-                <p className="text-xs text-purple-600">{tr("في انتظار الاعتماد")}</p>
+                <p className="text-sm font-medium text-emerald-700">{tr("طلبات معلقة")}</p>
+                <p className="text-3xl font-bold text-foreground">{statistics.pendingOrders}</p>
+                <p className="text-xs text-emerald-700">{tr("في انتظار الاعتماد")}</p>
               </div>
-              <Clock className="h-8 w-8 text-purple-600" />
+              <Clock className="h-8 w-8 text-emerald-700" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="bg-gradient-to-r from-green-50 to-green-100 border-green-200">
+        <Card className="bg-emerald-50 border-green-200">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>

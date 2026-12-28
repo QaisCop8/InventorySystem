@@ -228,7 +228,7 @@ export function BatchTrackingTable({ productId, onDataChange, readOnly = false }
     if (daysUntilExpiry < 0) {
       return <Badge variant="destructive">{tr("منتهي الصلاحية")}</Badge>
     } else if (daysUntilExpiry <= 30) {
-      return <Badge className="bg-orange-100 text-orange-800">{tr("قريب الانتهاء (")}{daysUntilExpiry}{tr(" يوم)")}</Badge>
+      return <Badge className="bg-amber-100 text-amber-800">{tr("قريب الانتهاء (")}{daysUntilExpiry}{tr(" يوم)")}</Badge>
     } else {
       return <Badge className="bg-green-100 text-green-800">{tr("صالح")}</Badge>
     }
@@ -240,7 +240,7 @@ export function BatchTrackingTable({ productId, onDataChange, readOnly = false }
       "منتهي الصلاحية": "bg-red-100 text-red-800",
       مسترد: "bg-yellow-100 text-yellow-800",
       "نفد المخزون": "bg-gray-100 text-gray-800",
-      محجوز: "bg-blue-100 text-blue-800",
+      محجوز: "bg-slate-100 text-slate-800",
     }
 
     return (

@@ -80,18 +80,18 @@ export function BackupsPanel() {
     return map
   }, [data])
 
-  if (loading) return <div className="flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-violet-600" /></div>
+  if (loading) return <div className="flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-emerald-700" /></div>
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white p-4">
         <div>
-          <h2 className="flex items-center gap-2 text-lg font-bold text-slate-800"><Database className="h-5 w-5 text-violet-600" />{tr("النسخ الاحتياطي")}</h2>
+          <h2 className="flex items-center gap-2 text-lg font-bold text-slate-800"><Database className="h-5 w-5 text-emerald-700" />{tr("النسخ الاحتياطي")}</h2>
           <p className="text-sm text-slate-500">{tr("نسخة يومية تلقائية لكل شركة وقاعدة الإدارة، محفوظة ")}{data?.retention_days}{tr(" يوماً في Neon Object Storage")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => void load()} disabled={busy}><RefreshCw className="me-2 h-4 w-4" />{tr("تحديث")}</Button>
-          <Button className="bg-violet-600 hover:bg-violet-700" onClick={() => void post({ action: "backup_all" })} disabled={busy || !data?.configured}>
+          <Button className="bg-emerald-700 hover:bg-emerald-800" onClick={() => void post({ action: "backup_all" })} disabled={busy || !data?.configured}>
             <HardDriveDownload className="me-2 h-4 w-4" />{tr("نسخ الكل الآن")}
           </Button>
         </div>
@@ -110,7 +110,7 @@ export function BackupsPanel() {
       )}
       {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm font-semibold text-rose-700">{error}</p>}
 
-      <div className="overflow-x-auto rounded-2xl border bg-white">
+      <div className="overflow-x-auto rounded-xl border bg-white">
         <table className="w-full min-w-[760px] text-sm">
           <thead className="bg-slate-50 text-xs text-slate-500">
             <tr><th className="p-2 text-start">{tr("الشركة")}</th><th className="p-2 text-start">{tr("القاعدة")}</th><th className="p-2 text-start">{tr("آخر نسخة ناجحة")}</th><th className="p-2 text-start">{tr("الحجم")}</th><th className="p-2"></th></tr>
@@ -138,9 +138,9 @@ export function BackupsPanel() {
         </table>
       </div>
 
-      <div className="rounded-2xl border bg-white">
+      <div className="rounded-xl border bg-white">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b p-3">
-          <h3 className="font-bold text-slate-700">{tr("سجل النسخ ")}{dbName && <span className="font-mono text-xs text-violet-700">({dbName})</span>}</h3>
+          <h3 className="font-bold text-slate-700">{tr("سجل النسخ ")}{dbName && <span className="font-mono text-xs text-emerald-700">({dbName})</span>}</h3>
           <select value={dbName} onChange={(event) => setDbName(event.target.value)} className="rounded-lg border px-2 py-1 text-sm">
             <option value="">{tr("كل القواعد")}</option>
             {data?.targets.map((target) => <option key={target.db_name} value={target.db_name}>{target.company_name}</option>)}
@@ -187,7 +187,7 @@ export function BackupsPanel() {
       </div>
 
       {Boolean(data?.restores.length) && (
-        <div className="rounded-2xl border bg-white p-3">
+        <div className="rounded-xl border bg-white p-3">
           <h3 className="mb-2 font-bold text-slate-700">{tr("عمليات الاستعادة")}</h3>
           <div className="space-y-1 text-sm">
             {data?.restores.map((job) => (
@@ -204,7 +204,7 @@ export function BackupsPanel() {
 
       {restoring && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setRestoring(null)}>
-          <div className="w-full max-w-md space-y-3 rounded-2xl bg-white p-5" onClick={(event) => event.stopPropagation()}>
+          <div className="w-full max-w-md space-y-3 rounded-xl bg-white p-5" onClick={(event) => event.stopPropagation()}>
             <h3 className="flex items-center gap-2 text-lg font-bold text-rose-700"><AlertTriangle className="h-5 w-5" />{tr("استعادة نسخة")}</h3>
             <p className="text-sm text-slate-600">
               {tr("ستُستبدل كل بيانات ")}<b>{restoring.company_name}</b>{tr(" ببيانات النسخة #")}{restoring.id} ({when(restoring.started_at)}{tr("). كل ما أُدخل بعد ذلك الوقت سيُفقد. تؤخذ نسخة أمان تلقائياً قبل الاستعادة، ثم يُعاد تشغيل الخادم (دقيقة تقريباً).")}

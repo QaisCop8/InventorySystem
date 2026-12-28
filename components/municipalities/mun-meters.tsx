@@ -102,7 +102,7 @@ export default function MunMeters() {
       <FormErrorMessages error={error || setupError} />
       {notice && !form && <p className="rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700">{notice}</p>}
       <VoucherStats stats={stats} />
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,180px),1fr))] items-end gap-2 rounded-2xl border bg-white p-3 dark:bg-slate-950">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,180px),1fr))] items-end gap-2 rounded-xl border bg-white p-3 dark:bg-slate-950">
         <div className="col-span-full grid gap-1 min-[560px]:col-span-2"><Label>{tr("بحث")}</Label>
           <Input value={filters.search} onChange={(event) => setFilters({ ...filters, search: event.target.value })} onKeyDown={(event) => { if (event.key === "Enter") void load() }}
             placeholder={tr("رقم العداد، الشصي، رقم الاشتراك، اسم المواطن")} className="h-9" /></div>

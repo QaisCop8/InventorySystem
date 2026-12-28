@@ -267,7 +267,7 @@ export default function VoucherSettings() {
                     {tr("حفظ")}
                 </Button></>} />
 
-            <Card className="rounded-2xl shadow-sm w-full min-h-[70vh]">
+            <Card className="rounded-xl shadow-sm w-full min-h-[70vh]">
                 <CardContent className="p-6 space-y-6">
                     {/* Voucher Type Selector */}
                     <div className="flex items-center gap-3">

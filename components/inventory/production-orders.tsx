@@ -305,7 +305,7 @@ export default function ProductionOrders() {
       <VoucherListHero icon={ClipboardList} title={tr("أوامر الانتاج")} subtitle={tr("خطط ما ستنتجه، افحص توفر المواد الخام، ثم نفّذ الأمر بسند انتاج")} addLabel={tr("أمر انتاج جديد")} onNew={openNew} addDisabled={busy} />
 
       {/* شريط الحالات + البحث */}
-      <section className="rounded-2xl border bg-card p-3">
+      <section className="rounded-xl border bg-card p-3">
         <div className="flex flex-wrap items-center gap-2">
           {TABS.map((tab) => {
             const active = filters.status === tab.key
@@ -330,7 +330,7 @@ export default function ProductionOrders() {
       {loading && !rows.length ? (
         <div className="grid h-48 place-items-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
       ) : !visibleRows.length ? (
-        <div className="grid place-items-center gap-3 rounded-2xl border border-dashed bg-card py-14 text-center">
+        <div className="grid place-items-center gap-3 rounded-xl border border-dashed bg-card py-14 text-center">
           <p className="font-semibold">{tr("لا توجد أوامر انتاج هنا")}</p>
           <p className="text-sm text-muted-foreground">{tr("أنشئ أمراً جديداً أو غيّر الحالة المختارة في الأعلى")}</p>
           <Button onClick={openNew} className="gap-1.5"><Plus className="h-4 w-4" />{tr("أمر انتاج جديد")}</Button>
@@ -341,7 +341,7 @@ export default function ProductionOrders() {
             const open = row.status === 1 || row.status === 2
             return (
               <article key={row.id} onDoubleClick={() => void openRow(row.id)}
-                className="flex cursor-pointer flex-col overflow-hidden rounded-2xl border bg-card transition-colors hover:border-primary/50">
+                className="flex cursor-pointer flex-col overflow-hidden rounded-xl border bg-card transition-colors hover:border-primary/50">
                 <div className="flex items-start justify-between gap-2 px-4 pt-3.5">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -379,7 +379,7 @@ export default function ProductionOrders() {
       <Dialog open={open} onOpenChange={(value) => { if (!value) void close() }}>
         <DialogContent
           dir={appDir()}
-          className="voucher-paper txn-labels flex max-h-[calc(100%-1.5rem)] w-[calc(100vw-1.5rem)] max-w-6xl flex-col gap-0 overflow-hidden rounded-2xl p-0"
+          className="voucher-paper txn-labels flex max-h-[calc(100%-1.5rem)] w-[calc(100vw-1.5rem)] max-w-6xl flex-col gap-0 overflow-hidden rounded-xl p-0"
           onPointerDownOutside={(event) => event.preventDefault()}
           onInteractOutside={(event) => event.preventDefault()}
           onFocusOutside={(event) => event.preventDefault()}
@@ -633,7 +633,7 @@ function SalesOrderLinesDialog({ onClose, onPick }: { onClose: () => void; onPic
   useEffect(() => { void run("") }, [run])
   return (
     <Dialog open onOpenChange={(value) => { if (!value) onClose() }}>
-      <DialogContent data-search-popup="" hideCloseButton dir={appDir()} className="flex h-[min(640px,calc(100%-1.5rem))] w-[calc(100vw-1.5rem)] max-w-4xl flex-col gap-0 overflow-hidden rounded-2xl border border-border bg-card p-0" onPointerDownOutside={(event) => event.preventDefault()}>
+      <DialogContent data-search-popup="" hideCloseButton dir={appDir()} className="flex h-[min(640px,calc(100%-1.5rem))] w-[calc(100vw-1.5rem)] max-w-4xl flex-col gap-0 overflow-hidden rounded-xl border border-border bg-card p-0" onPointerDownOutside={(event) => event.preventDefault()}>
         <DialogTitle className="sr-only">{tr("طلبيات المبيعات المفتوحة")}</DialogTitle>
         <SearchDialogHeader title={tr("طلبيات المبيعات المفتوحة")} count={rows.length} onClose={onClose} />
         <div className="flex shrink-0 gap-2 border-b px-4 py-3">

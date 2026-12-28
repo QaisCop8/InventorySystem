@@ -335,7 +335,7 @@ export default function AluQuotes() {
 
               <FormErrorMessages error={formError} />
               {prompt && (
-                <div role="alertdialog" className={`flex flex-wrap items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold ${prompt.kind === "delete" || prompt.kind === "reject" ? "border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-100" : "border-sky-300 bg-sky-50 text-sky-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-100"}`}>
+                <div role="alertdialog" className={`flex flex-wrap items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold ${prompt.kind === "delete" || prompt.kind === "reject" ? "border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-100" : "border-slate-200 bg-slate-50 text-slate-900 dark:border-slate-700 dark:bg-slate-800/40 dark:text-slate-100"}`}>
                   <span>{prompt.kind === "approve" ? tr("اعتماد العرض {0} بإجمالي {1}؟ بعد الاعتماد يُقفل العرض ويصبح المشروع «معتمد».", quoteRef(quote), `${money(quote.totals.grand_total)} ${str(quote.currency_code)}`)
                     : prompt.kind === "reject" ? tr("سبب رفض العرض:") : prompt.kind === "draft" ? tr("إعادة العرض لمسودة للتعديل؟") : prompt.kind === "delete" ? tr("حذف العرض {0} نهائياً؟", quoteRef(quote))
                     : tr("إنشاء طلبية مبيعات من العرض — سطر لكل فتحة بصنف البيع وسعر الوحدة. المستودع:")}</span>

@@ -236,7 +236,7 @@ export function InternalManufacturingSettingsPage() {
             </span>
           </label>}
           <div className="mt-auto flex flex-wrap gap-1.5 text-[11px]">
-            <span className="rounded-full bg-sky-50 px-2 py-0.5 text-sky-800">{SIDE_LABELS[step.side]}</span>
+            <span className="rounded-full bg-slate-50 px-2 py-0.5 text-slate-800">{SIDE_LABELS[step.side]}</span>
             <span className={`rounded-full px-2 py-0.5 ${workflow.permissions?.[step.permission] ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{workflow.permissions?.[step.permission] ? tr("لديك صلاحية في هذا الفرع") : tr("لا صلاحية في هذا الفرع")}</span>
           </div>
         </div>

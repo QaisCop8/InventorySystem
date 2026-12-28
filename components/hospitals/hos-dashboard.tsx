@@ -9,7 +9,7 @@ import FormErrorMessages from "@/components/common/FormErrorMessages"
 import { errorText, hosGet, money, type Row } from "@/components/hospitals/hos-shared"
 
 // لوحة المستشفى (lib/hospital-reports.ts hospitalDashboard): عدادات اليوم، اتجاه 14 يوماً، وإشغال الأجنحة. تتحدّث كل دقيقة.
-// الألوان: سلسلة واحدة لكل مخطط (تيل) — #0d9488 فاتح / #0f9e91 داكن، مُتحقَّق منهما؛ لا محورين في مخطط واحد.
+// الألوان: سلسلة واحدة لكل مخطط (أخضر الهوية)؛ لا محورين في مخطط واحد.
 const SERIES = "var(--hos-series)"
 
 function Tile({ icon, label, value, hint, alert }: { icon: ReactNode; label: string; value: ReactNode; hint?: ReactNode; alert?: boolean }) {
@@ -76,7 +76,7 @@ export function HosDashboard() {
   const occupancy = totalBeds ? Math.round((Number(c.beds_occupied) / totalBeds) * 100) : 0
 
   return (
-    <div dir={appDir()} className="flex h-full min-h-[calc(100dvh-5rem)] flex-col gap-3 p-2 [--hos-series:#0d9488] md:p-3 dark:[--hos-series:#0f9e91]">
+    <div dir={appDir()} className="flex h-full min-h-[calc(100dvh-5rem)] flex-col gap-3 p-2 [--hos-series:var(--color-emerald-700)] md:p-3 dark:[--hos-series:var(--color-emerald-500)]">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-white p-2 dark:bg-slate-950">
         <LayoutDashboard className="h-5 w-5 text-teal-600" /><b>{tr("لوحة المستشفى")}</b>
         <span className="text-xs text-slate-500">{tr("اليوم")}{updated ? ` · ${tr("آخر تحديث")} ${updated}` : ""}</span>

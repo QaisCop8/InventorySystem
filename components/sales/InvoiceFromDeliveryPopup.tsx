@@ -350,7 +350,7 @@ export default function InvoiceFromDeliveryPopup({
 
           <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto bg-slate-50/70 p-3 sm:p-5">
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl border bg-card p-3 sm:p-4">
+              <div className="rounded-xl border bg-card p-3 sm:p-4">
                 <Label className="mb-1.5 flex items-center gap-2 text-sm font-bold"><UserRound className="h-4 w-4 text-emerald-600" />{isSalesInvoice ? tr("العميل") : tr("المورد")}</Label>
                 {selectedCustomer ? (
                   <div className="space-y-2">
@@ -372,7 +372,7 @@ export default function InvoiceFromDeliveryPopup({
                 )}
               </div>
 
-              <div className="rounded-2xl border bg-card p-3 sm:p-4">
+              <div className="rounded-xl border bg-card p-3 sm:p-4">
                 <Label className="mb-1.5 flex items-center gap-2 text-sm font-bold"><PackageCheck className="h-4 w-4 text-emerald-600" />{deliveryLabel}</Label>
                 <p className="text-sm text-slate-600">{tr("اختر إرسالية لتنزيل سطور البضاعة إلى الفاتورة.")}</p>
                 <div className="mt-2 rounded-xl bg-muted/60 px-3 py-2 text-sm text-slate-600">
@@ -382,7 +382,7 @@ export default function InvoiceFromDeliveryPopup({
             </div>
 
             <div className="grid min-w-0 gap-4">
-              <div className="min-w-0 rounded-2xl border bg-card p-3 sm:p-4">
+              <div className="min-w-0 rounded-xl border bg-card p-3 sm:p-4">
                 <div className="mb-3 flex items-center justify-between gap-2"><span className="text-sm font-bold text-slate-800">{tr("الإرساليات الجاهزة")}</span><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">{deliveries.length}</span></div>
                 <div className={standardGridShell}>
                   {loading ? (
@@ -417,7 +417,7 @@ export default function InvoiceFromDeliveryPopup({
                 </div>
               </div>
 
-              <div className="min-w-0 rounded-2xl border bg-card p-3 sm:p-4">
+              <div className="min-w-0 rounded-xl border bg-card p-3 sm:p-4">
                 <div className="mb-3 flex items-center justify-between gap-2"><span className="text-sm font-bold text-slate-800">{tr("العناصر المحددة")}</span><span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">{selectedDeliveryItems.length}</span></div>
                 <div className={standardGridShell}>
                   {itemsLoading ? (

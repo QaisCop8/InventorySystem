@@ -55,7 +55,7 @@ export function ErrorLogsViewer() {
       case "warning":
         return <AlertCircle className="h-4 w-4 text-yellow-500" />
       case "info":
-        return <Info className="h-4 w-4 text-blue-500" />
+        return <Info className="h-4 w-4 text-emerald-700" />
       default:
         return null
     }
@@ -126,10 +126,10 @@ export function ErrorLogsViewer() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-2">
-              <Info className="h-5 w-5 text-blue-500" />
+              <Info className="h-5 w-5 text-emerald-700" />
               <div>
                 <p className="text-sm text-muted-foreground">{tr("معلومات")}</p>
-                <p className="text-2xl font-bold text-blue-500">{infoCount}</p>
+                <p className="text-2xl font-bold text-foreground">{infoCount}</p>
               </div>
             </div>
           </CardContent>

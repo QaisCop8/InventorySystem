@@ -164,7 +164,7 @@ export function TaxReport({ kind }: { kind: TaxReportKind }) {
     <div className="mx-auto max-w-3xl space-y-3 p-4">
       <ReportGrid rows={data.lines} exportFileName={definition.title} height={Math.min(600, 90 + data.lines.length * 38)}
           columns={[{ key: "label", label: tr("البيان"), width: "*", minWidth: 260 }, { key: "value", label: tr("القيمة"), type: "number", width: 180 }]}/>
-      <div className={`flex items-center justify-between rounded-2xl px-5 py-4 ${data.net >= 0 ? "bg-rose-50 text-rose-900 ring-1 ring-rose-200" : "bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200"}`}>
+      <div className={`flex items-center justify-between rounded-xl px-5 py-4 ${data.net >= 0 ? "bg-rose-50 text-rose-900 ring-1 ring-rose-200" : "bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200"}`}>
         <div>
           <p className="text-lg font-black">{data.net_label}</p>
           <p className="text-xs opacity-80">{tr("الضريبة على الصفقات − ضريبة المدخلات (أجهزة وأثاث + مشتريات أخرى)")}</p>

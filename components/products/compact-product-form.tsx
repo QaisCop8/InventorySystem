@@ -3166,7 +3166,7 @@ export function CompactProductForm({
       <div ref={formRootRef} className={`cpf-scroll flex-1 overflow-y-auto overflow-x-hidden min-h-0 ${isService ? "compact-service-form-scroll" : ""}`}>
         <div className={`cpf-page mx-auto w-full max-w-full ${isService ? "space-y-2 p-2 pb-3 sm:space-y-3 sm:p-3" : "space-y-4 p-2 pb-8 sm:space-y-6 sm:p-4 sm:pb-10 lg:p-6 lg:pb-12"}`}>
           <form onSubmit={handleSubmit} className={isService ? "space-y-2" : "space-y-4"}>
-            <Card className="cpf-head rounded-2xl shadow-none">
+            <Card className="cpf-head rounded-xl shadow-none">
               {/* بطاقة مدمجة (2026-11-17): الرقم والاسمان بسطر واحد، صورة أصغر، وحشوة/فراغات أقل */}
               <CardContent className={isService ? "space-y-2 p-2 sm:p-3" : "space-y-3 p-3 sm:p-4"}>
                 <div className={`flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-200 ${isService ? "text-xs" : "text-sm"}`}>{tr("المعلومات الأساسية والتعريف")}</div>
@@ -3387,7 +3387,7 @@ export function CompactProductForm({
               className={isService ? "min-w-0" : "cpf-sections flex min-w-0 flex-col gap-3"}>
               <TabsList className={isService
                 ? "flex h-auto w-full min-w-0 flex-nowrap justify-start gap-1 overflow-x-auto rounded-xl border bg-card p-1"
-                : "cpf-nav flex h-auto w-full min-w-0 flex-nowrap items-center justify-start gap-1 overflow-x-auto rounded-2xl border bg-card p-1.5 lg:flex-wrap lg:overflow-visible"}
+                : "cpf-nav flex h-auto w-full min-w-0 flex-nowrap items-center justify-start gap-1 overflow-x-auto rounded-xl border bg-card p-1.5 lg:flex-wrap lg:overflow-visible"}
                 style={{ direction: appDir() }}>
                 {([
                   { group: "البيانات الأساسية", items: [

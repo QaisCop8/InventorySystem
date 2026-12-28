@@ -45,7 +45,7 @@ export function PricingPanel() {
     <label className="block text-sm">
       <span className="font-semibold text-slate-700">{label}</span>
       <input type="number" min={0} step="0.01" value={pricing[key]} onChange={(event) => setPricing({ ...pricing, [key]: Number(event.target.value) })}
-        className="mt-1 block h-10 w-full rounded-lg border border-slate-300 px-3 text-start tabular-nums focus:border-violet-500 focus:outline-none" />
+        className="mt-1 block h-10 w-full rounded-lg border border-slate-300 px-3 text-start tabular-nums focus:border-emerald-600 focus:outline-none" />
       <span className="mt-1 block text-xs text-slate-500">{hint}</span>
     </label>
   )
@@ -67,7 +67,7 @@ export function PricingPanel() {
         <label className="block text-sm">
           <span className="font-semibold text-slate-700">{tr("العملة")}</span>
           <select value={pricing.currency} onChange={(event) => setPricing({ ...pricing, currency: event.target.value as Pricing["currency"] })}
-            className="mt-1 block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 focus:border-violet-500 focus:outline-none">
+            className="mt-1 block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 focus:border-emerald-600 focus:outline-none">
             <option value="USD">{tr("USD — دولار")}</option><option value="ILS">{tr("ILS — شيكل")}</option><option value="JOD">{tr("JOD — دينار")}</option>
           </select>
         </label>
@@ -82,17 +82,17 @@ export function PricingPanel() {
         <label className="block text-sm">
           <span className="font-semibold text-slate-700">{tr("رقم الهاتف")}</span>
           <input dir="ltr" value={contacts.phone} onChange={(event) => setContacts({ ...contacts, phone: event.target.value })} maxLength={40}
-            className="mt-1 block h-10 w-full rounded-lg border border-slate-300 px-3 text-end focus:border-violet-500 focus:outline-none" placeholder="+970 ..." />
+            className="mt-1 block h-10 w-full rounded-lg border border-slate-300 px-3 text-end focus:border-emerald-600 focus:outline-none" placeholder="+970 ..." />
         </label>
         <label className="block text-sm">
           <span className="font-semibold text-slate-700">{tr("رقم الواتساب")}</span>
           <input dir="ltr" value={contacts.whatsapp} onChange={(event) => setContacts({ ...contacts, whatsapp: event.target.value })} maxLength={40}
-            className="mt-1 block h-10 w-full rounded-lg border border-slate-300 px-3 text-end focus:border-violet-500 focus:outline-none" placeholder="+970 ..." />
+            className="mt-1 block h-10 w-full rounded-lg border border-slate-300 px-3 text-end focus:border-emerald-600 focus:outline-none" placeholder="+970 ..." />
         </label>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
         <span className="text-slate-600">{tr("مثال: 5 مستخدمين، فرعان، نقطة بيع، موقع مطعم = ")}<b className="tabular-nums text-slate-900" dir="ltr">{example.total.toFixed(2)} {example.currency}</b>{tr(" سنوياً")}</span>
-        <button type="button" onClick={() => void save()} disabled={saving} className="inline-flex h-10 items-center gap-2 rounded-lg bg-violet-600 px-5 text-sm font-bold text-white hover:bg-violet-700 disabled:opacity-60">
+        <button type="button" onClick={() => void save()} disabled={saving} className="inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-700 px-5 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-60">
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{tr("حفظ الأسعار")}
         </button>
       </div>

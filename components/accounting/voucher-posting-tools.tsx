@@ -222,7 +222,7 @@ export default function VoucherPostingTools() {
       </section>
 
       {error && <div role="alert" className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</div>}
-      {progress && <div className="flex items-center gap-2 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-800"><Loader2 className="h-4 w-4 animate-spin" />{progress}</div>}
+      {progress && <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800"><Loader2 className="h-4 w-4 animate-spin" />{progress}</div>}
 
       <section className="overflow-hidden rounded-xl border bg-white shadow-sm">
         <div className="flex flex-col gap-3 border-b p-3 sm:flex-row sm:items-center sm:justify-between">

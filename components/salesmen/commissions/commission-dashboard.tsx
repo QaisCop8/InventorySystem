@@ -11,7 +11,7 @@ import { CommissionPage, Empty, FilterBar, money, openSection, Panel, percent, P
 type Dashboard = { performance: Row[]; trend_sales: Row[]; trend_commission: Row[]; targets: Row[]; todo: { pending: Row[]; payable: Row[]; settlements: number } }
 
 function Todo({ icon, text, action, onClick }: { icon: ReactNode; text: string; action: string; onClick: () => void }) {
-  return <button type="button" onClick={onClick} className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-start transition hover:border-amber-400">
+  return <button type="button" onClick={onClick} className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-start transition hover:border-amber-400">
     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-amber-700">{icon}</span>
     <span className="min-w-0 flex-1"><b className="block text-sm text-slate-900">{text}</b><span className="mt-0.5 inline-flex items-center gap-1 text-xs font-bold text-amber-800">{action}<ArrowLeft className="h-3.5 w-3.5" /></span></span>
   </button>

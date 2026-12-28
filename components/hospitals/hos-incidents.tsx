@@ -19,7 +19,7 @@ const CATEGORY: Record<string, string> = {
   documentation: "توثيق", service: "خدمة", billing: "فوترة", other: "أخرى",
 }
 const STATUS: Record<string, string> = { reported: "مُبلَّغ", investigating: "قيد التحقيق", action: "إجراءات تصحيحية", closed: "مغلق" }
-const STATUS_TONE: Record<string, string> = { reported: "bg-amber-100 text-amber-800", investigating: "bg-sky-100 text-sky-800", action: "bg-violet-100 text-violet-800", closed: "bg-slate-200 text-slate-600" }
+const STATUS_TONE: Record<string, string> = { reported: "bg-amber-100 text-amber-800", investigating: "bg-emerald-700 text-white", action: "bg-slate-100 text-slate-800", closed: "bg-slate-200 text-slate-600" }
 const SEVERITY = ["", "لا ضرر", "ضرر بسيط", "ضرر متوسط", "ضرر كبير", "كارثي"]
 const LIKELIHOOD = ["", "نادر", "غير مرجح", "ممكن", "مرجح", "شبه مؤكد"]
 // مستويات الخطر (الشدة × الاحتمال): منخفض ≤ 4، متوسط ≤ 9، مرتفع ≤ 14، حرج ≥ 15 — بلون + نص دائماً

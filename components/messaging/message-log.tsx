@@ -94,7 +94,7 @@ export function MessageLog() {
     return type === "whatsapp" ? (
       <Badge className="bg-green-100 text-green-800">WhatsApp</Badge>
     ) : (
-      <Badge className="bg-blue-100 text-blue-800">SMS</Badge>
+      <Badge className="bg-slate-100 text-slate-800">SMS</Badge>
     )
   }
 

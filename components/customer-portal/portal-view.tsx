@@ -104,7 +104,7 @@ export default function CustomerPortalView({ token }: { token: string }) {
   if (!data) {
     return (
       <div dir={appDir()} className="grid min-h-screen place-items-center bg-slate-50 p-6">
-        <div className="max-w-md rounded-3xl border border-rose-200 bg-white p-8 text-center shadow-sm">
+        <div className="max-w-md rounded-xl border border-rose-200 bg-white p-8 text-center shadow-sm">
           <XCircle className="mx-auto h-10 w-10 text-rose-500" />
           <h1 className="mt-3 text-lg font-black text-slate-900">{tr("تعذر فتح الرابط")}</h1>
           <p className="mt-2 text-sm text-slate-600">{error || tr("الرابط غير صالح")}</p>
@@ -117,11 +117,11 @@ export default function CustomerPortalView({ token }: { token: string }) {
   const logo = logoSrc(data.company.logo)
 
   return (
-    <div dir={appDir()} className="min-h-screen bg-gradient-to-b from-slate-100 to-white text-slate-900 print:bg-white">
-      <header className="bg-gradient-to-l from-emerald-700 to-teal-600 text-white print:bg-none print:text-slate-900">
+    <div dir={appDir()} className="min-h-screen bg-slate-50 text-slate-900 print:bg-white">
+      <header className="bg-emerald-700 text-white print:bg-white print:text-slate-900">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-5">
           <div className="flex min-w-0 items-center gap-3">
-            {logo ? <img src={logo} alt="" className="h-12 w-12 rounded-2xl bg-white object-contain p-1" /> : <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white/20"><Building2 className="h-6 w-6" /></span>}
+            {logo ? <img src={logo} alt="" className="h-12 w-12 rounded-xl bg-white object-contain p-1" /> : <span className="grid h-12 w-12 place-items-center rounded-xl bg-white/20"><Building2 className="h-6 w-6" /></span>}
             <div className="min-w-0">
               <h1 className="truncate text-xl font-black">{data.company.name || tr("كشف حساب")}</h1>
               <p className="flex flex-wrap gap-x-3 text-xs text-white/85 print:text-slate-600">{data.company.phone && <span className="inline-flex items-center gap-1"><Phone className="h-3 w-3" /><span dir="ltr">{data.company.phone}</span></span>}{data.company.address && <span>{data.company.address}</span>}</p>
@@ -133,20 +133,20 @@ export default function CustomerPortalView({ token }: { token: string }) {
 
       <main className="mx-auto max-w-5xl space-y-5 px-4 py-6">
         <section className="grid gap-4 md:grid-cols-[1.4fr_1fr]">
-          <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <p className="text-xs font-semibold text-slate-500">{tr("العميل")}</p>
             <h2 className="mt-1 text-2xl font-black">{data.account.name}</h2>
             <p className="mt-1 text-sm text-slate-500">{tr("رقم الحساب ")}<span dir="ltr" className="font-mono">{data.account.code}</span></p>
           </div>
-          <div className={`rounded-3xl p-5 shadow-sm ${owes ? "bg-gradient-to-l from-rose-500 to-orange-500 text-white" : "bg-gradient-to-l from-emerald-500 to-teal-500 text-white"}`}>
+          <div className={`rounded-xl p-5 shadow-sm ${owes ? "bg-rose-600 text-white" : "bg-emerald-700 text-white"}`}>
             <p className="text-xs font-semibold text-white/85">{owes ? tr("الرصيد المستحق عليك") : data.balance < 0 ? tr("رصيد لصالحك") : tr("الرصيد")}</p>
             <p className="mt-1 text-3xl font-black tabular-nums" dir="ltr" style={{ textAlign: "start" }}>{money(Math.abs(data.balance))} <span className="text-base font-bold">{data.currency.code}</span></p>
             <p className="mt-1 text-xs text-white/80">{tr("حسب الحركات المعتمدة حتى اليوم")}</p>
           </div>
         </section>
         {data.loyalty && (
-          <section className="flex flex-wrap items-center gap-4 rounded-3xl border border-amber-200 bg-gradient-to-l from-amber-50 to-white p-5 shadow-sm">
-            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-amber-500 text-2xl text-white">★</div>
+          <section className="flex flex-wrap items-center gap-4 rounded-xl border border-amber-200 bg-amber-50 p-5 shadow-sm">
+            <div className="grid h-12 w-12 place-items-center rounded-xl bg-amber-500 text-2xl text-white">★</div>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-amber-700">{data.loyalty.program_name}{data.loyalty.tier ? ` · ${data.loyalty.tier}` : ""}</p>
               <p className="text-2xl font-black tabular-nums">{money(data.loyalty.points)} <span className="text-sm font-bold text-slate-500">{tr("نقطة")}</span></p>
@@ -161,13 +161,13 @@ export default function CustomerPortalView({ token }: { token: string }) {
         )}
 
         {data.municipal && (
-          <section className="rounded-3xl border border-sky-200 bg-white p-4 shadow-sm md:p-5">
+          <section className="rounded-xl border border-emerald-200 bg-white p-4 shadow-sm md:p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-lg font-black"><Droplets className="h-5 w-5 text-sky-600" />{tr("فواتير الاشتراك")}</h2>
+              <h2 className="flex items-center gap-2 text-lg font-black"><Droplets className="h-5 w-5 text-emerald-700" />{tr("فواتير الاشتراك")}</h2>
               <p className="text-sm text-slate-600">{data.municipal.subscription.service_name} · <span dir="ltr" className="font-mono font-bold">{data.municipal.subscription.code}</span></p>
             </div>
             {data.municipal.plan && (
-              <p className="mb-3 rounded-2xl bg-sky-50 px-4 py-2 text-sm text-sky-800">
+              <p className="mb-3 rounded-xl bg-slate-50 px-4 py-2 text-sm text-slate-800">
                 {tr("ترتيب تقسيط: مسدد {0} من {1}", money(data.municipal.plan.paid), money(data.municipal.plan.total))}
                 {data.municipal.plan.next_due ? ` · ${tr("القسط القادم {0}", data.municipal.plan.next_due)}` : ""}
                 {data.municipal.plan.overdue > 0 ? <span className="font-bold text-rose-600"> · {tr("متأخر {0}", money(data.municipal.plan.overdue))}</span> : null}
@@ -200,13 +200,13 @@ export default function CustomerPortalView({ token }: { token: string }) {
           </section>
         )}
 
-        <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
+        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <h2 className="flex items-center gap-2 text-lg font-black"><FileText className="h-5 w-5 text-emerald-600" />{tr("كشف الحساب")}</h2>
             <form className="flex flex-wrap items-end gap-2 print:hidden" onSubmit={(event) => { event.preventDefault(); void load(range.from, range.to) }}>
               <label className="text-xs text-slate-500">{tr("من")}<input type="date" value={range.from} onChange={(event) => setRange({ ...range, from: event.target.value })} className="mt-1 block h-10 rounded-xl border border-slate-200 px-3 text-sm" /></label>
               <label className="text-xs text-slate-500">{tr("إلى")}<input type="date" value={range.to} onChange={(event) => setRange({ ...range, to: event.target.value })} className="mt-1 block h-10 rounded-xl border border-slate-200 px-3 text-sm" /></label>
-              <button type="submit" disabled={loading} className="inline-flex h-10 items-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-bold text-white disabled:opacity-60">{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarRange className="h-4 w-4" />}{tr("عرض")}</button>
+              <button type="submit" disabled={loading} className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-60">{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarRange className="h-4 w-4" />}{tr("عرض")}</button>
             </form>
           </div>
           <div className="overflow-x-auto">
@@ -232,7 +232,7 @@ export default function CustomerPortalView({ token }: { token: string }) {
         </section>
 
         <div className="grid gap-5 lg:grid-cols-[1.3fr_1fr] print:hidden">
-          <section className="rounded-3xl border border-emerald-200 bg-white p-4 shadow-sm md:p-5">
+          <section className="rounded-xl border border-emerald-200 bg-white p-4 shadow-sm md:p-5">
             <h2 className="flex items-center gap-2 text-lg font-black"><Landmark className="h-5 w-5 text-emerald-600" />{tr("سداد بتحويل بنكي")}</h2>
             <p className="mt-1 text-xs leading-6 text-slate-500">{tr("حوّل المبلغ إلى حساب الشركة البنكي أو المحفظة، ثم أرسل تفاصيل التحويل وصورة الإشعار هنا. تُضاف الدفعة إلى كشف حسابك بعد مراجعتها.")}</p>
             <form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -243,31 +243,31 @@ export default function CustomerPortalView({ token }: { token: string }) {
               <label className="text-xs font-semibold text-slate-600">{tr("البنك / المحفظة")}<input value={form.bank_name} maxLength={150} onChange={(event) => setForm({ ...form, bank_name: event.target.value })} className="mt-1 block h-11 w-full rounded-xl border border-slate-200 px-3 text-sm" /></label>
               <label className="text-xs font-semibold text-slate-600">{tr("اسم المحوِّل")}<input value={form.payer_name} maxLength={150} onChange={(event) => setForm({ ...form, payer_name: event.target.value })} className="mt-1 block h-11 w-full rounded-xl border border-slate-200 px-3 text-sm" /></label>
               <label className="text-xs font-semibold text-slate-600 sm:col-span-2">{tr("ملاحظات")}<textarea value={form.note} maxLength={1000} rows={2} onChange={(event) => setForm({ ...form, note: event.target.value })} className="mt-1 block w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" /></label>
-              <label className="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/50 p-4 text-sm sm:col-span-2">
+              <label className="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50/50 p-4 text-sm sm:col-span-2">
                 <Upload className="h-5 w-5 shrink-0 text-emerald-600" />
                 <span className="min-w-0 flex-1"><b className="block">{tr("صورة إشعار التحويل *")}</b><span className="block truncate text-xs text-slate-500">{file ? file.name : tr("صورة (JPG/PNG) أو PDF حتى 4 ميجابايت")}</span></span>
                 <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf" className="sr-only" onChange={(event) => setFile(event.target.files?.[0] || null)} />
               </label>
               {formMessage && <p className={`rounded-xl px-3 py-2 text-sm sm:col-span-2 ${formMessage.type === "success" ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-700"}`}>{formMessage.text}</p>}
-              <button type="submit" disabled={sending} className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-emerald-600 text-base font-black text-white hover:bg-emerald-700 disabled:opacity-60 sm:col-span-2">{sending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}{tr("إرسال إشعار التحويل")}</button>
+              <button type="submit" disabled={sending} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-emerald-600 text-base font-black text-white hover:bg-emerald-700 disabled:opacity-60 sm:col-span-2">{sending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}{tr("إرسال إشعار التحويل")}</button>
             </form>
           </section>
 
-          <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
+          <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
             <h2 className="text-lg font-black">{tr("دفعاتي المرسلة")}</h2>
             {data.payments.length ? (
               <ul className="mt-3 space-y-2">{data.payments.map((payment) => {
                 const status = STATUS[payment.status] || STATUS.pending
                 const Icon = status.icon
                 return (
-                  <li key={payment.id} className="rounded-2xl border border-slate-100 p-3">
+                  <li key={payment.id} className="rounded-xl border border-slate-100 p-3">
                     <div className="flex items-center justify-between gap-2"><b className="tabular-nums" dir="ltr">{money(payment.amount)} {payment.currency_code}</b><span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ${status.className}`}><Icon className="h-3.5 w-3.5" />{status.label}</span></div>
                     <p className="mt-1 text-xs text-slate-500">{tr("تحويل بتاريخ ")}<span dir="ltr">{payment.transfer_date}</span>{payment.reference ? tr(" · مرجع {0}", payment.reference) : ""}{payment.receipt_code ? tr(" · سند قبض {0}", payment.receipt_code) : ""}</p>
                     {payment.status === "rejected" && payment.review_note && <p className="mt-1 rounded-lg bg-rose-50 px-2 py-1 text-xs text-rose-700">{tr("السبب: ")}{payment.review_note}</p>}
                   </li>
                 )
               })}</ul>
-            ) : <p className="mt-3 rounded-2xl bg-slate-50 p-6 text-center text-sm text-slate-400">{tr("لم ترسل أي دفعات بعد")}</p>}
+            ) : <p className="mt-3 rounded-xl bg-slate-50 p-6 text-center text-sm text-slate-400">{tr("لم ترسل أي دفعات بعد")}</p>}
           </section>
         </div>
         <p className="pb-6 text-center text-[11px] text-slate-400 print:hidden">{tr("هذا الرابط خاص بك — لا تشاركه مع أحد.")}</p>

@@ -200,7 +200,7 @@ export default function Permissions() {
       )}
 
       <Dialog open={copyOpen} onOpenChange={setCopyOpen}>
-        <DialogContent className="max-w-xl rounded-2xl" dir={appDir()}>
+        <DialogContent className="max-w-xl rounded-xl" dir={appDir()}>
           <DialogHeader className="pe-10">
             <DialogTitle className="flex items-center gap-2"><Copy className="h-5 w-5 text-primary" />{tr("نسخ الصلاحيات إلى المستخدم الحالي")}</DialogTitle>
             <DialogDescription>{tr("اختر المستخدم والفرع المصدر. سيتم استبدال صلاحيات الهدف الحالية بنسخة من الصلاحيات الفعالة للمصدر.")}</DialogDescription>

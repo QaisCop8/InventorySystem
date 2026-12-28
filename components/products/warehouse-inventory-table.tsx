@@ -106,7 +106,7 @@ export function WarehouseInventoryTable({ productId, onDataChange, readOnly = fa
 
   const getStatusBadge = (status: string, quantity: number, minLevel: number) => {
     if (quantity === 0) return <span className="bg-red-100 text-red-800 px-2 py-0.5 rounded">{tr("نفد المخزون")}</span>;
-    if (quantity <= minLevel) return <span className="bg-orange-100 text-orange-800 px-2 py-0.5 rounded">{tr("تحت الحد الأدنى")}</span>;
+    if (quantity <= minLevel) return <span className="bg-amber-100 text-amber-800 px-2 py-0.5 rounded">{tr("تحت الحد الأدنى")}</span>;
     return <span className="bg-green-100 text-green-800 px-2 py-0.5 rounded">{tr("متوفر")}</span>;
   };
   const cellEditEnded = (s: any, e: any) => {
@@ -169,7 +169,7 @@ export function WarehouseInventoryTable({ productId, onDataChange, readOnly = fa
 
         {/* Left: button */}
         <button type="button"
-          className="flex items-center gap-1 bg-primary text-white px-3 py-1 rounded hover:bg-blue-600 transition"
+          className="flex items-center gap-1 bg-primary text-white px-3 py-1 rounded hover:bg-emerald-800 transition"
           onClick={addNewRow}
         >
           <Plus className="h-4 w-4" />

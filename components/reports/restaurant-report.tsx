@@ -130,7 +130,7 @@ function cell(column: Column, row: Record<string, any>, maxRevenue: number) {
     case "datetime": return <span dir="ltr" className="font-mono text-xs">{dateTime(value)}</span>
     case "minutes": return <span className="font-mono text-xs">{minutes(value)}</span>
     case "hour": return <span dir="ltr" className="font-mono">{String(value).padStart(2, "0")}:00 – {String((Number(value) + 1) % 24).padStart(2, "0")}:00</span>
-    case "type": return value === "takeaway" ? <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-bold text-violet-700">{tr("سفري")}</span> : "صالة"
+    case "type": return value === "takeaway" ? <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">{tr("سفري")}</span> : "صالة"
     case "status": return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ${STATUS_TONE[String(value)] || "bg-slate-100"}`}>{STATUS_LABEL[String(value)] || value}</span>
     default: return value === null || value === undefined || value === "" ? "—" : String(value)
   }

@@ -23,7 +23,7 @@ const META: Record<DeductionType, { title: string; single: string; subtitle: str
 }
 type ScheduleRow = { year: number; month: number; amount: number; paid: boolean }
 const today = () => new Date().toISOString().slice(0, 10)
-const card = "rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+const card = "rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
 const monthLabel = (year: number, month: number) => `${String(month).padStart(2, "0")}/${year}`
 const toMonthInput = (year: number, month: number) => `${year}-${String(month).padStart(2, "0")}`
 
@@ -170,7 +170,7 @@ function SalaryDeductionsPage({ type }: { type: DeductionType }) {
       </div>
       <div className={`${card} max-h-[60vh] overflow-auto p-0`}>
         <table className="w-full min-w-[900px] text-sm">
-          <thead className="sticky top-0 z-10 bg-slate-800 text-white">
+          <thead className="sticky top-0 z-10 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
             <tr>
               {[tr("التاريخ"), tr("الموظف"), tr("المبلغ"), ...(isLoan ? [tr("الأقساط"), tr("من شهر")] : [tr("شهر الخصم")]), tr("المخصوم"), tr("المتبقي"), tr("ملاحظات"), ""].map((label, index) => <th key={index} className="px-3 py-2.5 text-start text-xs font-bold">{label}</th>)}
             </tr>

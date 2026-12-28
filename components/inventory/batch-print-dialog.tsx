@@ -506,7 +506,7 @@ export function BatchPrintDialog() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "new":
-        return <Badge className="bg-blue-100 text-blue-800">{tr("جديد")}</Badge>
+        return <Badge className="bg-slate-100 text-slate-800">{tr("جديد")}</Badge>
       case "in_use":
         return <Badge className="bg-green-100 text-green-800">{tr("قيد الاستخدام")}</Badge>
       case "finished":
@@ -522,7 +522,7 @@ export function BatchPrintDialog() {
     <>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
-          <Button className="bg-purple-600 hover:bg-purple-700">
+          <Button className="bg-emerald-700 hover:bg-emerald-800">
             <Printer className="me-2 h-4 w-4" />
             {tr("طباعة تفاصيل باتش")}
           </Button>
@@ -733,7 +733,7 @@ export function BatchPrintDialog() {
                       {printSettings.default_printer && (
                         <Button
                           onClick={() => printBatchLabel(true)}
-                          className="bg-blue-600 hover:bg-blue-700 text-white shadow-md animate-pulse"
+                          className="bg-emerald-700 hover:bg-emerald-800 text-white"
                           size="sm"
                           title={tr("طباعة مباشرة على {0}", printSettings.default_printer)}
                         >
@@ -753,7 +753,7 @@ export function BatchPrintDialog() {
                     </div>
                   </CardTitle>
                   {printSettings.default_printer && (
-                    <CardDescription className="flex items-center gap-2 text-blue-600">
+                    <CardDescription className="flex items-center gap-2 text-emerald-700">
                       <Settings className="h-4 w-4" />
                       {tr("الطابعة الافتراضية: ")}{printSettings.default_printer}
                     </CardDescription>
@@ -842,9 +842,9 @@ export function BatchPrintDialog() {
                   <div className="rounded-lg border bg-muted/40 p-6">
                     <div className="text-center mb-4">
                       <div className="flex items-center justify-center gap-2 mb-2">
-                        <Printer className="h-6 w-6 text-blue-600 animate-bounce" />
+                        <Printer className="h-6 w-6 text-emerald-700" />
                         <h3 className="text-xl font-bold text-gray-800">{tr("خيارات الطباعة")}</h3>
-                        <Printer className="h-6 w-6 text-green-600 animate-bounce" />
+                        <Printer className="h-6 w-6 text-green-600" />
                       </div>
                       <p className="text-sm text-gray-600 font-medium">{tr("اختر طريقة الطباعة المناسبة من الخيارات أدناه")}</p>
                     </div>
@@ -854,7 +854,7 @@ export function BatchPrintDialog() {
                         <Button
                           onClick={() => printBatchLabel(true)}
                           size="lg"
-                          className="bg-blue-600 hover:bg-blue-700 text-white shadow-lg hover:shadow-xl transition-all duration-200 px-8 py-4 transform hover:scale-105"
+                          className="bg-emerald-700 hover:bg-emerald-800 text-white transition-all duration-200 px-8 py-4 transform"
                           title={tr("طباعة مباشرة على {0}", printSettings.default_printer)}
                         >
                           <Printer className="me-3 h-6 w-6" />
@@ -869,7 +869,7 @@ export function BatchPrintDialog() {
                         onClick={showPrintPreview}
                         size="lg"
                         variant="outline"
-                        className="border-3 border-green-600 text-green-600 hover:bg-green-50 bg-white shadow-lg hover:shadow-xl transition-all duration-200 px-8 py-4 transform hover:scale-105"
+                        className="border-3 border-green-600 text-green-600 hover:bg-green-50 bg-white shadow-lg transition-all duration-200 px-8 py-4 transform"
                       >
                         <Eye className="me-3 h-6 w-6" />
                         <div className="flex flex-col items-start">
@@ -881,7 +881,7 @@ export function BatchPrintDialog() {
                       <Button
                         onClick={() => printBatchLabel(false)}
                         size="lg"
-                        className="bg-green-600 hover:bg-green-700 text-white shadow-lg hover:shadow-xl transition-all duration-200 px-8 py-4 transform hover:scale-105"
+                        className="bg-green-600 hover:bg-green-700 text-white shadow-lg transition-all duration-200 px-8 py-4 transform"
                       >
                         <Printer className="me-3 h-6 w-6" />
                         <div className="flex flex-col items-start">
@@ -1007,7 +1007,7 @@ export function BatchPrintDialog() {
                       <span
                         className={`inline-block px-2 py-1 rounded text-xs font-bold ${
                           batchDetails.status === "new"
-                            ? "bg-blue-100 text-blue-800"
+                            ? "bg-slate-100 text-slate-800"
                             : batchDetails.status === "in_use"
                               ? "bg-green-100 text-green-800"
                               : batchDetails.status === "finished"
@@ -1034,7 +1034,7 @@ export function BatchPrintDialog() {
                       printBatchLabel(true)
                       setPreviewOpen(false)
                     }}
-                    className="bg-blue-600 hover:bg-blue-700 text-white shadow-md"
+                    className="bg-emerald-700 hover:bg-emerald-800 text-white"
                   >
                     <Printer className="me-2 h-4 w-4" />
                     {tr("طباعة مباشرة على ")}{printSettings.default_printer}

@@ -973,7 +973,7 @@ const ProductSearchPopup: React.FC<ProductSearchPopupProps> = ({ visible: visibl
                           onDoubleClick={() => void handleProductDoubleClick(product)}
                           onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void handleProductDoubleClick(product) } else if (event.key === " " && ShowSelect) { event.preventDefault(); setProducts((current) => current.map((item) => item._variant_key === product._variant_key ? { ...item, selected: !item.selected } : item)) } }}
                           title={tr("نقر مزدوج للاختيار")}
-                          className={`group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border bg-white text-start shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${product.selected ? "border-emerald-500 ring-2 ring-emerald-200" : active ? "border-sky-400 ring-2 ring-sky-100" : "border-slate-200"}`}>
+                          className={`group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border bg-white text-start shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${product.selected ? "border-emerald-500 ring-2 ring-emerald-200" : active ? "border-slate-400 ring-2 ring-slate-200" : "border-slate-200"}`}>
                           {ShowSelect && (
                             <input type="checkbox" checked={!!product.selected} aria-label={tr("اختيار {0}", product.product_name)} tabIndex={-1}
                               onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}
@@ -983,7 +983,7 @@ const ProductSearchPopup: React.FC<ProductSearchPopupProps> = ({ visible: visibl
                           <div className="flex aspect-square items-center justify-center bg-slate-50">
                             {src
                               ? <img src={src} alt={product.product_name} loading="lazy" decoding="async" className="h-full w-full object-contain p-1.5" />
-                              : <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-xl font-bold text-primary">{String(product.product_name || "").trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("")}</span>}
+                              : <span className="flex h-16 w-16 items-center justify-center rounded-xl bg-primary/10 text-xl font-bold text-primary">{String(product.product_name || "").trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("")}</span>}
                           </div>
                           <div className="flex flex-1 flex-col gap-0.5 p-2">
                             <span className="line-clamp-2 text-xs font-bold leading-snug text-slate-800">{product.product_name}</span>

@@ -274,7 +274,7 @@ export function OrderMigrate() {
                             <Button className="px-4 py-1 bg-red-500 text-white rounded" variant="secondary" onClick={unselectAll}>
                                 {tr("إلغاء تحديد الكل")}
                             </Button>
-                            <Button className="px-4 py-1 bg-blue-500 text-white rounded" variant="secondary" onClick={invertSelection}>
+                            <Button className="px-4 py-1 bg-emerald-700 text-white rounded" variant="secondary" onClick={invertSelection}>
                                 {tr("عكس التحديد")}
                             </Button>
                         </div>

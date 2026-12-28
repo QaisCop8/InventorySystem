@@ -94,9 +94,9 @@ export default function AccountAccess() {
 
   return (
     <div className="space-y-4 p-4" dir={appDir()}>
-      <header className="horizon-flat relative overflow-hidden rounded-[28px] bg-gradient-to-l from-emerald-700 via-teal-600 to-cyan-600 p-6 text-white shadow-xl">
+      <header className="horizon-flat relative overflow-hidden rounded-xl bg-emerald-700 p-6 text-white">
         <div className="flex items-center gap-4">
-          <div className="grid h-14 w-14 place-items-center rounded-2xl bg-white/20 ring-1 ring-white/25"><KeyRound /></div>
+          <div className="grid h-14 w-14 place-items-center rounded-xl bg-white/20 ring-1 ring-white/25"><KeyRound /></div>
           <div>
             <p className="text-xs font-bold text-emerald-100">{tr("أدوات")}</p>
             <h1 className="text-2xl font-black">{tr("صلاحيات المستخدمين على الحسابات")}</h1>
@@ -105,7 +105,7 @@ export default function AccountAccess() {
         </div>
       </header>
 
-      <section className="grid gap-3 rounded-2xl border bg-white p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-5">
+      <section className="grid gap-3 rounded-xl border bg-white p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-5">
         <div className="space-y-1">
           <Label>{tr("المستخدم")}</Label>
           <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={userId} onChange={(event) => setUserId(event.target.value)}>
@@ -128,7 +128,7 @@ export default function AccountAccess() {
       {message && <p role={message.type === "error" ? "alert" : "status"} className={`rounded-xl border p-3 text-sm font-semibold ${message.type === "error" ? "border-rose-200 bg-rose-50 text-rose-700" : "border-emerald-200 bg-emerald-50 text-emerald-700"}`}>{message.text}</p>}
 
       {rows.length > 0 && (
-        <section className="overflow-hidden rounded-2xl border bg-white shadow-sm">
+        <section className="overflow-hidden rounded-xl border bg-white shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-slate-50 px-4 py-3">
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="font-bold">{rows.length}{tr(" حساب")}</span>

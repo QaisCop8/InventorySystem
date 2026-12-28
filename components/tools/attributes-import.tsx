@@ -200,11 +200,9 @@ export default function AttributesImport() {
 
   return (
     <div className="space-y-4 p-4" dir={appDir()}>
-      <header className="page-hero relative overflow-hidden rounded-2xl px-5 py-5 sm:px-7">
-        <div className="pointer-events-none absolute -end-16 -top-24 h-64 w-64 rounded-full bg-white/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-28 start-1/3 h-56 w-56 rounded-full bg-teal-300/25 blur-3xl" />
+      <header className="page-hero relative overflow-hidden rounded-xl px-5 py-5 sm:px-7">
         <div className="relative flex items-center gap-4">
-          <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur"><FileSpreadsheet /></div>
+          <div className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur"><FileSpreadsheet /></div>
           <div>
             <p className="text-xs font-semibold text-emerald-50/90">{tr("أدوات")}</p>
             <h1 className="truncate text-2xl font-black text-white drop-shadow-sm sm:text-3xl">{tr("استيراد المتغيرات والخصائص من اكسل")}</h1>
@@ -215,7 +213,7 @@ export default function AttributesImport() {
 
       <Messages innerRef={messagesRef} />
 
-      <section className="rounded-2xl border bg-background p-4 shadow-sm">
+      <section className="rounded-xl border bg-background p-4 shadow-sm">
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" disabled={!categories.length} onClick={() => void downloadTemplate()}><Download className="me-2 h-4 w-4" />{tr("تحميل النموذج")}</Button>
           <Button type="button" onClick={() => fileRef.current?.click()}><Upload className="me-2 h-4 w-4" />{tr("رفع ملف Excel")}</Button>
@@ -235,7 +233,7 @@ export default function AttributesImport() {
         </div>
       </section>
 
-      <section className="rounded-2xl border bg-background shadow-sm">
+      <section className="rounded-xl border bg-background shadow-sm">
         <div className="flex flex-wrap items-center gap-2 border-b p-3">
           <Button type="button" variant="outline" size="sm" disabled={!selectable.length} onClick={() => setSelected(new Set(selectable.map((line) => line.key)))}>{tr("تحديد الكل")}</Button>
           <Button type="button" variant="outline" size="sm" disabled={!selected.size} onClick={() => setSelected(new Set())}>{tr("إلغاء تحديد الكل")}</Button>
@@ -247,7 +245,7 @@ export default function AttributesImport() {
             <span>{tr("الأسطر")}: <b>{lines.length}</b></span>
             <span className="text-emerald-700 dark:text-emerald-400">{tr("المحدد")}: <b>{selectedValid.length}</b></span>
             {errorCount > 0 && <span className="text-red-600">{tr("بها أخطاء")}: <b>{errorCount}</b></span>}
-            {saved.size > 0 && <span className="text-sky-700 dark:text-sky-400">{tr("محفوظ")}: <b>{saved.size}</b></span>}
+            {saved.size > 0 && <span className="text-slate-700 dark:text-slate-400">{tr("محفوظ")}: <b>{saved.size}</b></span>}
             <Button type="button" disabled={saving || validating || !selectedValid.length} onClick={() => void save()} className="bg-emerald-600 hover:bg-emerald-700">
               {saving ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Save className="me-2 h-4 w-4" />}{tr("حفظ")}
             </Button>
@@ -256,7 +254,7 @@ export default function AttributesImport() {
 
         <div className="max-h-[calc(100vh-22rem)] overflow-auto">
           <table className="w-full text-sm" style={{ minWidth: 900 + categories.length * 110 }}>
-            <thead className="sticky top-0 z-10 bg-slate-800 text-white">
+            <thead className="sticky top-0 z-10 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
               <tr>
                 <th className="w-10 p-2" />
                 <th className="w-10 p-2 text-center">#</th>
@@ -275,7 +273,7 @@ export default function AttributesImport() {
                 const isSaved = saved.has(line.key)
                 const bad = !isSaved && Boolean(check?.errors.length)
                 return (
-                  <tr key={line.key} className={`border-t align-top ${isSaved ? "bg-sky-50/60 dark:bg-sky-950/20" : bad ? "bg-red-50/60 dark:bg-red-950/20" : ""}`}>
+                  <tr key={line.key} className={`border-t align-top ${isSaved ? "bg-slate-100/70 dark:bg-slate-800/40" : bad ? "bg-red-50/60 dark:bg-red-950/20" : ""}`}>
                     <td className="p-2 text-center">
                       <Checkbox checked={selected.has(line.key)} disabled={isSaved || bad || !check} onCheckedChange={(value) => setSelected((current) => { const next = new Set(current); if (value === true) next.add(line.key); else next.delete(line.key); return next })} />
                     </td>
@@ -292,7 +290,7 @@ export default function AttributesImport() {
                     ))}
                     <td className="p-2 text-xs">
                       {isSaved ? (
-                        <span className="inline-flex items-center gap-1 font-semibold text-sky-700 dark:text-sky-400"><CheckCircle2 className="h-3.5 w-3.5" />{tr("تم الحفظ")}</span>
+                        <span className="inline-flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-400"><CheckCircle2 className="h-3.5 w-3.5" />{tr("تم الحفظ")}</span>
                       ) : !check ? (
                         <span className="text-muted-foreground">{validating ? tr("جاري التحقق...") : "—"}</span>
                       ) : (

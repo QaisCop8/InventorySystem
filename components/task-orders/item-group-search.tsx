@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import "./task-orders.css"
 
 export interface ItemGroupRecord {
   id: number
@@ -53,24 +54,24 @@ export default function ItemGroupSearch({ open, onOpenChange, onSelect }: ItemGr
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent data-search-popup="" dir={appDir()} className="max-w-md">
+      <DialogContent data-search-popup="" dir={appDir()} className="tko max-w-md">
         <DialogHeader>
           <DialogTitle>{tr("بحث مجموعات الأصناف")}</DialogTitle>
         </DialogHeader>
         <Input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr("ابحث برمز أو اسم المجموعة")} />
-        <ScrollArea className="max-h-80">
+        <ScrollArea dir={appDir()} className="max-h-80">
           <div className="space-y-1">
-            {loading && <div className="py-6 text-center text-sm text-slate-400">{tr("جارٍ التحميل...")}</div>}
-            {!loading && filtered.length === 0 && <div className="py-6 text-center text-sm text-slate-400">{tr("لا توجد نتائج")}</div>}
+            {loading && <div className="tko-empty">{tr("جارٍ التحميل...")}</div>}
+            {!loading && filtered.length === 0 && <div className="tko-empty">{tr("لا توجد نتائج")}</div>}
             {!loading &&
               filtered.map((g) => (
                 <button
                   key={g.id}
                   onClick={() => handleSelect(g)}
-                  className="flex w-full items-center justify-between rounded-md border border-slate-200 px-3 py-2 text-start text-sm hover:bg-slate-50"
+                  className="flex w-full items-center justify-between rounded-md border px-3 py-2 text-start text-sm hover:border-primary"
                 >
-                  <span className="font-medium text-slate-800">{g.group_name}</span>
-                  <span className="text-xs text-slate-400">{g.group_code}</span>
+                  <span className="font-bold">{g.group_name}</span>
+                  <span className="tko-note">{g.group_code}</span>
                 </button>
               ))}
           </div>

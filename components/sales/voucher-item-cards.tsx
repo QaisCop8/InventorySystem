@@ -167,7 +167,7 @@ export default function VoucherItemCards(props: VoucherItemCardsProps) {
       {rows.map(({ row, index }, position) => {
         const measured = Number(row.measurment_id || 1) !== 1
         return (
-          <div key={index} className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+          <div key={index} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
             <div className="flex items-start gap-2">
               <span className="mt-0.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-emerald-100 px-1.5 text-xs font-bold text-emerald-700">
                 {position + 1}

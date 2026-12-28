@@ -89,7 +89,7 @@ export function campaignStatus(record: Pick<CampaignRecord, "start_date" | "end_
   const now = today()
   const start = String(record.start_date || "").slice(0, 10)
   const end = String(record.end_date || "").slice(0, 10)
-  if (start && now < start) return { label: tr("قادمة"), tone: "bg-sky-100 text-sky-700" }
+  if (start && now < start) return { label: tr("قادمة"), tone: "bg-slate-100 text-slate-700" }
   if (end && now > end) return { label: tr("منتهية"), tone: "bg-slate-200 text-slate-600" }
   return { label: tr("فعّالة"), tone: "bg-emerald-100 text-emerald-700" }
 }
@@ -416,7 +416,7 @@ export default function UnifiedCampaigns({
   const numberInput = (id: string, value: number, onChange: (value: number) => void, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <Input id={id} type="number" dir="ltr" className="text-start" value={value} onChange={event => onChange(event.target.value === "" ? 0 : Number(event.target.value))} {...props} />
   )
-  const cardClass = "rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900"
+  const cardClass = "rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900"
   const cardTitle = (icon: React.ReactNode, title: string, hint?: string) => (
     <div className="mb-4 flex items-start gap-3"><span className="rounded-xl bg-teal-50 p-2 text-teal-700 dark:bg-teal-950 dark:text-teal-300">{icon}</span><div><h3 className="font-black">{title}</h3>{hint && <p className="text-xs text-slate-500">{hint}</p>}</div></div>
   )
@@ -463,7 +463,7 @@ export default function UnifiedCampaigns({
         <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto px-5 pb-4" data-enter-tab-root="true">
           <div className="sticky top-0 z-30 -mx-5 bg-white/95 px-5 pt-2 backdrop-blur dark:bg-slate-950/95"><Messages innerRef={messagesRef} /></div>
           <Tabs value={activeTab} onValueChange={setActiveTab} dir={appDir()} className="space-y-4">
-            <TabsList className="flex h-auto flex-wrap justify-start gap-2 rounded-2xl bg-slate-100 p-1.5 dark:bg-slate-800">
+            <TabsList className="flex h-auto flex-wrap justify-start gap-2 rounded-xl bg-slate-100 p-1.5 dark:bg-slate-800">
               <TabsTrigger value="overview">{tr("بيانات الحملة")}</TabsTrigger>
               <TabsTrigger value="items">{tr("الأصناف والهدايا")}{(buyItems.length + addedItems.length) ? ` (${buyItems.length + addedItems.length})` : ""}</TabsTrigger>
               <TabsTrigger value="scope">{tr("النطاق والملاحظات")}</TabsTrigger>
@@ -615,7 +615,7 @@ function InlineConfirm({ open, tone, message, busy, yesLabel, noLabel, backLabel
   const Icon = tone === "save" ? SaveAll : ShieldAlert
   return <div role="alertdialog" aria-modal="true" aria-label={message} className="absolute inset-0 z-[80] grid place-items-center bg-slate-900/45 p-4 backdrop-blur-[2px]">
     <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-2xl dark:border-slate-700 dark:bg-slate-900">
-      <span className={`mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full ${tone === "save" ? "bg-blue-50 text-blue-600" : "bg-rose-50 text-rose-600"}`}><Icon size={26} /></span>
+      <span className={`mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full ${tone === "save" ? "bg-slate-50 text-slate-700" : "bg-rose-50 text-rose-600"}`}><Icon size={26} /></span>
       <p className="mb-5 text-base font-semibold leading-7 text-slate-700 dark:text-slate-200">{message}</p>
       <div className="flex flex-wrap justify-center gap-2">
         <button ref={yesRef} type="button" disabled={busy} onClick={onYes} className={`rounded-xl px-6 py-2.5 text-sm font-bold text-white disabled:opacity-50 ${tone === "save" ? "bg-teal-600 hover:bg-teal-700" : "bg-rose-600 hover:bg-rose-700"}`}>{busy ? tr("جاري الحفظ…") : yesLabel}</button>

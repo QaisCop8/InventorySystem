@@ -1,0 +1,12 @@
+{0} d {1} h
+{0} h {1} m
+Show overdue only
+Hide from board
+Show on board
+{0} of {1}
+Takes {0} hours
+Step types
+No work sections yet. Choose a department, then press Add
+Enter the workflow name
+Applies to
+No workflow yet. Press New to create the first one

@@ -44,7 +44,7 @@ function StatementOptions<T extends Record<StatementOptionKey, boolean>>({ filte
           <ChevronDown className="h-4 w-4 shrink-0 text-emerald-600 transition group-data-[state=open]:rotate-180"/>
         </button>
       </PopoverTrigger>
-      <PopoverContent dir={appDir()} align="start" className="w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl p-2">
+      <PopoverContent dir={appDir()} align="start" className="w-[min(22rem,calc(100vw-1.5rem))] rounded-xl p-2">
         <div className="flex items-center justify-between px-2 pb-2 pt-1">
           <span className="text-xs font-black text-slate-500">{tr("خيارات العرض")}</span>
           <button type="button" className="text-[11px] font-bold text-emerald-700 hover:underline" onClick={() => setFilters({ ...filters, ...Object.fromEntries(STATEMENT_OPTIONS.map(option => [option.key, active.length < STATEMENT_OPTIONS.length])) })}>{active.length < STATEMENT_OPTIONS.length ? tr("تفعيل الكل") : tr("إلغاء الكل")}</button>

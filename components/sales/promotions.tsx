@@ -38,7 +38,7 @@ type Draft = {
 type Lookup = { customers: { id: number; code: string; name: string }[]; branches: { id: number; name: string }[]; currencies: { id: number; code: string; name: string }[] }
 
 const TYPES = [
-  { value: 1, label: tr("سعر خاص"), hint: tr("سعر ثابت لصنف لعملاء محددين أو للجميع"), icon: Tag, tone: "text-sky-700 bg-sky-50 border-sky-200" },
+  { value: 1, label: tr("سعر خاص"), hint: tr("سعر ثابت لصنف لعملاء محددين أو للجميع"), icon: Tag, tone: "text-slate-700 bg-slate-50 border-slate-200" },
   { value: 2, label: tr("خصم لفترة"), hint: tr("نسبة خصم على صنف أو كل الأصناف ضمن فترة"), icon: BadgePercent, tone: "text-amber-700 bg-amber-50 border-amber-200" },
   { value: 3, label: tr("اشترِ واحصل مجاناً"), hint: tr("كل كمية من صنف تمنح كمية مجانية (بونص)"), icon: Gift, tone: "text-emerald-700 bg-emerald-50 border-emerald-200" },
 ]
@@ -76,7 +76,7 @@ const originalPriceOf = (item: { unit_id: number | null; units?: Unit[] }) => {
 const statusOf = (row: PromotionRow) => {
   if (Number(row.status) === 2) return { label: tr("مجمّد"), tone: "bg-slate-200 text-slate-600" }
   const now = today()
-  if (row.start_date > now) return { label: tr("قادم"), tone: "bg-sky-100 text-sky-700" }
+  if (row.start_date > now) return { label: tr("قادم"), tone: "bg-slate-100 text-slate-700" }
   if (row.end_date && row.end_date < now) return { label: tr("منتهٍ"), tone: "bg-slate-100 text-slate-500" }
   return { label: tr("فعّال"), tone: "bg-emerald-100 text-emerald-700" }
 }
@@ -143,7 +143,7 @@ export default function Promotions() {
         <div className="relative flex-1"><Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input className="ps-10" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={tr("بحث برقم العرض أو اسمه...")} /></div>
         <div className="flex overflow-hidden rounded-lg border text-xs">
           {[{ value: 0, label: tr("الكل") }, ...TYPES].map((type) => (
-            <button key={type.value} type="button" onClick={() => setTypeFilter(type.value)} className={`px-3 py-2 ${typeFilter === type.value ? "bg-slate-800 text-white" : "hover:bg-slate-50"}`}>{type.label}</button>
+            <button key={type.value} type="button" onClick={() => setTypeFilter(type.value)} className={`px-3 py-2 ${typeFilter === type.value ? "bg-emerald-700 text-white" : "hover:bg-slate-50"}`}>{type.label}</button>
           ))}
         </div>
       </CardContent></Card>
@@ -162,7 +162,7 @@ export default function Promotions() {
             const status = statusOf(row)
             const Icon = type.icon
             return (
-              <Card key={row.id} className="transition hover:shadow-md">
+              <Card key={row.id} className="transition">
                 <CardContent className="space-y-3 pt-5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">

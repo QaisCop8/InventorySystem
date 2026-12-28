@@ -132,18 +132,18 @@ export default function ProductNumbers({
                             {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}{tr("إضافة")}
                         </button>
                     </div>
-                    {error && <p role="alert" className="rounded-2xl bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700">{error}</p>}
+                    {error && <p role="alert" className="rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700">{error}</p>}
                 </div>
 
                 <div className="-mx-1 min-h-[120px] flex-1 overflow-y-auto px-1">
                     {rows.length === 0 ? (
-                        <div className="flex h-full min-h-[120px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-200 text-sm text-slate-400">
+                        <div className="flex h-full min-h-[120px] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 text-sm text-slate-400">
                             {isBarcode ? <Barcode className="h-8 w-8 text-slate-300" /> : <Hash className="h-8 w-8 text-slate-300" />}{tr("لا توجد أرقام بعد — أضف الرقم من الحقل أعلاه")}
                         </div>
                     ) : (
                         <ul className="space-y-1.5">
                             {rows.map((value, index) => (
-                                <li key={index} className="flex items-center gap-2 rounded-2xl bg-[#f8fafc] p-1.5 pe-2">
+                                <li key={index} className="flex items-center gap-2 rounded-xl bg-[#f8fafc] p-1.5 pe-2">
                                     <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-emerald-50 text-xs font-bold text-emerald-700">{index + 1}</span>
                                     <input
                                         dir="ltr"

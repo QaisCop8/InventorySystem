@@ -17,9 +17,9 @@ export type HosSetup = {
 }
 const EMPTY_SETUP: HosSetup = { departments: [], specialties: [], doctors: [], service_categories: [], services: [], lab_tests: [], radiology_exams: [], insurers: [], diagnoses: [], settings: {} }
 
-export const HOS_DIALOG_CLASS = "flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-7xl flex-col gap-0 overflow-hidden rounded-2xl p-0 max-sm:h-[calc(100%-1rem)] max-sm:max-h-[calc(100%-1rem)] max-sm:w-[calc(100%-1rem)] max-sm:rounded-xl"
-export const HOS_MID_DIALOG_CLASS = "flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-4xl flex-col gap-0 overflow-hidden rounded-2xl p-0"
-export const HOS_SMALL_DIALOG_CLASS = "max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto rounded-2xl"
+export const HOS_DIALOG_CLASS = "flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-7xl flex-col gap-0 overflow-hidden rounded-xl p-0 max-sm:h-[calc(100%-1rem)] max-sm:max-h-[calc(100%-1rem)] max-sm:w-[calc(100%-1rem)] max-sm:rounded-xl"
+export const HOS_MID_DIALOG_CLASS = "flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-4xl flex-col gap-0 overflow-hidden rounded-xl p-0"
+export const HOS_SMALL_DIALOG_CLASS = "max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto rounded-xl"
 export const SELECT_CLASS = "h-9 w-full min-w-0 rounded-md border bg-white px-2 text-sm dark:bg-slate-950"
 export const INPUT_CLASS = "h-9 w-full min-w-0 rounded-md border bg-white px-2 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100 dark:bg-slate-950"
 
@@ -83,9 +83,9 @@ export const LAB_STATUS: Record<string, string> = { ordered: "مطلوب", colle
 export const RAD_STATUS: Record<string, string> = { ordered: "مطلوب", performed: "قيد التقرير", reported: "التقرير جاهز", cancelled: "ملغى" }
 export const PRIORITY: Record<string, string> = { routine: "عادي", urgent: "مستعجل", stat: "طارئ فوري" }
 const TONE: Record<string, string> = {
-  waiting: "bg-amber-100 text-amber-800", in_progress: "bg-sky-100 text-sky-800", done: "bg-emerald-100 text-emerald-800", cancelled: "bg-slate-200 text-slate-500",
-  ordered: "bg-amber-100 text-amber-800", collected: "bg-sky-100 text-sky-800", performed: "bg-sky-100 text-sky-800", completed: "bg-emerald-100 text-emerald-800",
-  reported: "bg-emerald-100 text-emerald-800", posted: "bg-emerald-100 text-emerald-800", active: "bg-sky-100 text-sky-800",
+  waiting: "bg-amber-100 text-amber-800", in_progress: "bg-emerald-700 text-white", done: "bg-emerald-100 text-emerald-800", cancelled: "bg-slate-200 text-slate-500",
+  ordered: "bg-amber-100 text-amber-800", collected: "bg-emerald-700 text-white", performed: "bg-emerald-700 text-white", completed: "bg-emerald-100 text-emerald-800",
+  reported: "bg-emerald-100 text-emerald-800", posted: "bg-emerald-100 text-emerald-800", active: "bg-emerald-700 text-white",
   routine: "bg-slate-100 text-slate-700", urgent: "bg-amber-100 text-amber-800", stat: "bg-rose-100 text-rose-700",
 }
 export function Badge({ value, labels, tone }: { value: string; labels?: Record<string, string>; tone?: string }) {
@@ -331,7 +331,7 @@ export function PatientSearchDialog({ open, initial, onClose, onPick, onNew }: {
                 { label: tr("الجنس / العمر"), render: (r) => `${genderName(r.gender)} ${r.age ?? ""}` },
                 { label: tr("الهاتف"), render: (r) => <bdi dir="ltr">{r.phone || ""}</bdi> },
                 { label: tr("الهوية"), render: (r) => <bdi dir="ltr">{r.national_id || ""}</bdi> },
-                { label: tr("التأمين"), render: (r) => (r.insurer_name ? <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-800">{r.insurer_name}</span> : <span className="text-xs text-slate-400">{tr("نقدي")}</span>) },
+                { label: tr("التأمين"), render: (r) => (r.insurer_name ? <span className="rounded-full bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-800">{r.insurer_name}</span> : <span className="text-xs text-slate-400">{tr("نقدي")}</span>) },
                 { label: tr("آخر زيارة"), render: (r) => (r.last_visit ? fmtDate(r.last_visit) : "") },
               ]} />
           </div>

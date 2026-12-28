@@ -25,8 +25,8 @@ const today = () => new Date().toISOString().slice(0, 10)
 const errorText = async (response: Response, fallback: string) => String((await response.json().catch(() => ({})))?.error || fallback)
 const CRITERIA: [string, string, string][] = [["quality", "الجودة", "مطابقة المواصفات وسلامة البضاعة"], ["delivery", "التوريد", "الالتزام بالمواعيد والكميات"], ["price", "السعر", "تنافسية الأسعار وشروط الدفع"], ["service", "الخدمة", "التواصل وخدمة ما بعد البيع"]]
 const GRADE: Record<string, { badge: string; bar: string; ring: string; label: string }> = {
-  A: { badge: "bg-emerald-100 text-emerald-800 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-200 dark:ring-emerald-900", bar: "bg-emerald-500", ring: "#10b981", label: "ممتاز" },
-  B: { badge: "bg-sky-100 text-sky-800 ring-sky-200 dark:bg-sky-950/50 dark:text-sky-200 dark:ring-sky-900", bar: "bg-sky-500", ring: "#0ea5e9", label: "جيد" },
+  A: { badge: "bg-emerald-100 text-emerald-800 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-200 dark:ring-emerald-900", bar: "bg-emerald-700", ring: "var(--color-emerald-700)", label: "ممتاز" },
+  B: { badge: "bg-slate-100 text-slate-800 ring-slate-200 dark:bg-slate-800/50 dark:text-slate-200 dark:ring-slate-700", bar: "bg-slate-500", ring: "#64748b", label: "جيد" },
   C: { badge: "bg-amber-100 text-amber-800 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-200 dark:ring-amber-900", bar: "bg-amber-500", ring: "#f59e0b", label: "مقبول" },
   D: { badge: "bg-rose-100 text-rose-800 ring-rose-200 dark:bg-rose-950/50 dark:text-rose-200 dark:ring-rose-900", bar: "bg-rose-500", ring: "#f43f5e", label: "ضعيف" },
 }
@@ -40,7 +40,7 @@ function Stars({ value, onChange, size = "md" }: { value: string | number | null
       {[1, 2, 3, 4, 5].map((n) => {
         const icon = <Star className={`${cls} transition ${Number(value) >= n ? "fill-amber-400 text-amber-400" : "text-slate-300 dark:text-slate-600"}`} />
         return onChange
-          ? <button key={n} type="button" title={String(n)} className="rounded p-0.5 hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400" onClick={() => onChange(String(value) === String(n) ? "" : String(n))}>{icon}</button>
+          ? <button key={n} type="button" title={String(n)} className="rounded p-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400" onClick={() => onChange(String(value) === String(n) ? "" : String(n))}>{icon}</button>
           : <span key={n}>{icon}</span>
       })}
     </div>
@@ -64,7 +64,7 @@ function ScoreRing({ score, grade }: { score: number | null; grade?: string }) {
 
 function Kpi({ icon, label, value, hint, tone }: { icon: ReactNode; label: string; value: ReactNode; hint?: string; tone: string }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border bg-card p-3 shadow-sm">
+    <div className="flex items-center gap-3 rounded-xl border bg-card p-3 shadow-sm">
       <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${tone}`}>{icon}</span>
       <div className="min-w-0">
         <div className="text-xs text-muted-foreground">{label}</div>
@@ -163,10 +163,10 @@ export default function SupplierEvaluation() {
 
       {/* بطاقات الملخص */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi icon={<Users className="h-5 w-5" />} tone="bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300" label={tr("موردون في الفترة")} value={stats.count} hint={`${tr("المشتريات")}: ${money(stats.purchases)}`} />
+        <Kpi icon={<Users className="h-5 w-5" />} tone="bg-slate-100 text-slate-700 dark:bg-slate-800/50 dark:text-slate-300" label={tr("موردون في الفترة")} value={stats.count} hint={`${tr("المشتريات")}: ${money(stats.purchases)}`} />
         <Kpi icon={<TrendingUp className="h-5 w-5" />} tone="bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300" label={tr("متوسط الدرجة")} value={stats.avg == null ? "—" : `${stats.avg} / 100`} />
         <Kpi icon={<Trophy className="h-5 w-5" />} tone="bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300" label={tr("الأفضل أداءً")} value={stats.best ? stats.best.score : "—"} hint={stats.best?.supplier_name} />
-        <div className="rounded-2xl border bg-card p-3 shadow-sm">
+        <div className="rounded-xl border bg-card p-3 shadow-sm">
           <div className="mb-2 flex items-center gap-1.5 text-xs text-muted-foreground"><Award className="h-4 w-4" />{tr("توزيع التصنيف")}</div>
           <div className="grid grid-cols-4 gap-1.5">
             {(["A", "B", "C", "D"] as const).map((grade) => (
@@ -181,7 +181,7 @@ export default function SupplierEvaluation() {
       </div>
 
       {/* شريط الفلترة */}
-      <div className="flex flex-wrap items-end gap-3 rounded-2xl border bg-card p-3 shadow-sm">
+      <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-3 shadow-sm">
         <div className="grid gap-1"><Label className="flex items-center gap-1 text-xs text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" />{tr("من تاريخ")}</Label><Input type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="h-9 w-40" /></div>
         <div className="grid gap-1"><Label className="flex items-center gap-1 text-xs text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" />{tr("إلى تاريخ")}</Label><Input type="date" value={to} onChange={(event) => setTo(event.target.value)} className="h-9 w-40" /></div>
         <Button size="sm" className="h-9" data-report-apply onClick={() => void load()}>{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}{tr("عرض")}</Button>
@@ -192,7 +192,7 @@ export default function SupplierEvaluation() {
 
       <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[1fr_380px]">
         {/* جدول الموردين */}
-        <div className="min-h-0 overflow-auto rounded-2xl border bg-card shadow-sm">
+        <div className="min-h-0 overflow-auto rounded-xl border bg-card shadow-sm">
           <table className="w-full text-sm">
             <thead className="sticky top-0 z-10 bg-muted/90 text-xs text-muted-foreground backdrop-blur"><tr>
               {["المورد", "المشتريات", "المرتجعات", "نسبة المرتجع", "الطلبيات", "في الموعد", "متوسط التأخير (يوم)", "العروض / الفائزة", "التقييم اليدوي", "الدرجة"].map((label) => <th key={label} className="whitespace-nowrap px-3 py-2.5 text-start font-semibold">{tr(label)}</th>)}
@@ -234,7 +234,7 @@ export default function SupplierEvaluation() {
         </div>
 
         {/* لوحة المورد المحدد */}
-        <div className="min-h-0 overflow-auto rounded-2xl border bg-card text-sm shadow-sm">
+        <div className="min-h-0 overflow-auto rounded-xl border bg-card text-sm shadow-sm">
           {!selected ? (
             <div className="grid h-full min-h-[240px] place-items-center p-6 text-center text-muted-foreground">
               <div><Users className="mx-auto mb-2 h-10 w-10 opacity-30" />{tr("اختر مورداً لعرض تفاصيله وتقييماته")}</div>
@@ -294,7 +294,7 @@ export default function SupplierEvaluation() {
 
       {/* نافذة التقييم */}
       <Dialog open={draft !== null} onOpenChange={(value) => { if (!value && !busy) setDraft(null) }}>
-        <DialogContent className="max-w-xl gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+        <DialogContent className="max-w-xl gap-0 overflow-hidden rounded-xl p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
           {draft && (
             <>
               <div className="flex items-center gap-3 px-5 py-4 pe-14 border-b bg-card text-card-foreground">

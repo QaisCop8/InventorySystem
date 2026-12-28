@@ -248,7 +248,7 @@ export default function Accounts() {
 
   const stats = useMemo(
     () => [
-      { label: tr("إجمالي الحسابات"), value: accounts.length, color: "bg-blue-50" },
+      { label: tr("إجمالي الحسابات"), value: accounts.length, color: "bg-slate-50" },
       {
         label: tr("الميزانية العمومية"),
         value: accounts.filter((item) => Number(item.finanical_list_id) === 1).length,

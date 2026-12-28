@@ -403,7 +403,7 @@ export default function AluProjects() {
                     <td className="tabular-nums">{row.openings_count}</td>
                     <td className="tabular-nums">{row.units_count}</td>
                     <td className="tabular-nums">{num(row.area_m2)}</td>
-                    <td className={`whitespace-nowrap tabular-nums ${isLate(row) ? "font-bold text-orange-700 dark:text-orange-300" : ""}`} title={isLate(row) ? tr("متأخر عن التسليم") : undefined}>{dateOnly(row.due_date) || "—"}</td>
+                    <td className={`whitespace-nowrap tabular-nums ${isLate(row) ? "font-bold text-rose-700 dark:text-rose-300" : ""}`} title={isLate(row) ? tr("متأخر عن التسليم") : undefined}>{dateOnly(row.due_date) || "—"}</td>
                     <td className="whitespace-nowrap">{row.responsible || "—"}</td>
                     <td className="alu-cell-actions">
                       <div className="flex justify-end gap-1 opacity-60 transition group-hover:opacity-100">
@@ -526,8 +526,8 @@ export default function AluProjects() {
                         </AluSection>
                         <AluSection title={tr("المواعيد")}>
                           <AluKv label={tr("تاريخ البدء")}>{dateOnly(project.start_date) || "—"}</AluKv>
-                          <AluKv label={tr("تاريخ التسليم")}><span className={isLate(project) ? "text-orange-700 dark:text-orange-300" : ""}>{dateOnly(project.due_date) || "—"}</span></AluKv>
-                          {isLate(project) && <p className="mt-1 rounded-lg bg-orange-50 px-2 py-1 text-xs font-semibold text-orange-800 dark:bg-orange-950/40 dark:text-orange-200">{tr("متأخر عن التسليم")}</p>}
+                          <AluKv label={tr("تاريخ التسليم")}><span className={isLate(project) ? "text-rose-700 dark:text-rose-300" : ""}>{dateOnly(project.due_date) || "—"}</span></AluKv>
+                          {isLate(project) && <p className="mt-1 rounded-lg bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-800 dark:bg-rose-950/40 dark:text-rose-200">{tr("متأخر عن التسليم")}</p>}
                         </AluSection>
                       </div>
                     )}

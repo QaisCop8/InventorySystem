@@ -112,7 +112,7 @@ const StoresSearchPopup: React.FC<StoresSearchPopupProps> = ({
 
                 <div ref={listRef} className="-mx-1 flex min-h-[110px] flex-1 flex-col gap-1.5 overflow-y-auto px-1">
                     {filtered.length === 0 ? (
-                        <div className="flex min-h-[110px] items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 px-5 text-center text-sm text-slate-400">
+                        <div className="flex min-h-[110px] items-center justify-center rounded-xl border-2 border-dashed border-slate-200 px-5 text-center text-sm text-slate-400">
                             {availableStores.length ? tr("لا توجد نتائج") : tr("لا توجد مستودعات متاحة")}
                         </div>
                     ) : filtered.map((store) => {

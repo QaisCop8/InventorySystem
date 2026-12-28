@@ -60,7 +60,7 @@ interface Order {
   stage_start_time: string
 }
 
-const COLORS = ["#3B82F6", "#EF4444", "#10B981", "#F59E0B", "#8B5CF6", "#EC4899"]
+const COLORS = ["var(--color-emerald-700)", "#94a3b8", "#d97706", "var(--color-emerald-300)", "#475569", "#be123c"]
 
 export function OrderTrackingDashboard() {
   const [dashboardData, setDashboardData] = useState<DashboardStats | null>(null)
@@ -187,9 +187,9 @@ export function OrderTrackingDashboard() {
       case "urgent":
         return "bg-red-100 text-red-800 border-red-200"
       case "high":
-        return "bg-orange-100 text-orange-800 border-orange-200"
+        return "bg-amber-100 text-amber-800 border-amber-200"
       case "normal":
-        return "bg-blue-100 text-blue-800 border-blue-200"
+        return "bg-slate-100 text-slate-800 border-slate-200"
       case "low":
         return "bg-gray-100 text-gray-800 border-gray-200"
       default:
@@ -259,7 +259,7 @@ export function OrderTrackingDashboard() {
                   <p className="text-sm font-medium text-muted-foreground">{tr("إجمالي الطلبيات")}</p>
                   <p className="text-2xl font-bold">{dashboardData.generalStats.total_orders}</p>
                 </div>
-                <Package className="h-8 w-8 text-blue-500" />
+                <Package className="h-8 w-8 text-emerald-700" />
               </div>
             </CardContent>
           </Card>
@@ -297,7 +297,7 @@ export function OrderTrackingDashboard() {
                     {Math.round(dashboardData.generalStats.avg_stage_duration || 0)}{tr("س")}
                   </p>
                 </div>
-                <Clock className="h-8 w-8 text-orange-500" />
+                <Clock className="h-8 w-8 text-amber-500" />
               </div>
             </CardContent>
           </Card>
@@ -384,7 +384,7 @@ export function OrderTrackingDashboard() {
           {dashboardData && dashboardData.stageStats && Array.isArray(dashboardData.stageStats) && (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {dashboardData.stageStats.map((stage) => (
-                <Card key={stage.stage_name} className="cursor-pointer hover:shadow-md transition-shadow">
+                <Card key={stage.stage_name} className="cursor-pointer transition-shadow">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-3">
@@ -616,8 +616,8 @@ export function OrderTrackingDashboard() {
                       <XAxis dataKey="date" />
                       <YAxis />
                       <Tooltip />
-                      <Line type="monotone" dataKey="total_actions" stroke="#3B82F6" name="إجمالي الإجراءات" />
-                      <Line type="monotone" dataKey="advances" stroke="#10B981" name="تقدم" />
+                      <Line type="monotone" dataKey="total_actions" stroke="#94a3b8" name="إجمالي الإجراءات" />
+                      <Line type="monotone" dataKey="advances" stroke="var(--color-emerald-500)" name="تقدم" />
                       <Line type="monotone" dataKey="rejections" stroke="#EF4444" name="رفض" />
                     </LineChart>
                   </ResponsiveContainer>

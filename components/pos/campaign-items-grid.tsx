@@ -194,7 +194,7 @@ export function CampaignItemsGrid({ title, items, setItems, products, gridRef, o
   }, [configureGrid])
 
   return <section
-    className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"
+    className="min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5"
     // F10 في أي مكان داخل القسم (مربع البحث أو الشبكة) يفتح نافذة بحث الأصناف — بمرحلة الالتقاط لأن محرر Wijmo يبتلع المفاتيح
     onKeyDownCapture={event => {
       if (event.key !== "F10") return

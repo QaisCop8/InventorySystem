@@ -128,8 +128,8 @@ const ReceivedByPopup: React.FC<ReceivedByPopupProps> = ({
 
         {/* Batch mode: copy to all section */}
         {isBatchMode && orders.length > 1 && (
-          <div className="mb-6 p-4 bg-blue-50 rounded border border-blue-200">
-            <p className="text-sm font-medium text-blue-900 mb-3 text-start">
+          <div className="mb-6 p-4 bg-slate-50 rounded border border-slate-200">
+            <p className="text-sm font-medium text-foreground mb-3 text-start">
               {tr("انسخ القيمة إلى جميع الطلبيات المحددة")}
             </p>
             <div className="flex gap-2">
@@ -148,7 +148,7 @@ const ReceivedByPopup: React.FC<ReceivedByPopupProps> = ({
                 maxLength={15}
               />
               <Button
-                className="bg-blue-600 hover:bg-blue-700 text-white px-4 whitespace-nowrap"
+                className="bg-emerald-700 hover:bg-emerald-800 text-white px-4 whitespace-nowrap"
                 onClick={handleCopyToAll}
               >
                 {tr("انسخ الكل")}

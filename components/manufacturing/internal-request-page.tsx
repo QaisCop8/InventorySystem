@@ -310,7 +310,7 @@ export default function InternalRequestPage() {
                 {(selectedRequest.items || []).map((item: any, index: number) => (
                   <div key={item.id || index} className="flex items-center gap-3 rounded-lg border bg-background p-2">
                     <ItemThumb src={item.product_image} alt={item.item_name} />
-                    <div className="min-w-0 flex-1"><div className="truncate font-bold text-blue-700 dark:text-blue-300">{item.item_name || "-"}</div><div className="text-xs text-muted-foreground">{item.unit_name || tr("بدون وحدة")}</div></div>
+                    <div className="min-w-0 flex-1"><div className="truncate font-bold text-emerald-700 dark:text-emerald-300">{item.item_name || "-"}</div><div className="text-xs text-muted-foreground">{item.unit_name || tr("بدون وحدة")}</div></div>
                     <div className="shrink-0 rounded-lg bg-emerald-50 px-3 py-1 text-sm font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">{Number(item.qnty || 0)}</div>
                   </div>
                 ))}
@@ -319,7 +319,7 @@ export default function InternalRequestPage() {
           </> : <>
             <div className="grid gap-4 lg:grid-cols-[1fr_auto_1fr]">
               <section className="rounded-xl border bg-card p-3 shadow-sm sm:p-4">
-                <h3 className="mb-3 flex items-center gap-2 text-sm font-bold"><span className="grid h-7 w-7 place-items-center rounded-lg bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300"><Store className="h-4 w-4" /></span>{tr("مقدم الطلب")}</h3>
+                <h3 className="mb-3 flex items-center gap-2 text-sm font-bold"><span className="grid h-7 w-7 place-items-center rounded-lg bg-slate-100 text-slate-700 dark:bg-slate-800/50 dark:text-slate-300"><Store className="h-4 w-4" /></span>{tr("مقدم الطلب")}</h3>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1 sm:col-span-2"><Label>{tr("تاريخ الطلب")}</Label><Input type="date" value={date} onChange={(event) => setDate(event.target.value)} /></div>
                   <div className="space-y-1"><Label>{tr("الفرع")}</Label><Input value={String(branchName(Number(activeBranchId)))} disabled className="bg-muted" /></div>
@@ -356,7 +356,7 @@ export default function InternalRequestPage() {
                     return (
                       <div key={`${item.product_id}-${index}`} className="grid grid-cols-[48px_1fr_40px] items-center gap-3 rounded-lg border bg-background p-2 md:grid-cols-[48px_1fr_170px_150px_40px]">
                         <ItemThumb src={item.product_image} alt={item.product_name} />
-                        <div className="min-w-0"><div className="truncate font-bold text-blue-700 dark:text-blue-300">{item.product_name}</div>{item.barcode && <div className="truncate font-mono text-[11px] text-muted-foreground">{item.barcode}</div>}</div>
+                        <div className="min-w-0"><div className="truncate font-bold text-emerald-700 dark:text-emerald-300">{item.product_name}</div>{item.barcode && <div className="truncate font-mono text-[11px] text-muted-foreground">{item.barcode}</div>}</div>
                         <Button type="button" variant="ghost" size="icon" className="text-red-600 hover:bg-red-50 hover:text-red-700 md:order-last" onClick={() => setItems((current) => current.filter((_, itemIndex) => itemIndex !== index))}><Trash2 className="h-4 w-4" /></Button>
                         <div className="col-span-3 grid grid-cols-2 gap-2 md:col-span-2 md:grid-cols-[170px_150px] md:gap-3">
                           <select className={SELECT_CLASS} value={item.unit_id ? String(item.unit_id) : ""} disabled={units.length <= 1} onChange={(event) => changeItemUnit(index, Number(event.target.value))} title={tr("الوحدة")}>

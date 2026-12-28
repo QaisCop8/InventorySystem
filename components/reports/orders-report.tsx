@@ -25,7 +25,7 @@ const STATUS_OPTIONS: ReportOption[] = [
   { id: 4, name: "مرسلة كلياً" }, { id: 5, name: "ملغاة" }, { id: 6, name: "مغلقة" },
 ] as ReportOption[]
 const STATUS_LABEL: Record<number, string> = { 1: tr("غير جاهزة"), 2: tr("جاهزة"), 3: tr("مرسلة جزئياً"), 4: tr("مرسلة كلياً"), 5: tr("ملغاة"), 6: tr("مغلقة") }
-const STATUS_TONE: Record<number, string> = { 1: "bg-amber-100 text-amber-700", 2: "bg-emerald-100 text-emerald-700", 3: "bg-sky-100 text-sky-700", 4: "bg-indigo-100 text-indigo-700", 5: "bg-rose-100 text-rose-700", 6: "bg-slate-200 text-slate-700" }
+const STATUS_TONE: Record<number, string> = { 1: "bg-amber-100 text-amber-700", 2: "bg-emerald-100 text-emerald-700", 3: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-300", 4: "bg-emerald-700 text-white", 5: "bg-rose-100 text-rose-700", 6: "bg-slate-200 text-slate-700" }
 
 const CONFIG: Record<View, { title: string; description: string; icon: LucideIcon; columns: Column[] }> = {
   detailed: {

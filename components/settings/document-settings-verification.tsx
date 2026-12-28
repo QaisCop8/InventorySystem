@@ -100,8 +100,8 @@ export default function DocumentSettingsVerification() {
         <CardContent>
           {/* ملخص عام */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-            <div className="bg-blue-50 p-4 rounded-lg">
-              <div className="text-2xl font-bold text-blue-600">{verificationResult.summary.totalDocumentTypes}</div>
+            <div className="bg-slate-50 p-4 rounded-lg">
+              <div className="text-2xl font-bold text-foreground">{verificationResult.summary.totalDocumentTypes}</div>
               <div className="text-sm text-gray-600">{tr("إجمالي أنواع السندات")}</div>
             </div>
             <div className="bg-green-50 p-4 rounded-lg">
@@ -110,14 +110,14 @@ export default function DocumentSettingsVerification() {
               </div>
               <div className="text-sm text-gray-600">{tr("سندات مُعدّة")}</div>
             </div>
-            <div className="bg-orange-50 p-4 rounded-lg">
-              <div className="text-2xl font-bold text-orange-600">
+            <div className="bg-amber-50 p-4 rounded-lg">
+              <div className="text-2xl font-bold text-amber-600">
                 {verificationResult.summary.missingDocumentTypes}
               </div>
               <div className="text-sm text-gray-600">{tr("سندات غير مُعدّة")}</div>
             </div>
-            <div className="bg-purple-50 p-4 rounded-lg">
-              <div className="text-2xl font-bold text-purple-600">
+            <div className="bg-slate-50 p-4 rounded-lg">
+              <div className="text-2xl font-bold text-foreground">
                 {verificationResult.summary.completionPercentage}%
               </div>
               <div className="text-sm text-gray-600">{tr("نسبة الاكتمال")}</div>
@@ -173,13 +173,13 @@ export default function DocumentSettingsVerification() {
                       <CheckCircle2 className="h-4 w-4 text-green-600" />
                       <span className="font-medium">{tr("إعدادات الباتش:")}</span>
                       {docType.batchSettings?.mandatory_batch_selection && (
-                        <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded">{tr("باتش إجباري")}</span>
+                        <span className="bg-slate-100 text-slate-800 px-2 py-1 rounded">{tr("باتش إجباري")}</span>
                       )}
                       {docType.batchSettings?.auto_select_fifo && (
-                        <span className="bg-purple-100 text-purple-800 px-2 py-1 rounded">{tr("FIFO تلقائي")}</span>
+                        <span className="bg-slate-100 text-slate-800 px-2 py-1 rounded">{tr("FIFO تلقائي")}</span>
                       )}
                       {docType.batchSettings?.allow_negative_stock && (
-                        <span className="bg-orange-100 text-orange-800 px-2 py-1 rounded">{tr("مخزون سالب مسموح")}</span>
+                        <span className="bg-amber-100 text-amber-800 px-2 py-1 rounded">{tr("مخزون سالب مسموح")}</span>
                       )}
                       {docType.batchSettings?.require_expiry_date && (
                         <span className="bg-red-100 text-red-800 px-2 py-1 rounded">{tr("تاريخ صلاحية مطلوب")}</span>

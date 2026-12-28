@@ -66,10 +66,10 @@ export default function SmsSettings() {
     <div dir={appDir()} className="space-y-5 p-3 md:p-6">
 <VoucherListHero title={tr("إعدادات الرسائل SMS")} subtitle={tr("ربط مزوّد الرسائل، قوالب الرسائل، وإرسالها للعملاء من الفواتير والإرساليات والطلبيات وسندات القبض — يدوياً أو تلقائياً عند الإضافة.")} icon={MessageSquareText} category={tr("الإعدادات")} actions={<><span className={`self-start rounded-full px-3 py-1 text-xs font-bold ${data.settings.enabled ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-600"}`}>{data.settings.enabled ? tr("الخدمة مفعّلة") : tr("الخدمة غير مفعّلة")}</span></>} />
 
-      <div className="flex gap-1 overflow-x-auto rounded-2xl border bg-sky-50/60 p-1.5">
+      <div className="flex gap-1 overflow-x-auto rounded-xl border bg-slate-50/60 p-1.5">
         {TABS.map(item => (
           <button key={item.key} type="button" onClick={() => setTab(item.key)}
-            className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${tab === item.key ? "bg-white text-sky-700 shadow-sm ring-1 ring-sky-100" : "text-slate-500 hover:text-slate-800"}`}>
+            className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${tab === item.key ? "bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-100" : "text-slate-500 hover:text-slate-800"}`}>
             <item.icon className="h-4 w-4" />{item.label}
           </button>
         ))}
@@ -168,7 +168,7 @@ function TemplatesTab({ templates, placeholders, busy, onSave, onDelete }: { tem
             <small className="text-xs text-muted-foreground">{(editing.message_text || "").length}{tr(" حرفاً (الرسالة العربية الواحدة 70 حرفاً)")}</small>
           </div>
           <div className="flex flex-wrap gap-1.5">
-            {placeholders.map(item => <button key={item.key} type="button" onClick={() => insert(item.key)} className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-100">{item.label}</button>)}
+            {placeholders.map(item => <button key={item.key} type="button" onClick={() => insert(item.key)} className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-emerald-50">{item.label}</button>)}
           </div>
           <div className="flex justify-end gap-2">
             {editing.id ? <Button variant="outline" onClick={() => setEditing({ name: "", message_text: "" })}>{tr("قالب جديد")}</Button> : null}
@@ -255,7 +255,7 @@ function LogTab() {
                 {rows.map(row => (
                   <tr key={row.id} className="border-t align-top">
                     <td className="p-3 font-mono text-xs">{new Date(row.created_at).toLocaleString("en-GB", { hour12: false })}</td>
-                    <td className="p-3 font-mono text-xs">{row.document_code || "—"}{row.auto && <span className="ms-1 rounded bg-sky-100 px-1.5 text-[10px] font-bold text-sky-700">{tr("تلقائي")}</span>}</td>
+                    <td className="p-3 font-mono text-xs">{row.document_code || "—"}{row.auto && <span className="ms-1 rounded bg-slate-100 px-1.5 text-[10px] font-bold text-slate-700">{tr("تلقائي")}</span>}</td>
                     <td className="p-3">{row.party_name || "—"}</td>
                     <td className="p-3 font-mono" dir="ltr">{row.mobile}</td>
                     <td className="max-w-md p-3 text-xs text-slate-600">{row.message}</td>

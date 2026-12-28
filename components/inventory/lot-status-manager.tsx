@@ -113,7 +113,7 @@ export function LotStatusManager() {
   const getLotStatusBadge = (status: string) => {
     switch (status) {
       case "new":
-        return <Badge className="bg-blue-100 text-blue-800">{tr("جديد")}</Badge>
+        return <Badge className="bg-slate-100 text-slate-800">{tr("جديد")}</Badge>
       case "in_use":
         return <Badge className="bg-green-100 text-green-800">{tr("قيد الاستخدام")}</Badge>
       case "finished":
@@ -128,7 +128,7 @@ export function LotStatusManager() {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "new":
-        return <Package className="h-4 w-4 text-blue-600" />
+        return <Package className="h-4 w-4 text-emerald-700" />
       case "in_use":
         return <CheckCircle className="h-4 w-4 text-green-600" />
       case "finished":

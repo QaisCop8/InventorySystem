@@ -223,13 +223,11 @@ export default function ManagerInbox() {
 
   return (
     <div className="space-y-4 p-4" dir={appDir()}>
-      <header className="page-hero relative overflow-hidden rounded-2xl px-5 py-5 sm:px-7">
-        <div className="pointer-events-none absolute -end-16 -top-24 h-64 w-64 rounded-full bg-white/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-28 start-1/3 h-56 w-56 rounded-full bg-teal-300/25 blur-3xl" />
+      <header className="page-hero relative overflow-hidden rounded-xl px-5 py-5 sm:px-7">
         <div className="pointer-events-none absolute inset-0 opacity-[0.12] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:18px_18px]" />
         <div className="relative flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur"><Inbox /></div>
+            <div className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur"><Inbox /></div>
             <div>
               <p className="text-xs font-semibold text-emerald-50/90">{tr("أدوات")}</p>
               <h1 className="truncate text-2xl font-black text-white drop-shadow-sm sm:text-3xl">{tr("بريد رسائل الموظفين")}</h1>
@@ -245,7 +243,7 @@ export default function ManagerInbox() {
 
       <Messages innerRef={messagesRef} />
 
-      <section className="grid gap-3 rounded-2xl border bg-background p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-6">
+      <section className="grid gap-3 rounded-xl border bg-background p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-6">
         <div className="grid gap-1.5"><Label>{tr("من تاريخ")}</Label><Input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></div>
         <div className="grid gap-1.5"><Label>{tr("إلى تاريخ")}</Label><Input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></div>
         <div className="grid gap-1.5">
@@ -272,7 +270,7 @@ export default function ManagerInbox() {
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border bg-background shadow-sm">
+      <section className="overflow-hidden rounded-xl border bg-background shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-4 py-2.5">
           <span className="text-sm">{selected.size ? <>{tr("محدد ")}<b>{selected.size}</b> ({sizeText(selectedSize)})</> : <>{visible.length}{tr(" مرفق")}</>}</span>
           <div className="flex flex-wrap gap-2">
@@ -304,7 +302,7 @@ export default function ManagerInbox() {
                 const busy = busyId === row.id
                 const isImage = row.mime_type?.startsWith("image/")
                 return (
-                  <tr key={row.id} className={`border-t align-middle ${selected.has(row.id) ? "bg-blue-50/60 dark:bg-blue-950/20" : !row.read_at ? "font-semibold" : ""}`}>
+                  <tr key={row.id} className={`border-t align-middle ${selected.has(row.id) ? "bg-emerald-50/60 dark:bg-emerald-950/20" : !row.read_at ? "font-semibold" : ""}`}>
                     <td className="p-2 text-center"><Checkbox checked={selected.has(row.id)} onCheckedChange={(value) => toggle(row.id, value === true)} aria-label={tr("تحديد {0}", row.file_name)} /></td>
                     <td className="p-2">{MANAGER_ATTACHMENT_TYPES[row.doc_type] || row.doc_type}</td>
                     <td className="p-2">
@@ -317,7 +315,7 @@ export default function ManagerInbox() {
                       )}
                     </td>
                     <td className="p-2">
-                      <button type="button" onClick={() => void preview(row)} className="flex max-w-[14rem] items-center gap-1.5 text-start text-blue-700 hover:underline dark:text-blue-400" title={tr("عرض")}>
+                      <button type="button" onClick={() => void preview(row)} className="flex max-w-[14rem] items-center gap-1.5 text-start text-emerald-700 hover:underline dark:text-emerald-400" title={tr("عرض")}>
                         {isImage ? <ImageIcon className="h-4 w-4 shrink-0" /> : <FileText className="h-4 w-4 shrink-0" />}
                         <span className="truncate">{row.file_name}</span>
                       </button>

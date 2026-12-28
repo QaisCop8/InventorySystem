@@ -291,7 +291,7 @@ const EnhancedProductSearch = ({
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-2">
-                      <Package className="h-4 w-4 text-orange-600" />
+                      <Package className="h-4 w-4 text-amber-600" />
                       <h3 className="search-result-title">{product.product_name}</h3>
                       <Badge className={`search-badge ${product.status === "نشط" ? "active" : "inactive"}`}>
                         {product.status}

@@ -5,13 +5,13 @@ import { useEffect, useMemo, useState } from "react"
 import { useToast } from "@/hooks/use-toast"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
-import { VoucherListHero } from "@/components/common/voucher-list-shell"
+import { VoucherListHero, VoucherStats } from "@/components/common/voucher-list-shell"
 import { Loader2, RefreshCw, Route, Search } from "lucide-react"
 import { cn, formatDateTimeToBritish } from "@/lib/utils"
 import { holdReasonLabel } from "@/lib/task-orders-shared"
-import { ACTION_LABELS, PRIORITY_LABELS } from "./types"
-import { PRIORITY_BADGE_CLASS, formatDuration } from "./utils"
+import { ACTION_LABELS } from "./types"
+import { STEP_STATE_CLASS, formatDuration } from "./utils"
+import { PriorityTag, ProgressLine } from "./task-parts"
 
 // متتبع الطلبيات: نظرة على مستوى الطلبية كاملة — دورة الحياة من المسودة حتى التسليم، الموعد الموعود
 // مقابل المتوقع، وقت العمل مقابل وقت الانتظار بين الأقسام، الإرجاع، وسجل النشاط لكل الأصناف.
@@ -149,7 +149,7 @@ export function OrderTracker() {
 
 
   return (
-    <div dir={appDir()} className="flex flex-col gap-4">
+    <div dir={appDir()} className="tko flex flex-col gap-4">
       <VoucherListHero
         title={tr("متتبع الطلبيات")}
         subtitle={tr("مسار كل طلبية من المسودة حتى التسليم، مع الموعد الموعود والمتوقع")}
@@ -158,7 +158,6 @@ export function OrderTracker() {
         actions={
           <Button
             variant="outline"
-            className="h-9 rounded-lg"
             disabled={loadingList}
             onClick={() => {
               void loadList()
@@ -172,68 +171,56 @@ export function OrderTracker() {
       />
 
       <div className="flex flex-wrap items-start gap-4">
-        <aside className="flex w-full flex-col gap-3 rounded-2xl border bg-white p-3 dark:bg-slate-900 lg:w-[360px] lg:shrink-0">
-          <div className="flex rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+        <aside className="tko-panel flex w-full flex-col gap-3 p-3 lg:w-[340px] lg:shrink-0">
+          <div role="group" aria-label={tr("الحالة")} className="tko-seg">
             {STATUS_FILTERS.map((f) => (
-              <button
-                key={f.value}
-                type="button"
-                onClick={() => setStatusFilter(f.value)}
-                className={cn(
-                  "h-8 flex-1 rounded-md text-xs font-semibold transition",
-                  statusFilter === f.value ? "bg-white text-emerald-700 shadow-sm dark:bg-slate-900" : "text-slate-600 dark:text-slate-300",
-                )}
-              >
+              <button key={f.value} type="button" aria-pressed={statusFilter === f.value} onClick={() => setStatusFilter(f.value)}>
                 {tr(f.label)}
               </button>
             ))}
           </div>
-          <div className="relative">
-            <Search className="pointer-events-none absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("رقم الطلبية أو العميل")} className="h-9 ps-8" />
-          </div>
+          <label className="tko-field">
+            <span className="tko-label">{tr("بحث")}</span>
+            <span className="relative">
+              <Search className="pointer-events-none absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("رقم الطلبية أو العميل")} className="h-9 ps-8" />
+            </span>
+          </label>
           <div className="flex max-h-[70vh] flex-col gap-2 overflow-y-auto">
             {loadingList && rows.length === 0 ? (
-              <div className="py-10 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin text-slate-400" /></div>
+              <div className="py-10 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" /></div>
             ) : rows.length === 0 ? (
-              <div className="rounded-xl border border-dashed py-10 text-center text-xs text-slate-400">{tr("لا توجد طلبيات")}</div>
+              <div className="tko-empty">{tr("لا توجد طلبيات")}</div>
             ) : (
-              rows.map((row) => {
-                const pct = row.item_count ? Math.round((row.completed_item_count / row.item_count) * 100) : 0
-                return (
-                  <button
-                    key={row.id}
-                    type="button"
-                    onClick={() => setSelectedId(row.id)}
-                    className={cn(
-                      "flex flex-col gap-1.5 rounded-xl border p-3 text-start transition hover:border-emerald-300",
-                      selectedId === row.id && "border-emerald-400 bg-emerald-50/60 dark:bg-emerald-950/30",
-                    )}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-bold">{row.order_number}</span>
-                      <span className="shrink-0 text-[11px] text-slate-500">{tr("التسليم {0}", formatDate(row.promised_date))}</span>
-                    </div>
-                    <span className="truncate text-xs text-slate-600 dark:text-slate-300">{row.customer_name || "—"}</span>
-                    <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800">
-                      <div className={cn("h-1.5 rounded-full", pct === 100 ? "bg-emerald-600" : "bg-emerald-400")} style={{ width: `${pct}%` }} />
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1 text-[11px]">
-                      <span className="text-slate-500">{tr("{0} من {1} أصناف", row.completed_item_count, row.item_count)}</span>
-                      {row.blocked_count > 0 && <span className="rounded bg-red-100 px-1.5 font-semibold text-red-700">{tr("عوائق {0}", row.blocked_count)}</span>}
-                      {row.overdue_count > 0 && <span className="rounded bg-amber-100 px-1.5 font-semibold text-amber-800">{tr("متأخرة {0}", row.overdue_count)}</span>}
-                    </div>
-                    {row.current_steps && <span className="truncate text-[11px] text-slate-400">{row.current_steps}</span>}
-                  </button>
-                )
-              })
+              rows.map((row) => (
+                <button
+                  key={row.id}
+                  type="button"
+                  aria-pressed={selectedId === row.id}
+                  onClick={() => setSelectedId(row.id)}
+                  className={cn("tko-card", selectedId === row.id && "is-picked")}
+                >
+                  <span className="flex w-full items-baseline justify-between gap-2">
+                    <span className="truncate text-[15px] font-bold">{row.order_number}</span>
+                    <span className="tko-note shrink-0">{tr("التسليم {0}", formatDate(row.promised_date))}</span>
+                  </span>
+                  <span className="truncate text-sm">{row.customer_name || "—"}</span>
+                  <ProgressLine done={row.completed_item_count} total={row.item_count} />
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="tko-note">{tr("{0} من {1} أصناف", row.completed_item_count, row.item_count)}</span>
+                    {row.blocked_count > 0 && <span className="tko-state is-late">{tr("عوائق {0}", row.blocked_count)}</span>}
+                    {row.overdue_count > 0 && <span className="tko-state is-late">{tr("متأخرة {0}", row.overdue_count)}</span>}
+                  </span>
+                  {row.current_steps && <span className="tko-note max-w-full truncate">{row.current_steps}</span>}
+                </button>
+              ))
             )}
           </div>
         </aside>
 
-        <main className="flex min-w-0 flex-1 basis-[560px] flex-col gap-4">
+        <main className="min-w-0 flex-1 basis-[300px] sm:basis-[520px]">
           {!selectedId ? (
-            <div className="rounded-2xl border border-dashed py-20 text-center text-sm text-slate-400">{tr("اختر طلبية من القائمة لعرض مسارها")}</div>
+            <div className="tko-empty py-20">{tr("اختر طلبية من القائمة لعرض مسارها")}</div>
           ) : (
             <OrderTrackingDetail orderId={selectedId} reloadKey={reloadKey} />
           )}
@@ -278,93 +265,66 @@ export function OrderTrackingDetail({ orderId, reloadKey = 0 }: { orderId: numbe
         at: l.at,
         title: tr("{0} — {1}", ACTION_LABELS[l.action] || l.action, l.step_label),
         detail: [l.user_name, l.item_title, l.note].filter(Boolean).join(" · "),
-        tone: ["reject", "force_reject", "force_close"].includes(l.action)
-          ? "bg-red-600"
-          : l.action === "complete" || l.action === "force_complete"
-            ? "bg-emerald-600"
-            : l.action === "stop"
-              ? "bg-amber-500"
-              : "bg-emerald-400",
+        tone: ["reject", "force_reject", "force_close"].includes(l.action) ? "tko-late" : l.action === "stop" ? "tko-wait" : l.action === "complete" || l.action === "force_complete" ? "tko-ok" : "",
       })),
       ...detail.transfers.map((t) => ({
         key: `t-${t.id}`,
         at: t.at,
         title: tr("تحويل إداري"),
         detail: [t.admin_name, t.item_title, [t.from_section_name, t.to_section_name].filter(Boolean).join(" ← "), t.to_user_name, t.reason].filter(Boolean).join(" · "),
-        tone: "bg-slate-500",
+        tone: "",
       })),
     ]
     return events.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
   }, [detail])
 
-  if (loadingDetail && !detail) return <div className="py-20 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" /></div>
+  if (loadingDetail && !detail) return <div className="py-20 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" /></div>
   if (!detail) return null
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <div className="flex flex-col gap-1 border-b pb-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-xl font-bold">{tr("طلبية {0}", detail.order_number)}</h2>
-          {detail.customer_name && <span className="text-base text-slate-600 dark:text-slate-300">· {detail.customer_name}</span>}
-          {detail.priority !== "normal" && (
-            <Badge className={cn("border", PRIORITY_BADGE_CLASS[detail.priority])}>{PRIORITY_LABELS[detail.priority as keyof typeof PRIORITY_LABELS] || detail.priority}</Badge>
-          )}
-          {detail.at_risk && <Badge className="border-red-200 bg-red-50 text-red-700">{tr("معرضة لتأخير التسليم")}</Badge>}
-          {detail.status === "completed" && <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">{tr("اكتمل التنفيذ")}</Badge>}
-          {detail.status === "cancelled" && <Badge className="border-slate-200 bg-slate-100 text-slate-600">{tr("ملغاة")}</Badge>}
+    <div className="tko flex min-w-0 flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h2 className="tko-title">{tr("طلبية {0}", detail.order_number)}{detail.customer_name && <span className="font-normal"> · {detail.customer_name}</span>}</h2>
+          <PriorityTag priority={detail.priority} />
+          {detail.at_risk && <span className="tko-state is-late">{tr("معرضة لتأخير التسليم")}</span>}
+          {detail.status === "completed" && <span className="tko-state is-ok">{tr("اكتمل التنفيذ")}</span>}
+          {detail.status === "cancelled" && <span className="tko-state">{tr("ملغاة")}</span>}
         </div>
-        <div className="text-sm text-slate-500">
+        <div className="tko-note">
           {tr("التسليم الموعود: {0}", formatDate(detail.promised_date))}
           {detail.forecast_at && <> · {tr("المتوقع حسب المدد المتبقية: {0}", formatDate(detail.forecast_at))}</>}
         </div>
       </div>
 
-      <section aria-label={tr("دورة حياة الطلبية")} className="grid grid-cols-2 gap-3 rounded-2xl border bg-white p-4 dark:bg-slate-900 sm:grid-cols-5">
+      <ol aria-label={tr("دورة حياة الطلبية")} className="tko-panel tko-stages px-4 py-3">
         {detail.stages.map((stage) => (
-          <div key={stage.key} className="flex flex-col gap-1.5">
-            <div
-              className={cn(
-                "h-1.5 rounded-full",
-                stage.state === "done" ? "bg-emerald-600" : stage.state === "current" ? "bg-amber-500" : "bg-slate-200 dark:bg-slate-700",
-              )}
-            />
-            <span
-              className={cn(
-                "text-sm font-bold",
-                stage.state === "done" ? "text-emerald-700" : stage.state === "current" ? "text-[#8a5a00] dark:text-[#e3b04b]" : "text-slate-500",
-              )}
-            >
-              {tr(STAGE_LABELS[stage.key] || stage.key)}
-            </span>
-            <span className="text-xs text-slate-500">{stageNote(stage)}</span>
-          </div>
+          <li key={stage.key} className={`is-${stage.state}`} aria-current={stage.state === "current" ? "step" : undefined}>
+            <b>{tr(STAGE_LABELS[stage.key] || stage.key)}</b>
+            {stageNote(stage)}
+          </li>
         ))}
-      </section>
+      </ol>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {[
-          { label: tr("نسبة الإنجاز"), value: `${detail.progress}%`, tone: "" },
-          { label: tr("وقت العمل الفعلي"), value: hoursLabel(detail.metrics.work_seconds), tone: "" },
-          { label: tr("وقت الانتظار بين الأقسام"), value: hoursLabel(detail.metrics.wait_seconds), tone: detail.metrics.wait_seconds > detail.metrics.work_seconds ? "text-amber-700" : "" },
-          { label: tr("مرات الإرجاع"), value: String(detail.metrics.rework_count), tone: detail.metrics.rework_count > 0 ? "text-red-700" : "" },
-        ].map((m) => (
-          <div key={m.label} className="rounded-xl border bg-white px-4 py-3 dark:bg-slate-900">
-            <div className="text-xs text-slate-500">{m.label}</div>
-            <div className={cn("text-2xl font-bold", m.tone)}>{m.value}</div>
-          </div>
-        ))}
-      </div>
+      <VoucherStats
+        stats={[
+          { label: tr("نسبة الإنجاز"), value: `${detail.progress}%` },
+          { label: tr("وقت العمل الفعلي"), value: <bdi>{hoursLabel(detail.metrics.work_seconds)}</bdi> },
+          { label: tr("وقت الانتظار بين الأقسام"), value: <bdi className={detail.metrics.wait_seconds > detail.metrics.work_seconds ? "tko-wait" : undefined}>{hoursLabel(detail.metrics.wait_seconds)}</bdi> },
+          { label: tr("مرات الإرجاع"), value: detail.metrics.rework_count, danger: detail.metrics.rework_count > 0 },
+        ]}
+      />
 
       <div className="flex flex-wrap items-start gap-4">
-        <div className="min-w-0 flex-1 basis-[480px] overflow-x-auto rounded-2xl border bg-white dark:bg-slate-900">
-          <table className="w-full min-w-[680px] text-sm">
+        <div className="tko-panel min-w-0 flex-1 basis-[300px] overflow-x-auto sm:basis-[480px]">
+          <table className="file-table min-w-[680px]">
             <thead>
-              <tr className="border-b bg-slate-50 text-xs text-slate-500 dark:bg-slate-800">
-                <th scope="col" className="px-3 py-2 text-start font-semibold">{tr("الصنف")}</th>
-                <th scope="col" className="px-3 py-2 text-start font-semibold">{tr("الكمية")}</th>
-                <th scope="col" className="px-3 py-2 text-start font-semibold">{tr("الخطوة الحالية")}</th>
-                <th scope="col" className="px-3 py-2 text-start font-semibold">{tr("التقدم")}</th>
-                <th scope="col" className="px-3 py-2 text-start font-semibold">{tr("المدة")}</th>
-                <th scope="col" className="px-3 py-2 text-start font-semibold">{tr("المسؤول")}</th>
+              <tr>
+                <th scope="col">{tr("الصنف")}</th>
+                <th scope="col">{tr("الكمية")}</th>
+                <th scope="col">{tr("الخطوة الحالية")}</th>
+                <th scope="col">{tr("التقدم")}</th>
+                <th scope="col">{tr("المدة")}</th>
+                <th scope="col">{tr("المسؤول")}</th>
               </tr>
             </thead>
             <tbody>
@@ -374,37 +334,25 @@ export function OrderTrackingDetail({ orderId, reloadKey = 0 }: { orderId: numbe
                 const overdue = open.some((t) => t.due_at && new Date(t.due_at).getTime() < Date.now())
                 const due = first?.due_at ? new Date(first.due_at).getTime() - Date.now() : null
                 return (
-                  <tr key={item.id} className="border-b last:border-0">
-                    <th scope="row" className="px-3 py-2.5 text-start font-semibold">
-                      <div>{item.title}</div>
-                      <div className="font-mono text-[11px] font-normal text-slate-400">{item.item_code}</div>
-                    </th>
-                    <td className="px-3 py-2.5">{item.qty ?? "—"}</td>
-                    <td className="px-3 py-2.5">
+                  <tr key={item.id}>
+                    <td>
+                      <div className="font-bold">{item.title}</div>
+                      <div className="tko-note">{item.item_code}</div>
+                    </td>
+                    <td>{item.qty ?? "—"}</td>
+                    <td>
                       {item.status === "completed" ? (
-                        <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">{tr("مكتمل")}</span>
+                        <span className="tko-state">{tr("مكتمل")}</span>
                       ) : item.status === "cancelled" ? (
-                        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-500">{tr("ملغى")}</span>
+                        <span className="tko-state">{tr("ملغى")}</span>
                       ) : open.length === 0 ? (
                         "—"
                       ) : (
-                        <div className="flex flex-col gap-1">
+                        <div className="flex flex-col items-start gap-1">
                           {open.map((t) => {
                             const reason = holdReasonLabel(t.hold_reason)
                             return (
-                              <span
-                                key={t.id}
-                                className={cn(
-                                  "w-fit rounded-md px-2 py-0.5 text-xs font-semibold",
-                                  t.status === "paused" && t.is_blocked
-                                    ? "bg-red-50 text-red-700"
-                                    : t.status === "paused"
-                                      ? "bg-amber-50 text-amber-800"
-                                      : t.status === "in_progress"
-                                        ? "bg-emerald-50 text-emerald-800"
-                                        : "bg-slate-100 text-slate-700",
-                                )}
-                              >
+                              <span key={t.id} className={cn("tko-state", t.status === "paused" && t.is_blocked ? "is-late" : STEP_STATE_CLASS[t.status])}>
                                 {t.step_label}
                                 {t.status === "pending" && ` · ${tr("بانتظار الاستلام")}`}
                                 {t.status === "paused" && reason && ` · ${t.is_blocked ? tr("عائق: {0}", tr(reason)) : tr(reason)}`}
@@ -414,18 +362,16 @@ export function OrderTrackingDetail({ orderId, reloadKey = 0 }: { orderId: numbe
                         </div>
                       )}
                     </td>
-                    <td className="px-3 py-2.5">
+                    <td>
                       <div className="flex items-center gap-2">
-                        <div className="h-1.5 w-24 rounded-full bg-slate-100 dark:bg-slate-800">
-                          <div className={cn("h-1.5 rounded-full", item.progress === 100 ? "bg-emerald-600" : "bg-emerald-400")} style={{ width: `${item.progress}%` }} />
-                        </div>
-                        <span className="text-xs text-slate-500">{item.progress}%</span>
+                        <div className="w-24"><ProgressLine done={item.progress} total={100} /></div>
+                        <span className="tko-note">{item.progress}%</span>
                       </div>
                     </td>
-                    <td className={cn("px-3 py-2.5 text-xs", overdue ? "font-semibold text-red-700" : "text-slate-600")}>
-                      {due == null ? formatDuration(item.work_seconds) : due < 0 ? tr("متأخرة {0}", hoursLabel(-due / 1000)) : tr("متبقٍ {0}", hoursLabel(due / 1000))}
+                    <td>
+                      <span className={overdue ? "tko-late font-bold" : undefined}>{due == null ? formatDuration(item.work_seconds) : due < 0 ? tr("متأخرة {0}", hoursLabel(-due / 1000)) : tr("متبقٍ {0}", hoursLabel(due / 1000))}</span>
                     </td>
-                    <td className="px-3 py-2.5 text-xs">{first ? first.claimed_by_name || first.section_name : "—"}</td>
+                    <td>{first ? first.claimed_by_name || first.section_name : "—"}</td>
                   </tr>
                 )
               })}
@@ -433,23 +379,20 @@ export function OrderTrackingDetail({ orderId, reloadKey = 0 }: { orderId: numbe
           </table>
         </div>
 
-        <aside aria-label={tr("سجل النشاط")} className="flex w-full flex-col gap-3 rounded-2xl border bg-white p-4 dark:bg-slate-900 xl:w-[340px] xl:shrink-0">
-          <h3 className="text-sm font-bold">{tr("سجل النشاط")}</h3>
+        <aside aria-label={tr("سجل النشاط")} className="tko-panel flex w-full flex-col gap-1 px-4 py-3 xl:w-[340px] xl:shrink-0">
+          <h3 className="tko-rule">{tr("سجل النشاط")}</h3>
           {activity.length === 0 ? (
-            <div className="text-xs text-slate-400">{tr("لا يوجد نشاط بعد")}</div>
+            <div className="tko-note py-3">{tr("لا يوجد نشاط بعد")}</div>
           ) : (
-            <div className="flex max-h-[55vh] flex-col gap-3 overflow-y-auto">
+            <ol className="tko-log max-h-[55vh] overflow-y-auto pe-2">
               {activity.map((e) => (
-                <div key={e.key} className="flex gap-2.5">
-                  <span className={cn("mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full", e.tone)} />
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <span className="text-sm font-semibold">{e.title}</span>
-                    {e.detail && <span className="text-xs text-slate-600 dark:text-slate-300">{e.detail}</span>}
-                    <span className="text-[11px] text-slate-400">{formatDateTimeToBritish(e.at)}</span>
-                  </div>
-                </div>
+                <li key={e.key} className="!block">
+                  <b className={e.tone}>{e.title}</b>
+                  {e.detail && <div>{e.detail}</div>}
+                  <div className="tko-note">{formatDateTimeToBritish(e.at)}</div>
+                </li>
               ))}
-            </div>
+            </ol>
           )}
         </aside>
       </div>

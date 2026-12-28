@@ -136,7 +136,7 @@ export function CommissionPage({ section, title, subtitle, icon, addLabel, onNew
 }
 
 export function Panel({ title, hint, actions, children }: { title?: ReactNode; hint?: ReactNode; actions?: ReactNode; children: ReactNode }) {
-  return <section className="rounded-2xl border bg-card p-3 md:p-4">
+  return <section className="rounded-xl border bg-card p-3 md:p-4">
     {(title || actions) && <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
       <div>{title && <h2 className="text-base font-bold">{title}</h2>}{hint && <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{hint}</p>}</div>{actions}</div>}
     {children}
@@ -166,7 +166,7 @@ export function useFilters() {
   return { filters, patch: (values: Partial<Filters>) => setFilters((current) => ({ ...current, ...values })) }
 }
 export function FilterBar({ filters, patch, meta, children }: { filters: Filters; patch: (values: Partial<Filters>) => void; meta: CommissionMeta; children?: ReactNode }) {
-  return <div className="flex flex-wrap items-end gap-3 rounded-2xl border bg-card p-3">
+  return <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-3">
     <div className="flex flex-wrap gap-1">{PRESETS.map((preset) => {
       const [from, to] = preset.range(), on = filters.from === from && filters.to === to
       return <button key={preset.label} type="button" aria-pressed={on} onClick={() => patch({ from, to })} className={`h-10 rounded-xl px-3 text-sm font-semibold transition ${on ? "bg-emerald-700 text-white" : "bg-muted text-foreground hover:bg-accent"}`}>{tr(preset.label)}</button>

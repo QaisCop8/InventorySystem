@@ -35,7 +35,7 @@ const STEP_TITLES: Record<string, string> = {
 }
 const STATUS: Record<string, { label: string; className: string }> = {
   pending: { label: "بانتظار تشغيل المعالج", className: "bg-amber-100 text-amber-800" },
-  running: { label: "قيد الترحيل", className: "bg-sky-100 text-sky-800" },
+  running: { label: "قيد الترحيل", className: "bg-emerald-700 text-white" },
   done: { label: "انتهى", className: "bg-emerald-100 text-emerald-800" },
   failed: { label: "توقف", className: "bg-red-100 text-red-800" },
   cancelled: { label: "ملغى", className: "bg-muted text-muted-foreground" },
@@ -170,7 +170,7 @@ export default function DataMigration() {
       {error && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">{error}</div>}
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-sm">
+        <section className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">
           <h2 className="flex items-center gap-2 text-base font-bold"><KeyRound className="h-5 w-5 text-emerald-600" />{tr("1) إعداد الترحيل وإنشاء الرمز")}</h2>
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
             {([["definitions", "الحسابات والعملاء والأصناف والقوائم + رصيد أول المدة للحسابات (Start Balance) والكميات الحالية كأرصدة افتتاحية"], ["full", "التعريفات + رصيد أول المدة + السندات المختارة كما هي بالنظام الآخر"], ["transactions", "السندات المختارة فقط — التعريفات رُحّلت سابقاً؛ كميات أول المدة تُصحَّح إلى كمية بداية السنة (St Qnty) — بلا أرصدة حسابات ولا حذف تعريفات"], ["employees", "الموظفون وحساباتهم فقط لشركة رُحّلت تعريفاتها سابقاً — بلا أرصدة ولا سندات ولا حذف تعريفات"]] as const).map(([value, hint]) => (
@@ -248,7 +248,7 @@ export default function DataMigration() {
           )}
         </section>
 
-        <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-sm">
+        <section className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">
           <h2 className="flex items-center gap-2 text-base font-bold"><Download className="h-5 w-5 text-emerald-600" />{tr("2) تشغيل معالج الترحيل على جهاز النظام الآخر")}</h2>
           <ol className="list-decimal space-y-2 ps-5 text-sm leading-7">
             <li>{tr("نزّل المعالج وشغّله على جهاز يصل لقاعدة النظام الآخر (ويندوز مع تعريف Pervasive ODBC):")} <a href={WIZARD_URL} download className="font-semibold text-emerald-700 hover:underline">NoonERP-ShamelMigration.exe</a></li>
@@ -279,7 +279,7 @@ export default function DataMigration() {
                         <td className="p-2 text-center tabular-nums">{step.created}</td>
                         <td className="p-2 text-center tabular-nums">{step.updated}</td>
                         <td className={`p-2 text-center tabular-nums ${step.failed ? "font-semibold text-red-600" : ""}`}>{step.failed}</td>
-                        <td className="p-2 text-center">{step.done ? <CheckCircle2 className="inline h-4 w-4 text-emerald-600" /> : current.current_step === key && active ? <Loader2 className="inline h-4 w-4 animate-spin text-sky-600" /> : null}</td>
+                        <td className="p-2 text-center">{step.done ? <CheckCircle2 className="inline h-4 w-4 text-emerald-600" /> : current.current_step === key && active ? <Loader2 className="inline h-4 w-4 animate-spin text-emerald-700" /> : null}</td>
                       </tr>
                     ))}
                     {!Object.keys(current.progress || {}).length && <tr><td colSpan={6} className="p-4 text-center text-muted-foreground">{tr("لم يبدأ المعالج بعد")}</td></tr>}
@@ -292,7 +292,7 @@ export default function DataMigration() {
       </div>
 
       {current && (
-        <section className="space-y-3 rounded-2xl border bg-card p-5 shadow-sm">
+        <section className="space-y-3 rounded-xl border bg-card p-5 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-bold">
               {tr("سجل الترحيل")}

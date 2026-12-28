@@ -434,7 +434,7 @@ function ReconciliationDetail({ id, onBack }: { id: number; onBack: () => void }
       {/* المطابقة التلقائية */}
       {!locked && (
         <Card><CardContent className="flex flex-wrap items-center gap-3 py-3">
-          <Wand2 className="h-5 w-5 text-violet-600" />
+          <Wand2 className="h-5 w-5 text-emerald-700" />
           <span className="text-sm font-semibold">{tr("المطابقة التلقائية")}</span>
           <span className="text-xs text-slate-500">{tr("بالمبلغ ورقم السند/الشيك، ثم المبلغ وأقرب تاريخ، ثم الإيداعات المجمّعة")}</span>
           <div className="flex items-center gap-1.5 text-xs">{tr("فرق تاريخ حتى")}<Input className="h-8 w-16 text-center" value={tolerance} onChange={(event) => setTolerance(event.target.value.replace(/\D/g, ""))} />{tr("يوم")}</div>
@@ -447,8 +447,8 @@ function ReconciliationDetail({ id, onBack }: { id: number; onBack: () => void }
 
       {/* شريط المطابقة اليدوية */}
       {!locked && currentLine && !currentLine.matched && (
-        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 rounded-xl border border-violet-200 bg-violet-50 px-4 py-2.5 text-sm shadow-sm">
-          <Link2 className="h-4 w-4 text-violet-700" />
+        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm shadow-sm">
+          <Link2 className="h-4 w-4 text-emerald-700" />
           <span>{tr("سطر الكشف: ")}<b className="font-mono">{fmt(currentLine.amount)}</b></span>
           <span>{tr("المختار من الدفاتر: ")}<b className="font-mono">{fmt(selectedTotal)}</b> ({selectedBook.size})</span>
           <span className={same(matchDifference, 0) ? "text-emerald-700" : "text-rose-600"}>{tr("الفرق: ")}<b className="font-mono">{fmt(matchDifference)}</b></span>
@@ -474,7 +474,7 @@ function ReconciliationDetail({ id, onBack }: { id: number; onBack: () => void }
             ) : visibleStatement.map((line) => (
               <div key={line.id}
                 onClick={() => { if (locked || line.matched) return; setSelectedLine(line.id === selectedLine ? null : line.id); setSelectedBook(new Set()) }}
-                className={`flex items-start gap-3 border-b px-3 py-2 text-sm ${line.matched ? "bg-emerald-50/40" : "cursor-pointer hover:bg-slate-50"} ${line.id === selectedLine ? "ring-2 ring-inset ring-violet-400" : ""}`}>
+                className={`flex items-start gap-3 border-b px-3 py-2 text-sm ${line.matched ? "bg-emerald-50/40" : "cursor-pointer hover:bg-slate-50"} ${line.id === selectedLine ? "ring-2 ring-inset ring-emerald-400" : ""}`}>
                 <div className="w-20 shrink-0 font-mono text-xs text-slate-500">{line.txn_date}</div>
                 <div className="min-w-0 flex-1">
                   <div className="truncate">{line.description || "—"}</div>
@@ -503,7 +503,7 @@ function ReconciliationDetail({ id, onBack }: { id: number; onBack: () => void }
         {/* الدفاتر */}
         <Card className="overflow-hidden">
           <PanelHeader title={tr("قيود حساب البنك في الدفاتر")} count={visibleBook.length} filter={bookFilter} onFilter={setBookFilter} search={bookSearch} onSearch={setBookSearch} />
-          {currentLine && !currentLine.matched && <div className="border-b bg-violet-50/60 px-3 py-1.5 text-[11px] text-violet-700">{tr("اختر سطر/أسطر القيد المقابلة — المرشّحون بنفس المبلغ في الأعلى")}</div>}
+          {currentLine && !currentLine.matched && <div className="border-b bg-slate-50/60 px-3 py-1.5 text-[11px] text-slate-700">{tr("اختر سطر/أسطر القيد المقابلة — المرشّحون بنفس المبلغ في الأعلى")}</div>}
           <div className="max-h-[60vh] overflow-auto">
             {visibleBook.length === 0 ? (
               <div className="p-8 text-center text-sm text-muted-foreground">{tr("لا توجد قيود بهذا الفلتر")}</div>
@@ -512,8 +512,8 @@ function ReconciliationDetail({ id, onBack }: { id: number; onBack: () => void }
               const selectable = !locked && !matched && Boolean(currentLine && !currentLine.matched)
               const suggested = Boolean(currentLine && same(line.amount, currentLine.amount) && !matched)
               return (
-                <label key={line.id} className={`flex items-start gap-3 border-b px-3 py-2 text-sm ${matched ? "bg-emerald-50/40" : suggested ? "bg-violet-50/50" : ""} ${selectable ? "cursor-pointer hover:bg-slate-50" : ""}`}>
-                  <input type="checkbox" className="mt-1 h-4 w-4 accent-violet-600" disabled={!selectable} checked={selectedBook.has(line.id)}
+                <label key={line.id} className={`flex items-start gap-3 border-b px-3 py-2 text-sm ${matched ? "bg-emerald-50/40" : suggested ? "bg-amber-50/60" : ""} ${selectable ? "cursor-pointer hover:bg-slate-50" : ""}`}>
+                  <input type="checkbox" className="mt-1 h-4 w-4 accent-emerald-700" disabled={!selectable} checked={selectedBook.has(line.id)}
                     onChange={(event) => setSelectedBook((current) => { const next = new Set(current); if (event.target.checked) next.add(line.id); else next.delete(line.id); return next })} />
                   <div className="w-20 shrink-0 font-mono text-xs text-slate-500">{line.vch_date}{!line.in_period && <div className="text-[10px] text-amber-600">{tr("خارج الفترة")}</div>}</div>
                   <div className="min-w-0 flex-1">
@@ -562,7 +562,7 @@ function PanelHeader({ title, count, filter, onFilter, search, onSearch }: {
       <span className="rounded-full bg-white px-2 text-xs text-slate-500">{count}</span>
       <div className="flex overflow-hidden rounded-lg border bg-white text-xs">
         {options.map((option) => (
-          <button key={option.value} type="button" onClick={() => onFilter(option.value)} className={`px-2.5 py-1 ${filter === option.value ? "bg-slate-800 text-white" : "hover:bg-slate-100"}`}>{option.label}</button>
+          <button key={option.value} type="button" onClick={() => onFilter(option.value)} className={`px-2.5 py-1 ${filter === option.value ? "bg-emerald-700 text-white" : "hover:bg-slate-100"}`}>{option.label}</button>
         ))}
       </div>
       <div className="relative ms-auto w-full sm:w-48">

@@ -8,7 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 // «تنزيل البرامج» في الشاشة الرئيسية (lib/mobile-app.ts listDownloads): كاشير/مطعم ويندوز، CashService، وتطبيقات أندرويد
 type Item = { key: string; group: "windows" | "android" | "service"; label: string; hint: string; url: string | null; size: number | null; updatedAt: string | null }
 const GROUPS: { key: Item["group"]; label: string; icon: typeof Monitor; tone: string }[] = [
-  { key: "windows", label: "ويندوز", icon: Monitor, tone: "bg-sky-50 text-sky-700" },
+  { key: "windows", label: "ويندوز", icon: Monitor, tone: "bg-slate-50 text-slate-700" },
   { key: "service", label: "خدمة الطباعة وأجهزة الدفع", icon: Printer, tone: "bg-amber-50 text-amber-700" },
   { key: "android", label: "أندرويد", icon: Smartphone, tone: "bg-emerald-50 text-emerald-700" },
 ]
@@ -28,7 +28,7 @@ export function DownloadsMenu() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" className="flex h-9 items-center gap-1.5 rounded-xl bg-white px-3 text-xs font-bold text-emerald-700 shadow-sm transition hover:-translate-y-0.5" title={tr("تنزيل برامج الكاشير والمطعم وتطبيقات أندرويد وخدمة الطباعة")}>
+        <button type="button" className="flex h-9 items-center gap-1.5 rounded-xl bg-white px-3 text-xs font-bold text-emerald-700 shadow-sm transition" title={tr("تنزيل برامج الكاشير والمطعم وتطبيقات أندرويد وخدمة الطباعة")}>
           <Download className="h-4 w-4" />{tr("تنزيل البرامج")}
         </button>
       </PopoverTrigger>

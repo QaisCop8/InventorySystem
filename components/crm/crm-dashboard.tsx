@@ -19,12 +19,12 @@ type Dashboard = {
   trend: { month: string; won_value: number; leads: number }[]
   lost_reasons: { name: string; deals: number }[]
 }
-const WON = "#16a34a"
-const LEADS = "#2563eb"
+const WON = "var(--color-emerald-500)"
+const LEADS = "#94a3b8"
 
 function Kpi({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: "warn" | "good" }) {
   return (
-    <div className="rounded-2xl border bg-white p-3 dark:bg-slate-950">
+    <div className="rounded-xl border bg-white p-3 dark:bg-slate-950">
       <div className="text-xs text-slate-500">{label}</div>
       <div className={`mt-1 text-xl font-bold tabular-nums ${tone === "warn" ? "text-red-600" : tone === "good" ? "text-emerald-700" : ""}`}>{value}</div>
       {hint && <div className="mt-0.5 text-xs text-slate-500">{hint}</div>}
@@ -75,12 +75,12 @@ export default function CrmDashboard() {
           <Kpi label={tr("متابعات متأخرة")} value={String(k.overdue_activities)} tone={Number(k.overdue_activities) > 0 ? "warn" : undefined} />
         </div>
         <div className="grid gap-3 lg:grid-cols-2">
-          <section className="rounded-2xl border bg-white p-3 dark:bg-slate-950">
+          <section className="rounded-xl border bg-white p-3 dark:bg-slate-950">
             <h3 className="mb-3 text-sm font-semibold">{tr("قمع الفرص المفتوحة (القيمة)")}</h3>
             {openStages.length ? <Bars rows={openStages} value={(row) => Number(row.value)} label={(row) => `${row.name} (${row.deals})`} color={(row) => row.color} />
               : <div className="text-sm text-slate-500">{tr("لا فرص مفتوحة")}</div>}
           </section>
-          <section className="rounded-2xl border bg-white p-3 dark:bg-slate-950">
+          <section className="rounded-xl border bg-white p-3 dark:bg-slate-950">
             <h3 className="mb-2 text-sm font-semibold">{tr("الربح والعملاء المحتملون آخر 6 أشهر")}</h3>
             <div dir="ltr" className="h-60">
               <ResponsiveContainer width="100%" height="100%">
@@ -99,24 +99,24 @@ export default function CrmDashboard() {
           </section>
         </div>
         <div className="grid gap-3 lg:grid-cols-3">
-          <section className="rounded-2xl border bg-white p-3 dark:bg-slate-950">
+          <section className="rounded-xl border bg-white p-3 dark:bg-slate-950">
             <h3 className="mb-3 text-sm font-semibold">{tr("مصادر العملاء (6 أشهر)")}</h3>
             {data.sources.length ? <div className="space-y-2">{data.sources.map((row) => {
               const max = Math.max(1, ...data.sources.map((item) => Number(item.leads)))
               return <div key={row.name}>
                 <div className="flex justify-between gap-2 text-sm"><span className="truncate">{tr(row.name)}</span><span className="shrink-0 tabular-nums text-slate-600">{row.leads} · {tr("أصبحوا عملاء {0}", row.converted)}</span></div>
-                <div className="mt-1 h-2 rounded-full bg-slate-100 dark:bg-slate-800"><div className="h-2 rounded-full bg-blue-600" style={{ inlineSize: `${(Number(row.leads) / max) * 100}%` }} /></div>
+                <div className="mt-1 h-2 rounded-full bg-slate-100 dark:bg-slate-800"><div className="h-2 rounded-full bg-emerald-700" style={{ inlineSize: `${(Number(row.leads) / max) * 100}%` }} /></div>
               </div>
             })}</div> : <div className="text-sm text-slate-500">{tr("لا بيانات")}</div>}
           </section>
-          <section className="rounded-2xl border bg-white p-3 dark:bg-slate-950">
+          <section className="rounded-xl border bg-white p-3 dark:bg-slate-950">
             <h3 className="mb-3 text-sm font-semibold">{tr("أداء المسؤولين")}</h3>
             {data.owners.length ? <table className="w-full text-sm">
               <thead><tr className="text-xs text-slate-500"><th className="pb-1 text-start font-semibold">{tr("المسؤول")}</th><th className="pb-1 text-end font-semibold">{tr("مفتوحة")}</th><th className="pb-1 text-end font-semibold">{tr("ربح الشهر")}</th></tr></thead>
               <tbody>{data.owners.map((row) => <tr key={row.name} className="border-t"><td className="py-1.5">{row.name}</td><td className="py-1.5 text-end tabular-nums">{row.open_deals}</td><td className="py-1.5 text-end tabular-nums text-emerald-700">{money(row.won_value)}</td></tr>)}</tbody>
             </table> : <div className="text-sm text-slate-500">{tr("لا بيانات")}</div>}
           </section>
-          <section className="rounded-2xl border bg-white p-3 dark:bg-slate-950">
+          <section className="rounded-xl border bg-white p-3 dark:bg-slate-950">
             <h3 className="mb-3 text-sm font-semibold">{tr("أسباب الخسارة (6 أشهر)")}</h3>
             {data.lost_reasons.length ? <Bars rows={data.lost_reasons} value={(row) => Number(row.deals)} label={(row) => row.name} color={() => "#dc2626"} />
               : <div className="text-sm text-slate-500">{tr("لا فرص خاسرة")}</div>}

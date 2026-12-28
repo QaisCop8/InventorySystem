@@ -218,7 +218,7 @@ export default function MunTariffs() {
                 })}
               </section>
 
-              <section className="grid content-start gap-3 rounded-2xl border p-3">
+              <section className="grid content-start gap-3 rounded-xl border p-3">
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,150px),1fr))] gap-3">
                   <div className="grid gap-1"><Label>{tr("يسري من")} *</Label><Input type="date" value={version.effective_from} onChange={(event) => setVersion({ ...version, effective_from: event.target.value })} className="h-9" /></div>
                   {metered && <div className="grid gap-1 min-[560px]:col-span-2"><Label>{tr("طريقة الشرائح")}</Label>
@@ -264,7 +264,7 @@ export default function MunTariffs() {
                 <div className="grid gap-1"><Label>{tr("ملاحظات الإصدار")}</Label><Input value={version.notes} onChange={(event) => setVersion({ ...version, notes: event.target.value })} className="h-9" /></div>
               </section>
 
-              <section className="grid content-start gap-3 rounded-2xl border bg-slate-50 p-3 dark:bg-slate-900">
+              <section className="grid content-start gap-3 rounded-xl border bg-slate-50 p-3 dark:bg-slate-900">
                 <strong className="flex items-center gap-2 text-sm"><Calculator className="h-4 w-4 text-emerald-600" />{tr("حاسبة الفاتورة")}</strong>
                 <div className="grid grid-cols-2 gap-2">
                   {metered && <div className="grid gap-1"><Label>{tr("الاستهلاك")}</Label><Input type="number" dir="ltr" value={calc.consumption} onChange={(event) => setCalc({ ...calc, consumption: event.target.value })} className="h-9 bg-white dark:bg-slate-950" /></div>}

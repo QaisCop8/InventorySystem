@@ -211,7 +211,7 @@ function AuditDetails({ row }: { row: AuditRow }) {
   const before = detail.before_data
   const after = detail.after_data
   return <div className="@container min-w-0 space-y-6">
-    <div className="grid gap-3 rounded-2xl bg-indigo-50 p-4 text-sm @md:grid-cols-2 @3xl:grid-cols-4">
+    <div className="grid gap-3 rounded-xl bg-slate-50 p-4 text-sm @md:grid-cols-2 @3xl:grid-cols-4">
       <div>{tr("المستخدم: ")}<b>{detail.user_name || detail.user_id || "-"}</b></div>
       <div>{tr("الوقت: ")}<b dir="ltr">{dateTime(detail.created_at)}</b></div>
       <div>{tr("نوع الملف: ")}<b>{ENTITY_LABELS[detail.entity] || detail.entity}</b></div>
@@ -225,8 +225,8 @@ function AuditDetails({ row }: { row: AuditRow }) {
 
     {timeline.length > 0 && <div>
       <h3 className="mb-3 font-bold">{tr("سجل الملف الكامل")}</h3>
-      <ol className="relative space-y-2 border-s-2 border-indigo-100 ps-4">
-        {timeline.map(event => <li key={event.id} className={`rounded-xl border p-3 text-sm ${event.id === detail.id ? "border-indigo-400 bg-indigo-50" : "bg-white"}`}>
+      <ol className="relative space-y-2 border-s-2 border-emerald-100 ps-4">
+        {timeline.map(event => <li key={event.id} className={`rounded-xl border p-3 text-sm ${event.id === detail.id ? "border-emerald-400 bg-slate-50" : "bg-white"}`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${ACTION_TONES[event.action] || "bg-slate-100 text-slate-700"}`}>{ACTION_LABELS[event.action] || event.action}</span>
             <span className="font-mono text-xs text-muted-foreground" dir="ltr">{dateTime(event.created_at)}</span>
@@ -271,7 +271,7 @@ function RelatedDiff({ before, after }: { before: Snapshot; after: Snapshot }) {
 
 function RowsGrid({ title, rows, tone }: { title: string; rows: any[]; tone: "red" | "emerald" }) {
   const keys = Array.from(new Set(rows.flatMap(row => Object.keys(row || {})))).filter(key => !HIDDEN_FIELDS.has(key) && rows.some(row => show(key, row?.[key]) !== ""))
-  return <div className={`min-w-0 rounded-2xl border-2 p-3 ${tone === "red" ? "border-red-200 bg-red-50/30" : "border-emerald-200 bg-emerald-50/30"}`}>
+  return <div className={`min-w-0 rounded-xl border-2 p-3 ${tone === "red" ? "border-red-200 bg-red-50/30" : "border-emerald-200 bg-emerald-50/30"}`}>
     <h4 className="mb-2 text-sm font-bold">{title} ({rows.length})</h4>
     {rows.length ? <ReportGrid rows={rows} exportFileName={title} height={Math.min(320, 90 + rows.length * 38)}
       columns={keys.map((key): ReportGridColumn => ({ key, label: label(key), width: "*", minWidth: 100, value: (row: any) => show(key, row?.[key]) }))} />
@@ -282,7 +282,7 @@ function RowsGrid({ title, rows, tone }: { title: string; rows: any[]; tone: "re
 function SnapshotView({ title, snapshot, tone }: { title: string; snapshot: Snapshot; tone: "red" | "emerald" }) {
   const record = snapshot.record || {}
   const keys = Object.keys(record).filter(key => !HIDDEN_FIELDS.has(key) && show(key, record[key]) !== "")
-  return <div className={`min-w-0 space-y-4 rounded-2xl border-2 p-3 @md:p-4 ${tone === "red" ? "border-red-200 bg-red-50/30" : "border-emerald-200 bg-emerald-50/30"}`}>
+  return <div className={`min-w-0 space-y-4 rounded-xl border-2 p-3 @md:p-4 ${tone === "red" ? "border-red-200 bg-red-50/30" : "border-emerald-200 bg-emerald-50/30"}`}>
     <h3 className="flex items-center gap-2 font-bold"><Copy className="h-4 w-4" />{title}</h3>
     <div className="grid gap-x-4 gap-y-1 text-sm @md:grid-cols-2 @3xl:grid-cols-3">
       {keys.map(key => <div key={key} className="flex min-w-0 gap-2"><span className="shrink-0 text-muted-foreground">{label(key)}:</span><b className="break-all">{show(key, record[key])}</b></div>)}

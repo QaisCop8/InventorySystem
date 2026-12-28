@@ -133,8 +133,8 @@ const STATUS_TONES: Record<string, string> = {
   DRAFT: "bg-slate-100 text-slate-600",
   UNDER_CONSTRUCTION: "bg-amber-100 text-amber-700",
   ACTIVE: "bg-emerald-100 text-emerald-700",
-  SUSPENDED: "bg-orange-100 text-orange-700",
-  FULLY_DEPRECIATED: "bg-sky-100 text-sky-700",
+  SUSPENDED: "bg-amber-50 text-amber-700 ring-1 ring-amber-300",
+  FULLY_DEPRECIATED: "bg-slate-200 text-slate-700",
   DISPOSED: "bg-rose-100 text-rose-700",
   POSTED: "bg-emerald-100 text-emerald-700",
   PLANNED: "bg-slate-100 text-slate-600",
@@ -170,7 +170,7 @@ export function DataTable({ columns, rows, onRowClick, empty = "لا توجد ب
   const hasTotals = footer && columns.some(column => column.total) && rows.length > 0
   return <div className="overflow-auto rounded-xl border border-slate-200 dark:border-slate-800" style={{ maxHeight }}>
     <table className="w-full min-w-max text-sm">
-      <thead className="sticky top-0 z-10 bg-slate-800 text-white dark:bg-slate-950">
+      <thead className="sticky top-0 z-10 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
         <tr>{columns.map(column => <th key={column.key} className={cn("whitespace-nowrap px-3 py-2.5 text-xs font-bold", column.numeric ? "text-end" : "text-start")}>{column.label}</th>)}</tr>
       </thead>
       <tbody>
@@ -210,7 +210,7 @@ export function CsvButton({ onClick, disabled }: { onClick: () => void; disabled
 }
 
 export function SectionCard({ title, icon, actions, children, className }: { title: ReactNode; icon?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
-  return <section className={cn("rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900", className)}>
+  return <section className={cn("rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900", className)}>
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
       <h3 className="flex items-center gap-2 font-black">{icon && <span className="rounded-lg bg-teal-50 p-1.5 text-teal-700 dark:bg-teal-950 dark:text-teal-300">{icon}</span>}{title}</h3>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

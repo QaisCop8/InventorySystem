@@ -76,15 +76,15 @@ interface CurrencyOption {
   currency_code?: string
 }
 
-const SELECT_CLASS = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-60 dark:focus:ring-blue-900"
+const SELECT_CLASS = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200 disabled:cursor-not-allowed disabled:opacity-60 dark:focus:ring-slate-700"
 
 // بطاقة قسم في نافذة الحساب البنكي: أيقونة + عنوان (+ إجراء اختياري) ثم المحتوى
 function FormSection({ icon: Icon, title, action, className = "", children }: { icon: LucideIcon; title: string; action?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <section className={`rounded-2xl border bg-background p-4 shadow-sm ${className}`}>
+    <section className={`rounded-xl border bg-background p-4 shadow-sm ${className}`}>
       <div className="mb-3 flex items-center justify-between gap-2">
         <h4 className="flex items-center gap-2 text-sm font-bold">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300"><Icon className="h-4 w-4" /></span>
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-50 text-slate-700 dark:bg-slate-800/50 dark:text-slate-300"><Icon className="h-4 w-4" /></span>
           {title}
         </h4>
         {action}
@@ -574,7 +574,7 @@ export default function UnifiedBankAccounts({
                       <div key={item.kind} className="rounded-lg border bg-background px-3 py-2 text-sm">
                         <div className="font-semibold">{item.label}</div>
                         {item.father && <div className="text-xs text-muted-foreground">{tr("تحت: ")}<span className="font-mono">{item.father.code}</span> {item.father.name} {item.father.exists ? tr("(موجود)") : tr("(جديد)")}</div>}
-                        <div><span className="font-mono">{item.account.code}</span> — {item.account.name} <span className={item.account.exists ? "text-sky-700 dark:text-sky-300" : "text-emerald-700 dark:text-emerald-300"}>{item.account.exists ? tr("(موجود)") : tr("(جديد)")}</span></div>
+                        <div><span className="font-mono">{item.account.code}</span> — {item.account.name} <span className={item.account.exists ? "text-muted-foreground" : "text-emerald-700 dark:text-emerald-300"}>{item.account.exists ? tr("(موجود)") : tr("(جديد)")}</span></div>
                       </div>
                     ))}
                   </div>
@@ -694,7 +694,7 @@ export default function UnifiedBankAccounts({
             </div>
 
             {autoMode && (
-              <div className="space-y-4 rounded-2xl border bg-card p-4 shadow-sm">
+              <div className="space-y-4 rounded-xl border bg-card p-4 shadow-sm">
                 <div className="grid gap-4 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
                   <div className="space-y-3">
                     <div className="grid gap-1.5">
@@ -702,7 +702,7 @@ export default function UnifiedBankAccounts({
                       <select
                         value={autoBankId != null ? String(autoBankId) : ""}
                         onChange={(e) => { setAutoBankId(e.target.value ? Number(e.target.value) : null); setAutoBranchId(null) }}
-                        className="rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                        className="rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200"
                       >
                         <option value="">{tr("اختر البنك")}</option>
                         {banks.filter(isActiveOption).map((bank) => <option key={bank.id} value={bank.id}>{bank.bank_name}</option>)}
@@ -714,7 +714,7 @@ export default function UnifiedBankAccounts({
                         value={autoBranchId != null ? String(autoBranchId) : ""}
                         onChange={(e) => setAutoBranchId(e.target.value ? Number(e.target.value) : null)}
                         disabled={!autoBankId}
-                        className="rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200 disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         <option value="">{autoBankId ? tr("اختر الفرع") : tr("اختر البنك أولاً")}</option>
                         {autoBranches.map((branch) => <option key={branch.id} value={branch.id}>{branch.branch_code} / {branch.branch_name}</option>)}

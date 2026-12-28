@@ -57,7 +57,7 @@ export function InvoicePickerDialog({ open, onOpenChange, onSelect, initialSearc
   return (
     <WorkspaceDialogProvider container={null} confined={false}>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent data-search-popup="" hideCloseButton aria-describedby={undefined} className="z-[3001] flex h-[min(640px,90vh)] w-[min(900px,calc(100vw-2rem))] max-w-none flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()} onKeyDown={onKeyDown}>
+        <DialogContent data-search-popup="" hideCloseButton aria-describedby={undefined} className="z-[3001] flex h-[min(640px,90vh)] w-[min(900px,calc(100vw-2rem))] max-w-none flex-col gap-0 overflow-hidden rounded-xl p-0" dir={appDir()} onKeyDown={onKeyDown}>
           <DialogTitle className="sr-only">{tr("بحث فاتورة مبيعات / مرتجع")}</DialogTitle>
           <SearchDialogHeader title={tr("بحث فاتورة مبيعات / مرتجع")} subtitle={tr("ابحث برقم السند أو اسم/رقم العميل — Enter أو نقر مزدوج للاختيار")} onClose={() => onOpenChange(false)} />
           <div className="grid gap-2 border-b bg-muted/40 p-3 sm:grid-cols-[1fr_150px_150px_160px]">

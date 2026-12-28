@@ -180,7 +180,7 @@ export default function InternalStagePage({ stageKey }: { stageKey: Exclude<Inte
       <div className="flex items-center gap-3">
         <span className="w-5 shrink-0 text-center text-xs text-muted-foreground">{index + 1}</span>
         <InternalItemImage item={item} size="sm" />
-        <div className="min-w-0 flex-1"><div className="truncate font-bold text-blue-700 dark:text-blue-400">{item.item_name || "-"}</div><div className="text-xs text-red-600">{item.unit_name || tr("بدون وحدة")}{item.barcode ? <span className="ms-2 font-mono text-muted-foreground">{item.barcode}</span> : null}</div></div>
+        <div className="min-w-0 flex-1"><div className="truncate font-bold text-emerald-700 dark:text-emerald-400">{item.item_name || "-"}</div><div className="text-xs text-red-600">{item.unit_name || tr("بدون وحدة")}{item.barcode ? <span className="ms-2 font-mono text-muted-foreground">{item.barcode}</span> : null}</div></div>
       </div>
       <div className="grid grid-cols-2 gap-2">
         {rules.columns.map((column) => <div key={column} className={`rounded-lg border px-2 py-1.5 ${column === rules.editable && allowed ? "col-span-2 border-emerald-300 bg-emerald-50/50 dark:border-emerald-800 dark:bg-emerald-950/30" : "bg-slate-50/60 dark:bg-slate-900/40"}`}>
@@ -210,7 +210,7 @@ export default function InternalStagePage({ stageKey }: { stageKey: Exclude<Inte
     {header}
     <Messages innerRef={pageMessagesRef} />
     {autoReceive && <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300">{tr("\"استلام البضاعة تلقائي\" مفعّل: اعتماد التجهيز ينشئ الارسالية الداخلية بالكميات المجهزة ويُغلق الطلب — لا مراحل بعد التجهيز.")}</div>}
-    {!enabled && <div className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-800">{tr("هذه المرحلة معطلة في إعدادات طلب بضاعة داخلي؛ تظهر هنا فقط الطلبات التي وصلتها قبل تعطيلها.")}</div>}
+    {!enabled && <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800">{tr("هذه المرحلة معطلة في إعدادات طلب بضاعة داخلي؛ تظهر هنا فقط الطلبات التي وصلتها قبل تعطيلها.")}</div>}
     {listError && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{listError}</div>}
 
     <div className="flex flex-col gap-2 rounded-xl border bg-white p-3 shadow-sm sm:flex-row sm:items-center dark:bg-slate-950">
@@ -265,7 +265,7 @@ export default function InternalStagePage({ stageKey }: { stageKey: Exclude<Inte
                   const differs = rules.editable && rules.editable !== "qnty" && Number.isFinite(value) && value !== reference
                   return <tr key={item.id} className="border-t">
                     <td className="p-2 text-center text-muted-foreground">{index + 1}</td>
-                    <td className="p-2"><div className="flex items-center gap-3"><InternalItemImage item={item} size="sm" /><div className="min-w-0"><div className="truncate font-bold text-blue-700 dark:text-blue-400">{item.item_name || "-"}</div><div className="text-xs text-red-600">{item.unit_name || tr("بدون وحدة")}{item.barcode ? <span className="ms-2 font-mono text-muted-foreground">{item.barcode}</span> : null}</div></div></div></td>
+                    <td className="p-2"><div className="flex items-center gap-3"><InternalItemImage item={item} size="sm" /><div className="min-w-0"><div className="truncate font-bold text-emerald-700 dark:text-emerald-400">{item.item_name || "-"}</div><div className="text-xs text-red-600">{item.unit_name || tr("بدون وحدة")}{item.barcode ? <span className="ms-2 font-mono text-muted-foreground">{item.barcode}</span> : null}</div></div></div></td>
                     {rules.columns.map((column) => <td key={column} className="p-2 text-center">
                       {column === rules.editable && allowed
                         ? <Input ref={(element) => { inputRefs.current[index] = element }} aria-label={COLUMN_LABELS[column]} type="number" inputMode="decimal" min="0" className={`h-9 text-center font-semibold ${differs ? "border-amber-400 bg-amber-50" : ""}`} value={values[item.id] ?? ""} onFocus={(event) => event.target.select()} onChange={(event) => setValues((current) => ({ ...current, [item.id]: event.target.value }))} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); const nextInput = inputRefs.current[index + 1]; if (nextInput) { nextInput.focus(); nextInput.select() } else void approve() } }} />

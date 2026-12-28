@@ -93,7 +93,7 @@ export default function QADashboardSimple() {
       case "warning":
         return <Info className="h-4 w-4 text-yellow-500" />
       case "suggestion":
-        return <CheckCircle className="h-4 w-4 text-blue-500" />
+        return <CheckCircle className="h-4 w-4 text-emerald-700" />
       default:
         return <Info className="h-4 w-4" />
     }
@@ -128,7 +128,7 @@ export default function QADashboardSimple() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold">{tr("فحص جودة النظام")}</h1>
-        <Button onClick={startScan} disabled={isScanning} className="bg-blue-600 hover:bg-blue-700">
+        <Button onClick={startScan} disabled={isScanning} className="bg-emerald-700 hover:bg-emerald-800">
           {isScanning ? (
             <>
               <Zap className="ms-2 h-4 w-4 animate-spin" />
@@ -147,7 +147,7 @@ export default function QADashboardSimple() {
         <Card key="scanning">
           <CardContent className="pt-6">
             <div className="flex items-center justify-center space-x-2">
-              <Zap className="h-5 w-5 animate-spin text-blue-500" />
+              <Zap className="h-5 w-5 animate-spin text-emerald-700" />
               <span className="text-lg">{tr("جاري فحص النظام...")}</span>
             </div>
           </CardContent>
@@ -171,7 +171,7 @@ export default function QADashboardSimple() {
             <CardContent>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-blue-600">{report!.summary.totalFiles}</div>
+                  <div className="text-2xl font-bold text-foreground">{report!.summary.totalFiles}</div>
                   <div className="text-sm text-gray-600">{tr("ملف تم فحصه")}</div>
                 </div>
                 <div className="text-center">
@@ -183,7 +183,7 @@ export default function QADashboardSimple() {
                   <div className="text-sm text-gray-600">{tr("تحذيرات")}</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-blue-600">{report!.summary.suggestions}</div>
+                  <div className="text-2xl font-bold text-foreground">{report!.summary.suggestions}</div>
                   <div className="text-sm text-gray-600">{tr("اقتراحات")}</div>
                 </div>
               </div>

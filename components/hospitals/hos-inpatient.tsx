@@ -19,7 +19,7 @@ import { DISCHARGE_TYPE, Badge, errorText, esc, Field, fmtDate, fmtDateTime, gen
 // حركة الأسرّة)، النقل والخروج والإلغاء، والقبض بنفس نافذة القبض في التسجيل (lib/hospital-inpatient.ts).
 const BED_STATUS: Record<string, string> = { available: "متاح", occupied: "مشغول", cleaning: "تنظيف", maintenance: "صيانة" }
 const BED_TONE: Record<string, string> = {
-  available: "border-emerald-300 bg-emerald-50 dark:bg-emerald-950/40", occupied: "border-sky-300 bg-sky-50 dark:bg-sky-950/40",
+  available: "border-emerald-300 bg-emerald-50 dark:bg-emerald-950/40", occupied: "border-slate-400 bg-slate-100 dark:bg-slate-800",
   cleaning: "border-amber-300 bg-amber-50 dark:bg-amber-950/40", maintenance: "border-slate-300 bg-slate-100 dark:bg-slate-800",
 }
 const ADMISSION_STATUS: Record<string, string> = { admitted: "منوَّم", discharged: "خرج", cancelled: "ملغى" }
@@ -144,7 +144,7 @@ function AdmissionView({ admissionId, board, onClose, onChanged }: { admissionId
               <BedDouble className="h-6 w-6 text-teal-700" />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2"><b className="text-lg">{a.patient_name}</b><span className="text-xs text-slate-500">{a.mrn} · {genderName(a.gender)} {a.age ?? ""}</span>
-                  <Badge value={a.status} labels={ADMISSION_STATUS} tone={active ? "bg-sky-100 text-sky-800" : undefined} /></div>
+                  <Badge value={a.status} labels={ADMISSION_STATUS} tone={active ? "bg-slate-100 text-slate-800" : undefined} /></div>
                 <div className="text-xs text-slate-600">{a.admission_no} · {a.ward_name} / {a.bed_code} · {a.doctor_name} · {tr("منذ")} {fmtDate(a.admitted_at)} ({a.days} {tr("يوم")})</div>
                 {a.allergies && <div className="text-xs font-bold text-rose-600">{tr("حساسية")}: {a.allergies}</div>}
                 <div className="text-xs text-slate-500">{[a.source_kind && `${tr("المصدر")}: ${tr(ADMISSION_SOURCE[a.source_kind] || a.source_kind)}${a.referrer_name ? ` (${a.referrer_name})` : ""}`,

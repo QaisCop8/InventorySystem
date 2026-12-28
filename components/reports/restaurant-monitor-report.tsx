@@ -23,10 +23,10 @@ type Row = {
 
 const ACTION_OPTIONS = RESTAURANT_MONITOR_ACTIONS.map((action) => ({ id: action.key, name: action.label })) as unknown as ReportOption[]
 const TONE_CLASS: Record<string, string> = {
-  custody: "bg-sky-100 text-sky-700",
+  custody: "bg-slate-100 text-slate-700",
   danger: "bg-rose-100 text-rose-700",
   warning: "bg-amber-100 text-amber-700",
-  info: "bg-violet-100 text-violet-700",
+  info: "bg-slate-100 text-slate-700",
   success: "bg-emerald-100 text-emerald-700",
   neutral: "bg-slate-100 text-slate-700",
 }

@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 
 // عناصر عرض مشتركة للدردشة: صورة رمزية ملوّنة بالاسم مع نقطة الاتصال، وتنسيقات الوقت.
 
-const AVATAR_COLORS = ["bg-emerald-500", "bg-teal-500", "bg-sky-500", "bg-indigo-500", "bg-violet-500", "bg-rose-500", "bg-amber-500", "bg-cyan-600"]
+const AVATAR_COLORS = ["bg-emerald-700", "bg-slate-600", "bg-emerald-500", "bg-amber-700", "bg-slate-500", "bg-rose-700", "bg-emerald-900", "bg-slate-800"]
 
 export function ChatAvatar({ name, online, size = "md" }: { name: string; online?: boolean; size?: "sm" | "md" }) {
   const letter = (name || "?").trim().charAt(0).toUpperCase()

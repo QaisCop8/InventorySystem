@@ -143,7 +143,7 @@ export function InternalStepper({ settings, counts, permissions, current, compac
       return <div key={step.key} className="flex items-center gap-1">
         {compact || !allowed || active
           ? <div className={`flex min-w-max items-center gap-2 rounded-lg border px-2 py-1.5 ${tone} ${!allowed && !compact ? "opacity-60" : ""}`}>{content}</div>
-          : <button type="button" onClick={() => openInternalSection(step.section)} className={`flex min-w-max items-center gap-2 rounded-lg border px-2 py-1.5 transition hover:border-emerald-400 hover:shadow-sm ${tone}`}>{content}</button>}
+          : <button type="button" onClick={() => openInternalSection(step.section)} className={`flex min-w-max items-center gap-2 rounded-lg border px-2 py-1.5 transition hover:border-emerald-400 ${tone}`}>{content}</button>}
         {index < steps.length - 1 && <ArrowLeft className="h-3.5 w-3.5 shrink-0 text-slate-300" />}
       </div>
     })}
@@ -154,11 +154,10 @@ export function InternalPageHeader({ title, description, icon: Icon, sideLabel, 
   // نفس رأس صفحات النظام (page-hero الأخضر بنص أبيض — مثل العملاء)، والمحتوى الإضافي (children) بشريط أبيض تحته
   return <div className="overflow-hidden">
     <div className="page-hero horizon-flat relative overflow-hidden px-5 py-5 sm:px-7">
-      <div className="pointer-events-none absolute -end-16 -top-24 h-64 w-64 rounded-full bg-white/15 blur-3xl" />
       <div className="pointer-events-none absolute inset-0 opacity-[0.12] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:18px_18px]" />
       <div className="relative flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-4">
-          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur"><Icon className="h-7 w-7" /></span>
+          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur"><Icon className="h-7 w-7" /></span>
           <div className="min-w-0">
             <h1 className="text-2xl font-black text-white drop-shadow-sm sm:text-3xl">{title}</h1>
             <p className="mt-1 text-sm text-emerald-50/85">{description}</p>
@@ -193,7 +192,7 @@ export function InternalRequestCard({ request, branchName, warehouseName, action
   const late = Number(request.internal_status) < 8 && isOverdue(since)
   const items: any[] = request.items || []
   const incoming = highlightBranchId != null && Number(request.manufacturing_branch_id) === Number(highlightBranchId)
-  return <div className={`group flex flex-col rounded-xl border bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md dark:bg-slate-950 ${late ? "border-amber-300" : "border-slate-200"}`}>
+  return <div className={`group flex flex-col rounded-xl border bg-white shadow-sm transition hover:border-emerald-400 dark:bg-slate-950 ${late ? "border-amber-300" : "border-slate-200"}`}>
     <button type="button" onClick={onOpen} className="flex flex-1 flex-col gap-3 p-4 text-start">
       <div className="flex items-start justify-between gap-2">
         <div>

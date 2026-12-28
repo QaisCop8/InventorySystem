@@ -13,8 +13,8 @@ import "./alu-ui.css"
 export type AluTone = "primary" | "amber" | "teal" | "rose" | "violet" | "sky" | "emerald" | "slate" | "orange" | "zinc"
 
 const TONE_VAR: Record<AluTone, string> = {
-  primary: "var(--primary)", amber: "#b45309", teal: "#0f766e", rose: "#be123c", violet: "#6d28d9",
-  sky: "#0284c7", emerald: "#047857", slate: "#475569", orange: "#c2410c", zinc: "#52525b",
+  primary: "var(--primary)", amber: "#b45309", teal: "var(--color-emerald-700)", rose: "#be123c", violet: "#475569",
+  sky: "#64748b", emerald: "var(--color-emerald-700)", slate: "#475569", orange: "#b45309", zinc: "#52525b",
 }
 export const aluToneColor = (tone: string | undefined) => TONE_VAR[(tone as AluTone)] || TONE_VAR.slate
 
@@ -124,7 +124,7 @@ export function AluTable({ children, footer, className = "" }: { children: React
 export function AluEmpty({ icon: Icon, text, action }: { icon: LucideIcon; text: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex min-h-48 flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-card/60 p-6 text-center">
-      <span className="grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary"><Icon className="h-6 w-6" /></span>
+      <span className="grid h-12 w-12 place-items-center rounded-xl bg-primary/10 text-primary"><Icon className="h-6 w-6" /></span>
       <p className="text-sm text-muted-foreground">{text}</p>
       {action}
     </div>
@@ -191,7 +191,7 @@ export function AluTabs<T extends string>({ tabs, value, onChange }: { tabs: { k
 }
 
 /** أصناف نافذة التحرير: شبه ملء الشاشة على الكبيرة، ملء كامل على الموبايل */
-export const ALU_DIALOG_CLASS = "alu-dialog flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-7xl flex-col gap-0 overflow-hidden rounded-2xl p-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
+export const ALU_DIALOG_CLASS = "alu-dialog flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-7xl flex-col gap-0 overflow-hidden rounded-xl p-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
 
 /** رأس نافذة التحرير: أيقونة + عنوان + رمز + شارات */
 export function AluDialogHead({ icon: Icon, title, code, meta, badges }: { icon: LucideIcon; title: ReactNode; code?: ReactNode; meta?: ReactNode; badges?: ReactNode }) {

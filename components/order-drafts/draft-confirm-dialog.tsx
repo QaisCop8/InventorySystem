@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { CheckCircle2, Download, Loader2, Paperclip, Search, ShoppingCart } from "lucide-react"
 import { useAuth } from "@/components/auth/auth-context"
 import { useToast } from "@/hooks/use-toast"
+import "@/components/task-orders/task-orders.css"
 
 // مراجعة مسودة طلبية وتأكيدها (قائمة التحقق + فحص توفر مواد الإنتاج + إنشاء طلبية المبيعات وبدء سير العمل).
 // مشتركة بين «تأكيد الطلبيات» و«خط سير الطلبيات». draftId=null يغلقها.
@@ -142,44 +143,57 @@ export function DraftConfirmDialog({ draftId, onClose, onConfirmed }: { draftId:
 
   return (
     <Dialog open={draftId != null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent dir={appDir()} className="max-h-[90vh] max-w-3xl overflow-y-auto">
+      <DialogContent dir={appDir()} className="tko max-h-[90vh] max-w-3xl overflow-y-auto bg-card">
         <DialogHeader>
           <DialogTitle>{tr("مراجعة ")}{draft?.draft_number || ""}</DialogTitle>
         </DialogHeader>
         {loading && !draft ? (
-          <div className="py-12 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" /></div>
+          <div className="py-12 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" /></div>
         ) : !draft ? (
-          message ? <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{message}</div> : null
+          message ? <div className="tko-ask is-late tko-late text-sm font-bold">{message}</div> : null
         ) : (
           <div className="space-y-5">
-            <div className="grid gap-2 rounded border p-3 sm:grid-cols-2">
-              <div>{tr("العميل: ")}<b>{draft.customer_name}</b></div>
-              <div>{tr("التسليم: ")}<b>{String(draft.requested_delivery_date || "").slice(0, 10)}</b></div>
-              {(draft.items || []).map((item: any) => (
-                <div key={item.id} className="sm:col-span-2">{item.product_name}: {Number(item.quantity)} × {Number(item.price).toFixed(2)}</div>
-              ))}
+            <dl className="tko-facts">
+              <div>
+                <dt>{tr("العميل")}</dt>
+                <dd>{draft.customer_name}</dd>
+              </div>
+              <div>
+                <dt>{tr("التسليم")}</dt>
+                <dd>{String(draft.requested_delivery_date || "").slice(0, 10) || "—"}</dd>
+              </div>
+            </dl>
+            <div className="overflow-x-auto">
+              <table className="file-table">
+                <thead><tr><th>{tr("الصنف")}</th><th>{tr("الكمية")}</th><th>{tr("السعر")}</th></tr></thead>
+                <tbody>
+                  {(draft.items || []).map((item: any) => (
+                    <tr key={item.id}><td>{item.product_name}</td><td>{Number(item.quantity)}</td><td>{Number(item.price).toFixed(2)}</td></tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
             {draft.attachments?.length > 0 && (
-              <div className="space-y-2 rounded border p-3">
-                <h3 className="font-bold">{tr("المرفقات")}</h3>
+              <div>
+                <h3 className="tko-rule">{tr("المرفقات")}</h3>
                 {draft.attachments.map((file: any, index: number) => (
-                  <div key={index} className="flex items-center justify-between gap-2 rounded bg-muted px-2 py-1 text-sm">
+                  <div key={index} className="flex items-center justify-between gap-2 border-b py-2 text-sm last:border-b-0">
                     <span className="flex items-center gap-2"><Paperclip className="h-4 w-4" />{file.name}</span>
-                    {file.data && <a className="text-emerald-600 underline" href={file.data} download={file.name}><Download className="inline h-4 w-4" />{tr(" تنزيل")}</a>}
+                    {file.data && <a className="tko-ok font-bold underline" href={file.data} download={file.name}><Download className="inline h-4 w-4" />{tr(" تنزيل")}</a>}
                   </div>
                 ))}
               </div>
             )}
             {template ? (
               <div>
-                <h3 className="mb-3 font-bold">{tr("قائمة التحقق: ")}{template.name}</h3>
+                <h3 className="tko-rule mb-3">{tr("قائمة التحقق: ")}{template.name}</h3>
                 {template.fields.map((field: any) => (
                   <div key={field.id} className="mb-3">
-                    <label className="mb-1 block text-sm">{field.label}{field.is_required && <span className="text-red-600"> *</span>}</label>
+                    <label className="tko-label mb-1 block">{field.label}{field.is_required && <span className="tko-late"> *</span>}</label>
                     {field.field_type === "textarea" ? (
                       <Textarea maxLength={field.max_length || undefined} value={values[field.id] || ""} onChange={(event) => setValues({ ...values, [field.id]: event.target.value })} />
                     ) : field.field_type === "boolean" ? (
-                      <label className="flex gap-2"><input type="checkbox" checked={values[field.id] === true} onChange={(event) => setValues({ ...values, [field.id]: event.target.checked })} />{tr("تم التحقق")}</label>
+                      <label className="tko-check"><input type="checkbox" className="h-4 w-4 accent-[var(--primary)]" checked={values[field.id] === true} onChange={(event) => setValues({ ...values, [field.id]: event.target.checked })} />{tr("تم التحقق")}</label>
                     ) : (
                       <Input
                         type={field.field_type === "date" ? "date" : ["integer", "decimal"].includes(field.field_type) ? "number" : "text"}
@@ -193,17 +207,17 @@ export function DraftConfirmDialog({ draftId, onClose, onConfirmed }: { draftId:
                 ))}
               </div>
             ) : (
-              <div className="rounded bg-muted p-3">{tr("لا توجد قائمة تحقق مرتبطة بهذه المسودة.")}</div>
+              <div className="tko-note">{tr("لا توجد قائمة تحقق مرتبطة بهذه المسودة.")}</div>
             )}
-            {message && <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{message}</div>}
+            {message && <div className="tko-ask is-late tko-late text-sm font-bold">{message}</div>}
             <Button type="button" variant="outline" onClick={() => void checkAvailability()} disabled={checkingAvailability} className="w-full">
               <Search className="me-2 h-4 w-4" />{checkingAvailability ? tr("جاري الفحص...") : tr("فحص توفر مواد الانتاج")}
             </Button>
             {availability && (
-              <div className="space-y-1 rounded border p-3 text-sm">
-                {specificationErrors.map((error, index) => <div key={`spec-${index}`} className="text-red-700">{error}</div>)}
+              <div className="tko-ask text-sm">
+                {specificationErrors.map((error, index) => <div key={`spec-${index}`} className="tko-late">{error}</div>)}
                 {availability.map((item: any, index: number) => (
-                  <div key={index} className={item.available ? "text-emerald-700" : "text-red-700"}>
+                  <div key={index} className={item.available ? "tko-ok" : "tko-late font-bold"}>
                     {item.source_type === "component" ? `${item.parent_product_name} ← ${item.product_name}` : item.product_name}
                     {tr(": المطلوب ")}{Number(item.quantity).toFixed(4)}{tr("، المتوفر ")}{Number(item.available_stock).toFixed(4)}{tr(" بالوحدة الرئيسية ")}
                     {item.available ? tr("متوفر") : tr("غير متوفر بالكامل")}
@@ -212,7 +226,7 @@ export function DraftConfirmDialog({ draftId, onClose, onConfirmed }: { draftId:
               </div>
             )}
             {availability?.some((item: any) => !item.available) && (
-              <Button type="button" onClick={createPurchaseOrderForShortages} className="w-full bg-amber-600 hover:bg-amber-700">
+              <Button type="button" variant="outline" onClick={createPurchaseOrderForShortages} className="w-full">
                 <ShoppingCart className="me-2 h-4 w-4" />{tr("إنشاء طلبية مشتريات")}
               </Button>
             )}

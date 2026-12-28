@@ -111,7 +111,7 @@ export function HosLab() {
                 <div key={item.id} className={`grid grid-cols-[minmax(160px,1.4fr)_minmax(120px,1fr)_minmax(140px,1.2fr)] items-end gap-2 rounded-lg border p-2 ${item.flag === "H" || item.flag === "L" ? "border-rose-200 bg-rose-50/50" : ""}`}>
                   <div><b className="text-sm">{item.test_name}</b><span className="block text-[11px] text-slate-500">{[item.sample_type, item.unit, item.normal_range && `${tr("طبيعي")}: ${item.normal_range}`].filter(Boolean).join(" · ")}</span>
                     {item.flag && <span className={`text-xs font-bold ${item.flag === "N" ? "text-emerald-700" : "text-rose-700"}`}>{item.flag === "H" ? tr("مرتفع") : item.flag === "L" ? tr("منخفض") : item.flag === "A" ? tr("غير طبيعي") : tr("طبيعي")}</span>}
-                    {item.device_code && <span className="ms-2 inline-flex items-center gap-0.5 rounded bg-sky-100 px-1.5 text-[11px] font-semibold text-sky-800" title={tr("النتيجة واردة من الجهاز — راجعها ثم احفظ")}><Cable className="h-3 w-3" />{item.device_code}</span>}</div>
+                    {item.device_code && <span className="ms-2 inline-flex items-center gap-0.5 rounded bg-slate-100 px-1.5 text-[11px] font-semibold text-slate-800" title={tr("النتيجة واردة من الجهاز — راجعها ثم احفظ")}><Cable className="h-3 w-3" />{item.device_code}</span>}</div>
                   <Field label={tr("النتيجة")}><input className={INPUT_CLASS} dir="ltr" disabled={sel.status === "cancelled"} value={r.result} onChange={(e) => set({ result: e.target.value })} /></Field>
                   <Field label={tr("ملاحظة")}><input className={INPUT_CLASS} disabled={sel.status === "cancelled"} value={r.result_note} onChange={(e) => set({ result_note: e.target.value })} /></Field>
                 </div>
@@ -152,9 +152,9 @@ export function HosRadiology() {
             <span className="text-xs text-slate-500">{sel.order_no} · {sel.mrn} · {sel.doctor_name}</span><span className="grow" />
             {sel.status === "reported" && <Button variant="outline" onClick={print}><Printer className="me-1.5 h-4 w-4" />{tr("طباعة")}</Button>}
           </div>
-          {(sel.pacs_url || sel.study_instance_uid) && <div className="flex flex-wrap items-center gap-2 rounded-lg bg-sky-50 px-3 py-1.5 text-sm text-sky-900 dark:bg-sky-950 dark:text-sky-100">
+          {(sel.pacs_url || sel.study_instance_uid) && <div className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-3 py-1.5 text-sm text-slate-900 dark:bg-slate-800 dark:text-slate-100">
             <Cable className="h-4 w-4" /><span>{tr("الصور جاهزة على PACS")}{sel.performed_at ? ` · ${fmtDateTime(sel.performed_at)}` : ""}</span>
-            {sel.study_instance_uid && <span dir="ltr" className="font-mono text-[11px] text-sky-700">{sel.study_instance_uid}</span>}<span className="grow" />
+            {sel.study_instance_uid && <span dir="ltr" className="font-mono text-[11px] text-emerald-700">{sel.study_instance_uid}</span>}<span className="grow" />
             {/^https?:\/\//i.test(sel.pacs_url || "") && <a href={sel.pacs_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold underline"><ExternalLink className="h-4 w-4" />{tr("فتح الصور")}</a>}
           </div>}
           {sel.clinical_info && <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-sm text-amber-800"><b>{tr("معلومات سريرية")}:</b> {sel.clinical_info}</p>}

@@ -93,7 +93,7 @@ export function ConsignmentPickerDialog({ open, onOpenChange, forType, branchId,
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent data-search-popup="" hideCloseButton aria-describedby={undefined} className="z-[2001] flex max-h-[88vh] w-[min(1100px,calc(100vw-1rem))] max-w-none flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()} onPointerDownOutside={(event) => event.preventDefault()}>
+      <DialogContent data-search-popup="" hideCloseButton aria-describedby={undefined} className="z-[2001] flex max-h-[88vh] w-[min(1100px,calc(100vw-1rem))] max-w-none flex-col gap-0 overflow-hidden rounded-xl p-0" dir={appDir()} onPointerDownOutside={(event) => event.preventDefault()}>
         <DialogTitle className="sr-only">{forType === 15 ? tr("اختيار ارسالية برسم البيع للمرتجع") : tr("فاتورة من ارسالية برسم البيع")}</DialogTitle>
         <SearchDialogHeader
           title={forType === 15 ? tr("اختيار ارسالية برسم البيع للمرتجع") : tr("فاتورة من ارسالية برسم البيع")}

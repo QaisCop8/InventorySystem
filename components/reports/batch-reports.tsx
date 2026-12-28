@@ -199,8 +199,8 @@ export function BatchReports() {
 
   const getStatusColor = (status: string) => {
     const colors = {
-      new: "#3b82f6",
-      in_use: "#10b981",
+      new: "#94a3b8",
+      in_use: "var(--color-emerald-500)",
       finished: "#6b7280",
       damaged: "#ef4444",
     }
@@ -211,7 +211,7 @@ export function BatchReports() {
     const colors = {
       expired: "#ef4444",
       expiring_soon: "#f59e0b",
-      valid: "#10b981",
+      valid: "var(--color-emerald-500)",
       no_expiry: "#6b7280",
     }
     return colors[status as keyof typeof colors] || "#6b7280"
@@ -280,7 +280,7 @@ export function BatchReports() {
                         <p className="text-sm font-medium text-muted-foreground">{tr("إجمالي الدفعات")}</p>
                         <p className="text-2xl font-bold">{summary.statistics.totalLots.toLocaleString("en-US")}</p>
                       </div>
-                      <Package className="h-8 w-8 text-blue-600" />
+                      <Package className="h-8 w-8 text-emerald-700" />
                     </div>
                   </CardContent>
                 </Card>
@@ -318,11 +318,11 @@ export function BatchReports() {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-sm font-medium text-muted-foreground">{tr("القيمة الإجمالية")}</p>
-                        <p className="text-2xl font-bold text-blue-600">
+                        <p className="text-2xl font-bold text-foreground">
                           ${summary.statistics.totalValue.toLocaleString("en-US")}
                         </p>
                       </div>
-                      <DollarSign className="h-8 w-8 text-blue-600" />
+                      <DollarSign className="h-8 w-8 text-emerald-700" />
                     </div>
                   </CardContent>
                 </Card>
@@ -339,8 +339,8 @@ export function BatchReports() {
                       <PieChart>
                         <Pie
                           data={[
-                            { name: "جديد", value: summary.statistics.newLots, color: "#3b82f6" },
-                            { name: "قيد الاستخدام", value: summary.statistics.inUseLots, color: "#10b981" },
+                            { name: "جديد", value: summary.statistics.newLots, color: "#94a3b8" },
+                            { name: "قيد الاستخدام", value: summary.statistics.inUseLots, color: "var(--color-emerald-500)" },
                             { name: "منتهي", value: summary.statistics.finishedLots, color: "#6b7280" },
                             { name: "تالف", value: summary.statistics.damagedLots, color: "#ef4444" },
                           ]}
@@ -351,8 +351,8 @@ export function BatchReports() {
                           label={({ name, value }) => `${name}: ${value}`}
                         >
                           {[
-                            { name: "جديد", value: summary.statistics.newLots, color: "#3b82f6" },
-                            { name: "قيد الاستخدام", value: summary.statistics.inUseLots, color: "#10b981" },
+                            { name: "جديد", value: summary.statistics.newLots, color: "#94a3b8" },
+                            { name: "قيد الاستخدام", value: summary.statistics.inUseLots, color: "var(--color-emerald-500)" },
                             { name: "منتهي", value: summary.statistics.finishedLots, color: "#6b7280" },
                             { name: "تالف", value: summary.statistics.damagedLots, color: "#ef4444" },
                           ].map((entry, index) => (
@@ -507,7 +507,7 @@ export function BatchReports() {
                             name === "lot_count" ? "عدد الدفعات" : "القيمة الإجمالية",
                           ]}
                         />
-                        <Bar dataKey="lot_count" fill="#3b82f6" name="lot_count" />
+                        <Bar dataKey="lot_count" fill="#94a3b8" name="lot_count" />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -555,8 +555,8 @@ export function BatchReports() {
                             name === "movement_count" ? "عدد الحركات" : "إجمالي الكمية",
                           ]}
                         />
-                        <Bar dataKey="movement_count" fill="#10b981" name="movement_count" />
-                        <Bar dataKey="total_quantity" fill="#3b82f6" name="total_quantity" />
+                        <Bar dataKey="movement_count" fill="var(--color-emerald-500)" name="movement_count" />
+                        <Bar dataKey="total_quantity" fill="#94a3b8" name="total_quantity" />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>

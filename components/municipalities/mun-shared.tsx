@@ -10,8 +10,8 @@ export type MunZone = { id: number; town: string; neighbourhood: string | null; 
 export type MunMeterType = { id: number; service_id: number; service_name: string; name: string; digits: number; multiplier: number; max_monthly_consumption: number | null; is_prepaid: boolean; is_active: boolean }
 export type MunSetup = { services: MunService[]; categories: MunCategory[]; zones: MunZone[]; meter_types: MunMeterType[]; import_columns: { key: string; label: string }[] }
 
-export const MUN_DIALOG_CLASS = "flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-7xl flex-col gap-0 overflow-hidden rounded-2xl p-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
-export const MUN_SMALL_DIALOG_CLASS = "max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto rounded-2xl"
+export const MUN_DIALOG_CLASS = "flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-7xl flex-col gap-0 overflow-hidden rounded-xl p-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
+export const MUN_SMALL_DIALOG_CLASS = "max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto rounded-xl"
 export const SELECT_CLASS = "h-9 w-full min-w-0 rounded-md border bg-white px-2 text-sm dark:bg-slate-950"
 
 export const SERVICE_KIND_OPTIONS = [
@@ -33,7 +33,7 @@ export const optionName = (options: readonly { id: string; name: string }[], id:
 
 const STATUS_CLASS: Record<string, string> = {
   not_connected: "bg-slate-100 text-slate-700", connected: "bg-emerald-100 text-emerald-800", disconnected: "bg-rose-100 text-rose-700",
-  stopped: "bg-amber-100 text-amber-800", prepaid: "bg-sky-100 text-sky-800", closed: "bg-slate-200 text-slate-500",
+  stopped: "bg-amber-100 text-amber-800", prepaid: "bg-slate-100 text-slate-800", closed: "bg-slate-200 text-slate-500",
   stock: "bg-slate-100 text-slate-700", installed: "bg-emerald-100 text-emerald-800", damaged: "bg-rose-100 text-rose-700", retired: "bg-slate-200 text-slate-500",
 }
 export function MunStatusBadge({ status, kind }: { status: string; kind: "subscription" | "meter" }) {

@@ -17,10 +17,10 @@ import {
 // (تقرير العملية إجباري ⇐ أجرة العملية بند على تسجيل المريض: إدخاله إن كان منوَّماً أو تسجيل «عملية يومية» يُقبض من مكتب التسجيل).
 const SURGERY_STATUS: Record<string, string> = { scheduled: "مجدولة", in_progress: "جارية", done: "منتهية", cancelled: "ملغاة" }
 const SURGERY_TONE: Record<string, string> = {
-  scheduled: "bg-sky-100 text-sky-800", in_progress: "bg-amber-100 text-amber-800", done: "bg-emerald-100 text-emerald-800", cancelled: "bg-slate-200 text-slate-500",
+  scheduled: "bg-slate-100 text-slate-800", in_progress: "bg-amber-100 text-amber-800", done: "bg-emerald-100 text-emerald-800", cancelled: "bg-slate-200 text-slate-500",
 }
 const CARD_TONE: Record<string, string> = {
-  scheduled: "border-sky-300 bg-sky-50 dark:bg-sky-950/40", in_progress: "border-amber-400 bg-amber-50 dark:bg-amber-950/40",
+  scheduled: "border-slate-200 bg-slate-50 dark:bg-slate-800/40", in_progress: "border-amber-400 bg-amber-50 dark:bg-amber-950/40",
   done: "border-emerald-300 bg-emerald-50 dark:bg-emerald-950/40", cancelled: "border-slate-200 bg-slate-50 opacity-60 dark:bg-slate-900",
 }
 const ANESTHESIA: Record<string, string> = { general: "تخدير عام", spinal: "تخدير نصفي", epidural: "فوق الجافية", regional: "تخدير موضعي ناحي", local: "تخدير موضعي", sedation: "تهدئة" }

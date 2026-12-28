@@ -148,12 +148,10 @@ export default function BulkItems() {
 
   return (
     <div className="space-y-4 p-4" dir={appDir()}>
-      <header className="page-hero relative overflow-hidden rounded-2xl px-5 py-5 sm:px-7">
-        <div className="pointer-events-none absolute -end-16 -top-24 h-64 w-64 rounded-full bg-white/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-28 start-1/3 h-56 w-56 rounded-full bg-teal-300/25 blur-3xl" />
+      <header className="page-hero relative overflow-hidden rounded-xl px-5 py-5 sm:px-7">
         <div className="pointer-events-none absolute inset-0 opacity-[0.12] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:18px_18px]" />
         <div className="relative flex items-center gap-4">
-          <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur"><Wand2 /></div>
+          <div className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur"><Wand2 /></div>
           <div>
             <p className="text-xs font-semibold text-emerald-50/90">{tr("أدوات")}</p>
             <h1 className="truncate text-2xl font-black text-white drop-shadow-sm sm:text-3xl">{tr("تعديل الأصناف")}</h1>
@@ -164,7 +162,7 @@ export default function BulkItems() {
 
       <Messages innerRef={messagesRef} />
 
-      <section className="rounded-2xl border bg-background p-4 shadow-sm">
+      <section className="rounded-xl border bg-background p-4 shadow-sm">
         <h2 className="mb-3 flex items-center gap-2 text-sm font-bold"><Filter className="h-4 w-4 text-emerald-600" />{tr("الفلاتر")}</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <ReportMultiChoice label={tr("مجموعة الصنف")} options={meta.groups} selected={filters.groupIds || []} onChange={(ids) => setFilter("groupIds", ids)} placeholder={tr("كل المجموعات")} />
@@ -200,7 +198,7 @@ export default function BulkItems() {
       </section>
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_26rem]">
-        <section className="overflow-hidden rounded-2xl border bg-background shadow-sm">
+        <section className="overflow-hidden rounded-xl border bg-background shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-4 py-2.5">
             <span className="flex items-center gap-2 text-sm font-bold"><PackageSearch className="h-4 w-4 text-emerald-600" />{tr("الأصناف المطابقة")}</span>
             <span className="text-sm">{searched ? <>{tr("محدد ")}<b>{selected.size}</b>{tr(" من ")}{rows.length}</> : tr("اضغط عرض الأصناف")}</span>
@@ -226,7 +224,7 @@ export default function BulkItems() {
                     <tr key={row.id} className={`border-t ${selected.has(row.id) ? "" : "opacity-50"}`}>
                       <td className="p-2 text-center"><Checkbox checked={selected.has(row.id)} onCheckedChange={(value) => setSelected((current) => { const set = new Set(current); if (value === true) set.add(row.id); else set.delete(row.id); return set })} aria-label={tr("تحديد {0}", row.product_name)} /></td>
                       <td className="p-2 font-mono text-xs">{row.product_code}</td>
-                      <td className="p-2">{row.product_name}{Number(row.type) === 2 && <span className="ms-1 rounded bg-sky-100 px-1 text-[10px] text-sky-700 dark:bg-sky-950/50 dark:text-sky-300">{tr("خدمة")}</span>}</td>
+                      <td className="p-2">{row.product_name}{Number(row.type) === 2 && <span className="ms-1 rounded bg-slate-100 px-1 text-[10px] text-slate-700 dark:bg-slate-800/50 dark:text-slate-300">{tr("خدمة")}</span>}</td>
                       <td className="p-2 text-xs text-muted-foreground">{row.group_name || "—"}</td>
                       <td className="p-2 text-xs text-muted-foreground">{typeLabel(row.product_type)}</td>
                       <td className="p-2 text-center text-xs">{ITEM_STATUS_OPTIONS.find((option) => option.value === Number(row.status))?.label || "—"}</td>
@@ -242,7 +240,7 @@ export default function BulkItems() {
         </section>
 
         <aside className="space-y-4">
-          <section className="rounded-2xl border bg-background p-4 shadow-sm">
+          <section className="rounded-xl border bg-background p-4 shadow-sm">
             <h2 className="mb-3 text-sm font-bold">{tr("الحقول المراد تعديلها")}</h2>
             <div className="space-y-2.5">
               {(Object.keys(BULK_ITEM_FIELDS) as BulkItemField[]).map((field) => (
@@ -257,7 +255,7 @@ export default function BulkItems() {
             </div>
           </section>
 
-          <section className={`rounded-2xl border bg-background p-4 shadow-sm ${priceOn ? "border-emerald-300 dark:border-emerald-800" : ""}`}>
+          <section className={`rounded-xl border bg-background p-4 shadow-sm ${priceOn ? "border-emerald-300 dark:border-emerald-800" : ""}`}>
             <label className="mb-3 flex cursor-pointer items-center gap-2 text-sm font-bold">
               <Checkbox checked={priceOn} onCheckedChange={(value) => setPriceOn(value === true)} />
               <Percent className="h-4 w-4 text-emerald-600" />{tr("تعديل أسعار البيع بنسبة")}

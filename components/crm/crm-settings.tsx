@@ -62,7 +62,7 @@ export default function CrmSettings() {
     catch (cause) { setError(errorText(cause, tr("تعذر الحذف"))) }
   }
 
-  const lookupBlock = (kind: "source" | "lost_reason", title: string, rows: LookupRow[]) => <section className="grid content-start gap-2 rounded-2xl border bg-white p-4 dark:bg-slate-950">
+  const lookupBlock = (kind: "source" | "lost_reason", title: string, rows: LookupRow[]) => <section className="grid content-start gap-2 rounded-xl border bg-white p-4 dark:bg-slate-950">
     <div className="flex items-center justify-between"><strong>{title}</strong>
       <Button size="sm" variant="outline" onClick={() => { const next = [...rows, { id: null, key: `n${Date.now()}`, kind, name: "", sort_order: rows.length + 1, is_active: true }]; if (kind === "source") setSources(next); else setReasons(next) }}>
         <Plus className="me-1 h-4 w-4" />{tr("إضافة")}</Button></div>
@@ -82,10 +82,10 @@ export default function CrmSettings() {
       <FormErrorMessages error={error || setupError} />
       {notice && !dirty && <p className="rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700">{notice}</p>}
 
-      <section className="grid gap-2 rounded-2xl border bg-white p-4 dark:bg-slate-950">
+      <section className="grid gap-2 rounded-xl border bg-white p-4 dark:bg-slate-950">
         <div className="flex items-center justify-between"><div><strong>{tr("مراحل الفرص البيعية")}</strong>
           <p className="text-xs text-slate-500">{tr("الترتيب هنا = ترتيب أعمدة لوحة الفرص. نسبة الاحتمال تحسب القيمة المرجّحة.")}</p></div>
-          <Button size="sm" variant="outline" onClick={() => setStages([...stageRows, { id: null, key: `n${Date.now()}`, name: "", probability: 50, color: "#0ea5e9", kind: "open", sort_order: stageRows.length + 1, is_active: true }])}>
+          <Button size="sm" variant="outline" onClick={() => setStages([...stageRows, { id: null, key: `n${Date.now()}`, name: "", probability: 50, color: "#64748b", kind: "open", sort_order: stageRows.length + 1, is_active: true }])}>
             <Plus className="me-1 h-4 w-4" />{tr("مرحلة")}</Button></div>
         <div className="grid gap-2">
           <div className="hidden grid-cols-[40px_minmax(0,1fr)_110px_130px_70px_40px] gap-2 px-1 text-xs font-semibold text-slate-500 sm:grid">

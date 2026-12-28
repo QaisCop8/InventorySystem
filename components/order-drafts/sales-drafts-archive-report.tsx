@@ -6,10 +6,12 @@ import { ReportPage, ReportHeader } from "@/components/reports/report-page"
 import { ReportFilters } from "@/components/reports/report-filters"
 
 import { useEffect, useMemo, useState } from "react"
-import { Archive, CalendarDays, CheckCircle2, Clock3, ExternalLink, PackageSearch, RefreshCw, Search, UserRound } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
+import { ExternalLink, RefreshCw } from "lucide-react"
+import { ReportSummaryCard } from "@/components/reports/report-summary-card"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { cn } from "@/lib/utils"
+import "@/components/task-orders/task-orders.css"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -23,6 +25,9 @@ const dateTime = (value?: string) => {
   return `${part(date.getDate())}/${part(date.getMonth() + 1)}/${date.getFullYear()} ${part(date.getHours())}:${part(date.getMinutes())}:${part(date.getSeconds())}`
 }
 const statusLabel = (row: any) => row.status === "confirmed" ? tr("تحولت إلى طلبية مبيعات") : row.status === "cancelled" ? tr("ملغاة") : tr("مسودة")
+const statusClass = (row: any) => row.status === "confirmed" ? "is-ok" : row.status === "cancelled" ? "is-late" : "is-wait"
+const itemValue = (item: any) => Number(item.quantity) * Number(item.price) - Number(item.discount || 0)
+const productionChecks = (row: any) => (row.events || []).filter((event: any) => event.event_type === "production_availability_checked").length
 const eventLabels: Record<string, string> = { created: tr("إنشاء المسودة"), updated: tr("تعديل المسودة"), production_availability_checked: tr("تفحص كميات الإنتاج"), confirmed: tr("تأكيد وتحويل إلى طلبية مبيعات"), cancelled: tr("إلغاء المسودة") }
 
 export default function SalesDraftsArchiveReport() {
@@ -50,8 +55,8 @@ export default function SalesDraftsArchiveReport() {
   const totals = useMemo(() => ({
     drafts: rows.length,
     confirmed: rows.filter((row) => row.status === "confirmed").length,
-    checks: rows.reduce((sum, row) => sum + (row.events || []).filter((event: any) => event.event_type === "production_availability_checked").length, 0),
-    value: rows.reduce((sum, row) => sum + (row.items || []).reduce((itemSum: number, item: any) => itemSum + Number(item.quantity) * Number(item.price) - Number(item.discount || 0), 0), 0),
+    checks: rows.reduce((sum, row) => sum + productionChecks(row), 0),
+    value: rows.reduce((sum, row) => sum + (row.items || []).reduce((itemSum: number, item: any) => itemSum + itemValue(item), 0), 0),
   }), [rows])
 
   const openOrder = (row: any) => {
@@ -59,17 +64,168 @@ export default function SalesDraftsArchiveReport() {
     window.open(`/?section=sales-orders&open_order_id=${encodeURIComponent(row.confirmed_order_id)}`, "_blank", "noopener,noreferrer")
   }
 
-  return <ReportPage loading={loading}>
-    <ReportHeader title={<>{tr("تقرير ارشفة مسودات طلبيات المبيعات")}</>} description={<>{tr("تتبع المسودة منذ إنشائها وحتى فحص الإنتاج وتحويلها إلى طلبية مبيعات.")}</>} actions={<Button onClick={() => void load()} disabled={loading}><RefreshCw className={`me-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث التقرير")}</Button>} />
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[["إجمالي المسودات", totals.drafts, Archive], ["تحولت إلى طلبيات", totals.confirmed, CheckCircle2], ["مرات تفحص الإنتاج", totals.checks, PackageSearch], ["إجمالي القيمة", totals.value.toFixed(2), Clock3]].map(([label, value, Icon]: any) => <Card key={label}><CardContent className="flex items-center justify-between p-5"><div><p className="text-sm text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-bold">{value}</p></div><Icon className="h-7 w-7 text-emerald-600" /></CardContent></Card>)}</div>
-    <ReportFilters><CardContent className="grid gap-3 p-4 md:grid-cols-[1fr_170px_170px_180px_auto] md:items-end"><div><Label>{tr("بحث")}</Label><div className="relative mt-1"><Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input data-report-apply-on-enter className="ps-9" value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => event.key === "Enter" && void load()} placeholder={tr("رقم المسودة أو العميل أو الطلبية")} /></div></div><div><Label>{tr("من تاريخ")}</Label><Input className="mt-1" type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></div><div><Label>{tr("إلى تاريخ")}</Label><Input className="mt-1" type="date" value={to} onChange={(event) => setTo(event.target.value)} /></div><div><Label>{tr("الحالة")}</Label><select className="mt-1 h-10 w-full rounded-md border bg-background px-3" value={status} onChange={(event) => setStatus(event.target.value)}><option value="all">{tr("الكل")}</option><option value="draft">{tr("مسودة")}</option><option value="confirmed">{tr("تحولت إلى طلبية")}</option><option value="cancelled">{tr("ملغاة")}</option></select></div><Button data-report-apply onClick={() => void load()}>{tr("تطبيق")}</Button></CardContent></ReportFilters>
-    {error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-700">{error}</div>}
-    <div className="overflow-hidden rounded-2xl border bg-white shadow-sm"><div className="overflow-x-auto"><table className="w-full min-w-[1500px] text-sm"><thead className="bg-emerald-100 text-emerald-950"><tr><th className="p-4 text-start">{tr("رقم المسودة")}</th><th className="p-4 text-start">{tr("العميل")}</th><th className="p-4 text-start">{tr("الحالة")}</th><th className="p-4 text-start">{tr("مستخدم الإدخال")}</th><th className="p-4 text-start">{tr("تاريخ الإدخال")}</th><th className="p-4 text-start">{tr("مستخدم التحويل إلى طلبية")}</th><th className="p-4 text-start">{tr("تاريخ التحويل إلى طلبية")}</th><th className="p-4 text-start">{tr("رقم طلبية المبيعات")}</th><th className="p-4 text-start">{tr("الأصناف")}</th><th className="p-4 text-start">{tr("تفحص الإنتاج")}</th><th className="p-4 text-start">{tr("آخر تغيير")}</th></tr></thead><tbody>{rows.map((row) => { const checks = (row.events || []).filter((event: any) => event.event_type === "production_availability_checked").length; const last = row.events?.[row.events.length - 1]; return <tr key={row.id} className="cursor-pointer border-t hover:bg-emerald-50/40" onDoubleClick={() => row.confirmed_order_id ? openOrder(row) : setSelected(row)} onClick={() => setSelected(row)}><td className="p-4 font-mono font-bold text-emerald-700">{row.draft_number}</td><td className="p-4">{row.customer_name}</td><td className="p-4"><Badge variant={row.status === "confirmed" ? "default" : "secondary"}>{statusLabel(row)}</Badge></td><td className="p-4">{row.created_by_name || row.created_by || "-"}</td><td className="p-4 whitespace-nowrap font-mono" dir="ltr">{dateTime(row.created_at)}</td><td className="p-4">{row.confirmed_order_id ? row.converted_by_name || "-" : "-"}</td><td className="p-4 whitespace-nowrap font-mono" dir="ltr">{dateTime(row.converted_at)}</td><td className="p-4">{row.order_number ? <button className="font-mono font-bold text-blue-700 underline" onDoubleClick={(event) => { event.stopPropagation(); openOrder(row) }}>{row.order_number}</button> : "-"}</td><td className="p-4">{row.items?.length || 0}</td><td className="p-4"><Badge variant={checks > 0 ? "default" : "secondary"}>{checks > 0 ? tr("نعم") : tr("لا")}</Badge></td><td className="p-4 whitespace-nowrap font-mono" dir="ltr">{last ? dateTime(last.created_at) : dateTime(row.updated_at)}</td></tr> })}</tbody></table></div>{!loading && !rows.length && <div className="py-16 text-center text-muted-foreground">{tr("لا توجد مسودات مطابقة للفلاتر")}</div>}</div>
-    <Dialog open={!!selected} onOpenChange={(open) => !open && setSelected(null)}><DialogContent dir={appDir()} className="max-h-[94vh] max-w-6xl overflow-y-auto"><DialogHeader><DialogTitle>{tr("أرشيف المسودة ")}{selected?.draft_number}</DialogTitle></DialogHeader>{selected && <DraftArchiveDetails row={selected} onOpenOrder={() => openOrder(selected)} />}</DialogContent></Dialog>
-  </ReportPage>
+  return (
+    <ReportPage loading={loading}>
+      <ReportHeader title={<>{tr("تقرير ارشفة مسودات طلبيات المبيعات")}</>} description={<>{tr("تتبع المسودة منذ إنشائها وحتى فحص الإنتاج وتحويلها إلى طلبية مبيعات.")}</>} />
+
+      <ReportFilters>
+        <div className="grid">
+          <div>
+            <Label>{tr("بحث")}</Label>
+            <Input data-report-apply-on-enter value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => event.key === "Enter" && void load()} placeholder={tr("رقم المسودة أو العميل أو الطلبية")} />
+          </div>
+          <div>
+            <Label>{tr("من تاريخ")}</Label>
+            <Input type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+          </div>
+          <div>
+            <Label>{tr("إلى تاريخ")}</Label>
+            <Input type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+          </div>
+          <div>
+            <Label>{tr("الحالة")}</Label>
+            <Select value={status} onValueChange={setStatus}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{tr("الكل")}</SelectItem>
+                <SelectItem value="draft">{tr("مسودة")}</SelectItem>
+                <SelectItem value="confirmed">{tr("تحولت إلى طلبية")}</SelectItem>
+                <SelectItem value="cancelled">{tr("ملغاة")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        <div className="flex justify-end gap-2">
+          <Button data-report-apply onClick={() => void load()} disabled={loading}><RefreshCw className={cn("me-2 h-4 w-4", loading && "animate-spin")} />{tr("تطبيق")}</Button>
+        </div>
+      </ReportFilters>
+
+      <section className="grid shrink-0 grid-cols-2 gap-[10px] lg:grid-cols-4">
+        <ReportSummaryCard label={tr("إجمالي المسودات")} highlight>{totals.drafts}</ReportSummaryCard>
+        <ReportSummaryCard label={tr("تحولت إلى طلبيات")}>{totals.confirmed}</ReportSummaryCard>
+        <ReportSummaryCard label={tr("مرات تفحص الإنتاج")}>{totals.checks}</ReportSummaryCard>
+        <ReportSummaryCard label={tr("إجمالي القيمة")}>{totals.value.toFixed(2)}</ReportSummaryCard>
+      </section>
+
+      <div className="report-results tko">
+        {error && <div role="alert" className="tko-ask is-late tko-late mb-2.5 text-sm font-bold">{error}</div>}
+        <div className="overflow-auto">
+          <table className="file-table min-w-[1320px]">
+            <thead className="sticky top-0 z-10">
+              <tr>{[tr("رقم المسودة"), tr("العميل"), tr("الحالة"), tr("مستخدم الإدخال"), tr("تاريخ الإدخال"), tr("مستخدم التحويل إلى طلبية"), tr("تاريخ التحويل إلى طلبية"), tr("رقم طلبية المبيعات"), tr("الأصناف"), tr("تفحص الإنتاج"), tr("آخر تغيير")].map((label) => <th key={label}>{label}</th>)}</tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => {
+                const last = row.events?.[row.events.length - 1]
+                return (
+                  <tr key={row.id} className="cursor-pointer" onClick={() => setSelected(row)}>
+                    <td><button type="button" className="font-bold hover:underline" onClick={(event) => { event.stopPropagation(); setSelected(row) }}>{row.draft_number}</button></td>
+                    <td>{row.customer_name}</td>
+                    <td><span className={cn("tko-state whitespace-nowrap", statusClass(row))}>{statusLabel(row)}</span></td>
+                    <td>{row.created_by_name || row.created_by || "—"}</td>
+                    <td className="whitespace-nowrap"><bdi dir="ltr">{dateTime(row.created_at)}</bdi></td>
+                    <td>{row.confirmed_order_id ? row.converted_by_name || "—" : "—"}</td>
+                    <td className="whitespace-nowrap"><bdi dir="ltr">{row.converted_at ? dateTime(row.converted_at) : "—"}</bdi></td>
+                    <td>{row.order_number ? <button type="button" title={tr("فتح طلبية المبيعات ")} className="font-bold underline underline-offset-2" onClick={(event) => { event.stopPropagation(); openOrder(row) }}><span className="tko-ok">{row.order_number}</span></button> : "—"}</td>
+                    <td>{row.items?.length || 0}</td>
+                    <td>{productionChecks(row) > 0 ? tr("نعم") : tr("لا")}</td>
+                    <td className="whitespace-nowrap"><bdi dir="ltr">{dateTime(last ? last.created_at : row.updated_at)}</bdi></td>
+                  </tr>
+                )
+              })}
+              {!loading && !rows.length && <tr><td colSpan={11} className="!py-10 text-center text-muted-foreground">{tr("لا توجد مسودات مطابقة للفلاتر")}</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <Dialog open={!!selected} onOpenChange={(open) => !open && setSelected(null)}>
+        <DialogContent dir={appDir()} className="tko max-h-[94vh] max-w-6xl overflow-y-auto bg-card">
+          <DialogHeader>
+            <DialogTitle className="flex flex-wrap items-center gap-x-3 gap-y-1 pe-10">
+              {tr("أرشيف المسودة ")}{selected?.draft_number}
+              {selected && <span className={cn("tko-state", statusClass(selected))}>{statusLabel(selected)}</span>}
+            </DialogTitle>
+          </DialogHeader>
+          {selected && <DraftArchiveDetails row={selected} onOpenOrder={() => openOrder(selected)} />}
+        </DialogContent>
+      </Dialog>
+    </ReportPage>
+  )
 }
 
 function DraftArchiveDetails({ row, onOpenOrder }: { row: any; onOpenOrder: () => void }) {
   const baseline = (row.events || []).length ? row.events : [{ id: "created", event_type: "created", user_id: row.created_by, created_at: row.created_at, details: {} }, ...(row.confirmed_order_id ? [{ id: "confirmed", event_type: "confirmed", created_at: row.updated_at, details: { order_number: row.order_number } }] : [])]
-  return <div className="space-y-5"><div className="grid gap-3 rounded-2xl bg-emerald-50 p-5 sm:grid-cols-4"><div>{tr("العميل: ")}<b>{row.customer_name}</b></div><div>{tr("تاريخ الطلب: ")}<b>{String(row.order_date).slice(0, 10)}</b></div><div>{tr("التسليم: ")}<b>{String(row.requested_delivery_date).slice(0, 10)}</b></div><div>{tr("العربون: ")}<b>{Number(row.deposit_amount || 0).toFixed(2)}</b></div>{row.order_number && <Button className="sm:col-span-4" onClick={onOpenOrder}><ExternalLink className="me-2 h-4 w-4" />{tr("فتح طلبية المبيعات ")}{row.order_number}</Button>}</div><div className="grid gap-5 xl:grid-cols-2"><div><h3 className="mb-3 font-bold">{tr("الأصناف")}</h3><div className="space-y-2">{(row.items || []).map((item: any) => <div key={item.id} className="grid grid-cols-[1fr_auto_auto] gap-3 rounded-xl border p-3"><span className="font-semibold">{item.product_name}</span><span>{tr("الكمية: ")}{Number(item.quantity)}</span><span>{tr("القيمة: ")}{(Number(item.quantity) * Number(item.price) - Number(item.discount || 0)).toFixed(2)}</span></div>)}</div><h3 className="mb-2 mt-5 font-bold">{tr("قائمة التحقق عند التأكيد")}</h3><pre className="max-h-56 overflow-auto rounded-xl border bg-slate-50 p-3 text-xs">{JSON.stringify(row.checklist_values || {}, null, 2)}</pre></div><div><h3 className="mb-3 font-bold">{tr("سجل التغييرات والتفحص")}</h3><div className="space-y-3">{baseline.map((event: any) => { const unavailable = (event.details?.items || event.details?.availability || []).filter((item: any) => !item.available); return <div key={event.id} className="rounded-xl border bg-white p-4 shadow-sm"><div className="flex items-center justify-between gap-3"><b>{eventLabels[event.event_type] || event.event_type}</b><span className="text-xs text-muted-foreground">{dateTime(event.created_at)}</span></div><div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground"><UserRound className="h-3.5 w-3.5" />{event.user_name || event.user_id || "-"}</div>{event.event_type === "production_availability_checked" && <div className={`mt-3 rounded-lg p-2 text-sm ${unavailable.length ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>{unavailable.length ? tr("مواد غير متوفرة: {0}", unavailable.map((item: any) => item.product_name).join("، ")) : tr("جميع مواد الإنتاج متوفرة")}</div>}{event.details?.continued_with_shortage && <div className="mt-2 text-sm font-semibold text-amber-700">{tr("تمت متابعة التأكيد رغم وجود نقص وفق إعدادات النظام.")}</div>}</div> })}</div></div></div></div>
+  // الإجابات محفوظة برقم الحقل. العناوين من حدث التأكيد نفسه (checklist_fields)؛ التأكيدات الأقدم بلا عناوين محفوظة
+  // تؤخذ عناوينها من قائمة التحقق الحالية إن بقي الحقل فيها.
+  const values: Record<string, any> = row.checklist_values || {}
+  const confirmedFields = (row.events || []).filter((event: any) => event.event_type === "confirmed").at(-1)?.details?.checklist_fields
+  const savedFields: { id: number; label: string }[] = Array.isArray(confirmedFields) ? confirmedFields : []
+  const savedIds = new Set(savedFields.map((field) => String(field.id)))
+  const unnamed = Object.keys(values).filter((id) => !savedIds.has(id))
+  const answers: { id: string; label?: string; value: any }[] = [
+    ...savedFields.map((field) => ({ id: String(field.id), label: field.label, value: values[field.id] })),
+    ...unnamed.map((id) => ({ id, value: values[id] })),
+  ]
+  const [labels, setLabels] = useState<Record<string, string>>({})
+  const [labelsReady, setLabelsReady] = useState(false)
+  const needsLabels = unnamed.length > 0
+  useEffect(() => {
+    if (!needsLabels) return
+    let cancelled = false
+    fetch("/api/order-checklists").then((response) => response.json()).then((data) => {
+      if (cancelled || !Array.isArray(data)) return
+      setLabels(Object.fromEntries(data.flatMap((template: any) => (template.fields || []).map((field: any) => [String(field.id), String(field.label)]))))
+    }).catch(() => {}).finally(() => { if (!cancelled) setLabelsReady(true) })
+    return () => { cancelled = true }
+  }, [row.id, needsLabels])
+  const answerText = (value: any) => value === true ? tr("نعم") : value === false ? tr("لا") : value == null || value === "" ? "—" : String(value)
+
+  return (
+    <div className="space-y-5">
+      <dl className="tko-facts">
+        <div><dt>{tr("العميل")}</dt><dd>{row.customer_name}</dd></div>
+        <div><dt>{tr("تاريخ الطلب")}</dt><dd>{String(row.order_date).slice(0, 10)}</dd></div>
+        <div><dt>{tr("التسليم")}</dt><dd>{String(row.requested_delivery_date).slice(0, 10)}</dd></div>
+        <div><dt>{tr("العربون")}</dt><dd>{Number(row.deposit_amount || 0).toFixed(2)}</dd></div>
+      </dl>
+      {row.order_number && <Button onClick={onOpenOrder}><ExternalLink className="me-2 h-4 w-4" />{tr("فتح طلبية المبيعات ")}{row.order_number}</Button>}
+      <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
+        <div className="min-w-0 space-y-5">
+          <section>
+            <h3 className="tko-rule">{tr("الأصناف")}</h3>
+            <div className="overflow-x-auto">
+              <table className="file-table">
+                <thead><tr><th>{tr("الصنف")}</th><th>{tr("الكمية")}</th><th>{tr("القيمة")}</th></tr></thead>
+                <tbody>{(row.items || []).map((item: any) => <tr key={item.id}><td className="font-bold">{item.product_name}</td><td>{Number(item.quantity)}</td><td>{itemValue(item).toFixed(2)}</td></tr>)}</tbody>
+              </table>
+            </div>
+          </section>
+          <section>
+            <h3 className="tko-rule">{tr("قائمة التحقق عند التأكيد")}</h3>
+            {answers.length > 0
+              ? answers.map(({ id, label = labels[id], value }) => <div key={id} className="dof-line"><span className={label ? undefined : "text-muted-foreground"}>{label || (labelsReady ? tr("حقل لم يعد في قائمة التحقق") : "…")}</span><b className="text-end">{answerText(value)}</b></div>)
+              : <p className="tko-note py-3">{tr("لا توجد إجابات محفوظة")}</p>}
+          </section>
+        </div>
+        <section className="min-w-0">
+          <h3 className="tko-rule">{tr("سجل التغييرات والتفحص")}</h3>
+          <ol className="tko-log">
+            {baseline.map((event: any) => {
+              const unavailable = (event.details?.items || event.details?.availability || []).filter((item: any) => !item.available)
+              return (
+                <li key={event.id}>
+                  <b>{eventLabels[event.event_type] || event.event_type}</b>
+                  <span className="tko-note"><bdi dir="ltr">{dateTime(event.created_at)}</bdi></span>
+                  <span className="tko-note col-span-2">{event.user_name || event.user_id || "—"}</span>
+                  {event.event_type === "production_availability_checked" && <span className={cn("col-span-2 font-bold", unavailable.length ? "tko-late" : "tko-ok")}>{unavailable.length ? tr("مواد غير متوفرة: {0}", unavailable.map((item: any) => item.product_name).join("، ")) : tr("جميع مواد الإنتاج متوفرة")}</span>}
+                  {event.details?.continued_with_shortage && <span className="tko-wait col-span-2 font-bold">{tr("تمت متابعة التأكيد رغم وجود نقص وفق إعدادات النظام.")}</span>}
+                </li>
+              )
+            })}
+          </ol>
+        </section>
+      </div>
+    </div>
+  )
 }

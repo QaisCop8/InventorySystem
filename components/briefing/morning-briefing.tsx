@@ -21,7 +21,7 @@ const dayLabel = (day: string) => {
 
 function Card({ title, icon, tone, children, badge }: { title: string; icon: ReactNode; tone: string; children: ReactNode; badge?: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <header className="mb-3 flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-800 dark:text-slate-100"><span className={`grid h-8 w-8 place-items-center rounded-xl ${tone}`}>{icon}</span>{title}</h2>
         {badge}
@@ -33,7 +33,7 @@ function Card({ title, icon, tone, children, badge }: { title: string; icon: Rea
 
 function Kpi({ label, value, hint, icon, tone }: { label: string; value: string; hint?: ReactNode; icon: ReactNode; tone: string }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div className="flex items-center justify-between text-xs font-semibold text-slate-500"><span>{label}</span><span className={`grid h-8 w-8 place-items-center rounded-xl ${tone}`}>{icon}</span></div>
       <div className="mt-2 text-2xl font-black tabular-nums text-slate-900 dark:text-white" dir="ltr" style={{ textAlign: "start" }}>{value}</div>
       {hint && <div className="mt-1 text-xs">{hint}</div>}
@@ -85,9 +85,9 @@ export default function MorningBriefing() {
   return (
     // بعرض الصفحة كاملاً (كان max-w-7xl في المنتصف) وبنفس خلفية/هوامش ولون رأس بقية الصفحات (page-hero)
     <div dir={appDir()} className="min-h-full w-full space-y-4 p-3 sm:p-5">
-      <div className="page-hero horizon-flat flex flex-col gap-3 rounded-2xl p-5 md:flex-row md:items-center md:justify-between">
+      <div className="page-hero horizon-flat flex flex-col gap-3 rounded-xl p-5 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-3">
-          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white/20"><Sunrise className="h-6 w-6" /></span>
+          <span className="grid h-12 w-12 place-items-center rounded-xl bg-white/20"><Sunrise className="h-6 w-6" /></span>
           <div>
             <h1 className="text-2xl font-black">{tr("الملخص الصباحي")}</h1>
             <p className="text-sm text-white/90">{tr("أداء ")}{dayLabel(day)}{tr(" وما يحتاج متابعتك اليوم")}{data?.branches.length ? tr(" · {0}", data.branches.map((branch) => branch.name).join("، ")) : ""}</p>
@@ -148,25 +148,25 @@ export default function MorningBriefing() {
                   {data.watch.discounts.map((row) => <li key={`d${row.vch_code}`} className="flex items-center justify-between gap-2 rounded-xl bg-amber-50/70 px-3 py-2 dark:bg-amber-500/10"><span>{tr("خصم كبير على الفاتورة ")}{row.vch_code}</span><b className="text-amber-700">{row.discount_percent}%</b></li>)}
                   {data.watch.cancelled.map((row) => <li key={`x${row.vch_type}-${row.vch_code}`} className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-800/60"><span>{tr("إلغاء ")}{VOUCHER_NAMES[row.vch_type] || tr("سند")} {row.vch_code}</span><b className="tabular-nums" dir="ltr">{money(row.amount)}</b></li>)}
                   {data.watch.drafts.count > 0 && <li className="flex items-center justify-between gap-2 rounded-xl bg-amber-50/70 px-3 py-2 dark:bg-amber-500/10"><span>{data.watch.drafts.count}{tr(" مسودة طلبية بعربون لم تُحوَّل منذ أكثر من أسبوع")}</span><b className="tabular-nums" dir="ltr">{money(data.watch.drafts.deposits)}</b></li>}
-                  {data.watch.portalPayments.count > 0 && <li className="flex items-center justify-between gap-2 rounded-xl bg-sky-50 px-3 py-2 dark:bg-sky-500/10"><span>{data.watch.portalPayments.count}{tr(" دفعة من بوابة العملاء بانتظار الموافقة")}</span><b className="tabular-nums" dir="ltr">{money(data.watch.portalPayments.amount)}</b></li>}
+                  {data.watch.portalPayments.count > 0 && <li className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-500/10"><span>{data.watch.portalPayments.count}{tr(" دفعة من بوابة العملاء بانتظار الموافقة")}</span><b className="tabular-nums" dir="ltr">{money(data.watch.portalPayments.amount)}</b></li>}
                 </ul>
               ) : <Empty text={tr("لا توجد ملاحظات — يوم هادئ")} />}
             </Card>
 
-            <Card title={tr("شيكات تستحق خلال أسبوع")} icon={<CalendarClock className="h-4 w-4" />} tone="bg-muted text-muted-foreground" badge={data.cheques.dueCount ? <span className="text-xs font-bold text-indigo-700 tabular-nums">{data.cheques.dueCount}{tr(" شيك · ")}{money(data.cheques.dueAmount)} {currency}</span> : null}>
+            <Card title={tr("شيكات تستحق خلال أسبوع")} icon={<CalendarClock className="h-4 w-4" />} tone="bg-muted text-muted-foreground" badge={data.cheques.dueCount ? <span className="text-xs font-bold text-emerald-700 tabular-nums">{data.cheques.dueCount}{tr(" شيك · ")}{money(data.cheques.dueAmount)} {currency}</span> : null}>
               {data.cheques.items.length ? (
                 <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">{data.cheques.items.map((row, index) => <li key={index} className="flex items-center justify-between gap-2 py-2"><span><b className="me-2 tabular-nums" dir="ltr">{row.due_date}</b>{row.owner} <span className="text-xs text-slate-400">#{row.cheq_num}</span></span><b className="tabular-nums" dir="ltr">{money(row.amount)} {row.currency_code}</b></li>)}</ul>
               ) : <Empty text={tr("لا شيكات واردة تستحق هذا الأسبوع")} />}
             </Card>
 
-            <Card title={tr("الذمم المدينة")} icon={<Users className="h-4 w-4" />} tone="bg-muted text-muted-foreground" badge={<span className="text-xs font-bold tabular-nums text-orange-700" dir="ltr">{money(data.receivables.total)} {currency}</span>}>
+            <Card title={tr("الذمم المدينة")} icon={<Users className="h-4 w-4" />} tone="bg-muted text-muted-foreground" badge={<span className="text-xs font-bold tabular-nums text-amber-700" dir="ltr">{money(data.receivables.total)} {currency}</span>}>
               <p className="mb-2 text-xs text-slate-500">{data.receivables.customers}{tr(" عميل برصيد مدين")}{data.receivables.overLimit ? <b className="ms-1 text-rose-600">· {data.receivables.overLimit}{tr(" تجاوزوا السقف")}</b> : null}</p>
               {data.receivables.top.length ? (
                 <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">{data.receivables.top.map((row) => <li key={row.id} className="flex items-center justify-between gap-2 py-2"><span>{row.name} <span className="text-xs text-slate-400">{row.code}</span></span><b className={`tabular-nums ${row.limit > 0 && row.balance > row.limit ? "text-rose-600" : ""}`} dir="ltr">{money(row.balance)}</b></li>)}</ul>
               ) : <Empty text={tr("لا أرصدة مدينة")} />}
             </Card>
 
-            <Card title={tr("مخزون يحتاج إجراء")} icon={<PackageX className="h-4 w-4" />} tone="bg-lime-50 text-lime-700 dark:bg-lime-400/10" badge={<span className="text-xs text-slate-500">{data.stock.atRisk}{tr(" صنف قد ينفد · ")}{data.stock.deadItems}{tr(" راكد")}</span>}>
+            <Card title={tr("مخزون يحتاج إجراء")} icon={<PackageX className="h-4 w-4" />} tone="bg-slate-50 text-slate-700 dark:bg-slate-400/10" badge={<span className="text-xs text-slate-500">{data.stock.atRisk}{tr(" صنف قد ينفد · ")}{data.stock.deadItems}{tr(" راكد")}</span>}>
               {data.stock.items.length ? (
                 <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">{data.stock.items.map((row) => <li key={row.id} className="flex items-center justify-between gap-2 py-2"><span>{row.name} <span className="text-xs text-slate-400">{tr("الرصيد ")}{row.stock}{tr(" · بيع يومي ")}{row.daily}</span></span><b className={row.days_left < 2 ? "text-rose-600" : "text-amber-600"}>{row.days_left <= 0 ? tr("نفد") : tr("{0} يوم", row.days_left)}</b></li>)}</ul>
               ) : <Empty text={tr("لا أصناف مهددة بالنفاد خلال أسبوع")} />}

@@ -93,8 +93,8 @@ const kpiData = [
     change: "+8.3%",
     trend: "up",
     icon: ShoppingCart,
-    color: "text-blue-600",
-    bgColor: "bg-blue-50",
+    color: "text-emerald-700",
+    bgColor: "bg-slate-50",
   },
   {
     title: tr("صافي الربح"),
@@ -103,8 +103,8 @@ const kpiData = [
     change: "+18.7%",
     trend: "up",
     icon: TrendingUp,
-    color: "text-purple-600",
-    bgColor: "bg-purple-50",
+    color: "text-emerald-700",
+    bgColor: "bg-slate-50",
   },
   {
     title: tr("عدد العملاء النشطين"),
@@ -113,8 +113,8 @@ const kpiData = [
     change: "+5.2%",
     trend: "up",
     icon: Users,
-    color: "text-indigo-600",
-    bgColor: "bg-indigo-50",
+    color: "text-emerald-700",
+    bgColor: "bg-slate-50",
   },
   {
     title: tr("عدد الطلبيات"),
@@ -123,8 +123,8 @@ const kpiData = [
     change: "-2.1%",
     trend: "down",
     icon: Package,
-    color: "text-orange-600",
-    bgColor: "bg-orange-50",
+    color: "text-amber-600",
+    bgColor: "bg-amber-50",
   },
   {
     title: tr("متوسط قيمة الطلبية"),
@@ -175,7 +175,7 @@ export function AdvancedReportingDashboard() {
     return kpiData.map((kpi, index) => (
       <Card
         key={index}
-        className="erp-card hover:shadow-lg transition-all duration-200 border-e-4"
+        className="erp-card transition-all duration-200 border-e-4"
         style={{ borderLeftColor: kpi.color.replace("text-", "#") }}
       >
         <CardHeader className="pb-2">
@@ -207,7 +207,7 @@ export function AdvancedReportingDashboard() {
                 disabled={state.refreshing}
                 variant="outline"
                 size="sm"
-                className="border-blue-300 text-blue-700 hover:bg-blue-50 bg-transparent"
+                className="border-emerald-300 text-emerald-700 hover:bg-emerald-50 bg-transparent"
               >
                 <RefreshCw className={`h-4 w-4 me-2 ${state.refreshing ? "animate-spin" : ""}`} />
                 {state.refreshing ? tr("جاري التحديث...") : tr("تحديث البيانات")}
@@ -231,7 +231,7 @@ export function AdvancedReportingDashboard() {
                 type="date"
                 value={state.filters.fromDate}
                 onChange={(e) => handleFilterChange("fromDate", e.target.value)}
-                className="focus:ring-2 focus:ring-blue-500"
+                className="focus:ring-2 focus:ring-emerald-600"
               />
             </div>
             <div>
@@ -240,7 +240,7 @@ export function AdvancedReportingDashboard() {
                 type="date"
                 value={state.filters.toDate}
                 onChange={(e) => handleFilterChange("toDate", e.target.value)}
-                className="focus:ring-2 focus:ring-blue-500"
+                className="focus:ring-2 focus:ring-emerald-600"
               />
             </div>
             <div>
@@ -305,22 +305,22 @@ export function AdvancedReportingDashboard() {
       {/* Main Dashboard Tabs */}
       <Tabs value={state.activeTab} onValueChange={(value) => setState((prev) => ({ ...prev, activeTab: value }))}>
         <TabsList className="grid w-full grid-cols-6 bg-gray-100">
-          <TabsTrigger value="overview" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white">
+          <TabsTrigger value="overview" className="data-[state=active]:bg-emerald-800 data-[state=active]:text-white">
             {tr("نظرة عامة")}
           </TabsTrigger>
-          <TabsTrigger value="sales" className="data-[state=active]:bg-green-600 data-[state=active]:text-white">
+          <TabsTrigger value="sales" className="data-[state=active]:bg-emerald-700 data-[state=active]:text-white">
             {tr("المبيعات")}
           </TabsTrigger>
-          <TabsTrigger value="purchases" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">
+          <TabsTrigger value="purchases" className="data-[state=active]:bg-emerald-800 data-[state=active]:text-white">
             {tr("المشتريات")}
           </TabsTrigger>
-          <TabsTrigger value="inventory" className="data-[state=active]:bg-orange-600 data-[state=active]:text-white">
+          <TabsTrigger value="inventory" className="data-[state=active]:bg-emerald-700 data-[state=active]:text-white">
             {tr("المخزون")}
           </TabsTrigger>
           <TabsTrigger value="financial" className="data-[state=active]:bg-teal-600 data-[state=active]:text-white">
             {tr("المالية")}
           </TabsTrigger>
-          <TabsTrigger value="analytics" className="data-[state=active]:bg-indigo-600 data-[state=active]:text-white">
+          <TabsTrigger value="analytics" className="data-[state=active]:bg-emerald-800 data-[state=active]:text-white">
             {tr("التحليلات")}
           </TabsTrigger>
         </TabsList>
@@ -330,8 +330,8 @@ export function AdvancedReportingDashboard() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Sales Trend Chart */}
             <Card className="erp-card">
-              <CardHeader className="bg-gradient-to-r from-blue-50 to-cyan-50 rounded-t-lg">
-                <CardTitle className="flex items-center text-blue-800">
+              <CardHeader className="bg-slate-50 rounded-t-lg">
+                <CardTitle className="flex items-center text-foreground">
                   <TrendingUp className="h-5 w-5 me-2" />
                   {tr("اتجاه المبيعات والمشتريات")}
                 </CardTitle>
@@ -355,7 +355,7 @@ export function AdvancedReportingDashboard() {
                       type="monotone"
                       dataKey="sales"
                       stackId="1"
-                      stroke="#3b82f6"
+                      stroke="#94a3b8"
                       fill="url(#salesAreaGradient)"
                       name="المبيعات"
                     />
@@ -363,18 +363,18 @@ export function AdvancedReportingDashboard() {
                       type="monotone"
                       dataKey="purchases"
                       stackId="1"
-                      stroke="#10b981"
+                      stroke="var(--color-emerald-500)"
                       fill="url(#purchasesAreaGradient)"
                       name="المشتريات"
                     />
                     <defs>
                       <linearGradient id="salesAreaGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.8} />
-                        <stop offset="100%" stopColor="#3b82f6" stopOpacity={0.1} />
+                        <stop offset="0%" stopColor="#94a3b8" stopOpacity={0.8} />
+                        <stop offset="100%" stopColor="#94a3b8" stopOpacity={0.1} />
                       </linearGradient>
                       <linearGradient id="purchasesAreaGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#10b981" stopOpacity={0.8} />
-                        <stop offset="100%" stopColor="#10b981" stopOpacity={0.1} />
+                        <stop offset="0%" stopColor="var(--color-emerald-500)" stopOpacity={0.8} />
+                        <stop offset="100%" stopColor="var(--color-emerald-500)" stopOpacity={0.1} />
                       </linearGradient>
                     </defs>
                   </AreaChart>
@@ -384,8 +384,8 @@ export function AdvancedReportingDashboard() {
 
             {/* Category Distribution */}
             <Card className="erp-card">
-              <CardHeader className="bg-gradient-to-r from-purple-50 to-pink-50 rounded-t-lg">
-                <CardTitle className="flex items-center text-purple-800">
+              <CardHeader className="bg-slate-50 rounded-t-lg">
+                <CardTitle className="flex items-center text-foreground">
                   <PieChartIcon className="h-5 w-5 me-2" />
                   {tr("توزيع المبيعات حسب المجموعة")}
                 </CardTitle>
@@ -404,7 +404,7 @@ export function AdvancedReportingDashboard() {
                       dataKey="value"
                     >
                       {categoryData.map((entry, index) => {
-                        const colors = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"]
+                        const colors = ["var(--color-emerald-700)", "#94a3b8", "#d97706", "var(--color-emerald-300)", "#475569"]
                         return <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />
                       })}
                     </Pie>
@@ -426,7 +426,7 @@ export function AdvancedReportingDashboard() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Top Products */}
             <Card className="erp-card">
-              <CardHeader className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-t-lg">
+              <CardHeader className="bg-emerald-50 rounded-t-lg">
                 <CardTitle className="flex items-center text-green-800">
                   <Package className="h-5 w-5 me-2" />
                   {tr("أفضل المنتجات مبيعاً")}
@@ -437,10 +437,10 @@ export function AdvancedReportingDashboard() {
                   {topProductsData.map((product, index) => (
                     <div
                       key={index}
-                      className="flex items-center justify-between p-3 bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg border border-green-100"
+                      className="flex items-center justify-between p-3 bg-emerald-50 rounded-lg border border-green-100"
                     >
                       <div className="flex items-center space-x-3">
-                        <div className="w-8 h-8 bg-gradient-to-r from-green-500 to-emerald-500 rounded-full flex items-center justify-center">
+                        <div className="w-8 h-8 bg-emerald-700 rounded-full flex items-center justify-center">
                           <span className="text-white font-bold text-sm">{index + 1}</span>
                         </div>
                         <div>
@@ -459,8 +459,8 @@ export function AdvancedReportingDashboard() {
 
             {/* Inventory Status */}
             <Card className="erp-card">
-              <CardHeader className="bg-gradient-to-r from-orange-50 to-amber-50 rounded-t-lg">
-                <CardTitle className="flex items-center text-orange-800">
+              <CardHeader className="bg-amber-50 rounded-t-lg">
+                <CardTitle className="flex items-center text-amber-800">
                   <Archive className="h-5 w-5 me-2" />
                   {tr("حالة المخزون")}
                 </CardTitle>
@@ -468,7 +468,7 @@ export function AdvancedReportingDashboard() {
               <CardContent className="pt-6">
                 <div className="space-y-4">
                   {inventoryStatusData.map((status, index) => {
-                    const colors = ["bg-green-500", "bg-yellow-500", "bg-red-500", "bg-blue-500"]
+                    const colors = ["bg-green-500", "bg-yellow-500", "bg-red-500", "bg-emerald-700"]
                     return (
                       <div key={index} className="space-y-2">
                         <div className="flex justify-between items-center">
@@ -495,7 +495,7 @@ export function AdvancedReportingDashboard() {
         <TabsContent value="sales" className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card className="erp-card">
-              <CardHeader className="bg-gradient-to-r from-green-50 to-teal-50 rounded-t-lg">
+              <CardHeader className="bg-emerald-50 rounded-t-lg">
                 <CardTitle className="flex items-center text-green-800">
                   <BarChart3 className="h-5 w-5 me-2" />
                   {tr("تحليل المبيعات الشهرية")}
@@ -520,12 +520,12 @@ export function AdvancedReportingDashboard() {
                     <Bar dataKey="profit" fill="url(#profitBarGradient)" name="الربح" radius={[4, 4, 0, 0]} />
                     <defs>
                       <linearGradient id="salesBarGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#10b981" />
-                        <stop offset="100%" stopColor="#059669" />
+                        <stop offset="0%" stopColor="var(--color-emerald-500)" />
+                        <stop offset="100%" stopColor="var(--color-emerald-500)" />
                       </linearGradient>
                       <linearGradient id="profitBarGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#3b82f6" />
-                        <stop offset="100%" stopColor="#1d4ed8" />
+                        <stop offset="0%" stopColor="#94a3b8" />
+                        <stop offset="100%" stopColor="#94a3b8" />
                       </linearGradient>
                     </defs>
                   </BarChart>
@@ -535,14 +535,14 @@ export function AdvancedReportingDashboard() {
 
             <Card className="erp-card">
               <CardHeader>
-                <CardTitle className="flex items-center text-blue-800">
+                <CardTitle className="flex items-center text-foreground">
                   <Activity className="h-5 w-5 me-2" />
                   {tr("أداء المبيعات اليومي")}
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="text-center py-8 text-muted-foreground">
-                  <Activity className="h-12 w-12 mx-auto mb-4 text-blue-300" />
+                  <Activity className="h-12 w-12 mx-auto mb-4 text-emerald-700" />
                   <p className="text-lg font-medium">{tr("تحليل المبيعات اليومية")}</p>
                   <p className="text-sm text-gray-500 mt-2">{tr("سيتم عرض البيانات التفصيلية هنا")}</p>
                 </div>
@@ -555,14 +555,14 @@ export function AdvancedReportingDashboard() {
         <TabsContent value="purchases" className="space-y-6">
           <Card className="erp-card">
             <CardHeader>
-              <CardTitle className="flex items-center text-purple-800">
+              <CardTitle className="flex items-center text-foreground">
                 <ShoppingCart className="h-5 w-5 me-2" />
                 {tr("تقارير المشتريات")}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-center py-8 text-muted-foreground">
-                <ShoppingCart className="h-12 w-12 mx-auto mb-4 text-purple-300" />
+                <ShoppingCart className="h-12 w-12 mx-auto mb-4 text-emerald-700" />
                 <p className="text-lg font-medium">{tr("تقارير المشتريات المتقدمة")}</p>
                 <p className="text-sm text-gray-500 mt-2">{tr("قريباً - تحليلات شاملة للمشتريات")}</p>
               </div>
@@ -573,14 +573,14 @@ export function AdvancedReportingDashboard() {
         <TabsContent value="inventory" className="space-y-6">
           <Card className="erp-card">
             <CardHeader>
-              <CardTitle className="flex items-center text-orange-800">
+              <CardTitle className="flex items-center text-amber-800">
                 <Package className="h-5 w-5 me-2" />
                 {tr("تحليلات المخزون")}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-center py-8 text-muted-foreground">
-                <Package className="h-12 w-12 mx-auto mb-4 text-orange-300" />
+                <Package className="h-12 w-12 mx-auto mb-4 text-amber-300" />
                 <p className="text-lg font-medium">{tr("تحليلات المخزون المتقدمة")}</p>
                 <p className="text-sm text-gray-500 mt-2">{tr("قريباً - تقارير شاملة للمخزون")}</p>
               </div>
@@ -609,14 +609,14 @@ export function AdvancedReportingDashboard() {
         <TabsContent value="analytics" className="space-y-6">
           <Card className="erp-card">
             <CardHeader>
-              <CardTitle className="flex items-center text-indigo-800">
+              <CardTitle className="flex items-center text-foreground">
                 <BarChart3 className="h-5 w-5 me-2" />
                 {tr("التحليلات المتقدمة")}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-center py-8 text-muted-foreground">
-                <BarChart3 className="h-12 w-12 mx-auto mb-4 text-indigo-300" />
+                <BarChart3 className="h-12 w-12 mx-auto mb-4 text-emerald-700" />
                 <p className="text-lg font-medium">{tr("التحليلات والذكاء الاصطناعي")}</p>
                 <p className="text-sm text-gray-500 mt-2">{tr("قريباً - تحليلات ذكية وتوقعات")}</p>
               </div>

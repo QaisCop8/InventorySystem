@@ -119,7 +119,7 @@ export function ChatWidget() {
     return (
       <button type="button" onClick={() => updatePrefs({ hidden: false })} title={tr("إظهار الدردشة")} aria-label={tr("إظهار الدردشة")}
         style={{ top: y + 6, ...(onLeft ? { left: 0 } : { right: 0 }) }}
-        className={cn("fixed z-[9998] flex h-11 w-4 items-center justify-center bg-emerald-600 text-white opacity-70 shadow-md transition-[width,opacity] hover:w-7 hover:opacity-100 print:hidden", onLeft ? "rounded-e-xl" : "rounded-s-xl")}>
+        className={cn("fixed z-[9998] flex h-11 w-4 items-center justify-center bg-emerald-600 text-white opacity-70 transition-[width,opacity] hover:w-7 hover:opacity-100 print:hidden", onLeft ? "rounded-e-xl" : "rounded-s-xl")}>
         <MessagesSquare className="h-3.5 w-3.5 shrink-0" />
         {chat.unreadTotal > 0 && <span className="absolute -top-1 h-3 w-3 rounded-full bg-rose-500 ring-2 ring-white" />}
       </button>
@@ -130,7 +130,7 @@ export function ChatWidget() {
     <div dir={appDir()} className="group/chat fixed z-[9998] print:hidden" style={{ left: x, top: y, width: BUBBLE, height: BUBBLE }}>
       {open && (
         <div style={{ height: panelHeight, ...(below ? { top: BUBBLE + 12 } : { bottom: BUBBLE + 12 }), ...(onLeft ? { left: 0 } : { right: 0 }) }}
-          className="absolute flex w-[min(23rem,calc(100vw-2rem))] animate-in fade-in zoom-in-95 flex-col overflow-hidden rounded-3xl bg-white shadow-[0_24px_60px_-20px_rgba(15,60,50,.45)] ring-1 ring-slate-900/10 duration-150 dark:bg-slate-900 dark:ring-white/10">
+          className="absolute flex w-[min(23rem,calc(100vw-2rem))] animate-in fade-in zoom-in-95 flex-col overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-900/10 duration-150 dark:bg-slate-900 dark:ring-white/10">
           <header className="flex shrink-0 items-center gap-3 px-4 py-3 border-b bg-card text-card-foreground">
             {active ? (
               <>
@@ -180,7 +180,7 @@ export function ChatWidget() {
         aria-label={open ? tr("إغلاق الدردشة") : tr("فتح الدردشة")}
         className={cn(
           "relative flex h-14 w-14 touch-none select-none items-center justify-center rounded-full text-white shadow-lg transition-transform",
-          dragging ? "scale-110 cursor-grabbing" : "cursor-grab hover:scale-105 active:scale-95",
+          dragging ? "scale-110 cursor-grabbing" : "cursor-grab active:scale-95",
           "bg-emerald-600",
         )}
       >

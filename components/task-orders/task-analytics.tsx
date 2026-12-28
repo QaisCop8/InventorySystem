@@ -14,6 +14,8 @@ import { ReportFilters } from "@/components/reports/report-filters"
 import { ReportSummaryCard } from "@/components/reports/report-summary-card"
 import { ReportGrid } from "@/components/reports/report-grid"
 import { holdReasonLabel } from "@/lib/task-orders-shared"
+import { cn } from "@/lib/utils"
+import "./task-orders.css"
 
 // تحليل الاختناقات وزمن الدورة والانتظار — app/api/task-orders/analytics
 interface StepRow {
@@ -110,7 +112,7 @@ export function TaskAnalytics() {
     if (!summary) return []
     return [
       { key: "draft", label: tr("من المسودة حتى التأكيد"), sec: summary.avg_draft_to_confirm_sec, color: "bg-slate-400" },
-      { key: "execution", label: tr("التنفيذ"), sec: summary.avg_execution_sec, color: "bg-blue-600" },
+      { key: "execution", label: tr("التنفيذ"), sec: summary.avg_execution_sec, color: "bg-primary" },
       { key: "approval", label: tr("انتظار الاعتماد"), sec: summary.avg_approval_wait_sec, color: "bg-amber-500" },
     ]
   }, [summary])
@@ -133,7 +135,7 @@ export function TaskAnalytics() {
         title={tr("تحليل الاختناقات وزمن الدورة")}
         description={tr("أين تتراكم الطلبيات، كم تنتظر بين الأقسام، وكم يستغرق كل جزء من دورة الطلبية")}
         actions={
-          <Button className="bg-white text-slate-900 hover:bg-slate-100" onClick={(event) => void printReportFrom(event.currentTarget)} disabled={!data}>
+          <Button onClick={(event) => void printReportFrom(event.currentTarget)} disabled={!data}>
             <Printer className="me-2 h-4 w-4" />
             {tr("طباعة")}
           </Button>
@@ -149,7 +151,7 @@ export function TaskAnalytics() {
             <Label>{tr("إلى تاريخ")}</Label>
             <Input type="date" lang="en" dir="ltr" value={to} onChange={(event) => setTo(event.target.value)} />
           </div>
-          <div>
+          <div className="file-filters">
             <Label>{tr("سير العمل")}</Label>
             <Dropdown
               value={workflow}
@@ -170,42 +172,42 @@ export function TaskAnalytics() {
         </div>
       </ReportFilters>
 
-      {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border border-[#b42318]/30 bg-[#b42318]/5 px-4 py-3 text-sm font-semibold text-[#b42318] dark:text-[#f08a7e]">{error}</p>}
 
       {data && summary && (
         <>
           <section className="grid shrink-0 grid-cols-1 gap-[10px] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             <ReportSummaryCard label={tr("طلبيات اكتمل تنفيذها")}>{summary.orders_completed.toLocaleString("en-US")}</ReportSummaryCard>
             <ReportSummaryCard label={tr("الالتزام بموعد التسليم")} highlight>{summary.on_time_pct == null ? "—" : `${summary.on_time_pct}%`}</ReportSummaryCard>
-            <ReportSummaryCard label={tr("متوسط زمن الطلبية كاملة")}>{duration(summary.avg_lead_sec)}</ReportSummaryCard>
+            <ReportSummaryCard label={tr("متوسط زمن الطلبية كاملة")}><bdi>{duration(summary.avg_lead_sec)}</bdi></ReportSummaryCard>
             <ReportSummaryCard label={tr("كفاءة التدفق (عمل فعلي ÷ زمن التنفيذ)")}>{summary.flow_efficiency_pct == null ? "—" : `${summary.flow_efficiency_pct}%`}</ReportSummaryCard>
             <ReportSummaryCard label={tr("مرات الإرجاع")}>{summary.rework_count.toLocaleString("en-US")}</ReportSummaryCard>
             <ReportSummaryCard label={tr("مهام مفتوحة الآن")}>{summary.open_now.toLocaleString("en-US")}</ReportSummaryCard>
           </section>
 
           {data.bottleneck && (
-            <div role="status" className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
-              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
+            <div role="status" className="tko tko-panel flex items-start gap-3 px-4 py-3">
+              <AlertTriangle className="tko-wait mt-1 h-5 w-5 shrink-0" />
               <div className="text-sm">
-                <div className="font-bold">{tr("أكبر اختناق: خطوة «{0}» في قسم {1}", data.bottleneck.label, data.bottleneck.section_name)}</div>
+                <div className="tko-wait text-[15px] font-bold">{tr("أكبر اختناق: خطوة «{0}» في قسم {1}", data.bottleneck.label, data.bottleneck.section_name)}</div>
                 <div>{tr("تراكم عندها {0} من الانتظار (الأصناف المنجزة بالفترة + المنتظرة الآن) — أكثر من أي خطوة أخرى في «{1}».", duration(data.bottleneck.total_wait_sec), data.bottleneck.workflow_name)}</div>
               </div>
             </div>
           )}
 
           <div className="grid gap-4 xl:grid-cols-2">
-            <section className="report-results p-4">
-              <h2 className="mb-1 font-bold">{tr("أين يذهب زمن الطلبية")}</h2>
-              <p className="mb-3 text-xs text-muted-foreground">{tr("متوسط كل مرحلة للطلبيات التي اكتمل تنفيذها في الفترة")}</p>
+            <section className="report-results !min-h-0 !flex-none p-4">
+              <h2 className="mb-1 text-[15px] font-bold">{tr("أين يذهب زمن الطلبية")}</h2>
+              <p className="mb-3 text-[13px] text-muted-foreground">{tr("متوسط كل مرحلة للطلبيات التي اكتمل تنفيذها في الفترة")}</p>
               {phaseTotal > 0 ? (
                 <>
-                  <div className="flex h-4 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800" role="img" aria-label={phases.map((p) => `${p.label}: ${duration(p.sec)}`).join("، ")}>
+                  <div className="flex h-4 gap-[2px] overflow-hidden rounded bg-muted" role="img" aria-label={phases.map((p) => `${p.label}: ${duration(p.sec)}`).join("، ")}>
                     {phases.map((p) => (p.sec ? <div key={p.key} className={p.color} style={{ width: `${(p.sec / phaseTotal) * 100}%` }} /> : null))}
                   </div>
                   <div className="mt-3 grid gap-2 sm:grid-cols-3">
                     {phases.map((p) => (
                       <div key={p.key} className="flex items-center gap-2 text-sm">
-                        <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${p.color}`} />
+                        <span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${p.color}`} />
                         <span className="text-muted-foreground">{p.label}</span>
                         <b className="ms-auto tabular-nums">{duration(p.sec)}</b>
                       </div>
@@ -217,48 +219,48 @@ export function TaskAnalytics() {
               )}
             </section>
 
-            <section className="report-results p-4">
-              <h2 className="mb-1 font-bold">{tr("الوارد مقابل المنجز يومياً")}</h2>
-              <p className="mb-3 text-xs text-muted-foreground">{tr("إذا زاد الوارد عن المنجز باستمرار فالعمل يتراكم")}</p>
+            <section className="report-results !min-h-0 !flex-none p-4">
+              <h2 className="mb-1 text-[15px] font-bold">{tr("الوارد مقابل المنجز يومياً")}</h2>
+              <p className="mb-3 text-[13px] text-muted-foreground">{tr("إذا زاد الوارد عن المنجز باستمرار فالعمل يتراكم")}</p>
               <div className="flex h-32 items-end gap-[2px]" role="img" aria-label={tr("الوارد مقابل المنجز يومياً")}>
                 {data.daily.map((d) => (
                   <div key={String(d.day)} className="flex h-full min-w-0 flex-1 items-end gap-px" title={`${String(d.day).slice(0, 10)} — ${tr("وارد {0}، منجز {1}", d.started, d.completed)}`}>
                     <div className="w-1/2 rounded-t-sm bg-slate-300 dark:bg-slate-600" style={{ height: `${(d.started / dailyMax) * 100}%` }} />
-                    <div className="w-1/2 rounded-t-sm bg-emerald-600" style={{ height: `${(d.completed / dailyMax) * 100}%` }} />
+                    <div className="w-1/2 rounded-t-sm bg-primary" style={{ height: `${(d.completed / dailyMax) * 100}%` }} />
                   </div>
                 ))}
               </div>
-              <div className="mt-2 flex gap-4 text-xs text-muted-foreground">
+              <div className="mt-2 flex gap-4 text-[13px] text-muted-foreground">
                 <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-slate-300 dark:bg-slate-600" />{tr("أصناف دخلت سير العمل")}</span>
-                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-emerald-600" />{tr("أصناف اكتملت")}</span>
+                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-primary" />{tr("أصناف اكتملت")}</span>
               </div>
             </section>
           </div>
 
-          <section className="report-results p-4">
-            <h2 className="mb-1 font-bold">{tr("الانتظار مقابل العمل لكل خطوة")}</h2>
-            <p className="mb-3 text-xs text-muted-foreground">{tr("الانتظار: من وصول المهمة للقسم حتى بدء العمل. العمل: وقت العداد الفعلي")}</p>
+          <section className="report-results !min-h-0 !flex-none p-4">
+            <h2 className="mb-1 text-[15px] font-bold">{tr("الانتظار مقابل العمل لكل خطوة")}</h2>
+            <p className="mb-3 text-[13px] text-muted-foreground">{tr("الانتظار: من وصول المهمة للقسم حتى بدء العمل. العمل: وقت العداد الفعلي")}</p>
             {stepBars.rows.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">{tr("لا توجد خطوات منجزة في الفترة")}</p>
             ) : (
               <div className="flex flex-col gap-2">
                 {stepBars.rows.map((r) => (
-                  <div key={`${r.workflow_name}-${r.label}-${r.section_name}`} className="grid grid-cols-[minmax(120px,220px)_1fr_auto] items-center gap-3 text-sm">
-                    <span className="truncate" title={`${r.workflow_name} · ${r.section_name}`}>
-                      {isBottleneck(r) && <AlertTriangle className="me-1 inline h-3.5 w-3.5 text-amber-600" />}
+                  <div key={`${r.workflow_name}-${r.label}-${r.section_name}`} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[minmax(120px,220px)_1fr_auto]">
+                    <span className={cn("tko truncate", isBottleneck(r) && "font-bold")} title={`${r.workflow_name} · ${r.section_name}`}>
+                      {isBottleneck(r) && <AlertTriangle aria-label={tr("أكبر اختناق")} className="tko-wait me-1 inline h-3.5 w-3.5" />}
                       {r.label}
-                      <span className="text-xs text-muted-foreground"> · {r.section_name}</span>
+                      <span className="text-[13px] text-muted-foreground"> · {r.section_name}</span>
                     </span>
-                    <div className="flex h-3 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                      <div className="bg-amber-400" style={{ width: `${((r.avg_wait_sec || 0) / stepBars.max) * 100}%` }} />
-                      <div className="bg-blue-600" style={{ width: `${((r.avg_work_sec || 0) / stepBars.max) * 100}%` }} />
+                    <div className="flex h-3 gap-[2px] overflow-hidden rounded-sm bg-muted max-sm:order-last max-sm:col-span-2">
+                      <div className="bg-amber-500" style={{ width: `${((r.avg_wait_sec || 0) / stepBars.max) * 100}%` }} />
+                      <div className="bg-primary" style={{ width: `${((r.avg_work_sec || 0) / stepBars.max) * 100}%` }} />
                     </div>
-                    <span className="w-28 text-end text-xs tabular-nums text-muted-foreground">{duration(r.avg_wait_sec)} / {duration(r.avg_work_sec)}</span>
+                    <span className="w-32 text-end text-[13px] tabular-nums text-muted-foreground">{duration(r.avg_wait_sec)} / {duration(r.avg_work_sec)}</span>
                   </div>
                 ))}
-                <div className="mt-1 flex gap-4 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-amber-400" />{tr("متوسط الانتظار")}</span>
-                  <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-blue-600" />{tr("متوسط العمل")}</span>
+                <div className="mt-1 flex gap-4 text-[13px] text-muted-foreground">
+                  <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-amber-500" />{tr("متوسط الانتظار")}</span>
+                  <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-primary" />{tr("متوسط العمل")}</span>
                 </div>
               </div>
             )}
@@ -266,8 +268,8 @@ export function TaskAnalytics() {
 
           <section className="report-results">
             <div className="border-b p-4">
-              <h2 className="font-bold">{tr("أداء الخطوات")}</h2>
-              <p className="text-xs text-muted-foreground">{tr("المتوسطات للمهام المنجزة في الفترة؛ أعمدة «الآن» للوضع الحالي")}</p>
+              <h2 className="text-[15px] font-bold">{tr("أداء الخطوات")}</h2>
+              <p className="text-[13px] text-muted-foreground">{tr("المتوسطات للمهام المنجزة في الفترة؛ أعمدة «الآن» للوضع الحالي")}</p>
             </div>
             <ReportGrid
               rows={data.steps}
@@ -299,8 +301,8 @@ export function TaskAnalytics() {
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
             <section className="report-results">
               <div className="border-b p-4">
-                <h2 className="font-bold">{tr("أسباب الإيقاف")}</h2>
-                <p className="text-xs text-muted-foreground">{tr("الإيقافات التي بدأت في الفترة ومدة بقائها متوقفة")}</p>
+                <h2 className="text-[15px] font-bold">{tr("أسباب الإيقاف")}</h2>
+                <p className="text-[13px] text-muted-foreground">{tr("الإيقافات التي بدأت في الفترة ومدة بقائها متوقفة")}</p>
               </div>
               <ReportGrid
                 rows={data.holds}
@@ -317,15 +319,15 @@ export function TaskAnalytics() {
 
             <section className="report-results">
               <div className="border-b p-4">
-                <h2 className="font-bold">{tr("زمن دورة الطلبيات")}</h2>
-                <p className="text-xs text-muted-foreground">{tr("الطلبيات التي اكتمل تنفيذها في الفترة")}</p>
+                <h2 className="text-[15px] font-bold">{tr("زمن دورة الطلبيات")}</h2>
+                <p className="text-[13px] text-muted-foreground">{tr("الطلبيات التي اكتمل تنفيذها في الفترة")}</p>
               </div>
               <ReportGrid
                 rows={data.orders}
                 height={300}
                 exportFileName={tr("زمن دورة الطلبيات")}
                 emptyText={tr("لا توجد طلبيات مكتملة في الفترة")}
-                rowClassName={(row: any) => (row.on_time === false ? "text-red-700" : undefined)}
+                rowClassName={(row: any) => (row.on_time === false ? "text-[#b42318] dark:text-[#f08a7e]" : undefined)}
                 columns={[
                   { key: "order_number", label: tr("الطلبية"), width: 120 },
                   { key: "customer_name", label: tr("العميل"), width: "*", minWidth: 160 },

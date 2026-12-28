@@ -2,25 +2,19 @@
 import { tr, appDir, textMatches } from "@/lib/i18n"
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   CheckCircle2,
-  ClipboardList,
-  ListChecks,
   Loader2,
-  Package,
   Paperclip,
   Plus,
+  RefreshCw,
   Save,
-  Search,
+  ScanLine,
   Settings2,
-  StickyNote,
   Trash2,
-  UserRound,
-  Wallet,
 } from "lucide-react";
 import {
   Dialog,
@@ -34,6 +28,15 @@ import Messages from "@/components/common/Messages";
 import { attachEnterAsTab } from "@/components/common/enterAsTab";
 import { expandProductWithRelatedItems } from "@/lib/product-related-items-client";
 import { useWorkspaceTabActive } from "@/contexts/workspace-tab-context"
+import { cn } from "@/lib/utils"
+import "@/components/task-orders/task-orders.css"
+
+const SectionTitle = ({ children, action }: { children: any; action?: any }) => (
+  <div className="tko-rule tko-head mb-2.5">
+    <h2>{children}</h2>
+    {action}
+  </div>
+)
 
 type Item = {
   product_id: number;
@@ -769,71 +772,9 @@ export function DraftOrderForm({
         life: 5000,
       },
     ]);
+    // تُفرَّغ بعد العرض كي تظهر الرسالة نفسها ثانيةً عند تكرار الخطأ (الضغط على الحفظ مرة أخرى)
+    setMessage("");
   }, [message]);
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      const root = document.querySelector<HTMLElement>(".draft-order-form");
-      if (!root) return;
-      const cards = Array.from(
-        root.querySelectorAll<HTMLElement>('[data-slot="card"]'),
-      );
-      const customerCard = cards.find((card) =>
-        card.textContent?.includes("بيانات العميل والتسليم"),
-      );
-      customerCard
-        ?.querySelector<HTMLElement>('[data-slot="card-header"]')
-        ?.classList.add("!py-3");
-      customerCard
-        ?.querySelector<HTMLElement>('[data-slot="card-content"]')
-        ?.classList.add("!gap-2", "!pb-4");
-      const notes =
-        customerCard?.querySelector<HTMLTextAreaElement>("textarea");
-      if (notes) {
-        notes.rows = 2;
-        notes.classList.add("min-h-16");
-      }
-      const itemsCard = cards.find((card) =>
-        card
-          .querySelector('[data-slot="card-title"]')
-          ?.textContent?.includes("الأصناف"),
-      );
-      const itemsContent = itemsCard?.querySelector<HTMLElement>(
-        '[data-slot="card-content"]',
-      );
-      if (itemsContent) {
-        itemsContent.classList.add(
-          "max-h-[520px]",
-          "overflow-y-auto",
-          "overscroll-contain",
-          "pr-1",
-        );
-        itemsContent.style.scrollbarGutter = "stable";
-      }
-      const customerLabel = root.querySelector<HTMLLabelElement>(
-        'label[for="draft-customer"]',
-      );
-      if (
-        customerLabel &&
-        !customerLabel.parentElement?.querySelector("[data-refresh-customers]")
-      ) {
-        const refresh = document.createElement("button");
-        refresh.type = "button";
-        refresh.dataset.refreshCustomers = "true";
-        refresh.className =
-          "float-left inline-flex h-7 w-7 items-center justify-center rounded-md border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100";
-        refresh.title = "تحديث حسابات العملاء";
-        refresh.innerHTML =
-          '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11a8.1 8.1 0 0 0-15.5-2M4 4v5h5M4 13a8.1 8.1 0 0 0 15.5 2M20 20v-5h-5"/></svg>';
-        refresh.onclick = async () => {
-          await loadCustomers();
-          setCustomerMenuOpen(true);
-          document.getElementById("draft-customer")?.focus();
-        };
-        customerLabel.insertAdjacentElement("afterend", refresh);
-      }
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [items.length, customers.length]);
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => { if (!workspaceTabActive.current) return;
       if (event.key === "F3") {
@@ -848,72 +789,66 @@ export function DraftOrderForm({
   const lineTotal = (item: Item) => item.quantity * item.price - item.discount;
   const remaining = Math.max(0, total - Number(form.deposit_amount || 0));
   const title = readOnly ? tr("مشاهدة مسودة طلبية") : initialDraft?.id ? tr("تعديل مسودة طلبية") : tr("إنشاء مسودة طلبية");
-  const selectClass = "mt-0.5 h-8 w-full rounded-md border bg-background px-2 text-sm";
-  const sectionClass = "rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900";
-  const SectionTitle = ({ icon: Icon, children, action }: { icon: any; children: any; action?: any }) => (
-    <div className="mb-2 flex items-center justify-between gap-2">
-      <h2 className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
-        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-300 dark:ring-emerald-400/20">
-          <Icon className="h-3.5 w-3.5" />
-        </span>
-        {children}
-      </h2>
-      {action}
-    </div>
-  );
+  const selectClass = "tko-select mt-1 w-full";
+  const sectionClass = "tko-panel px-4 py-3";
   return (
     <fieldset
       disabled={readOnly}
       dir={appDir()}
-      className="draft-order-form min-w-0 w-full max-w-none overflow-x-hidden [&_input:not([type=checkbox]):not([type=file])]:h-8 [&_input:not([type=checkbox]):not([type=file])]:text-sm [&_label]:text-xs"
+      className="tko txn-labels draft-order-form min-w-0 w-full max-w-none overflow-x-clip [&_input:not([type=checkbox]):not([type=file])]:h-9 [&_input:not([type=checkbox]):not([type=file])]:text-sm"
     >
       {/* شريط علوي ثابت: العنوان والإجمالي والحفظ */}
-      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-3 py-2 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-sm">
-            <ClipboardList className="h-4 w-4" />
-          </span>
-          <div className="min-w-0">
-            <h1 className="truncate text-base font-bold leading-tight">{title}</h1>
-            {initialDraft?.draft_number && (
-              <p className="text-[11px] text-muted-foreground">{tr("رقم المسودة ")}{initialDraft.draft_number}</p>
-            )}
-          </div>
+      <div className="dof-head">
+        <div className="min-w-0">
+          <h1 className="tko-title truncate !text-lg">{title}</h1>
+          {initialDraft?.draft_number && <p className="tko-note">{tr("رقم المسودة ")}{initialDraft.draft_number}</p>}
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <div className="rounded-lg bg-slate-100 px-3 py-1 text-xs dark:bg-slate-800">
-            {tr("الإجمالي ")}<b className="text-sm tabular-nums">{total.toFixed(2)}</b>
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <div className="tko-note">
+            {tr("الإجمالي ")}<b className="text-lg tabular-nums text-foreground">{total.toFixed(2)}</b>
           </div>
           {!readOnly && (
             <>
-              <span className="hidden rounded-md border bg-muted px-2 py-0.5 text-[11px] sm:inline">{tr("F3: حفظ")}</span>
-              <Button
-                size="sm"
-                className="bg-emerald-600 hover:bg-emerald-700"
-                onClick={save}
-                disabled={isSaving || !form.account_id || !form.requested_delivery_date || !items.length}
-              >
+              <Button size="sm" title={tr("F3: حفظ")} onClick={save} disabled={isSaving}>
                 {isSaving ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Save className="me-2 h-4 w-4" />}
                 {isSaving ? tr("جاري الحفظ...") : tr("حفظ المسودة")}
+                <kbd dir="ltr" className="ms-2 rounded bg-white/20 px-1.5 font-sans text-[11px] max-sm:hidden">F3</kbd>
               </Button>
             </>
           )}
         </div>
       </div>
 
-      <div className="space-y-2 p-2 sm:p-3">
+      <div className="space-y-3 p-2 sm:p-3">
         <Messages innerRef={messagesRef} />
-        <div className="grid min-w-0 gap-2 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1fr)_300px]">
           {/* العمود الرئيسي */}
-          <div className="min-w-0 space-y-2">
+          <div className="min-w-0 space-y-3">
             <section className={sectionClass}>
-              <SectionTitle icon={UserRound}>{tr("بيانات العميل والتسليم")}</SectionTitle>
-              <div className="grid min-w-0 grid-cols-1 gap-x-3 gap-y-2 sm:grid-cols-2 lg:grid-cols-4">
+              <SectionTitle>{tr("بيانات العميل والتسليم")}</SectionTitle>
+              <div className="grid min-w-0 grid-cols-1 gap-x-3 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-4">
           <div className="relative sm:col-span-2">
-            <Label htmlFor="draft-customer">{tr("العميل *")}</Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="draft-customer">{tr("العميل *")}</Label>
+              {!readOnly && (
+                <button
+                  type="button"
+                  className="tko-ok inline-flex h-5 w-5 items-center justify-center rounded hover:bg-muted"
+                  title={tr("تحديث حسابات العملاء")}
+                  aria-label={tr("تحديث حسابات العملاء")}
+                  onClick={async () => {
+                    await loadCustomers();
+                    setCustomerMenuOpen(true);
+                    document.getElementById("draft-customer")?.focus();
+                  }}
+                >
+                  <RefreshCw className={cn("h-3.5 w-3.5", customersLoading && "animate-spin")} />
+                </button>
+              )}
+            </div>
             <Input
               id="draft-customer"
-              className="mt-0.5"
+              className="mt-1"
               value={customerSearch}
               onFocus={() => {
                 setCustomerMenuOpen(true);
@@ -930,7 +865,7 @@ export function DraftOrderForm({
               autoComplete="off"
             />
             {customerMenuOpen && (
-              <div className="absolute z-[100] mt-1 max-h-64 w-full overflow-y-auto rounded-md border bg-background shadow-xl">
+              <div className="absolute z-[100] mt-1 max-h-64 w-full overflow-y-auto rounded-lg border bg-popover shadow-lg">
                 {visibleCustomers.length ? (
                   visibleCustomers.map((customer) => (
                     <button
@@ -972,7 +907,7 @@ export function DraftOrderForm({
               </div>
             )}
             <Dialog open={showCustomerForm} onOpenChange={setShowCustomerForm}>
-              <DialogContent dir={appDir()} className="max-w-lg">
+              <DialogContent dir={appDir()} className="tko txn-labels max-w-lg">
                 <DialogHeader>
                   <DialogTitle>{tr("تعريف زبون")}</DialogTitle>
                 </DialogHeader>
@@ -1047,44 +982,43 @@ export function DraftOrderForm({
                 </div>
                 <div>
                   <Label>{tr("هاتف التواصل")}</Label>
-                  <Input className="mt-0.5" value={form.contact_phone} onChange={(e) => setForm({ ...form, contact_phone: e.target.value })} />
+                  <Input className="mt-1" value={form.contact_phone} onChange={(e) => setForm({ ...form, contact_phone: e.target.value })} />
                 </div>
                 <div>
                   <Label>{tr("تاريخ الطلب")}</Label>
-                  <Input className="mt-0.5" type="date" value={form.order_date} onChange={(e) => setForm({ ...form, order_date: e.target.value })} />
+                  <Input className="mt-1" type="date" value={form.order_date} onChange={(e) => setForm({ ...form, order_date: e.target.value })} />
                 </div>
                 <div>
                   <Label>{tr("التاريخ المطلوب للتسليم *")}</Label>
-                  <Input className="mt-0.5" type="date" min={form.order_date} value={form.requested_delivery_date} onChange={(e) => setForm({ ...form, requested_delivery_date: e.target.value })} />
+                  <Input className="mt-1" type="date" min={form.order_date} value={form.requested_delivery_date} onChange={(e) => setForm({ ...form, requested_delivery_date: e.target.value })} />
                 </div>
                 <div className="sm:col-span-2">
                   <Label>{tr("عنوان التسليم")}</Label>
-                  <Input className="mt-0.5" value={form.delivery_address} onChange={(e) => setForm({ ...form, delivery_address: e.target.value })} />
+                  <Input className="mt-1" value={form.delivery_address} onChange={(e) => setForm({ ...form, delivery_address: e.target.value })} />
                 </div>
               </div>
             </section>
 
             <section className={sectionClass}>
               <SectionTitle
-                icon={Package}
                 action={
-                  <Button type="button" size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700" onClick={() => setShowProductSearch(true)}>
+                  <Button type="button" size="sm" className="h-8" onClick={() => setShowProductSearch(true)}>
                     <Plus className="me-1 h-4 w-4" />
                     {tr("إضافة صنف")}
                   </Button>
                 }
               >
                 {tr("الأصناف")}
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{items.length}</span>
+                <span className="tko-note ms-2 font-normal">{items.length}</span>
               </SectionTitle>
 
-              <div className="mb-2 flex items-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50/70 p-1.5 dark:border-slate-700 dark:bg-slate-800/40">
-                <Search className="ms-1 h-4 w-4 shrink-0 text-slate-400" />
+              <div className="relative mb-1 flex items-center gap-2">
+                <ScanLine className="pointer-events-none absolute start-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   ref={barcodeInputRef}
                   id="draft-barcode"
                   data-enter-action="barcode-search"
-                  className="border-0 bg-transparent shadow-none focus-visible:ring-0"
+                  className="ps-8"
                   value={barcodeInput}
                   onChange={(event) => setBarcodeInput(event.target.value)}
                   onKeyDown={(event) => {
@@ -1097,38 +1031,30 @@ export function DraftOrderForm({
                   placeholder={tr("امسح أو اكتب الباركود ثم Enter")}
                   autoComplete="off"
                 />
-                <Button type="button" size="sm" variant="outline" className="h-7 shrink-0" disabled={barcodeSearching || !barcodeInput.trim()} onClick={() => void addByBarcode()}>
+                <Button type="button" size="sm" variant="outline" className="h-9 shrink-0" disabled={barcodeSearching || !barcodeInput.trim()} onClick={() => void addByBarcode()}>
                   {barcodeSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : tr("إضافة")}
                 </Button>
               </div>
 
               {items.length === 0 ? (
-                <div className="flex flex-col items-center gap-1 rounded-lg border border-dashed py-6 text-sm text-muted-foreground">
-                  <Package className="h-6 w-6 text-slate-300" />
+                <div className="tko-empty mt-2">
                   {tr("لا توجد أصناف بعد — أضف صنفاً بالبحث أو بالباركود")}
                 </div>
               ) : (
-                <div className="min-w-0 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800">
-                  <div className="hidden grid-cols-[minmax(0,2.2fr)_minmax(0,1.2fr)_88px_96px_88px_96px_140px] items-center gap-2 bg-slate-50 px-2 py-1.5 text-[11px] font-bold text-slate-500 lg:grid dark:bg-slate-800/60">
+                <div className="dof-items">
+                  <div className="dof-items-head">
                     <span>{tr("الصنف")}</span><span>{tr("المستودع")}</span><span>{tr("الكمية")}</span><span>{tr("السعر")}</span><span>{tr("الخصم")}</span><span>{tr("الإجمالي")}</span><span />
                   </div>
                   {items.map((i, n) => (
                     <div
                       key={i.product_id}
-                      className="grid min-w-0 grid-cols-2 items-center gap-2 border-t border-slate-100 px-2 py-1.5 first:border-t-0 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1.2fr)_88px_96px_88px_96px_140px] dark:border-slate-800"
                     >
                       <div className="col-span-2 flex min-w-0 items-center gap-2 lg:col-span-1">
-                        {i.product_image ? (
-                          <img src={i.product_image} alt={i.product_name} className="h-9 w-9 shrink-0 rounded-md border object-cover" />
-                        ) : (
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border bg-slate-50 dark:bg-slate-800">
-                            <Package className="h-4 w-4 text-slate-300" />
-                          </div>
-                        )}
+                        {i.product_image && <img src={i.product_image} alt="" className="dof-thumb" />}
                         <div className="min-w-0">
-                          <div className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100" title={i.product_name}>{i.product_name}</div>
-                          <div className="flex flex-wrap gap-x-2 text-[11px] text-muted-foreground">
-                            <span className={i.unit_name ? "" : "text-rose-600"}>{i.unit_name || tr("بدون وحدة")}</span>
+                          <div className="truncate text-sm font-bold" title={i.product_name}>{i.product_name}</div>
+                          <div className="tko-note flex flex-wrap gap-x-2">
+                            <span className={i.unit_name ? undefined : "tko-late font-bold"}>{i.unit_name || tr("بدون وحدة")}</span>
                             {i.minimum_order_quantity > 0 && <span>{tr("الحد الأدنى: ")}{i.minimum_order_quantity}</span>}
                           </div>
                         </div>
@@ -1136,7 +1062,8 @@ export function DraftOrderForm({
                       <div className="col-span-2 lg:col-span-1">
                         <Label className="lg:hidden">{tr("المستودع")}</Label>
                         <select
-                          className={`h-8 w-full rounded-md border bg-background px-2 text-sm ${i.store_id ? "" : "border-amber-400"}`}
+                          className="tko-select w-full"
+                          style={i.store_id ? undefined : { borderColor: "var(--tko-wait)" }}
                           aria-label={tr("مستودع {0}", i.product_name)}
                           value={i.store_id ?? ""}
                           onChange={(e) => {
@@ -1181,8 +1108,8 @@ export function DraftOrderForm({
                           onChange={(e) => setItems(items.map((x, k) => (k === n ? { ...x, discount: Number(e.target.value) } : x)))}
                         />
                       </div>
-                      <div className="text-sm font-bold tabular-nums text-slate-800 dark:text-slate-100">
-                        <span className="text-[11px] font-normal text-muted-foreground lg:hidden">{tr("الإجمالي: ")}</span>
+                      <div className="text-sm font-bold tabular-nums">
+                        <span className="tko-note font-normal lg:hidden">{tr("الإجمالي: ")}</span>
                         {lineTotal(i).toFixed(2)}
                       </div>
                       <div className="col-span-2 flex items-center justify-end gap-1 lg:col-span-1">
@@ -1190,7 +1117,7 @@ export function DraftOrderForm({
                           type="button"
                           size="sm"
                           variant="outline"
-                          className={`h-8 px-2 text-xs ${i.specifications?.reviewed ? "border-emerald-300 bg-emerald-50 text-emerald-700" : ""}`}
+                          className={cn("h-8 px-2 text-[13px]", i.specifications?.reviewed && "tko-ok font-bold")}
                           onClick={() => void openSpecifications(n)}
                         >
                           {i.specifications?.reviewed ? <CheckCircle2 className="me-1 h-3.5 w-3.5" /> : <Settings2 className="me-1 h-3.5 w-3.5" />}
@@ -1200,7 +1127,7 @@ export function DraftOrderForm({
                           type="button"
                           size="sm"
                           variant="ghost"
-                          className="h-8 w-8 p-0 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                          className="tko-late h-8 w-8 p-0"
                           aria-label={tr("حذف {0}", i.product_name)}
                           onClick={() => setItems(items.filter((_, k) => k !== n))}
                         >
@@ -1215,17 +1142,15 @@ export function DraftOrderForm({
           </div>
 
           {/* العمود الجانبي: الملخص والعربون والملاحظات والمرفقات */}
-          <aside className="min-w-0 space-y-2">
+          <aside className="min-w-0 space-y-3">
             <section className={sectionClass}>
-              <SectionTitle icon={Wallet}>{tr("الملخص والعربون")}</SectionTitle>
-              <dl className="space-y-1 text-sm">
-                <div className="flex justify-between"><dt className="text-muted-foreground">{tr("عدد الأصناف")}</dt><dd className="tabular-nums">{items.length}</dd></div>
-                <div className="flex justify-between"><dt className="text-muted-foreground">{tr("إجمالي الطلبية")}</dt><dd className="font-bold tabular-nums">{total.toFixed(2)}</dd></div>
-              </dl>
+              <SectionTitle>{tr("الملخص والعربون")}</SectionTitle>
+              <div className="dof-line -mt-2"><span>{tr("عدد الأصناف")}</span><b>{items.length}</b></div>
+              <div className="dof-line"><span>{tr("إجمالي الطلبية")}</span><b>{total.toFixed(2)}</b></div>
               <div className="mt-2">
                 <Label>{tr("مبلغ العربون")}</Label>
                 <Input
-                  className="mt-0.5"
+                  className="mt-1"
                   type="number"
                   min="0"
                   step="0.01"
@@ -1233,16 +1158,16 @@ export function DraftOrderForm({
                   onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) => setForm({ ...form, deposit_amount: Number(e.target.value) })}
                 />
-                <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{tr("يُحفظ العربون بسند قبض تلقائياً عند حفظ المسودة، ويُلغى السند عند حذفها.")}</p>
+                <p className="tko-note mt-1">{tr("يُحفظ العربون بسند قبض تلقائياً عند حفظ المسودة، ويُلغى السند عند حذفها.")}</p>
               </div>
-              <div className="mt-2 flex justify-between rounded-lg bg-emerald-50 px-2 py-1.5 text-sm text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-200">
+              <div className="dof-total mt-1">
                 <span>{tr("المتبقي بعد العربون")}</span>
-                <b className="tabular-nums">{remaining.toFixed(2)}</b>
+                <b>{remaining.toFixed(2)}</b>
               </div>
             </section>
 
             <section className={sectionClass}>
-              <SectionTitle icon={ListChecks}>{tr("المتابعة")}</SectionTitle>
+              <SectionTitle>{tr("المتابعة")}</SectionTitle>
               <div className="grid grid-cols-2 gap-2 xl:grid-cols-1">
                 <div>
                   <Label>{tr("الأولوية")}</Label>
@@ -1265,32 +1190,32 @@ export function DraftOrderForm({
             </section>
 
             <section className={sectionClass}>
-              <SectionTitle icon={StickyNote}>{tr("ملاحظات")}</SectionTitle>
+              <SectionTitle>{tr("ملاحظات")}</SectionTitle>
               <Textarea rows={3} className="min-h-[64px] text-sm" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
             </section>
 
             <section className={sectionClass}>
-              <SectionTitle icon={Paperclip}>{tr("المرفقات")}</SectionTitle>
+              <SectionTitle>{tr("المرفقات")}</SectionTitle>
               <div className="flex flex-wrap items-center gap-1.5">
                 {!readOnly && (
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-dashed px-2.5 py-1 text-xs hover:bg-muted">
+                  <label className="tko-choice inline-flex cursor-pointer items-center gap-1.5">
                     <Paperclip className="h-3.5 w-3.5" />
                     {tr("إرفاق صور أو PDF")}
                     <input hidden type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" onChange={attach} />
                   </label>
                 )}
                 {files.map((f, n) => (
-                  <span key={n} className="inline-flex max-w-full items-center gap-1.5 rounded bg-muted px-2 py-0.5 text-xs">
+                  <span key={n} className="inline-flex max-w-full items-center gap-1.5 rounded bg-muted px-2 py-1 text-[13px]">
                     <span className="truncate">{f.name}</span>
                     {readOnly && f.data && (
                       <>
-                        <a className="text-blue-600 underline" href={f.data} target="_blank" rel="noreferrer">{tr("مشاهدة")}</a>
-                        <a className="text-emerald-600 underline" href={f.data} download={f.name}>{tr("تنزيل")}</a>
+                        <a className="tko-ok font-bold underline" href={f.data} target="_blank" rel="noreferrer">{tr("مشاهدة")}</a>
+                        <a className="tko-ok font-bold underline" href={f.data} download={f.name}>{tr("تنزيل")}</a>
                       </>
                     )}
                   </span>
                 ))}
-                {!files.length && readOnly && <span className="text-xs text-muted-foreground">{tr("لا توجد مرفقات")}</span>}
+                {!files.length && readOnly && <span className="tko-note">{tr("لا توجد مرفقات")}</span>}
               </div>
             </section>
           </aside>
@@ -1347,7 +1272,7 @@ function SpecificationsDialog({
   const attributes = (owner: any, scope: "product" | "component") =>
     (owner.attributes || []).map((attribute: any) => (
       <div key={attribute.id} className="space-y-2">
-        <Label>{attribute.name} *</Label>
+        <div className="tko-label">{attribute.name} *</div>
         <div className="flex flex-wrap gap-2">
           {attribute.values.map((value: any) => {
             const selected =
@@ -1364,13 +1289,14 @@ function SpecificationsDialog({
                 onClick={() =>
                   setValue(scope, owner.id, attribute.id, String(value.id))
                 }
-                className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm transition ${selected ? "border-emerald-500 bg-emerald-50 text-emerald-800 ring-1 ring-emerald-500" : "hover:bg-muted"}`}
+                aria-pressed={selected}
+                className="tko-choice flex items-center gap-2 !py-1.5"
               >
                 {value.image_url && (
                   <img
                     src={value.image_url}
                     alt=""
-                    className="h-9 w-9 rounded-lg border object-cover"
+                    className="dof-thumb"
                   />
                 )}
                 <span>{value.name}</span>
@@ -1385,13 +1311,10 @@ function SpecificationsDialog({
     <Dialog open={!!state} onOpenChange={(open) => !open && setState(null)}>
       <DialogContent
         dir={appDir()}
-        className="max-h-[92vh] max-w-4xl overflow-y-auto"
+        className="tko max-h-[92vh] max-w-4xl overflow-y-auto bg-card"
       >
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Settings2 className="h-5 w-5 text-emerald-600" />
-            {tr("مواصفات الصنف")}
-          </DialogTitle>
+          <DialogTitle>{tr("مواصفات الصنف")}</DialogTitle>
         </DialogHeader>
         {state?.loading ? (
           <div className="flex items-center justify-center gap-2 py-16">
@@ -1400,12 +1323,12 @@ function SpecificationsDialog({
           </div>
         ) : state?.data ? (
           <div className="space-y-5">
-            <div className="flex items-center gap-3 rounded-xl border bg-muted/40 p-4">
+            <div className="flex items-center gap-3">
               {state.data.product_image && (
                 <img
                   src={state.data.product_image}
                   alt=""
-                  className="h-16 w-16 rounded-xl border object-cover"
+                  className="h-16 w-16 rounded-lg border object-cover"
                 />
               )}
               <div>
@@ -1416,60 +1339,52 @@ function SpecificationsDialog({
               </div>
             </div>
             {(state.data.attributes || []).length > 0 && (
-              <section className="space-y-4 rounded-xl border p-4">
-                <h3 className="font-bold">{tr("المتغيرات والخصائص")}</h3>
+              <section className="space-y-3">
+                <h3 className="tko-rule">{tr("المتغيرات والخصائص")}</h3>
                 {attributes(state.data, "product")}
               </section>
             )}
             <section className="space-y-3">
-              <h3 className="font-bold">
+              <h3 className="tko-rule">
                 {tr("مكونات التصنيع (")}{state.data.components?.length || 0})
               </h3>
               {state.data.components?.length ? (
                 state.data.components.map((component: any) => (
                   <div
                     key={component.id}
-                    className="rounded-xl border bg-slate-50/70 p-4"
+                    className="tko-step"
                   >
-                    <div className="mb-3 flex items-center gap-3">
-                      {component.product_image ? (
-                        <img
-                          src={component.product_image}
-                          alt=""
-                          className="h-12 w-12 rounded-lg border object-cover"
-                        />
-                      ) : (
-                        <div className="h-12 w-12 rounded-lg border bg-white" />
-                      )}
+                    <div className="flex items-center gap-3">
+                      {component.product_image && <img src={component.product_image} alt="" className="dof-thumb" />}
                       <div className="flex-1">
                         <b>{component.product_name}</b>
                         <p className="text-xs text-muted-foreground">
                           {component.product_code}
                         </p>
                       </div>
-                      <span className="rounded-lg bg-white px-3 py-1 font-semibold shadow-sm">
+                      <span className="text-sm font-bold">
                         {component.quantity}{tr(" × لكل وحدة")}
                       </span>
                     </div>
                     {component.attributes?.length > 0 ? (
-                      <div className="space-y-4 border-t pt-3">
+                      <div className="space-y-3 border-t pt-3">
                         {attributes(component, "component")}
                       </div>
                     ) : (
-                      <p className="text-xs text-muted-foreground">
+                      <p className="tko-note">
                         {tr("لا توجد متغيرات أو خصائص لهذا المكون")}
                       </p>
                     )}
                   </div>
                 ))
               ) : (
-                <div className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">
+                <div className="tko-empty">
                   {tr("لا توجد مكونات تصنيع معرفة لهذا الصنف")}
                 </div>
               )}
             </section>
             {state.error && (
-              <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              <div className="tko-ask is-late tko-late text-sm font-bold">
                 {state.error}
               </div>
             )}
@@ -1479,7 +1394,7 @@ function SpecificationsDialog({
             </Button>
           </div>
         ) : (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-700">
+          <div className="tko-ask is-late tko-late text-sm font-bold">
             {state?.error}
           </div>
         )}

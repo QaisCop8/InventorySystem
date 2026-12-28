@@ -200,7 +200,7 @@ export function HosEmergency() {
       <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-white p-2 dark:bg-slate-950">
         <Siren className="h-5 w-5 text-rose-600" /><b>{tr("الطوارئ والفرز")}</b>
         <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">{tr("بالانتظار")}: {stats.waiting}</span>
-        <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-bold text-sky-800">{tr("قيد المعاينة")}: {stats.inProgress}</span>
+        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-800">{tr("قيد المعاينة")}: {stats.inProgress}</span>
         <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-700">{tr("حرجة (1–2)")}: {stats.critical}</span>
         {stats.overdue > 0 && <span className="flex items-center gap-1 rounded-full bg-rose-600 px-2.5 py-0.5 text-xs font-bold text-white"><AlertTriangle className="h-3 w-3" />{tr("متأخرة عن الهدف")}: {stats.overdue}</span>}
         <span className="grow" />
@@ -220,7 +220,7 @@ export function HosEmergency() {
               <EsiChip level={Number(r.esi)} large />
               <button type="button" className="min-w-48 grow text-start" onClick={() => setOpenRow(r)}>
                 <div className="flex flex-wrap items-center gap-2"><b>{r.full_name}</b><span className="text-xs text-slate-500">{r.mrn} · {genderName(r.gender)} {r.age ?? ""}</span>
-                  <Badge value={r.status} labels={VISIT_STATUS} />{r.admitted && <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-bold text-indigo-700"><BedDouble className="me-1 inline h-3 w-3" />{tr("أُدخل")}</span>}</div>
+                  <Badge value={r.status} labels={VISIT_STATUS} />{r.admitted && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700"><BedDouble className="me-1 inline h-3 w-3" />{tr("أُدخل")}</span>}</div>
                 <div className="text-sm text-slate-700 dark:text-slate-300">{r.chief_complaint}</div>
                 {(r.danger_signs || []).length > 0 && <div className="text-xs font-semibold text-rose-600">{(r.danger_signs as string[]).map((k) => tr(dangerSigns[k]?.label || k)).join(" · ")}</div>}
                 {r.allergies && <div className="text-xs font-bold text-rose-600">{tr("حساسية")}: {r.allergies}</div>}
@@ -243,7 +243,7 @@ export function HosEmergency() {
                   <select className={cn(SELECT_CLASS, `w-40`)} value={r.doctor_id || ""} onChange={(e) => void act({ action: "er_doctor", visit_id: r.visit_id, doctor_id: e.target.value || null }, tr("تم تعيين الطبيب"))}>
                     <option value="">{tr("بلا طبيب")}</option>{setup.doctors.filter((d) => d.is_active).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                   </select>
-                  {r.status === "waiting" && <Button size="sm" className="bg-sky-600 hover:bg-sky-700" onClick={() => void act({ action: "visit_status", visit_id: r.visit_id, status: "in_progress" }, tr("بدأت المعاينة"))}><Play className="me-1 h-4 w-4" />{tr("بدء المعاينة")}</Button>}
+                  {r.status === "waiting" && <Button size="sm" className="bg-emerald-700 hover:bg-emerald-800" onClick={() => void act({ action: "visit_status", visit_id: r.visit_id, status: "in_progress" }, tr("بدأت المعاينة"))}><Play className="me-1 h-4 w-4" />{tr("بدء المعاينة")}</Button>}
                   <Button size="sm" variant="outline" onClick={() => setOpenRow(r)}><Stethoscope className="me-1 h-4 w-4" />{tr("الملف")}</Button>
                   <Button size="sm" variant="outline" title={tr("إعادة الفرز")} onClick={() => { setRetriage(r); setRetriageLevel(Number(r.esi) || 3) }}><Activity className="h-4 w-4" /></Button>
                   {r.status === "in_progress" && <Button size="sm" variant="outline" className="text-emerald-700" onClick={() => void act({ action: "visit_status", visit_id: r.visit_id, status: "done" }, tr("أُنهيت زيارة الطوارئ"))}><CheckCircle2 className="me-1 h-4 w-4" />{tr("إنهاء")}</Button>}

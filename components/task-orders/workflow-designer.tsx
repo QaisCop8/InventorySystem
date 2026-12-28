@@ -5,7 +5,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useToast } from "@/hooks/use-toast"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import PrimeDropdown from "@/components/common/FocusDropdown"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
@@ -16,6 +15,7 @@ import {
   type AssignmentMode, type ConditionOp,
 } from "@/lib/task-orders-shared"
 import type { AppUser, TaskSection, TaskStepType, TaskWorkflow } from "./types"
+import "./task-orders.css"
 
 // مصمم سير العمل المرئي: مخطط الخطوات بطبقات (من البداية إلى النهاية) مع خطوط الانتقالات وشروطها،
 // لوحة خصائص للخطوة المختارة، تحقق حيّ من صحة المخطط، ومحاكاة مسار صنف حسب سماته قبل الحفظ.
@@ -427,19 +427,20 @@ export function WorkflowDesigner({
   const valuesFor = (key: string) => attributes.find((a) => a.key === key)?.values || []
   const simVisited = new Set(simResult?.visited || [])
   const simEdges = new Set(simResult?.edges || [])
+  const conditionCount = transitions.filter((t) => t.condition_op !== "always").length
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-white px-3 py-2.5 dark:bg-slate-900">
+    <div className="tko flex min-w-0 flex-col gap-3">
+      <div className="tko-panel tko-head px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-base font-bold">{tr("مخطط: {0}", workflow.name)}</span>
-          <Badge variant="outline">{tr("الإصدار {0}", workflow.version)}</Badge>
-          {workflow.usage_count > 0 && <Badge className="border-amber-200 bg-amber-50 text-amber-800">{tr("{0} صنف جارٍ عليه", workflow.usage_count)}</Badge>}
-          {readOnly && <Badge className="border-slate-200 bg-slate-100 text-slate-600">{tr("إصدار قديم — للعرض فقط")}</Badge>}
-          {dirty && <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">{tr("تغييرات غير محفوظة")}</Badge>}
+          <h2 className="tko-heading">{tr("مخطط: {0}", workflow.name)}</h2>
+          <span className="tko-note">{tr("الإصدار {0}", workflow.version)}</span>
+          {workflow.usage_count > 0 && <span className="tko-state">{tr("{0} صنف جارٍ عليه", workflow.usage_count)}</span>}
+          {readOnly && <span className="tko-state">{tr("إصدار قديم — للعرض فقط")}</span>}
+          {dirty && <span className="tko-state is-wait">{tr("تغييرات غير محفوظة")}</span>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => setSimOpen((v) => !v)}>
+          <Button variant="outline" size="sm" aria-expanded={simOpen} onClick={() => { setSimOpen((v) => !v); setSimResult(null) }}>
             <FlaskConical className="me-1.5 h-4 w-4" />
             {tr("محاكاة على صنف")}
           </Button>
@@ -451,25 +452,25 @@ export function WorkflowDesigner({
       </div>
 
       {simOpen && (
-        <div className="flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-900 dark:bg-emerald-950/20">
+        <div className="tko-panel flex flex-col gap-3 px-4 py-3">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-bold">{tr("محاكاة مسار صنف")}</span>
-            <button type="button" aria-label={tr("إغلاق")} onClick={() => { setSimOpen(false); setSimResult(null) }} className="rounded p-1 hover:bg-emerald-100">
+            <h3 className="tko-heading">{tr("محاكاة مسار صنف")}</h3>
+            <button type="button" aria-label={tr("إغلاق")} onClick={() => { setSimOpen(false); setSimResult(null) }} className="rounded p-1 hover:bg-muted">
               <X className="h-4 w-4" />
             </button>
           </div>
           {conditionKeys.length === 0 ? (
-            <span className="text-xs text-slate-600">{tr("لا توجد شروط في المخطط — كل الأصناف تسلك نفس المسار")}</span>
+            <span className="tko-note">{tr("لا توجد شروط في المخطط — كل الأصناف تسلك نفس المسار")}</span>
           ) : (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,200px),1fr))] gap-2">
               {conditionKeys.map((key) => (
-                <label key={key} className="flex flex-col gap-1 text-xs text-slate-600">
-                  {key}
+                <label key={key} className="tko-field">
+                  <span className="tko-label">{key}</span>
                   <Input
                     list={`sim-${key}`}
                     value={simValues[key] ?? ""}
                     onChange={(e) => setSimValues((v) => ({ ...v, [key]: e.target.value }))}
-                    className="h-8 bg-white dark:bg-slate-900"
+                    className="h-9"
                   />
                   <datalist id={`sim-${key}`}>{valuesFor(key).map((v) => <option key={v} value={v} />)}</datalist>
                 </label>
@@ -481,13 +482,13 @@ export function WorkflowDesigner({
               {tr("تشغيل المحاكاة")}
             </Button>
             {simResult && (
-              <span className="text-xs text-slate-700 dark:text-slate-200">
+              <span className="text-sm leading-7">
                 {simResult.visited.length === 0
                   ? tr("لا يمكن المحاكاة قبل تصحيح خطوة البداية")
                   : tr("المسار: {0}", simResult.visited.map(stepLabel).join(" ← "))}
                 {simResult.visited.length > 0 && <> · {tr("المدة المتوقعة {0} ساعة", simResult.hours)}</>}
-                {simResult.stuck && <span className="font-semibold text-red-700"> · {tr("يتوقف بعد «{0}»: لم يتحقق أي انتقال", stepLabel(simResult.stuck))}</span>}
-                {simResult.ended && !simResult.stuck && <span className="font-semibold text-emerald-700"> · {tr("يصل إلى النهاية")}</span>}
+                {simResult.stuck && <span className="tko-late font-bold"> · {tr("يتوقف بعد «{0}»: لم يتحقق أي انتقال", stepLabel(simResult.stuck))}</span>}
+                {simResult.ended && !simResult.stuck && <span className="tko-ok font-bold"> · {tr("يصل إلى النهاية")}</span>}
               </span>
             )}
           </div>
@@ -495,16 +496,16 @@ export function WorkflowDesigner({
       )}
 
       <div className="flex flex-wrap items-start gap-3">
-        <div className="flex min-w-0 flex-1 basis-[560px] flex-col gap-3">
+        <div className="flex min-w-0 flex-1 basis-[300px] flex-col gap-3 sm:basis-[520px]">
           {!readOnly && (
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-white px-3 py-2 dark:bg-slate-900">
-              <span className="text-xs text-slate-500">{selected ? tr("أضف بعد «{0}»:", selected.label || "—") : tr("أضف خطوة:")}</span>
+            <div className="tko-panel flex flex-wrap items-center gap-2 px-4 py-2.5">
+              <span className="tko-label">{selected ? tr("أضف بعد «{0}»:", selected.label || "—") : tr("أضف خطوة:")}</span>
               {stepTypes.filter((t) => t.is_active !== false).map((type) => (
                 <button
                   key={type.code}
                   type="button"
                   onClick={() => addStep(type.code, selected?.key ?? null)}
-                  className="flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 dark:text-slate-200"
+                  className="tko-choice flex items-center gap-1"
                 >
                   <Plus className="h-3 w-3" />
                   {type.name}
@@ -513,33 +514,32 @@ export function WorkflowDesigner({
             </div>
           )}
 
-          <div
-            className="overflow-auto rounded-xl border bg-white dark:bg-slate-900"
-            style={{ backgroundImage: "radial-gradient(rgba(148,163,184,.35) 1px, transparent 1px)", backgroundSize: "18px 18px" }}
-          >
-            <div ref={innerRef} className="relative flex min-h-[320px] w-max min-w-full items-center gap-16 p-6">
+          <div className="tko-panel wfd-canvas">
+            {/* مسافة أوسع بين الأعمدة عند وجود شروط حتى يظهر نص الشرط كاملاً بين الخطوتين */}
+            <div ref={innerRef} className={cn("relative flex min-h-[320px] w-max min-w-full items-center p-6", conditionCount > 0 ? "gap-[148px]" : "gap-16")}>
               <svg className="pointer-events-none absolute inset-0" width={canvasSize.w} height={canvasSize.h} aria-hidden>
                 <defs>
-                  {(["slate", "blue", "amber", "green"] as const).map((c) => (
-                    <marker key={c} id={`wf-arrow-${c}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                      <path d="M 0 0 L 10 5 L 0 10 z" fill={{ slate: "#94a3b8", blue: "#2563eb", amber: "#d97706", green: "#059669" }[c]} />
+                  {(["always", "if", "else", "path"] as const).map((kind) => (
+                    <marker key={kind} id={`wf-arrow-${workflow.id}-${kind}`} viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
+                      <path d="M 0 0 L 10 5 L 0 10 z" className={cn("wfd-tip", `is-${kind}`)} />
                     </marker>
                   ))}
                 </defs>
                 {paths.map((p) => {
                   const t = transitions.find((x) => x.uid === p.uid)
                   if (!t) return null
-                  const color = simEdges.has(t.uid) ? "green" : t.condition_op === "else" ? "amber" : t.condition_op === "always" ? "slate" : "blue"
-                  const stroke = { slate: "#94a3b8", blue: "#2563eb", amber: "#d97706", green: "#059669" }[color]
+                  const kind = simEdges.has(t.uid) ? "path" : t.condition_op === "else" ? "else" : t.condition_op === "always" ? "always" : "if"
                   return (
                     <path
                       key={p.uid}
                       d={p.d}
-                      fill="none"
-                      stroke={stroke}
-                      strokeWidth={simEdges.has(t.uid) || (selectedKey && (t.from_key === selectedKey || t.to_key === selectedKey)) ? 2.5 : 1.6}
-                      strokeDasharray={t.condition_op === "else" ? "6 4" : undefined}
-                      markerEnd={`url(#wf-arrow-${color})`}
+                      className={cn(
+                        "wfd-line",
+                        `is-${kind}`,
+                        simResult && kind !== "path" && "is-off",
+                        selectedKey && (t.from_key === selectedKey || t.to_key === selectedKey) && "is-near",
+                      )}
+                      markerEnd={`url(#wf-arrow-${workflow.id}-${kind})`}
                     />
                   )
                 })}
@@ -549,21 +549,14 @@ export function WorkflowDesigner({
                 const text = t ? conditionText(t) : null
                 if (!t || !text) return null
                 return (
-                  <span
-                    key={`label-${p.uid}`}
-                    className={cn(
-                      "pointer-events-none absolute z-10 max-w-[160px] -translate-x-1/2 -translate-y-1/2 truncate rounded-md border bg-white px-1.5 py-0.5 text-[10px] font-semibold shadow-sm dark:bg-slate-900",
-                      t.condition_op === "else" ? "border-amber-200 text-amber-800" : "border-emerald-200 text-emerald-800",
-                    )}
-                    style={{ left: p.mx, top: p.my }}
-                  >
+                  <span key={`label-${p.uid}`} className={cn("wfd-cond", t.condition_op === "else" && "is-else")} style={{ left: p.mx, top: p.my }}>
                     {text}
                   </span>
                 )
               })}
 
               {steps.length === 0 && (
-                <div className="w-full py-12 text-center text-sm text-slate-400">{tr("المخطط فارغ — أضف أول خطوة من الأعلى")}</div>
+                <div className="tko-empty w-full">{tr("المخطط فارغ — أضف أول خطوة من الأعلى")}</div>
               )}
               {columns.map((column, index) => (
                 <div key={index} className="relative z-10 flex flex-col gap-6">
@@ -585,29 +578,23 @@ export function WorkflowDesigner({
                         <button
                           type="button"
                           onClick={() => setSelectedKey(key)}
+                          aria-pressed={selectedKey === key}
                           className={cn(
-                            "flex w-[190px] flex-col gap-1 rounded-xl border bg-white p-2.5 text-start shadow-sm transition hover:shadow-md dark:bg-slate-900",
-                            selectedKey === key && "border-emerald-500 ring-2 ring-emerald-200",
-                            issueKeys.has(key) && selectedKey !== key && "border-red-300",
-                            simResult && (simVisited.has(key) ? "border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/30" : "opacity-50"),
+                            "wfd-node",
+                            issueKeys.has(key) && "is-bad",
+                            simResult && (simVisited.has(key) ? "is-path" : "is-off"),
+                            selectedKey === key && "is-on",
                           )}
                         >
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="truncate text-[10px] font-semibold text-emerald-700">{typeName(s.step_type)}</span>
-                            <span className="flex gap-1">
-                              {isStart && <span className="rounded bg-slate-900 px-1.5 text-[10px] font-bold text-white">{tr("بداية")}</span>}
-                              {isEnd && <span className="rounded bg-emerald-700 px-1.5 text-[10px] font-bold text-white">{tr("نهاية")}</span>}
-                            </span>
-                          </div>
-                          <span className={cn("truncate text-sm font-bold", !s.label && "text-red-600")}>{s.label || tr("بدون اسم")}</span>
-                          <span className="truncate text-xs text-slate-500">{sectionName(s.section_id) || tr("بلا قسم")}</span>
-                          <div className="flex flex-wrap items-center gap-1 text-[10px] text-slate-500">
-                            {s.sla_hours && <span className="rounded bg-slate-100 px-1 dark:bg-slate-800">{tr("{0} س", s.sla_hours)}</span>}
-                            {s.assignment_type !== "all" && assign && <span className="truncate rounded bg-emerald-50 px-1 text-emerald-700">{tr(assign.label)}</span>}
-                            {incoming > 1 && (
-                              <span className="rounded bg-emerald-50 px-1 text-emerald-700">{s.join_type === "and" ? tr("التقاء: الكل") : tr("التقاء: أول وصول")}</span>
-                            )}
-                          </div>
+                          <span className="flex items-baseline justify-between gap-2">
+                            <span className="tko-note truncate">{typeName(s.step_type)}</span>
+                            {(isStart || isEnd) && <span className="wfd-edge">{[isStart && tr("بداية"), isEnd && tr("نهاية")].filter(Boolean).join(" · ")}</span>}
+                          </span>
+                          <span className={cn("line-clamp-2 text-[15px] font-bold leading-6", !s.label && "tko-late")}>{s.label || tr("بدون اسم")}</span>
+                          <span className={cn("truncate text-[13px]", !sectionName(s.section_id) && "tko-late")}>{sectionName(s.section_id) || tr("بلا قسم")}</span>
+                          {s.sla_hours && <span className="tko-note">{tr("المدة {0} ساعة", s.sla_hours)}</span>}
+                          {s.assignment_type !== "all" && assign && <span className="tko-note">{tr(assign.label)}</span>}
+                          {incoming > 1 && <span className="tko-note">{s.join_type === "and" ? tr("التقاء: الكل") : tr("التقاء: أول وصول")}</span>}
                         </button>
                       </div>
                     )
@@ -617,9 +604,9 @@ export function WorkflowDesigner({
             </div>
           </div>
 
-          <div className="flex flex-col gap-1.5 rounded-xl border bg-white p-3 dark:bg-slate-900">
+          <div className="tko-panel flex flex-col gap-1.5 px-4 py-3">
             {issues.length === 0 ? (
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+              <span className="tko-ok flex items-center gap-1.5 text-sm font-bold">
                 <CheckCircle2 className="h-4 w-4" />
                 {tr("المخطط صالح: بداية واحدة، بلا حلقات، وكل الخطوات مرتبطة")}
               </span>
@@ -629,9 +616,9 @@ export function WorkflowDesigner({
                   key={i}
                   type="button"
                   onClick={() => issue.key && setSelectedKey(issue.key)}
-                  className={cn("flex items-start gap-1.5 text-start text-xs", issue.level === "error" ? "text-red-700" : "text-amber-700")}
+                  className={cn("flex items-start gap-1.5 text-start text-[13.5px] leading-6", issue.level === "error" ? "tko-late" : "tko-wait")}
                 >
-                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <AlertTriangle className="mt-1 h-4 w-4 shrink-0" />
                   {issue.text}
                 </button>
               ))
@@ -639,27 +626,27 @@ export function WorkflowDesigner({
           </div>
         </div>
 
-        <aside className="flex w-full flex-col gap-4 rounded-xl border bg-white p-3 dark:bg-slate-900 xl:w-[360px] xl:shrink-0">
+        <aside className="tko-panel file-filters w-full px-4 py-3 xl:w-[350px] xl:shrink-0">
           {!selected ? (
-            <div className="py-10 text-center text-sm text-slate-400">{tr("اختر خطوة من المخطط لتعديل خصائصها")}</div>
+            <div className="tko-empty">{tr("اختر خطوة من المخطط لتعديل خصائصها")}</div>
           ) : (
-            <fieldset disabled={readOnly} className="flex flex-col gap-4">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="truncate text-sm font-bold">{tr("خطوة: {0}", selected.label || tr("بدون اسم"))}</h3>
+            <fieldset disabled={readOnly} className="flex min-w-0 flex-col gap-3.5">
+              <div className="tko-rule flex items-center justify-between gap-2">
+                <h3 className="tko-heading truncate">{tr("خطوة: {0}", selected.label || tr("بدون اسم"))}</h3>
                 {!readOnly && (
                   <Button size="icon" variant="ghost" aria-label={tr("حذف الخطوة")} onClick={() => setDeleteKey(selected.key)}>
-                    <Trash2 className="h-4 w-4 text-red-600" />
+                    <Trash2 className="h-4 w-4 tko-late" />
                   </Button>
                 )}
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
-                <label className="col-span-2 flex flex-col gap-1 text-xs text-slate-500">
-                  {tr("اسم الخطوة")}
+                <label className="col-span-2 tko-field">
+                  <span className="tko-label">{tr("اسم الخطوة")}</span>
                   <Input value={selected.label} onChange={(e) => updateStep(selected.key, { label: e.target.value })} className="h-9" />
                 </label>
-                <div className="col-span-2 flex flex-col gap-1 text-xs text-slate-500">
-                  {tr("القسم")}
+                <div className="col-span-2 tko-field">
+                  <span className="tko-label">{tr("القسم")}</span>
                   <div className="invoice-currency-dropdown-wrap">
                     <PrimeDropdown
                       value={selected.section_id ? Number(selected.section_id) : null}
@@ -679,8 +666,8 @@ export function WorkflowDesigner({
                     />
                   </div>
                 </div>
-                <div className="flex flex-col gap-1 text-xs text-slate-500">
-                  {tr("نوع الخطوة")}
+                <div className="tko-field">
+                  <span className="tko-label">{tr("نوع الخطوة")}</span>
                   <div className="invoice-currency-dropdown-wrap">
                     <PrimeDropdown
                       value={selected.step_type}
@@ -694,12 +681,12 @@ export function WorkflowDesigner({
                     />
                   </div>
                 </div>
-                <label className="flex flex-col gap-1 text-xs text-slate-500">
-                  {tr("المدة المتوقعة (ساعة)")}
+                <label className="tko-field">
+                  <span className="tko-label">{tr("المدة المتوقعة (ساعة)")}</span>
                   <Input type="number" min={0} max={999} value={selected.sla_hours} onChange={(e) => updateStep(selected.key, { sla_hours: e.target.value })} className="h-9" />
                 </label>
-                <div className="col-span-2 flex flex-col gap-1 text-xs text-slate-500">
-                  {tr("التعيين")}
+                <div className="col-span-2 tko-field">
+                  <span className="tko-label">{tr("التعيين")}</span>
                   <div className="invoice-currency-dropdown-wrap">
                     <PrimeDropdown
                       value={selected.assignment_type}
@@ -714,8 +701,8 @@ export function WorkflowDesigner({
                   </div>
                 </div>
                 {selected.assignment_type === "specific" && (
-                  <div className="col-span-2 flex flex-col gap-1 text-xs text-slate-500">
-                    {tr("المستخدم")}
+                  <div className="col-span-2 tko-field">
+                    <span className="tko-label">{tr("المستخدم")}</span>
                     <div className="invoice-currency-dropdown-wrap">
                       <PrimeDropdown
                         value={selected.assigned_user_id || null}
@@ -734,13 +721,13 @@ export function WorkflowDesigner({
               </div>
 
               {selectedIncoming > 1 && (
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-xs font-semibold">{tr("عند التقاء أكثر من فرع")}</span>
+                <div className="wfd-group">
+                  <span className="tko-label">{tr("عند التقاء أكثر من فرع")}</span>
                   {[
                     { value: "and", label: tr("انتظار اكتمال كل الفروع") },
                     { value: "or", label: tr("البدء عند وصول أول فرع") },
                   ].map((o) => (
-                    <label key={o.value} className="flex items-center gap-2 text-xs">
+                    <label key={o.value} className="tko-check">
                       <input
                         type="radio"
                         name={`join-${selected.key}`}
@@ -753,10 +740,10 @@ export function WorkflowDesigner({
                 </div>
               )}
 
-              <div className="flex flex-col gap-2">
-                <span className="text-xs font-semibold">{tr("عند تجاوز المدة المتوقعة")}</span>
-                {!selected.sla_hours && <span className="text-[11px] text-amber-700">{tr("حدد المدة المتوقعة أولاً ليعمل التصعيد")}</span>}
-                <label className="flex items-center gap-2 text-xs">
+              <div className="wfd-group">
+                <span className="tko-label">{tr("عند تجاوز المدة المتوقعة")}</span>
+                {!selected.sla_hours && <span className="tko-wait text-[13px]">{tr("حدد المدة المتوقعة أولاً ليعمل التصعيد")}</span>}
+                <label className="tko-check">
                   <Checkbox
                     checked={selected.sla_actions.includes("notify_assignee")}
                     onCheckedChange={(c) => updateStep(selected.key, { sla_actions: c === true ? [...new Set([...selected.sla_actions, "notify_assignee"])] : selected.sla_actions.filter((a) => a !== "notify_assignee") })}
@@ -771,8 +758,8 @@ export function WorkflowDesigner({
                 ).map((level) => {
                   const on = selected.sla_actions.includes(level.action)
                   return (
-                    <div key={level.action} className="flex flex-wrap items-center gap-2 text-xs">
-                      <label className="flex items-center gap-2">
+                    <div key={level.action} className="flex flex-wrap items-center gap-2">
+                      <label className="tko-check">
                         <Checkbox
                           checked={on}
                           onCheckedChange={(c) =>
@@ -784,7 +771,7 @@ export function WorkflowDesigner({
                         {level.label}
                       </label>
                       {on && (
-                        <span className="flex items-center gap-1 text-slate-500">
+                        <span className="tko-note flex items-center gap-1.5">
                           {tr("بعد")}
                           <Input
                             type="number"
@@ -801,19 +788,19 @@ export function WorkflowDesigner({
                 })}
               </div>
 
-              <div className="flex flex-col gap-2">
-                <span className="text-xs font-semibold">{tr("قبل إنهاء الخطوة")}</span>
-                <label className="flex items-center gap-2 text-xs">
+              <div className="wfd-group">
+                <span className="tko-label">{tr("قبل إنهاء الخطوة")}</span>
+                <label className="tko-check">
                   <Checkbox checked={selected.require_done_qty} onCheckedChange={(c) => updateStep(selected.key, { require_done_qty: c === true })} />
                   {tr("تسجيل الكمية المنجزة إجباري")}
                 </label>
-                {selectedType?.attachment_required && <span className="text-[11px] text-slate-500">• {tr("إرفاق ملف إجباري (من نوع الخطوة)")}</span>}
-                {selectedType?.print_barcode && <span className="text-[11px] text-slate-500">• {tr("طباعة باركود الأصناف (من نوع الخطوة)")}</span>}
-                {selectedType?.show_all_items && <span className="text-[11px] text-slate-500">• {tr("تعرض كل أصناف الطلبية معاً (من نوع الخطوة)")}</span>}
+                {selectedType?.attachment_required && <span className="tko-note">{tr("إرفاق ملف إجباري (من نوع الخطوة)")}</span>}
+                {selectedType?.print_barcode && <span className="tko-note">{tr("طباعة باركود الأصناف (من نوع الخطوة)")}</span>}
+                {selectedType?.show_all_items && <span className="tko-note">{tr("تعرض كل أصناف الطلبية معاً (من نوع الخطوة)")}</span>}
               </div>
 
-              <div className="flex flex-col gap-2">
-                <span className="text-xs font-semibold">{tr("أسباب الإيقاف المسموحة")}</span>
+              <div className="wfd-group">
+                <span className="tko-label">{tr("أسباب الإيقاف المسموحة")}</span>
                 <div className="flex flex-wrap gap-1.5">
                   {HOLD_REASONS.map((r) => {
                     const on = selected.hold_reasons.includes(r.code)
@@ -826,43 +813,41 @@ export function WorkflowDesigner({
                             hold_reasons: on ? selected.hold_reasons.filter((c) => c !== r.code) : [...selected.hold_reasons, r.code],
                           })
                         }
-                        className={cn(
-                          "rounded-full border px-2.5 py-1 text-[11px] font-semibold",
-                          on ? "border-emerald-300 bg-emerald-50 text-emerald-700" : "border-slate-200 text-slate-600",
-                        )}
+                        aria-pressed={on}
+                        className="tko-choice"
                       >
                         {tr(r.label)}
                       </button>
                     )
                   })}
                 </div>
-                <span className="text-[11px] text-slate-400">{tr("بدون اختيار = كل الأسباب مسموحة")}</span>
+                <span className="tko-note">{tr("بدون اختيار = كل الأسباب مسموحة")}</span>
               </div>
 
-              <div className="flex flex-col gap-2">
-                <span className="text-xs font-semibold">{tr("الانتقالات الخارجة")}</span>
-                {selectedOutgoing.length === 0 && <span className="text-[11px] text-slate-400">{tr("لا انتقالات — هذه خطوة نهاية")}</span>}
+              <div className="wfd-group">
+                <span className="tko-label">{tr("الانتقالات الخارجة")}</span>
+                {selectedOutgoing.length === 0 && <span className="tko-note">{tr("لا انتقالات — هذه خطوة نهاية")}</span>}
                 {selectedOutgoing.map((t) => (
-                  <div key={t.uid} className="flex flex-col gap-1.5 rounded-lg border p-2">
+                  <div key={t.uid} className="tko-ask">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-xs text-slate-500">{tr("إلى")}</span>
+                      <span className="tko-label">{tr("إلى")}</span>
                       <select
                         value={t.to_key}
                         onChange={(e) => mutateTransitions((list) => list.map((x) => (x.uid === t.uid ? { ...x, to_key: e.target.value } : x)))}
-                        className="h-8 min-w-0 flex-1 rounded-md border bg-transparent px-2 text-xs"
+                        className="tko-select flex-1"
                       >
                         {steps.filter((s) => s.key !== selected.key).map((s) => (
                           <option key={s.key} value={s.key}>{s.label || tr("بدون اسم")}</option>
                         ))}
                       </select>
                       <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={tr("حذف الانتقال")} onClick={() => mutateTransitions((list) => list.filter((x) => x.uid !== t.uid))}>
-                        <Trash2 className="h-3.5 w-3.5 text-red-600" />
+                        <Trash2 className="h-3.5 w-3.5 tko-late" />
                       </Button>
                     </div>
                     <select
                       value={t.condition_op}
                       onChange={(e) => mutateTransitions((list) => list.map((x) => (x.uid === t.uid ? { ...x, condition_op: e.target.value as DesignerTransition["condition_op"] } : x)))}
-                      className="h-8 rounded-md border bg-transparent px-2 text-xs"
+                      className="tko-select"
                     >
                       <option value="always">{tr("دائماً")}</option>
                       {CONDITION_OPS.map((o) => (
@@ -876,7 +861,7 @@ export function WorkflowDesigner({
                           value={t.condition_key}
                           placeholder={tr("السمة")}
                           onChange={(e) => mutateTransitions((list) => list.map((x) => (x.uid === t.uid ? { ...x, condition_key: e.target.value } : x)))}
-                          className="h-8 text-xs"
+                          className="h-9"
                         />
                         <datalist id={`attr-keys-${t.uid}`}>{attributes.map((a) => <option key={a.key} value={a.key} />)}</datalist>
                         <Input
@@ -884,7 +869,7 @@ export function WorkflowDesigner({
                           value={t.condition_value}
                           placeholder={tr("القيمة")}
                           onChange={(e) => mutateTransitions((list) => list.map((x) => (x.uid === t.uid ? { ...x, condition_value: e.target.value } : x)))}
-                          className="h-8 text-xs"
+                          className="h-9"
                         />
                         <datalist id={`attr-values-${t.uid}`}>{valuesFor(t.condition_key).map((v) => <option key={v} value={v} />)}</datalist>
                       </div>

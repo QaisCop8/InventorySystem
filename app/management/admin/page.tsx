@@ -421,7 +421,7 @@ export default function ManagementAdminPage() {
       <div dir={appDir()} className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 px-4 text-center">
         <ShieldAlert className="h-12 w-12 text-red-400" />
         <p className="text-slate-600">{tr("لا تملك صلاحية الوصول لهذه الصفحة")}</p>
-        <Link href="/management/companies" className="text-sm text-violet-600 hover:underline">
+        <Link href="/management/companies" className="text-sm text-emerald-700 hover:underline">
           {tr("العودة لشركاتي")}
         </Link>
       </div>
@@ -438,7 +438,7 @@ export default function ManagementAdminPage() {
               type="button"
               onClick={() => void refreshAll()}
               disabled={refreshing}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200 bg-white px-3 py-1.5 text-sm font-medium text-violet-700 transition hover:bg-violet-50 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-sm font-medium text-emerald-700 transition hover:bg-emerald-50 disabled:opacity-60"
             >
               <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
               {tr("تحديث")}
@@ -452,19 +452,19 @@ export default function ManagementAdminPage() {
         <div className="mb-6 flex gap-2 overflow-x-auto border-b border-slate-200">
           <button
             onClick={() => setTab("pending")}
-            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium ${tab === "pending" ? "border-b-2 border-violet-600 text-violet-700" : "text-slate-500"}`}
+            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium ${tab === "pending" ? "border-b-2 border-emerald-600 text-emerald-700" : "text-slate-500"}`}
           >
             {tr("الشركات بانتظار الموافقة")}
           </button>
           <button
             onClick={() => setTab("companies")}
-            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium ${tab === "companies" ? "border-b-2 border-violet-600 text-violet-700" : "text-slate-500"}`}
+            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium ${tab === "companies" ? "border-b-2 border-emerald-600 text-emerald-700" : "text-slate-500"}`}
           >
             {tr("الشركات")}
           </button>
           <button
             onClick={() => setTab("licenses")}
-            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium ${tab === "licenses" ? "border-b-2 border-violet-600 text-violet-700" : "text-slate-500"}`}
+            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium ${tab === "licenses" ? "border-b-2 border-emerald-600 text-emerald-700" : "text-slate-500"}`}
           >
             {tr("طلبات الترخيص")}
             {allCompanies.reduce((sum, company) => sum + Number(company.pending_license_requests || 0), 0) > 0 && (
@@ -475,49 +475,49 @@ export default function ManagementAdminPage() {
           </button>
           <button
             onClick={() => setTab("users")}
-            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium ${tab === "users" ? "border-b-2 border-violet-600 text-violet-700" : "text-slate-500"}`}
+            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium ${tab === "users" ? "border-b-2 border-emerald-600 text-emerald-700" : "text-slate-500"}`}
           >
             {tr("المستخدمون")}
           </button>
           <button
             onClick={() => setTab("login-report")}
-            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium ${tab === "login-report" ? "border-b-2 border-violet-600 text-violet-700" : "text-slate-500"}`}
+            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium ${tab === "login-report" ? "border-b-2 border-emerald-600 text-emerald-700" : "text-slate-500"}`}
           >
             {tr("سجل الدخول")}
           </button>
           <button
             onClick={() => setTab("site-activity")}
-            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium ${tab === "site-activity" ? "border-b-2 border-violet-600 text-violet-700" : "text-slate-500"}`}
+            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium ${tab === "site-activity" ? "border-b-2 border-emerald-600 text-emerald-700" : "text-slate-500"}`}
           >
             {tr("سجل الدخول للموقع")}
           </button>
           <button
             onClick={() => setTab("permissions")}
-            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium ${tab === "permissions" ? "border-b-2 border-violet-600 text-violet-700" : "text-slate-500"}`}
+            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium ${tab === "permissions" ? "border-b-2 border-emerald-600 text-emerald-700" : "text-slate-500"}`}
           >
             {tr("تعريف الصلاحيات")}
           </button>
           <button
             onClick={() => setTab("pricing")}
-            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium ${tab === "pricing" ? "border-b-2 border-violet-600 text-violet-700" : "text-slate-500"}`}
+            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium ${tab === "pricing" ? "border-b-2 border-emerald-600 text-emerald-700" : "text-slate-500"}`}
           >
             {tr("الأسعار")}
           </button>
           <button
             onClick={() => setTab("feature-requests")}
-            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium ${tab === "feature-requests" ? "border-b-2 border-violet-600 text-violet-700" : "text-slate-500"}`}
+            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium ${tab === "feature-requests" ? "border-b-2 border-emerald-600 text-emerald-700" : "text-slate-500"}`}
           >
             {tr("بريد الرسائل والتحسينات")}
           </button>
           <button
             onClick={() => setTab("remote-instances")}
-            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium ${tab === "remote-instances" ? "border-b-2 border-violet-600 text-violet-700" : "text-slate-500"}`}
+            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium ${tab === "remote-instances" ? "border-b-2 border-emerald-600 text-emerald-700" : "text-slate-500"}`}
           >
             {tr("الخوادم المحلية")}
           </button>
           <button
             onClick={() => setTab("backups")}
-            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium ${tab === "backups" ? "border-b-2 border-violet-600 text-violet-700" : "text-slate-500"}`}
+            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium ${tab === "backups" ? "border-b-2 border-emerald-600 text-emerald-700" : "text-slate-500"}`}
           >
             {tr("النسخ الاحتياطي")}
           </button>
@@ -533,7 +533,7 @@ export default function ManagementAdminPage() {
 
         {tab === "pending" &&
           (companies.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-slate-400">{tr("لا توجد شركات بانتظار الموافقة")}</div>
+            <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-slate-400">{tr("لا توجد شركات بانتظار الموافقة")}</div>
           ) : (
             <div className="space-y-3">
               {companies.map((company) => (
@@ -570,7 +570,7 @@ export default function ManagementAdminPage() {
 
         {tab === "companies" &&
           (allCompanies.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-slate-400">{tr("لا توجد شركات")}</div>
+            <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-slate-400">{tr("لا توجد شركات")}</div>
           ) : (
             <div className="space-y-3">
               {allCompanies.map((company) => {
@@ -582,8 +582,8 @@ export default function ManagementAdminPage() {
                   pending: [tr("بانتظار الموافقة"), "bg-amber-50 text-amber-700 ring-amber-200"],
                   rejected: [tr("مرفوضة"), "bg-rose-50 text-rose-700 ring-rose-200"],
                   stopped: [tr("موقوفة"), "bg-slate-100 text-slate-700 ring-slate-200"],
-                  awaiting_payment: [tr("بانتظار الدفع"), "bg-sky-50 text-sky-700 ring-sky-200"],
-                  provisioning: [tr("قيد التجهيز"), "bg-violet-50 text-violet-700 ring-violet-200"],
+                  awaiting_payment: [tr("بانتظار الدفع"), "bg-slate-50 text-slate-700 ring-slate-200"],
+                  provisioning: [tr("قيد التجهيز"), "bg-emerald-700 text-white"],
                   provisioning_failed: [tr("تعذّر التجهيز"), "bg-rose-50 text-rose-700 ring-rose-200"],
                 }
                 const [statusLabel, statusTone] = statusMeta[company.status] || [String(company.status), "bg-slate-100 text-slate-700 ring-slate-200"]
@@ -608,7 +608,7 @@ export default function ManagementAdminPage() {
                         </div>
                       )}
                       <div className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-inset ring-slate-200">
-                        <Database className="h-3.5 w-3.5 text-violet-600" />
+                        <Database className="h-3.5 w-3.5 text-emerald-700" />
                         {tr("مساحة قاعدة البيانات: ")}<span dir="ltr" className="font-semibold tabular-nums text-slate-800">{formatDatabaseStorage(company.storage_bytes)}</span>
                       </div>
                       {company.expiry_date && (
@@ -645,7 +645,7 @@ export default function ManagementAdminPage() {
                       {expired && (
                         <Button
                           size="sm"
-                          className="gap-1 bg-violet-600 text-white hover:bg-violet-700"
+                          className="gap-1 bg-emerald-700 text-white hover:bg-emerald-800"
                           disabled={subscriptionBusyId === company.id}
                           onClick={() => handleSubscriptionAction(company.id, "extend")}
                         >
@@ -666,7 +666,7 @@ export default function ManagementAdminPage() {
 
         {tab === "users" &&
           (users.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-slate-400">{tr("لا يوجد مستخدمون")}</div>
+            <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-slate-400">{tr("لا يوجد مستخدمون")}</div>
           ) : (
             <div className="space-y-3">
               {users.map((user) => (
@@ -675,7 +675,7 @@ export default function ManagementAdminPage() {
                     <div className="flex items-center gap-2 font-semibold text-slate-800">
                       {user.full_name}
                       {user.is_platform_admin && (
-                        <span className="rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700 ring-1 ring-inset ring-violet-200">
+                        <span className="rounded-full bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700 ring-1 ring-inset ring-slate-200">
                           {tr("مسؤول الموقع")}
                         </span>
                       )}
@@ -695,7 +695,7 @@ export default function ManagementAdminPage() {
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                  <Button size="sm" variant="outline" className="gap-1 border-violet-200 text-violet-700 hover:bg-violet-50" onClick={() => setPasswordUser(user)}>
+                  <Button size="sm" variant="outline" className="gap-1 border-emerald-200 text-emerald-700 hover:bg-emerald-50" onClick={() => setPasswordUser(user)}>
                     <KeyRound className="h-4 w-4" />{tr(" تغيير كلمة المرور")}
                   </Button>
                   <Button
@@ -726,7 +726,7 @@ export default function ManagementAdminPage() {
 
         {tab === "permissions" && (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
               <h2 className="mb-3 font-semibold text-slate-800">{tr("الفئات (")}{accessCategories.length})</h2>
               <div className="mb-3 flex gap-2">
                 <input
@@ -784,7 +784,7 @@ export default function ManagementAdminPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
               <h2 className="mb-3 font-semibold text-slate-800">{tr("الصلاحيات (")}{accessDefinitions.length})</h2>
               <div className="mb-3 space-y-2">
                 <input

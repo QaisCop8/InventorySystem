@@ -130,7 +130,7 @@ export function HosPharmacy() {
               <button key={row.prescription_id} type="button" onClick={() => void open(row)}
                 className={`mb-1 flex w-full flex-col rounded-lg border px-2 py-2 text-start ${selected?.prescription_id === row.prescription_id ? "border-teal-500 bg-teal-50 dark:bg-teal-950" : "border-transparent hover:bg-slate-50 dark:hover:bg-slate-900"}`}>
                 <span className="flex items-center gap-2"><b className="truncate text-sm">{row.patient_name}</b><span className="grow" />
-                  <span className={`rounded px-1.5 text-[11px] ${row.kind === "inpatient" ? "bg-sky-100 text-sky-800" : "bg-slate-100 text-slate-700"}`}>{row.kind === "inpatient" ? `${row.ward_name || ""} / ${row.bed_code || ""}` : tr("عيادة")}</span></span>
+                  <span className={`rounded px-1.5 text-[11px] ${row.kind === "inpatient" ? "bg-slate-100 text-slate-800" : "bg-slate-100 text-slate-700"}`}>{row.kind === "inpatient" ? `${row.ward_name || ""} / ${row.bed_code || ""}` : tr("عيادة")}</span></span>
                 <span className="text-[11px] text-slate-500">{row.mrn} · {row.admission_no || row.visit_no} · {row.doctor_name} · {fmtDateTime(row.created_at)}</span>
                 <span className="truncate text-[11px] text-slate-700">{row.items.map((i: Row) => i.drug_name).join("، ")}</span>
               </button>

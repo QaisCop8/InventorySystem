@@ -120,7 +120,7 @@ export function PatientDialog({ open, patientId, ids = [], onClose, onSaved }: {
               {form.id ? <span className="rounded-full bg-slate-100 px-2 py-0.5 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">{tr("ملف")} <bdi dir="ltr">{form.mrn}</bdi></span>
                 : <span className="rounded-full bg-slate-100 px-2 py-0.5 font-bold text-slate-600 dark:bg-slate-800">{tr("جديد")}</span>}
               {form.id && !form.is_active && <span className="rounded-full bg-rose-100 px-2 py-0.5 font-bold text-rose-700">{tr("موقوف")}</span>}
-              <span className="rounded-full bg-sky-100 px-2 py-0.5 font-bold text-sky-800">{insurer ? insurer.name : tr("نقدي")}</span>
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 font-bold text-slate-800">{insurer ? insurer.name : tr("نقدي")}</span>
               {alert && <span className="flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 font-bold text-rose-700 ring-1 ring-rose-200"><AlertTriangle className="h-3 w-3" />{tr("حساسية")}</span>}
             </div>
           </div>

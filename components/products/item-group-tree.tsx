@@ -133,7 +133,7 @@ export function ItemGroupTree<T extends TreeItemGroup>({
       <div key={id}>
         <ContextMenu>
           <ContextMenuTrigger asChild>
-            <div className={`flex min-h-7 min-w-0 items-center gap-1 rounded-sm px-1 ${isSelected ? "bg-emerald-100 text-emerald-900 ring-1 ring-emerald-300" : isCurrent ? "bg-sky-50 ring-1 ring-sky-300" : "hover:bg-slate-100"}`} style={{ paddingInlineEnd: `${depth * 13}px` }}>
+            <div className={`flex min-h-7 min-w-0 items-center gap-1 rounded-sm px-1 ${isSelected ? "bg-emerald-100 text-emerald-900 ring-1 ring-emerald-300" : isCurrent ? "bg-slate-50 ring-1 ring-slate-200" : "hover:bg-slate-100"}`} style={{ paddingInlineEnd: `${depth * 13}px` }}>
               <button
                 type="button"
                 className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[2px] border border-slate-400 bg-white text-slate-700 ${hasChildren ? "visible" : "invisible"}`}

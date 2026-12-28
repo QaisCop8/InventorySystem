@@ -19,7 +19,7 @@ function passwordStrength(password: string) {
   return [
     { score: 1, label: tr("ضعيفة"), color: "bg-rose-400" },
     { score: 2, label: tr("مقبولة"), color: "bg-amber-400" },
-    { score: 3, label: tr("جيدة"), color: "bg-lime-500" },
+    { score: 3, label: tr("جيدة"), color: "bg-emerald-400" },
     { score: 4, label: tr("قوية"), color: "bg-emerald-600" },
   ][level - 1]
 }

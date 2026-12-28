@@ -50,7 +50,7 @@ export function ReportHeader({ title, description, category = "التقارير"
   }, [canUseReportAction])
 
   return <header className="report-header">
-    <div className="report-heading"><span className="report-heading-icon"><Icon size={22} aria-hidden="true"/></span><div><span className="report-category">{category}</span><h1>{title}</h1>{description && <p>{description}</p>}</div></div>
+    <div className="report-heading"><span className="report-heading-icon"><Icon size={22} aria-hidden="true"/></span><div><span className="report-category">{tr(category)}</span><h1>{title}</h1>{description && <p>{description}</p>}</div></div>
     <div ref={actionsRef} className="report-header-actions print:hidden">{actions}<ReportShareButton /></div>
   </header>
 }

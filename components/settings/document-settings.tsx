@@ -400,7 +400,7 @@ export default function DocumentSettings() {
                       <Label htmlFor="requireExpiryDate">{tr("تاريخ الصلاحية مطلوب")}</Label>
                     </div>
                   </div>
-                  <div className="text-sm text-gray-600 p-3 bg-blue-50 rounded-lg">
+                  <div className="text-sm text-gray-600 p-3 bg-slate-50 rounded-lg">
                     <p>
                       <strong>{tr("ملاحظة:")}</strong>
                     </p>
@@ -648,7 +648,7 @@ export default function DocumentSettings() {
               <Button type="button" variant="outline" onClick={handleResetToDefault}>
                 {tr("استعادة الافتراضي")}
               </Button>
-              <Button type="button" variant="outline" className="text-orange-600 hover:text-orange-700 bg-transparent">
+              <Button type="button" variant="outline" className="text-amber-600 hover:text-amber-700 bg-transparent">
                 {tr("إعادة ترتيب الحقول")}
               </Button>
             </div>

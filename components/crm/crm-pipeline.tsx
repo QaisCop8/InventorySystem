@@ -80,7 +80,7 @@ export default function CrmPipeline() {
         actions={<Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={`me-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</Button>} />
       <FormErrorMessages error={error || setupError} />
       <VoucherStats stats={stats} />
-      <div className="flex flex-wrap items-end gap-2 rounded-2xl border bg-white p-3 dark:bg-slate-950">
+      <div className="flex flex-wrap items-end gap-2 rounded-xl border bg-white p-3 dark:bg-slate-950">
         <div className="relative min-w-[220px] flex-1">
           <Search className="pointer-events-none absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <Input value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void load() }}
@@ -96,7 +96,7 @@ export default function CrmPipeline() {
           const total = deals.reduce((sum, row) => sum + Number(row.amount || 0), 0)
           return <section key={stage.id} onDragOver={(event) => { if (dragId) { event.preventDefault(); setOverStage(stage.id) } }} onDragLeave={() => setOverStage((current) => (current === stage.id ? null : current))}
             onDrop={(event) => { event.preventDefault(); onDrop(stage) }}
-            className={`flex w-[272px] shrink-0 flex-col rounded-2xl border bg-slate-50/80 transition dark:bg-slate-900/50 ${overStage === stage.id ? "border-emerald-400 bg-emerald-50/70 ring-2 ring-emerald-200" : ""}`}>
+            className={`flex w-[272px] shrink-0 flex-col rounded-xl border bg-slate-50/80 transition dark:bg-slate-900/50 ${overStage === stage.id ? "border-emerald-400 bg-emerald-50/70 ring-2 ring-emerald-200" : ""}`}>
             <header className="border-b px-3 py-2.5" style={{ borderTop: `3px solid ${stage.color}`, borderTopLeftRadius: 16, borderTopRightRadius: 16 }}>
               <div className="flex items-center justify-between gap-2">
                 <b className="truncate text-sm">{stage.name}</b>
@@ -112,7 +112,7 @@ export default function CrmPipeline() {
                 const late = deal.status === "open" && deal.expected_close && new Date(deal.expected_close).getTime() < Date.now() - 86400000
                 return <button key={deal.id} type="button" draggable onDragStart={(event) => { setDragId(Number(deal.id)); event.dataTransfer.effectAllowed = "move" }} onDragEnd={() => { setDragId(null); setOverStage(null) }}
                   onClick={() => setDialog({ id: Number(deal.id) })}
-                  className={`group grid gap-1.5 rounded-xl border bg-white p-3 text-start shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:bg-slate-950 ${dragId === Number(deal.id) ? "opacity-40" : ""}`}>
+                  className={`group grid gap-1.5 rounded-xl border bg-white p-3 text-start shadow-sm transition dark:bg-slate-950 ${dragId === Number(deal.id) ? "opacity-40" : ""}`}>
                   <b className="line-clamp-2 text-sm leading-5">{deal.title}</b>
                   <span className="truncate text-xs text-slate-500">{deal.contact_name || tr("بلا عميل")}</span>
                   <div className="flex items-center justify-between gap-2">
@@ -142,7 +142,7 @@ export default function CrmPipeline() {
         onClose={() => setDialog(null)} onChanged={() => void load()} />
 
       <Dialog open={lostMove != null} onOpenChange={(value) => { if (!value) setLostMove(null) }}>
-        <DialogContent dir={appDir()} className="w-[calc(100%-1.5rem)] max-w-md rounded-2xl">
+        <DialogContent dir={appDir()} className="w-[calc(100%-1.5rem)] max-w-md rounded-xl">
           <DialogTitle>{tr("سبب الخسارة")}</DialogTitle>
           <p className="text-sm text-slate-500">{lostMove?.deal.title}</p>
           <select autoFocus value={lostMove?.reason || ""} onChange={(event) => setLostMove((current) => (current ? { ...current, reason: event.target.value } : current))} className={SELECT_CLASS}>

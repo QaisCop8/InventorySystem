@@ -25,9 +25,9 @@ const TYPES = [
   { value: "تطوير جديد", icon: Sparkles, tone: "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300" },
 ]
 const STATUS_CLASS: Record<string, string> = {
-  "جديد": "bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300",
+  "جديد": "bg-slate-100 text-slate-800 dark:bg-slate-800/50 dark:text-slate-300",
   "في انتظار الموافقة": "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300",
-  "قيد التطوير": "bg-violet-100 text-violet-800 dark:bg-violet-950/50 dark:text-violet-300",
+  "قيد التطوير": "bg-emerald-700 text-white",
   "تمت": "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300",
   "مرفوض": "bg-red-100 text-red-800 dark:bg-red-950/50 dark:text-red-300",
   "تمت باصدار سابق": "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
@@ -110,13 +110,11 @@ export default function FeatureRequests() {
 
   return (
     <div dir={appDir()} className="w-full space-y-4 p-4">
-      <header className="page-hero relative overflow-hidden rounded-2xl px-5 py-5 sm:px-7">
-        <div className="pointer-events-none absolute -end-16 -top-24 h-64 w-64 rounded-full bg-white/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-28 start-1/3 h-56 w-56 rounded-full bg-teal-300/25 blur-3xl" />
+      <header className="page-hero relative overflow-hidden rounded-xl px-5 py-5 sm:px-7">
         <div className="pointer-events-none absolute inset-0 opacity-[0.12] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:18px_18px]" />
         <div className="relative flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur"><Lightbulb /></div>
+            <div className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur"><Lightbulb /></div>
             <div>
               <p className="text-xs font-semibold text-emerald-50/90">{tr("أدوات")}</p>
               <h1 className="truncate text-2xl font-black text-white drop-shadow-sm sm:text-3xl">{tr("بريد الرسائل والتحسينات")}</h1>
@@ -136,7 +134,7 @@ export default function FeatureRequests() {
       <Messages innerRef={messagesRef} />
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]">
-        <form onSubmit={submit} className="space-y-4 rounded-2xl border bg-background p-4 shadow-sm xl:sticky xl:top-4">
+        <form onSubmit={submit} className="space-y-4 rounded-xl border bg-background p-4 shadow-sm xl:sticky xl:top-4">
           <h2 className="flex items-center gap-2 text-sm font-bold"><FilePlus2 className="h-4 w-4 text-emerald-600" />{tr("رسالة جديدة")}</h2>
 
           <div className="grid gap-1.5">
@@ -206,7 +204,7 @@ export default function FeatureRequests() {
         </form>
 
         <section className="space-y-3">
-          <div className="flex flex-col gap-3 rounded-2xl border bg-background p-3 shadow-sm lg:flex-row lg:items-center">
+          <div className="flex flex-col gap-3 rounded-xl border bg-background p-3 shadow-sm lg:flex-row lg:items-center">
             <h2 className="flex shrink-0 items-center gap-2 text-sm font-bold"><Inbox className="h-4 w-4 text-emerald-600" />{tr("الرسائل والطلبات السابقة")}</h2>
             <div className="relative flex-1">
               <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -227,9 +225,9 @@ export default function FeatureRequests() {
           )}
 
           {loading ? (
-            <div className="flex justify-center rounded-2xl border bg-background p-10"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+            <div className="flex justify-center rounded-xl border bg-background p-10"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
           ) : visible.length === 0 ? (
-            <div className="rounded-2xl border-2 border-dashed bg-background p-10 text-center text-sm text-muted-foreground">
+            <div className="rounded-xl border-2 border-dashed bg-background p-10 text-center text-sm text-muted-foreground">
               <Inbox className="mx-auto mb-2 h-10 w-10 text-emerald-500" />{rows.length ? tr("لا توجد نتائج مطابقة") : tr("لا توجد رسائل لهذه القاعدة حتى الآن.")}
             </div>
           ) : (
@@ -238,7 +236,7 @@ export default function FeatureRequests() {
                 const typeDef = TYPES.find((item) => item.value === row.request_type)
                 const TypeIcon = typeDef?.icon || Lightbulb
                 return (
-                  <article key={row.id} className="flex flex-col rounded-2xl border bg-background p-4 shadow-sm transition hover:border-emerald-300 hover:shadow-md dark:hover:border-emerald-800">
+                  <article key={row.id} className="flex flex-col rounded-xl border bg-background p-4 shadow-sm transition hover:border-emerald-300 dark:hover:border-emerald-800">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-2.5">
                         <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl border ${typeDef?.tone || "bg-muted"}`}><TypeIcon className="h-4 w-4" /></span>

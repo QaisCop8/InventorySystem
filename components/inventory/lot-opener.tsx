@@ -342,7 +342,7 @@ export function LotOpener() {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div className="text-center">
-                <div className="text-2xl font-bold text-blue-600">{lots.length}</div>
+                <div className="text-2xl font-bold text-foreground">{lots.length}</div>
                 <p className="text-sm text-muted-foreground">{tr("إجمالي الدفعات الجديدة")}</p>
               </div>
               <div className="text-center">
@@ -350,7 +350,7 @@ export function LotOpener() {
                 <p className="text-sm text-muted-foreground">{tr("دفعات محددة للفتح")}</p>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-orange-600">
+                <div className="text-2xl font-bold text-amber-600">
                   {
                     lots.filter(
                       (lot) =>

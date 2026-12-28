@@ -9,31 +9,25 @@ import { useEffect, useMemo, useState } from "react"
 import { useToast } from "@/hooks/use-toast"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent } from "@/components/ui/card"
+import { ReportSummaryCard } from "@/components/reports/report-summary-card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { Separator } from "@/components/ui/separator"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Search, RefreshCw, Loader2, User, ListChecks, PlayCircle, CheckCircle2, XCircle, AlarmClock, Clock } from "lucide-react"
+import { RefreshCw, Loader2 } from "lucide-react"
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 import { formatDateTimeToBritish } from "@/lib/utils"
 import type { TaskOrderItemDetail, TaskOrderItemRow, TaskWorkflow } from "./types"
-import { ACTION_LABELS, PRIORITY_LABELS } from "./types"
-import { PRIORITY_BADGE_CLASS, formatDuration } from "./utils"
+import { ACTION_LABELS, STEP_STATUS_LABELS } from "./types"
+import { STEP_STATE_CLASS, formatDuration } from "./utils"
+import { PriorityTag } from "./task-parts"
 
 const ITEM_STATUS_LABELS: Record<string, string> = {
   in_workflow: tr("جارٍ"),
   completed: tr("مكتمل"),
   cancelled: tr("ملغى"),
 }
-const ITEM_STATUS_BADGE_CLASS: Record<string, string> = {
-  in_workflow: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  completed: "bg-blue-50 text-blue-700 border-blue-200",
-  cancelled: "bg-slate-100 text-slate-400 border-slate-200",
-}
+const ITEM_STATE_CLASS: Record<string, string> = { in_workflow: "is-run" }
 
 export function TaskReport() {
   const { toast } = useToast()
@@ -117,26 +111,6 @@ export function TaskReport() {
     <ReportPage loading={loading}>
       <ReportHeader title={<>{tr("تقرير متابعة أصناف الطلبية")}</>} description={<>{tr("كل الأصناف بحالاتها ومراحلها الحالية وآخر ملاحظة مسجَّلة عليها")}</>} />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        {[
-          { label: tr("الإجمالي"), value: summary.total, icon: ListChecks, tone: "bg-slate-100 text-slate-600" },
-          { label: tr("جارٍ بسير العمل"), value: summary.inWorkflow, icon: PlayCircle, tone: "bg-emerald-100 text-emerald-700" },
-          { label: tr("مكتمل"), value: summary.completed, icon: CheckCircle2, tone: "bg-sky-100 text-sky-700" },
-          { label: tr("ملغى"), value: summary.cancelled, icon: XCircle, tone: "bg-slate-100 text-slate-400" },
-          { label: tr("متأخر عن SLA"), value: summary.overdue, icon: AlarmClock, tone: "bg-red-100 text-red-600" },
-        ].map((card) => (
-          <div key={card.label} className="flex items-center justify-between rounded-2xl border bg-white p-4 shadow-sm">
-            <div>
-              <p className="text-xs text-slate-500">{card.label}</p>
-              <p className="mt-1 text-2xl font-bold text-slate-800">{card.value}</p>
-            </div>
-            <span className={cn("flex h-10 w-10 items-center justify-center rounded-xl", card.tone)}>
-              <card.icon className="h-5 w-5" />
-            </span>
-          </div>
-        ))}
-      </div>
-
       <ReportFilters><div className="grid">
         <div>
           <Label>{tr("بحث")}</Label>
@@ -188,146 +162,124 @@ export function TaskReport() {
         </Button>
       </div></ReportFilters>
 
-      <Card>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader className="bg-emerald-100">
-                <TableRow className="hover:bg-emerald-100">
-                  <TableHead className="text-start">{tr("رقم الصنف")}</TableHead>
-                  <TableHead className="text-start">{tr("العنوان")}</TableHead>
-                  <TableHead className="text-start">{tr("الطلبية / العميل")}</TableHead>
-                  <TableHead className="text-start">{tr("سير العمل")}</TableHead>
-                  <TableHead className="text-start">{tr("الحالة")}</TableHead>
-                  <TableHead className="text-start">{tr("المرحلة الحالية")}</TableHead>
-                  <TableHead className="text-start">{tr("الأولوية")}</TableHead>
-                  <TableHead className="text-start">{tr("وقت العمل")}</TableHead>
-                  <TableHead className="text-start">{tr("آخر ملاحظة")}</TableHead>
-                  <TableHead className="text-start">{tr("أنشئ بواسطة")}</TableHead>
-                  <TableHead className="text-start">{tr("تاريخ الإنشاء")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((item) => (
-                  <TableRow key={item.id} className="cursor-pointer hover:bg-emerald-50/40" onClick={() => openDetail(item.id)}>
-                    <TableCell className="font-mono text-xs text-slate-500">{item.item_code}</TableCell>
-                    <TableCell className="max-w-[220px] truncate font-medium">{item.title}</TableCell>
-                    <TableCell className="max-w-[200px] text-xs">
-                      <div className="font-mono text-emerald-700">{item.source_order_number || item.customer_order_code || "-"}</div>
-                      {item.customer_name && <div className="truncate text-slate-500">{item.customer_name}</div>}
-                    </TableCell>
-                    <TableCell className="text-xs text-slate-500">{item.workflow_name}</TableCell>
-                    <TableCell>
-                      <Badge className={cn("border text-[10px]", ITEM_STATUS_BADGE_CLASS[item.status])}>{ITEM_STATUS_LABELS[item.status] || item.status}</Badge>
-                    </TableCell>
-                    <TableCell className="text-xs text-slate-600">
-                      {item.current_steps || (item.status === "in_workflow" ? "-" : "—")}
-                      {Number(item.overdue_task_count || 0) > 0 && (
-                        <span className="ms-1 inline-flex items-center gap-0.5 rounded bg-red-100 px-1 py-0.5 text-[10px] font-semibold text-red-700">
-                          <AlarmClock className="h-3 w-3" />{tr(" متأخر")}
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <Badge className={cn("border text-[10px]", PRIORITY_BADGE_CLASS[item.priority])}>{PRIORITY_LABELS[item.priority] || item.priority}</Badge>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap font-mono text-xs text-slate-600">
-                      <Clock className="me-1 inline h-3 w-3 text-slate-400" />
-                      {formatDuration(Number(item.total_work_seconds || 0))}
-                    </TableCell>
-                    <TableCell className="max-w-[240px] truncate text-xs text-slate-500" title={item.last_note || ""}>
-                      {item.last_note || "-"}
-                    </TableCell>
-                    <TableCell className="text-xs text-slate-500">{item.created_by_name || "-"}</TableCell>
-                    <TableCell className="whitespace-nowrap text-xs text-slate-400">{formatDateTimeToBritish(item.created_at)}</TableCell>
-                  </TableRow>
-                ))}
-                {!loading && items.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={11} className="py-10 text-center text-sm text-slate-400">
-                      {tr("لا توجد أصناف مطابقة")}
-                    </TableCell>
-                  </TableRow>
-                )}
-                {loading && (
-                  <TableRow>
-                    <TableCell colSpan={11} className="py-10 text-center">
-                      <Loader2 className="mx-auto h-5 w-5 animate-spin text-slate-400" />
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
+      <section className="grid shrink-0 grid-cols-2 gap-[10px] lg:grid-cols-5">
+        <ReportSummaryCard label={tr("الإجمالي")} highlight>{summary.total}</ReportSummaryCard>
+        <ReportSummaryCard label={tr("جارٍ بسير العمل")}>{summary.inWorkflow}</ReportSummaryCard>
+        <ReportSummaryCard label={tr("مكتمل")}>{summary.completed}</ReportSummaryCard>
+        <ReportSummaryCard label={tr("ملغى")}>{summary.cancelled}</ReportSummaryCard>
+        <ReportSummaryCard label={tr("متأخرة عن المدة المتوقعة")}><span className={summary.overdue > 0 ? "text-[#b42318] dark:text-[#f08a7e]" : undefined}>{summary.overdue}</span></ReportSummaryCard>
+      </section>
+
+      <div className="report-results tko">
+        <div className="overflow-auto">
+          <table className="file-table min-w-[1180px]">
+            <thead className="sticky top-0 z-10">
+              <tr>
+                {[tr("رقم الصنف"), tr("العنوان"), tr("الطلبية / العميل"), tr("سير العمل"), tr("الحالة"), tr("المرحلة الحالية"), tr("الأولوية"), tr("وقت العمل"), tr("آخر ملاحظة"), tr("أنشئ بواسطة"), tr("تاريخ الإنشاء")].map((label) => <th key={label}>{label}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item) => (
+                <tr key={item.id} className="cursor-pointer" onClick={() => openDetail(item.id)}>
+                  <td>{item.item_code}</td>
+                  <td className="max-w-[220px]">
+                    <button type="button" className="line-clamp-2 text-start font-bold hover:underline" onClick={(event) => { event.stopPropagation(); void openDetail(item.id) }}>{item.title}</button>
+                  </td>
+                  <td className="max-w-[200px]">
+                    <div className="font-bold">{item.source_order_number || item.customer_order_code || "-"}</div>
+                    {item.customer_name && <div className="tko-note truncate">{item.customer_name}</div>}
+                  </td>
+                  <td>{item.workflow_name}</td>
+                  <td><span className={cn("tko-state whitespace-nowrap", ITEM_STATE_CLASS[item.status])}>{ITEM_STATUS_LABELS[item.status] || item.status}</span></td>
+                  <td>
+                    {item.current_steps || "—"}
+                    {Number(item.overdue_task_count || 0) > 0 && <span className="tko-state is-late ms-1.5 whitespace-nowrap">{tr(" متأخر")}</span>}
+                  </td>
+                  <td>{item.priority === "normal" ? "—" : <PriorityTag priority={item.priority} />}</td>
+                  <td className="tko-time whitespace-nowrap">{formatDuration(Number(item.total_work_seconds || 0))}</td>
+                  <td className="max-w-[240px] truncate" title={item.last_note || ""}>{item.last_note || "—"}</td>
+                  <td>{item.created_by_name || "—"}</td>
+                  <td className="whitespace-nowrap">{formatDateTimeToBritish(item.created_at)}</td>
+                </tr>
+              ))}
+              {items.length === 0 && (
+                <tr>
+                  <td colSpan={11} className="!py-10 text-center text-muted-foreground">
+                    {loading ? <Loader2 className="mx-auto h-5 w-5 animate-spin" /> : tr("لا توجد أصناف مطابقة")}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
       {/* نافذة عرض تفاصيل صنف — للعرض والتدقيق فقط (بلا أزرار إجراءات)؛ التحكم الفعلي بالمهام من
           لوحة Kanban، هذه شاشة تقرير/تتبّع تُبرز الحالة والملاحظات وسجلّ الأحداث الكامل. */}
       <Dialog open={detailId !== null} onOpenChange={(open) => !open && setDetailId(null)}>
-        <DialogContent className="max-w-2xl" dir={appDir()}>
+        <DialogContent className="tko max-h-[90vh] max-w-2xl overflow-y-auto bg-card" dir={appDir()}>
           {detailLoading || !detailItem ? (
             <div className="flex items-center justify-center py-16">
-              <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
           ) : (
             <>
               <DialogHeader>
-                <DialogTitle className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-sm text-slate-400">{detailItem.item_code}</span>
+                <DialogTitle className="flex flex-wrap items-center gap-x-3 gap-y-1 pe-10">
                   {detailItem.title}
-                  <Badge className={cn("border", ITEM_STATUS_BADGE_CLASS[detailItem.status])}>{ITEM_STATUS_LABELS[detailItem.status] || detailItem.status}</Badge>
+                  <span className={cn("tko-state", ITEM_STATE_CLASS[detailItem.status])}>{ITEM_STATUS_LABELS[detailItem.status] || detailItem.status}</span>
                 </DialogTitle>
               </DialogHeader>
 
-              <div className="grid grid-cols-2 gap-3 text-sm">
+              <dl className="tko-facts">
                 <div>
-                  <span className="text-slate-400">{tr("سير العمل: ")}</span>
-                  {detailItem.workflow_name}
+                  <dt>{tr("رقم الصنف")}</dt>
+                  <dd><bdi>{detailItem.item_code}</bdi></dd>
                 </div>
                 <div>
-                  <span className="text-slate-400">{tr("أنشئ بواسطة: ")}</span>
-                  {detailItem.created_by_name || "-"}
+                  <dt>{tr("سير العمل")}</dt>
+                  <dd>{detailItem.workflow_name}</dd>
                 </div>
-              </div>
-              {detailItem.description && <p className="rounded-md bg-slate-50 p-2 text-sm text-slate-600">{detailItem.description}</p>}
-
-              <Separator />
-
-              <div className="space-y-1">
-                <div className="text-sm font-semibold text-slate-600">{tr("مراحل التنفيذ")}</div>
-                {detailItem.instances.map((instance) => (
-                  <div key={instance.id} className="flex items-center justify-between rounded-md border border-slate-200 px-2 py-1.5 text-sm">
-                    <span>
-                      {instance.step_label} <span className="text-xs text-slate-400">({instance.section_name})</span>
-                    </span>
-                    <span className="text-xs text-slate-500">
-                      {instance.claimed_by_name || tr("غير مسند")} · {formatDuration(instance.total_duration_seconds)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              <Separator />
+                <div>
+                  <dt>{tr("أنشئ بواسطة")}</dt>
+                  <dd>{detailItem.created_by_name || "-"}</dd>
+                </div>
+              </dl>
+              {detailItem.description && <p className="text-sm leading-7">{detailItem.description}</p>}
 
               <div>
-                <div className="mb-2 text-sm font-semibold text-slate-600">{tr("سجلّ الأحداث والملاحظات")}</div>
-                <ScrollArea className="max-h-64">
-                  <div className="space-y-2 pe-2">
-                    {detailItem.logs.map((log) => (
-                      <div key={log.id} className="flex items-start gap-2 text-xs">
-                        <User className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-                        <div>
-                          <span className="font-medium text-slate-700">{log.user_name || tr("النظام")}</span>{" "}
-                          <span className="text-slate-500">{ACTION_LABELS[log.action] || log.action}</span>
-                          {log.duration_sec > 0 && <span className="text-slate-500"> — {formatDuration(log.duration_sec)}</span>}
-                          {log.note && <div className="mt-0.5 rounded bg-slate-50 p-1.5 text-slate-600">{log.note}</div>}
-                          <div className="text-slate-400">{formatDateTimeToBritish(log.at)}</div>
+                <h3 className="tko-rule">{tr("مراحل التنفيذ")}</h3>
+                <ul className="divide-y">
+                  {detailItem.instances.map((instance) => (
+                    <li key={instance.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
+                      <div>
+                        <b className="text-sm">{instance.step_label}</b>
+                        <div className="tko-note">
+                          {instance.section_name} · {instance.claimed_by_name || tr("غير مسند")} · <span className="tko-time">{formatDuration(instance.total_duration_seconds)}</span>
                         </div>
                       </div>
+                      <span className={cn("tko-state", instance.status === "paused" && instance.is_blocked ? "is-late" : STEP_STATE_CLASS[instance.status])}>{STEP_STATUS_LABELS[instance.status]}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div>
+                <h3 className="tko-rule">{tr("سجلّ الأحداث والملاحظات")}</h3>
+                <ScrollArea dir={appDir()} className="max-h-64">
+                  <ol className="tko-log pe-2">
+                    {detailItem.logs.map((log) => (
+                      <li key={log.id}>
+                        <span>
+                          <b>{log.user_name || tr("النظام")}</b> {ACTION_LABELS[log.action] || log.action}
+                          {log.duration_sec > 0 && <> — <span className="tko-time">{formatDuration(log.duration_sec)}</span></>}
+                        </span>
+                        <span className="tko-note">{formatDateTimeToBritish(log.at)}</span>
+                        {log.note && <span className="tko-note col-span-2">{log.note}</span>}
+                      </li>
                     ))}
-                    {detailItem.logs.length === 0 && <div className="text-xs text-slate-400">{tr("لا توجد أحداث بعد")}</div>}
-                  </div>
+                  </ol>
+                  {detailItem.logs.length === 0 && <div className="tko-note py-3">{tr("لا توجد أحداث بعد")}</div>}
                 </ScrollArea>
               </div>
             </>

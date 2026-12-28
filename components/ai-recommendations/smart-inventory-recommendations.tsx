@@ -194,7 +194,7 @@ export function SmartInventoryRecommendations() {
               {lowStockProducts.length > 0 && (
                 <div className="space-y-2">
                   <Label className="flex items-center gap-2">
-                    <AlertTriangle className="h-4 w-4 text-orange-500" />
+                    <AlertTriangle className="h-4 w-4 text-amber-500" />
                     {tr("منتجات تحتاج إعادة طلب")}
                   </Label>
                   <ScrollArea className="h-[200px] rounded-lg border p-2">
@@ -336,7 +336,7 @@ export function SmartInventoryRecommendations() {
               {lowStockProducts.length > 0 && (
                 <div className="mb-4">
                   <Label className="flex items-center gap-2 mb-2">
-                    <AlertTriangle className="h-4 w-4 text-orange-500" />
+                    <AlertTriangle className="h-4 w-4 text-amber-500" />
                     {tr("المنتجات التي ستتم تغطيتها (")}{lowStockProducts.length})
                   </Label>
                   <div className="grid gap-2 md:grid-cols-2">

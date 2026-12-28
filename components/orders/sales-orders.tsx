@@ -619,7 +619,7 @@ export function SalesOrders({ isPurchase }: OrdersProps) {
       )}
       <Dialog open={!!sourceDraft} onOpenChange={(open) => !open && setSourceDraft(null)}>
         <DialogContent className="max-h-[94vh] w-[calc(100%-1rem)] max-w-[1400px] overflow-x-hidden overflow-y-auto p-0" dir={appDir()}>
-          <DialogHeader className="sticky top-0 z-10 border-b bg-background px-6 py-4">
+          <DialogHeader className="sr-only">
             <DialogTitle>{tr("المسودة الأصلية ")}{sourceDraft?.draft_number}</DialogTitle>
           </DialogHeader>
           {sourceDraft && <DraftOrderForm initialDraft={sourceDraft} readOnly />}

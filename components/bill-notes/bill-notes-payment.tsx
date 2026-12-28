@@ -26,7 +26,7 @@ type Bill = {
 type Kind = "payment" | "endorse" | "protest" | "close"
 const MOVE_LABEL: Record<string, string> = { payment: "تسديد", endorse: "تجيير", protest: "ارتداد / احتجاج", close: "إغلاق" }
 // نافذة كبيرة كشاشة الإصدار (ALU_DIALOG_CLASS)
-const DIALOG_CLASS = "txn-labels flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-6xl flex-col gap-0 overflow-hidden rounded-2xl p-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
+const DIALOG_CLASS = "txn-labels flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-6xl flex-col gap-0 overflow-hidden rounded-xl p-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-screen max-sm:max-w-none max-sm:rounded-none"
 const today = () => new Date().toISOString().slice(0, 10)
 const num = (value: unknown) => Number(value) || 0
 const companyId = () => (typeof window !== "undefined" ? sessionStorage.getItem("active_company_id") : null)
@@ -176,7 +176,7 @@ export default function BillNotesPayment({ direction }: { direction: 1 | 2 }) {
         actions={<Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={`me-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</Button>} />
       <VoucherStats stats={stats} />
 
-      <div className="flex flex-wrap items-end gap-3 rounded-2xl border bg-white p-3 dark:bg-slate-950">
+      <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-white p-3 dark:bg-slate-950">
         <div className="min-w-72 flex-1">
           <AutoCompleteAccount label={incoming ? tr("العميل") : tr("المورد")} value={accountId} valueMode="id" leafOnly showCostCenterButton={false} showCostCenterDialog={false} showClearButton
             searchAllowedTypeValues={[2, 3, 5, 6]} searchDefaultTypeValue={incoming ? "2" : "3"} onValueChange={(value: string) => setAccountId(value)} />
@@ -190,7 +190,7 @@ export default function BillNotesPayment({ direction }: { direction: 1 | 2 }) {
       {error && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">{error}</p>}
       {notice && <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">{notice}</p>}
 
-      <section className="overflow-hidden rounded-2xl border bg-white dark:bg-slate-950">
+      <section className="overflow-hidden rounded-xl border bg-white dark:bg-slate-950">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-xs text-slate-600 dark:bg-slate-900 dark:text-slate-300">
@@ -262,7 +262,7 @@ export default function BillNotesPayment({ direction }: { direction: 1 | 2 }) {
             {dialogError && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700">{dialogError}</p>}
             {dialogNotice && !dialogError && <p className="rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700">{dialogNotice}</p>}
 
-            <section className="shrink-0 grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2 rounded-2xl border bg-white p-3 text-sm dark:bg-slate-950">
+            <section className="shrink-0 grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2 rounded-xl border bg-white p-3 text-sm dark:bg-slate-950">
               {[
                 [tr("تاريخ الإصدار"), action.bill.issue_date], [tr("تاريخ الاستحقاق"), action.bill.due_date],
                 [tr("المبلغ"), `${formatAmount(action.bill.amount)} ${action.bill.currency_name || ""}`], [tr("المسدد"), formatAmount(action.bill.paid_amount)],
@@ -272,7 +272,7 @@ export default function BillNotesPayment({ direction }: { direction: 1 | 2 }) {
               {isOpenBill(action.bill) && action.bill.days_late > 0 && <div className="col-span-full text-xs font-bold text-rose-600">{tr("متأخرة {0} يوم", action.bill.days_late)}</div>}
             </section>
 
-            {isOpenBill(action.bill) ? <section className="shrink-0 space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 dark:border-emerald-900 dark:bg-emerald-950/20">
+            {isOpenBill(action.bill) ? <section className="shrink-0 space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 dark:border-emerald-900 dark:bg-emerald-950/20">
               <div className="inline-flex flex-wrap rounded-xl border bg-white p-1 dark:bg-slate-950">
                 {(["payment", ...(incoming ? ["endorse"] : []), "protest", "close"] as Kind[]).map((value) => {
                   const Icon = value === "payment" ? Wallet : value === "endorse" ? Repeat2 : value === "protest" ? Ban : Lock
@@ -295,7 +295,7 @@ export default function BillNotesPayment({ direction }: { direction: 1 | 2 }) {
               {kind === "close" && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">{tr("إغلاق الكمبيالة يوقف متابعة المتبقي عليها دون قيد محاسبي")}</p>}
             </section> : <p className="rounded-xl bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-700 dark:bg-slate-900 dark:text-slate-200">{tr("لا يمكن تنفيذ حركة على الكمبيالة {0} بحالتها الحالية", action.bill.bill_no)}</p>}
 
-            <section className="shrink-0 rounded-2xl border bg-white dark:bg-slate-950">
+            <section className="shrink-0 rounded-xl border bg-white dark:bg-slate-950">
               <div className="border-b px-4 py-2 text-sm font-bold">{tr("الحركات")} ({action.bill.moves.length})</div>
               <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-sm">
                 <thead className="bg-slate-50 text-xs text-slate-600 dark:bg-slate-900 dark:text-slate-300">

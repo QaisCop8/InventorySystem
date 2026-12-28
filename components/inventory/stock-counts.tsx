@@ -155,7 +155,7 @@ function StockCountList({ onOpen }: { onOpen: (id: number) => void }) {
         ))}
       </div>
 
-      <div className="overflow-hidden rounded-2xl border bg-card">
+      <div className="overflow-hidden rounded-xl border bg-card">
         <div className="overflow-x-auto">
           <table className="file-table w-full min-w-[1080px] text-sm">
             <thead>
@@ -637,7 +637,7 @@ function StockCountEditor({ countId, onBack }: { countId: number; onBack: () => 
       <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void importExcel(file) }} />
 
       {/* جلسات الجرد */}
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border bg-card px-3 py-2 text-xs">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card px-3 py-2 text-xs">
         <span className="text-sm font-bold">{tr("جلسات الجرد:")}</span>
         {counting && (
           count.my_session
@@ -660,7 +660,7 @@ function StockCountEditor({ countId, onBack }: { countId: number; onBack: () => 
       {/* شريط المسح + الملخص */}
       <div className="grid gap-3 lg:grid-cols-[1fr_auto]">
         {counting ? (
-          <div className="flex flex-wrap items-end gap-2 rounded-2xl border bg-card p-3">
+          <div className="flex flex-wrap items-end gap-2 rounded-xl border bg-card p-3">
             <div className="min-w-[220px] flex-1">
               <Label className="text-xs text-muted-foreground">{tr("باركود / رقم الصنف / رقم تسلسلي (Enter للإضافة)")}</Label>
               <div className="relative mt-1">
@@ -678,7 +678,7 @@ function StockCountEditor({ countId, onBack }: { countId: number; onBack: () => 
             <Button onClick={() => void handleScan()} className="h-10"><Plus className="me-1 h-4 w-4" />{tr("إضافة")}</Button>
           </div>
         ) : <div />}
-        <div className="grid grid-cols-3 gap-2 rounded-2xl border bg-card p-3 text-center">
+        <div className="grid grid-cols-3 gap-2 rounded-xl border bg-card p-3 text-center">
           <div className="px-2"><p className="text-[11px] text-muted-foreground">{tr("المجرود")}</p><p className="text-lg font-bold">{summary.counted}<span className="text-xs font-normal text-muted-foreground">/{summary.total}</span></p></div>
           {hidden ? (
             <div className="col-span-2 flex items-center justify-center gap-2 text-xs text-muted-foreground"><EyeOff className="h-4 w-4" />{tr("الفروقات تظهر بعد إنهاء الجرد")}</div>
@@ -706,7 +706,7 @@ function StockCountEditor({ countId, onBack }: { countId: number; onBack: () => 
       </div>
 
       {/* الأسطر */}
-      <div className="overflow-hidden rounded-2xl border bg-card">
+      <div className="overflow-hidden rounded-xl border bg-card">
         <div className="max-h-[62vh] overflow-auto">
           <table className="file-table w-full min-w-[1080px] text-sm">
             <thead className="sticky top-0 z-[1]">

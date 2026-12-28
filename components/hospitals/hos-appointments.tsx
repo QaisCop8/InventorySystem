@@ -16,7 +16,7 @@ import {
 // الحضور يفتح تسجيلاً عند الطبيب برقم دور، عدم الحضور والإلغاء بسبب.
 const APPT_STATUS: Record<string, string> = { booked: "محجوز", arrived: "حضر", cancelled: "ملغى", no_show: "لم يحضر" }
 const APPT_TONE: Record<string, string> = {
-  booked: "bg-sky-100 text-sky-800", arrived: "bg-emerald-100 text-emerald-800", cancelled: "bg-slate-200 text-slate-500", no_show: "bg-rose-100 text-rose-700",
+  booked: "bg-slate-100 text-slate-800", arrived: "bg-emerald-100 text-emerald-800", cancelled: "bg-slate-200 text-slate-500", no_show: "bg-rose-100 text-rose-700",
 }
 
 function BookDialog({ open, initial, date, doctorId, onClose, onDone }: { open: boolean; initial: Row | null; date: string; doctorId: string; onClose: () => void; onDone: (message: string) => void }) {

@@ -100,7 +100,7 @@ export function CompanyLicenseBar({ company, onSaved, onError }: { company: Lice
           <Meter icon={Monitor} label={tr("نقاط البيع")} used={company.usage?.pos_points ?? null} limit={Number(company.number_of_pos_points ?? 0)} />
           <Meter icon={UtensilsCrossed} label={tr("مواقع المطاعم")} used={company.usage?.restaurant_locations ?? null} limit={Number(company.number_of_restaurant_locations ?? 0)} />
           {(company.enabled_modules || []).filter((module) => module in COMPANY_MODULES).map((module) => (
-            <span key={module} className="rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700 ring-1 ring-inset ring-violet-200">{tr(COMPANY_MODULES[module as CompanyModule].label)}</span>
+            <span key={module} className="rounded-full bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700 ring-1 ring-inset ring-slate-200">{tr(COMPANY_MODULES[module as CompanyModule].label)}</span>
           ))}
           {!!company.pending_license_requests && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-inset ring-amber-200">{company.pending_license_requests}{tr(" طلب زيادة معلق")}</span>}
           <Button size="sm" variant="outline" className="gap-1" onClick={() => setEditing(true)}><Edit className="h-3.5 w-3.5" />{tr("تعديل الترخيص")}</Button>
@@ -157,14 +157,14 @@ export function LicenseRequestsPanel({ onChanged }: { onChanged?: () => void }) 
     <div className="space-y-3">
       <div className="flex items-center gap-2">
         {(["pending", "all"] as const).map((value) => (
-          <button key={value} onClick={() => setFilter(value)} className={`rounded-full px-3 py-1 text-xs font-medium ${filter === value ? "bg-violet-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>
+          <button key={value} onClick={() => setFilter(value)} className={`rounded-full px-3 py-1 text-xs font-medium ${filter === value ? "bg-emerald-700 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>
             {value === "pending" ? tr("بانتظار الاعتماد") : tr("كل الطلبات")}
           </button>
         ))}
         {loading && <Loader2 className="h-4 w-4 animate-spin text-slate-400" />}
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
-      {!loading && rows.length === 0 && <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-slate-400">{tr("لا توجد طلبات")}</div>}
+      {!loading && rows.length === 0 && <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-slate-400">{tr("لا توجد طلبات")}</div>}
       {rows.map((row) => {
         const currentLimit = row.resource === "users" ? row.number_of_users : row.resource === "pos_points" ? Number(row.number_of_pos_points ?? 0) : row.resource === "restaurant_locations" ? Number(row.number_of_restaurant_locations ?? 0) : row.number_of_branches
         const quantity = quantities[row.id] ?? String(row.quantity)
@@ -174,7 +174,7 @@ export function LicenseRequestsPanel({ onChanged }: { onChanged?: () => void }) 
               <div>
                 <div className="flex items-center gap-2 font-semibold text-slate-800">
                   {row.company_name}
-                  <span className="rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700 ring-1 ring-inset ring-violet-200">{tr("زيادة ")}{RESOURCE_LABEL[row.resource]} +{row.quantity}</span>
+                  <span className="rounded-full bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700 ring-1 ring-inset ring-slate-200">{tr("زيادة ")}{RESOURCE_LABEL[row.resource]} +{row.quantity}</span>
                   {row.status !== "pending" && <span className={`rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${row.status === "approved" ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-rose-50 text-rose-700 ring-rose-200"}`}>{row.status === "approved" ? tr("معتمد (+{0})", row.approved_quantity) : tr("مرفوض")}</span>}
                 </div>
                 <div className="mt-1 text-sm text-slate-500">{row.requested_by_name || "-"}{row.requested_by_email ? ` · ${row.requested_by_email}` : ""} · {new Date(row.created_at).toLocaleString("en-GB")}</div>

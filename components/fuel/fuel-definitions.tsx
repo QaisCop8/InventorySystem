@@ -445,8 +445,8 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
         {loading && !rows.length ? (
           <div className="grid h-40 place-items-center text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin" /></div>
         ) : !filtered.length ? (
-          <div className="flex h-48 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed bg-card/50 text-center">
-            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"><Icon className="h-6 w-6" /></span>
+          <div className="flex h-48 flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-card/50 text-center">
+            <span className="grid h-12 w-12 place-items-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"><Icon className="h-6 w-6" /></span>
             <p className="text-sm text-muted-foreground">{rows.length ? tr("لا توجد نتائج") : tr("لا توجد بيانات")}</p>
             {!rows.length && canCreate && <Button size="sm" onClick={() => void openForm()} className="rounded-xl"><Plus className="me-1 h-4 w-4" />{config.addLabel}</Button>}
           </div>
@@ -455,7 +455,7 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
             {/* الجوال والشاشات الصغيرة: بطاقات */}
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:hidden">
               {filtered.map((row) => (
-                <article key={row.id} className="rounded-2xl border bg-card p-3 shadow-sm transition active:scale-[0.99]" onClick={() => void openForm(row)}>
+                <article key={row.id} className="rounded-xl border bg-card p-3 shadow-sm transition active:scale-[0.99]" onClick={() => void openForm(row)}>
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${isActive(row) ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300" : "bg-muted text-muted-foreground"}`}><Icon className="h-5 w-5" /></span>
@@ -483,7 +483,7 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
             </div>
 
             {/* الشاشات الكبيرة: جدول */}
-            <div className="hidden overflow-hidden rounded-2xl border bg-card shadow-sm lg:block">
+            <div className="hidden overflow-hidden rounded-xl border bg-card shadow-sm lg:block">
               <table className="w-full text-sm">
                 <thead className="sticky top-0 z-10 bg-muted/70 backdrop-blur">
                   <tr>{config.columns.map((column) => <th key={column.key} className="whitespace-nowrap px-4 py-3 text-start text-xs font-bold text-muted-foreground">{column.label}</th>)}<th className="w-24 px-3 py-3" /></tr>
@@ -509,7 +509,7 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
 
       <Dialog open={form !== null} onOpenChange={(open) => { if (!open) close() }}>
         {/* تصميم 2026-12-08: أعرض وأقصر — شريط الأدوات الموحّد بدل الرأس وأزرار الحفظ/الإغلاق، والأقسام عمودان */}
-        <DialogContent ref={dialogRef} style={dialogMaxHeight ? { maxHeight: `min(calc(100% - 1.5rem), ${dialogMaxHeight}px)` } : undefined} className="flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-6xl flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+        <DialogContent ref={dialogRef} style={dialogMaxHeight ? { maxHeight: `min(calc(100% - 1.5rem), ${dialogMaxHeight}px)` } : undefined} className="flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-6xl flex-col gap-0 overflow-hidden rounded-xl p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
           {/* شريط الأدوات ملاصق لأعلى النافذة وزر الإغلاق فوقه في زاويته (كسند القبض — globals.css universal-dialog-close) */}
               <UniversalToolbar
                 currentRecord={currentIndex >= 0 ? currentIndex + 1 : filtered.length + 1}

@@ -285,7 +285,7 @@ export function WhatsAppDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">{tr("استفسارات جديدة")}</CardTitle>
-            <Users className="h-4 w-4 text-blue-600" />
+            <Users className="h-4 w-4 text-emerald-700" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{inquiries.filter((i) => i.status === "pending").length}</div>
@@ -296,7 +296,7 @@ export function WhatsAppDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">{tr("النماذج النشطة")}</CardTitle>
-            <FileText className="h-4 w-4 text-purple-600" />
+            <FileText className="h-4 w-4 text-emerald-700" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{templates.filter((t) => t.status === "active").length}</div>

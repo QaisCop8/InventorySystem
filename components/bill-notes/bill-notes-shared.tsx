@@ -12,8 +12,8 @@ export const BILL_STATUS_OPTIONS = [
   { id: 4, name: "مغلقة" }, { id: 5, name: "مرتدة" }, { id: 6, name: "مجيّرة" },
 ]
 const STATUS_CLASS: Record<number, string> = {
-  1: "bg-amber-100 text-amber-800", 2: "bg-sky-100 text-sky-800", 3: "bg-emerald-100 text-emerald-800",
-  4: "bg-slate-200 text-slate-700", 5: "bg-rose-100 text-rose-700", 6: "bg-violet-100 text-violet-700",
+  1: "bg-amber-100 text-amber-800", 2: "bg-amber-50 text-amber-700 ring-1 ring-amber-300", 3: "bg-emerald-100 text-emerald-800",
+  4: "bg-slate-200 text-slate-700", 5: "bg-rose-100 text-rose-700", 6: "bg-slate-100 text-slate-600 ring-1 ring-slate-300",
 }
 export const billStatusName = (status: number) => tr(BILL_STATUS_OPTIONS.find((row) => row.id === status)?.name || "")
 

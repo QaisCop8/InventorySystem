@@ -107,7 +107,7 @@ export default function MunReadings() {
       <FormErrorMessages error={error || setupError} />
       {notice && <p className="rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700">{notice}</p>}
       <VoucherStats stats={stats} />
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,170px),1fr))] items-end gap-2 rounded-2xl border bg-white p-3 dark:bg-slate-950">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,170px),1fr))] items-end gap-2 rounded-xl border bg-white p-3 dark:bg-slate-950">
         <div className="grid gap-1"><Label>{tr("الخدمة")}</Label>
           <select value={filters.service_id} onChange={(event) => setFilters({ ...filters, service_id: event.target.value })} className={SELECT_CLASS}>
             <option value="">{tr("الكل")}</option>{meteredServices.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}

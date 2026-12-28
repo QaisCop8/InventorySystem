@@ -26,13 +26,13 @@ type RequestRow = {
 type Tab = "home" | "requests" | "salary" | "attendance" | "leaves"
 
 const REQUEST_TYPES: Record<string, { label: string; unit: "days" | "hours" | "amount"; icon: typeof CalendarDays; tone: string }> = {
-  annual: { label: "إجازة سنوية", unit: "days", icon: CalendarDays, tone: "from-emerald-500 to-teal-600" },
-  sick: { label: "إجازة مرضية", unit: "days", icon: Stethoscope, tone: "from-cyan-500 to-sky-600" },
-  unpaid: { label: "إجازة بدون راتب", unit: "days", icon: CalendarOff, tone: "from-rose-400 to-rose-600" },
-  private_departure: { label: "مغادرة خاصة", unit: "hours", icon: Timer, tone: "from-amber-400 to-orange-500" },
-  official_departure: { label: "مغادرة رسمية", unit: "hours", icon: Clock3, tone: "from-slate-400 to-slate-600" },
-  advance: { label: "سلفة", unit: "amount", icon: HandCoins, tone: "from-violet-500 to-purple-600" },
-  loan: { label: "قرض", unit: "amount", icon: Landmark, tone: "from-indigo-500 to-blue-700" },
+  annual: { label: "إجازة سنوية", unit: "days", icon: CalendarDays, tone: "bg-emerald-700" },
+  sick: { label: "إجازة مرضية", unit: "days", icon: Stethoscope, tone: "bg-emerald-700" },
+  unpaid: { label: "إجازة بدون راتب", unit: "days", icon: CalendarOff, tone: "bg-emerald-700" },
+  private_departure: { label: "مغادرة خاصة", unit: "hours", icon: Timer, tone: "bg-emerald-700" },
+  official_departure: { label: "مغادرة رسمية", unit: "hours", icon: Clock3, tone: "bg-emerald-700" },
+  advance: { label: "سلفة", unit: "amount", icon: HandCoins, tone: "bg-emerald-700" },
+  loan: { label: "قرض", unit: "amount", icon: Landmark, tone: "bg-emerald-700" },
 }
 const STATUS: Record<string, { label: string; tone: string }> = {
   pending: { label: "بانتظار الموافقة", tone: "bg-amber-50 text-amber-700 ring-amber-200" },
@@ -96,7 +96,7 @@ export default function EssApp({ initialCompanyCode }: { initialCompanyCode: str
   if (state === "login" || !me) return <Shell><LoginView initialCompanyCode={initialCompanyCode} onDone={() => void loadMe()} /></Shell>
 
   return <Shell>
-    <header className="bg-gradient-to-bl from-emerald-700 via-emerald-800 to-teal-900 px-4 pb-16 pt-5 text-white">
+    <header className="bg-emerald-700 px-4 pb-16 pt-5 text-white">
       <div className="mx-auto flex max-w-3xl items-center gap-3">
         {me.company.logo ? <img src={logoSrc(me.company.logo)} alt="" className="h-10 w-10 rounded-xl bg-white object-contain p-1" /> : null}
         <div className="min-w-0 flex-1">
@@ -107,7 +107,7 @@ export default function EssApp({ initialCompanyCode }: { initialCompanyCode: str
         <button type="button" onClick={() => void logout()} className="rounded-xl bg-white/10 p-2 hover:bg-white/20" title={tr("تسجيل الخروج")}><LogOut className="h-5 w-5" /></button>
       </div>
       <div className="mx-auto mt-5 flex max-w-3xl items-center gap-3">
-        <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white/15 text-xl font-bold ring-2 ring-white/30">
+        <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-white/15 text-xl font-bold ring-2 ring-white/30">
           {me.employee.image_url ? <img src={me.employee.image_url} alt="" className="h-full w-full object-cover" /> : me.employee.full_name.slice(0, 1)}
         </div>
         <div className="min-w-0">
@@ -152,7 +152,7 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-2xl border border-slate-200 bg-white p-4 shadow-sm ${className}`}>{children}</section>
+  return <section className={`rounded-xl border border-slate-200 bg-white p-4 shadow-sm ${className}`}>{children}</section>
 }
 
 function ErrorText({ text }: { text: string }) {
@@ -186,10 +186,10 @@ function LoginView({ initialCompanyCode, onDone }: { initialCompanyCode: string;
       setBusy(false)
     }
   }
-  return <div className="grid min-h-screen place-items-center bg-gradient-to-bl from-emerald-700 via-emerald-800 to-teal-900 p-4">
-    <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-3xl bg-white p-6 shadow-2xl">
+  return <div className="grid min-h-screen place-items-center bg-emerald-700 p-4">
+    <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-xl bg-white p-6 shadow-2xl">
       <div className="text-center">
-        <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-700"><BadgeCheck className="h-7 w-7" /></div>
+        <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><BadgeCheck className="h-7 w-7" /></div>
         <h1 className="text-xl font-bold text-slate-900">{tr("الخدمة الذاتية للموظف")}</h1>
         <p className="mt-1 text-sm text-slate-500">{tr("ادخل باسم المستخدم وكلمة المرور من قسم شؤون الموظفين")}</p>
       </div>
@@ -228,15 +228,15 @@ function HomeTab({ me, onRequest, onTab }: { me: Me; onRequest: (type: string) =
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
         {Object.entries(REQUEST_TYPES).map(([key, meta]) => {
           const Icon = meta.icon
-          return <button key={key} type="button" onClick={() => onRequest(key)} className="flex flex-col items-center gap-2 rounded-2xl border border-slate-100 bg-slate-50 p-3 text-center hover:border-emerald-200 hover:bg-emerald-50">
-            <span className={`grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br text-white shadow ${meta.tone}`}><Icon className="h-5 w-5" /></span>
+          return <button key={key} type="button" onClick={() => onRequest(key)} className="flex flex-col items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 p-3 text-center hover:border-emerald-200 hover:bg-emerald-50">
+            <span className={`grid h-11 w-11 place-items-center rounded-xl text-white shadow ${meta.tone}`}><Icon className="h-5 w-5" /></span>
             <span className="text-xs font-bold leading-tight text-slate-700">{tr(meta.label)}</span>
           </button>
         })}
       </div>
     </Card>
 
-    {me.pending > 0 && <button type="button" onClick={() => onTab("requests")} className="flex w-full items-center justify-between rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-800">
+    {me.pending > 0 && <button type="button" onClick={() => onTab("requests")} className="flex w-full items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-800">
       <span>{tr("لديك {0} طلب بانتظار الموافقة", String(me.pending))}</span><ListChecks className="h-5 w-5" />
     </button>}
 
@@ -332,7 +332,7 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
     return () => window.removeEventListener("keydown", onKey)
   }, [onClose])
   return <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center" onClick={onClose}>
-    <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl" onClick={(e) => e.stopPropagation()} dir={appDir()}>
+    <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl sm:rounded-xl" onClick={(e) => e.stopPropagation()} dir={appDir()}>
       <div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-bold">{title}</h2><button type="button" onClick={onClose} className="rounded-xl p-1.5 hover:bg-slate-100"><X className="h-5 w-5" /></button></div>
       {children}
     </div>
@@ -392,7 +392,7 @@ function RequestsTab({ version, onNew, onChanged }: { version: number; onNew: ()
       const Icon = meta?.icon || ListChecks
       return <Card key={row.id}>
         <div className="flex items-start gap-3">
-          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white ${meta?.tone || "from-slate-400 to-slate-600"}`}><Icon className="h-5 w-5" /></span>
+          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white ${meta?.tone || "bg-slate-500"}`}><Icon className="h-5 w-5" /></span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-bold">{tr(meta?.label || row.request_type)}</p>
@@ -448,7 +448,7 @@ function SalaryTab() {
     <MonthPicker year={period.year} month={period.month} onStep={step} />
     <ErrorText text={error} />
     {slip === undefined ? <Spinner /> : !slip || !pay ? <Card className="text-center text-sm text-slate-500">{slip?.warning || tr("لا يوجد راتب لهذا الشهر")}</Card> : <>
-      <Card className="bg-gradient-to-bl from-emerald-600 to-teal-700 text-white">
+      <Card className="bg-emerald-700 text-white">
         <p className="text-xs text-emerald-100">{tr("صافي الراتب")} · {tr(SLIP_STATE[slip.state] || slip.state)}</p>
         <p className="mt-1 text-4xl font-bold" dir="ltr">{money(pay.net_salary)}</p>
         <p className="mt-1 text-xs text-emerald-100">{slip.employee?.currency_name}</p>

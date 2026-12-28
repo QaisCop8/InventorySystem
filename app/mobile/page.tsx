@@ -197,14 +197,14 @@ export default function MobileOrderEntry() {
   return (
     <div className="min-h-screen bg-gray-50 p-4">
       {showInstallPrompt && (
-        <Card className="mb-4 border-blue-200 bg-blue-50">
+        <Card className="mb-4 border-slate-200 bg-slate-50">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="font-medium text-blue-900">{tr("تثبيت التطبيق")}</h3>
-                <p className="text-sm text-blue-700">{tr("ثبت التطبيق على جهازك للوصول السريع")}</p>
+                <h3 className="font-medium text-foreground">{tr("تثبيت التطبيق")}</h3>
+                <p className="text-sm text-emerald-700">{tr("ثبت التطبيق على جهازك للوصول السريع")}</p>
               </div>
-              <Button onClick={handleInstallApp} size="sm" className="bg-blue-600 hover:bg-blue-700">
+              <Button onClick={handleInstallApp} size="sm" className="bg-emerald-700 hover:bg-emerald-800">
                 <Download className="w-4 h-4 me-2" />
                 {tr("تثبيت")}
               </Button>

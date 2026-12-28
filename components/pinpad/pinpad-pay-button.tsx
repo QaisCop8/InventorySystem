@@ -21,7 +21,7 @@ type Props = {
 
 const PORTS = Array.from({ length: 20 }, (_, index) => `COM${index + 1}`)
 const BAUDS = [9600, 19200, 38400, 57600, 115200]
-const inputClass = "h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm focus:border-sky-400 focus:outline-none focus:ring-4 focus:ring-sky-100 dark:border-slate-700 dark:bg-slate-900"
+const inputClass = "h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-100 dark:border-slate-700 dark:bg-slate-900"
 
 export function PinpadPayButton({ machineId, amount, currency, batch, disabled, onSuccess, onError, className }: Props) {
   const [busy, setBusy] = useState(false)
@@ -43,7 +43,7 @@ export function PinpadPayButton({ machineId, amount, currency, batch, disabled, 
   return (
     <>
       <div className={`flex gap-1 ${className || ""}`}>
-        <Button type="button" onClick={() => void pay()} disabled={disabled || busy || !(amount > 0)} className="flex-1 bg-sky-600 hover:bg-sky-700">
+        <Button type="button" onClick={() => void pay()} disabled={disabled || busy || !(amount > 0)} className="flex-1 bg-emerald-700 hover:bg-emerald-800">
           {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <CreditCard className="me-2 h-4 w-4" />}
           {busy ? tr("بانتظار تمرير البطاقة على الجهاز...") : tr("إرسال للجهاز")}
         </Button>
@@ -121,7 +121,7 @@ export function PinpadSettingsDialog({ machineId, onClose, onSaved }: { machineI
         </div>
         <div className="flex justify-end gap-2 border-t bg-slate-50 px-5 py-3 dark:bg-slate-800">
           <Button variant="outline" onClick={onClose} disabled={saving}>{tr("إلغاء")}</Button>
-          <Button onClick={() => void save()} disabled={saving || missing} className="bg-sky-600 hover:bg-sky-700">
+          <Button onClick={() => void save()} disabled={saving || missing} className="bg-emerald-700 hover:bg-emerald-800">
             {saving && <Loader2 className="me-2 h-4 w-4 animate-spin" />}{tr("حفظ وإعادة الإرسال")}
           </Button>
         </div>

@@ -128,7 +128,7 @@ export function ReportPrintSettingsPanel({ onDirtyChange }: { onDirtyChange?: (d
   if (loading) return <div className="grid min-h-[300px] place-items-center lg:col-span-2"><Loader2 className="h-7 w-7 animate-spin text-teal-600" /></div>
 
   return <>
-    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+    <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h2 className="text-lg font-black">{tr("إعدادات طباعة التقارير")}</h2>
@@ -222,7 +222,7 @@ export function ReportPrintSettingsPanel({ onDirtyChange }: { onDirtyChange?: (d
       </Tabs>
     </section>
 
-    <section className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-3 lg:col-span-2 xl:col-span-1 dark:border-slate-800 dark:bg-slate-900">
+    <section className="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-3 lg:col-span-2 xl:col-span-1 dark:border-slate-800 dark:bg-slate-900">
       <div className="mb-2 flex items-center justify-between gap-2 px-1">
         <h3 className="text-sm font-black">{tr("معاينة")}</h3>
         <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] text-slate-600 dark:bg-slate-800 dark:text-slate-300" dir="ltr">{Math.round(paper.widthMm)} × {Math.round(paper.heightMm)} mm</span>

@@ -33,7 +33,7 @@ const shiftHours = (s: Shift) => {
   let minutes = eh * 60 + em - (sh * 60 + sm); if (minutes <= 0) minutes += 1440
   return Math.max(0, minutes - (Number(s.break_minutes) || 0)) / 60
 }
-const card = "rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+const card = "rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
 
 function RosterBoard() {
   const [from, setFrom] = useState(weekStart())
@@ -118,17 +118,17 @@ function RosterBoard() {
       </div>
       {brush && <p className="rounded-xl bg-amber-50 px-4 py-2 text-sm text-amber-800">{tr("وضع الفرشاة مفعّل: انقر على أي خلية لتعيين ")}{brush === "OFF" ? tr("راحة") : brush === "CLEAR" ? tr("المسح") : shiftById.get(Number(brush))?.name}{tr(". انقر الزر مرة أخرى للإلغاء.")}</p>}
       {message && <p className="rounded-xl bg-rose-50 px-4 py-2 text-sm text-rose-700">{message}</p>}
-      {!data.shifts.length && !loading && <p className="rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-800">{tr("لا توجد ورديات معرّفة — أضفها من تبويب \"قوالب الورديات\" (مثال: M صباحي 07:00-15:00، E مسائي 15:00-23:00، N ليلي 23:00-07:00).")}</p>}
+      {!data.shifts.length && !loading && <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-800">{tr("لا توجد ورديات معرّفة — أضفها من تبويب \"قوالب الورديات\" (مثال: M صباحي 07:00-15:00، E مسائي 15:00-23:00، N ليلي 23:00-07:00).")}</p>}
 
       <div className={`${card} overflow-auto p-0`}>
         <table className="w-full border-separate border-spacing-0 text-sm">
           <thead className="sticky top-0 z-20">
-            <tr className="bg-slate-800 text-white">
-              <th className="sticky start-0 z-30 min-w-[220px] bg-slate-800 px-3 py-2 text-start text-xs">{tr("الموظف")}</th>
+            <tr className="bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+              <th className="sticky start-0 z-30 min-w-[220px] bg-slate-100 dark:bg-slate-800 px-3 py-2 text-start text-xs">{tr("الموظف")}</th>
               {dates.map((date) => {
                 const d = new Date(`${date}T00:00:00Z`)
                 const weekend = [5, 6].includes(d.getUTCDay())
-                return <th key={date} className={`min-w-[52px] px-1 py-1.5 text-center text-[11px] font-bold ${weekend ? "bg-slate-700" : ""}`}><div>{d.toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })}</div><div className="font-mono">{date.slice(8)}/{date.slice(5, 7)}</div></th>
+                return <th key={date} className={`min-w-[52px] px-1 py-1.5 text-center text-[11px] font-bold ${weekend ? "bg-slate-200 dark:bg-slate-700" : ""}`}><div>{d.toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })}</div><div className="font-mono">{date.slice(8)}/{date.slice(5, 7)}</div></th>
               })}
               <th className="min-w-[64px] px-2 text-center text-xs">{tr("الساعات")}</th>
             </tr>
@@ -299,7 +299,7 @@ function ShiftTemplates() {
             <div className="sm:col-span-2"><Label>{tr("الاسم *")}</Label><Input className={inputClass} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={tr("وردية صباحية")} /></div>
             <div><Label>{tr("النوع")}</Label><select className={selectClass} value={form.shift_kind} onChange={(e) => setForm({ ...form, shift_kind: e.target.value })}>{Object.entries(KINDS).map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}</select></div>
             <div><Label>{tr("البداية")}</Label><Input type="time" dir="ltr" className={inputClass} value={form.start_time} onChange={(e) => setForm({ ...form, start_time: e.target.value })} /></div>
-            <div><Label>{tr("النهاية ")}{overnight && <span className="text-xs text-indigo-600">{tr("(اليوم التالي)")}</span>}</Label><Input type="time" dir="ltr" className={inputClass} value={form.end_time} onChange={(e) => setForm({ ...form, end_time: e.target.value })} /></div>
+            <div><Label>{tr("النهاية ")}{overnight && <span className="text-xs text-emerald-700">{tr("(اليوم التالي)")}</span>}</Label><Input type="time" dir="ltr" className={inputClass} value={form.end_time} onChange={(e) => setForm({ ...form, end_time: e.target.value })} /></div>
             <div><Label>{tr("الاستراحة (دقيقة)")}</Label><Input type="number" min="0" dir="ltr" className={inputClass} value={form.break_minutes} onChange={(e) => setForm({ ...form, break_minutes: e.target.value })} /></div>
             <div><Label>{tr("فترة السماح للتأخير")}</Label><Input type="number" min="0" dir="ltr" className={inputClass} value={form.grace_minutes} onChange={(e) => setForm({ ...form, grace_minutes: e.target.value })} /></div>
             <div><Label>{tr("يُحتسب إضافي بعد (دقيقة)")}</Label><Input type="number" min="0" dir="ltr" className={inputClass} value={form.overtime_after_minutes} onChange={(e) => setForm({ ...form, overtime_after_minutes: e.target.value })} /></div>

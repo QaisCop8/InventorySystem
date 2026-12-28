@@ -28,7 +28,7 @@ const today = () => new Date().toISOString().slice(0, 10)
 const errorText = async (response: Response, fallback: string) => String((await response.json().catch(() => ({})))?.error || fallback)
 const STATUS: Record<string, { label: string; tone: string; dot: string }> = {
   open: { label: "مفتوح", tone: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200", dot: "bg-slate-400" },
-  shipped: { label: "تم الشحن", tone: "bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-200", dot: "bg-sky-500" },
+  shipped: { label: "تم الشحن", tone: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-300 dark:bg-emerald-950/30 dark:text-emerald-200 dark:ring-emerald-800", dot: "bg-emerald-300" },
   arrived: { label: "وصلت الشحنة", tone: "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200", dot: "bg-amber-500" },
   cleared: { label: "تم التخليص", tone: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200", dot: "bg-emerald-500" },
   closed: { label: "مغلق", tone: "bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200", dot: "bg-zinc-500" },
@@ -52,7 +52,7 @@ type Tab = "info" | "containers" | "links" | "attachments" | "costs"
 
 function Section({ icon, title, tone = "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300", children, className = "" }: { icon: ReactNode; title: string; tone?: string; children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-2xl border bg-card p-4 shadow-sm ${className}`}>
+    <section className={`rounded-xl border bg-card p-4 shadow-sm ${className}`}>
       <h3 className="mb-3 flex items-center gap-2 text-sm font-bold"><span className={`grid h-7 w-7 place-items-center rounded-lg ${tone}`}>{icon}</span>{title}</h3>
       {children}
     </section>
@@ -241,7 +241,7 @@ export default function ImportFiles() {
       {error && <FormErrorMessages error={error} />}
 
       {/* شرائح الحالات + البحث */}
-      <div className="flex flex-col gap-3 rounded-2xl border bg-card p-3 shadow-sm">
+      <div className="flex flex-col gap-3 rounded-xl border bg-card p-3 shadow-sm">
         <div className="flex flex-wrap gap-1.5">
           {([["active", "النشطة"], ["all", "الكل"], ...Object.entries(STATUS).map(([key, info]) => [key, info.label])] as [string, string][]).map(([key, label]) => (
             <button key={key} type="button" onClick={() => setStatusFilter(key)}
@@ -256,7 +256,7 @@ export default function ImportFiles() {
           <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={tr("بحث برقم الملف أو البوليصة أو الاعتماد أو السفينة أو المورد")} className="h-9 ps-8" /></div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-auto rounded-2xl border bg-card shadow-sm">
+      <div className="min-h-0 flex-1 overflow-auto rounded-xl border bg-card shadow-sm">
         <table className="w-full text-sm">
           <thead className="sticky top-0 z-10 bg-muted/90 text-xs text-muted-foreground backdrop-blur"><tr>
             {["رقم الملف", "التاريخ", "المورد", "الاعتماد المستندي", "البوليصة / السفينة", "الوصول", "الحاويات", "الفواتير", "الحالة"].map((label) => <th key={label} className="whitespace-nowrap px-3 py-2.5 text-start font-semibold">{tr(label)}</th>)}
@@ -291,7 +291,7 @@ export default function ImportFiles() {
       </div>
 
       <Dialog open={file !== null} onOpenChange={(value) => { if (!value) { setFile(null); setForm(null) } }}>
-        <DialogContent onKeyDown={enterAsTab}className="txn-labels flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-[1300px] flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}
+        <DialogContent onKeyDown={enterAsTab}className="txn-labels flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-[1300px] flex-col gap-0 overflow-hidden rounded-xl p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}
           onOpenAutoFocus={(event) => event.preventDefault()}>
           {file && form && (
             <>
@@ -350,7 +350,7 @@ export default function ImportFiles() {
                         {F({ k: "origin_country", label: "بلد المنشأ" })}
                       </div>
                     </Section>
-                    <Section icon={<Landmark className="h-4 w-4" />} title={tr("الاعتماد المستندي")} tone="bg-violet-100 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300">
+                    <Section icon={<Landmark className="h-4 w-4" />} title={tr("الاعتماد المستندي")} tone="bg-slate-100 text-slate-700 dark:bg-slate-800/50 dark:text-slate-300">
                       <div className="grid gap-3 sm:grid-cols-2">
                         {F({ k: "lc_no", label: "رقم الاعتماد", ltr: true })}{F({ k: "lc_bank", label: "البنك" })}
                         {F({ k: "lc_amount", label: "المبلغ", type: "number" })}
@@ -360,7 +360,7 @@ export default function ImportFiles() {
                         {F({ k: "lc_open_date", label: "تاريخ الفتح", type: "date" })}{F({ k: "lc_expiry_date", label: "تاريخ الانتهاء", type: "date" })}
                       </div>
                     </Section>
-                    <Section icon={<Anchor className="h-4 w-4" />} title={tr("الشحن والبوليصة")} tone="bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300">
+                    <Section icon={<Anchor className="h-4 w-4" />} title={tr("الشحن والبوليصة")} tone="bg-slate-100 text-slate-700 dark:bg-slate-800/50 dark:text-slate-300">
                       <div className="grid gap-3 sm:grid-cols-2">
                         {F({ k: "bl_no", label: "رقم البوليصة", ltr: true })}{F({ k: "shipping_line", label: "الخط الملاحي" })}
                         {F({ k: "vessel", label: "السفينة" })}{F({ k: "port_loading", label: "ميناء الشحن" })}
@@ -425,7 +425,7 @@ export default function ImportFiles() {
                 {tab === "links" && (
                   <div className="space-y-4">
                     <div className="grid gap-4 lg:grid-cols-2">
-                      <Section icon={<FileText className="h-4 w-4" />} title={tr("طلبيات المشتريات")} tone="bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300">
+                      <Section icon={<FileText className="h-4 w-4" />} title={tr("طلبيات المشتريات")} tone="bg-slate-100 text-slate-700 dark:bg-slate-800/50 dark:text-slate-300">
                         {!file.orders.length && <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">{tr("لا توجد")}</p>}
                         {file.orders.map((row: any) => (
                           <div key={row.link_id} className="flex items-center gap-2 border-t py-2 text-sm first:border-t-0">
@@ -439,7 +439,7 @@ export default function ImportFiles() {
                         {!file.vouchers.length && <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">{tr("لا توجد")}</p>}
                         {file.vouchers.map((row: any) => (
                           <div key={row.link_id} className={`flex items-center gap-2 border-t py-2 text-sm first:border-t-0 ${Number(row.status) === 3 ? "line-through opacity-50" : ""}`}>
-                            <button type="button" className="font-mono font-bold text-sky-700 underline dark:text-sky-300" onClick={() => window.open(voucherHref(Number(row.id), Number(row.vch_type), sessionStorage.getItem("active_company_id")), "_blank", "noopener,noreferrer")}>{row.vch_code}</button>
+                            <button type="button" className="font-mono font-bold text-emerald-700 underline dark:text-emerald-300" onClick={() => window.open(voucherHref(Number(row.id), Number(row.vch_type), sessionStorage.getItem("active_company_id")), "_blank", "noopener,noreferrer")}>{row.vch_code}</button>
                             <span className="truncate text-xs text-muted-foreground">{tr(VOUCHER_TYPE[row.vch_type] || "")} · {row.vch_date}</span>
                             <span className="ms-auto whitespace-nowrap tabular-nums">{money(row.amount)} {row.currency_name || ""}</span>
                             {editable && <button type="button" title={tr("فك الربط")} className="rounded-md p-1 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40" onClick={() => void post({ action: "unlink", id: file.id, link_id: row.link_id }, tr("تم فك الربط"))}><Unlink className="h-4 w-4" /></button>}
@@ -485,7 +485,7 @@ export default function ImportFiles() {
                         <div key={row.id} className="flex items-center gap-3 rounded-xl border p-2.5 text-sm">
                           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-muted"><FileText className="h-4 w-4 text-muted-foreground" /></span>
                           <div className="min-w-0 flex-1">
-                            <a className="block truncate font-medium text-sky-700 hover:underline dark:text-sky-300" href={`/api/purchasing/import-files?id=${file.id}&attachment=${row.id}`}>{row.file_name}</a>
+                            <a className="block truncate font-medium text-emerald-700 hover:underline dark:text-emerald-300" href={`/api/purchasing/import-files?id=${file.id}&attachment=${row.id}`}>{row.file_name}</a>
                             <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><span className="rounded bg-muted px-1.5">{tr(DOC_TYPES[row.doc_type] || row.doc_type || "أخرى")}</span>{(Number(row.size_bytes) / 1024).toFixed(0)} KB · {row.uploaded_by_name || ""}</div>
                           </div>
                           <a className="rounded-md p-1.5 hover:bg-muted" title={tr("تنزيل")} href={`/api/purchasing/import-files?id=${file.id}&attachment=${row.id}`}><Download className="h-4 w-4" /></a>
@@ -500,7 +500,7 @@ export default function ImportFiles() {
                     <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
                       {([["قيمة البضاعة", money(costs.goods), ""], ["تكاليف الشحن والجمارك", money(costs.landed), ""], ["التكلفة الكلية", money(costs.total), "primary"],
                         ["نسبة التكاليف للبضاعة", costs.landed_pct == null ? "—" : `${costs.landed_pct}%`, ""], ["الوزن (كغ)", kg(costs.weight_kg), ""], ["التكلفة للكيلو", costs.cost_per_kg == null ? "—" : money(costs.cost_per_kg), "primary"]] as [string, string, string][]).map(([label, value, tone]) => (
-                        <div key={label} className={`rounded-2xl border p-3 shadow-sm ${tone ? "border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30" : "bg-card"}`}>
+                        <div key={label} className={`rounded-xl border p-3 shadow-sm ${tone ? "border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30" : "bg-card"}`}>
                           <div className="text-xs text-muted-foreground">{tr(label)}</div><div className={`mt-1 text-xl font-black tabular-nums ${tone ? "text-emerald-700 dark:text-emerald-300" : ""}`}>{value}</div>
                         </div>
                       ))}
@@ -526,7 +526,7 @@ export default function ImportFiles() {
                   const forward = FLOW.indexOf(status) > FLOW.indexOf(file.status) && status !== "cancelled"
                   return (
                     <Button key={status} variant="outline" onClick={() => void post({ action: "status", id: file.id, status }, tr("تم تغيير الحالة"))} disabled={!!busy}
-                      className={forward ? "border-sky-300 text-sky-700 hover:bg-sky-50 dark:border-sky-800 dark:text-sky-300" : status === "cancelled" ? "text-rose-700" : ""}>
+                      className={forward ? "border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-slate-700 dark:text-emerald-300" : status === "cancelled" ? "text-rose-700" : ""}>
                       <span className={`h-2 w-2 rounded-full ${STATUS[status].dot}`} />{tr("إلى")}: {tr(STATUS[status].label)}
                     </Button>
                   )

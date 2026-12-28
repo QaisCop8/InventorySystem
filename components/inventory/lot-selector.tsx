@@ -251,11 +251,11 @@ export function LotSelector({
             </Alert>
           )}
 
-          <div className="bg-blue-50 p-4 rounded-lg">
+          <div className="bg-slate-50 p-4 rounded-lg">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
               <div>
                 <span className="font-medium">{tr("الكمية المطلوبة:")}</span>
-                <span className="ms-2 text-blue-600 font-bold">{requestedQuantity}</span>
+                <span className="ms-2 text-emerald-700 font-bold">{requestedQuantity}</span>
               </div>
               <div>
                 <span className="font-medium">{tr("الكمية المحددة:")}</span>
@@ -263,11 +263,11 @@ export function LotSelector({
               </div>
               <div>
                 <span className="font-medium">{tr("المتبقي:")}</span>
-                <span className="ms-2 text-orange-600 font-bold">{requestedQuantity - getTotalSelectedQuantity()}</span>
+                <span className="ms-2 text-amber-600 font-bold">{requestedQuantity - getTotalSelectedQuantity()}</span>
               </div>
               <div>
                 <span className="font-medium">{tr("إجمالي متاح:")}</span>
-                <span className="ms-2 text-purple-600 font-bold">
+                <span className="ms-2 text-emerald-700 font-bold">
                   {lots.reduce((sum, lot) => sum + lot.available_quantity, 0)}
                 </span>
               </div>
@@ -316,7 +316,7 @@ export function LotSelector({
                           </Badge>
                           {lot.status !== "active" && <Badge variant="secondary">{tr("غير نشط")}</Badge>}
                           {selectedQuantity > 0 && (
-                            <Badge variant="default" className="bg-blue-100 text-blue-800">
+                            <Badge variant="default" className="bg-slate-100 text-slate-800">
                               {tr("محدد: ")}{selectedQuantity}
                             </Badge>
                           )}

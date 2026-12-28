@@ -50,7 +50,7 @@ type Form = ReturnType<typeof blank>
 const cardState = (card: Card) => {
   const now = today()
   if (Number(card.status) !== 1) return { label: tr("موقوفة"), tone: "bg-slate-100 text-slate-600" }
-  if (now < card.start_date) return { label: tr("لم تبدأ"), tone: "bg-sky-100 text-sky-700" }
+  if (now < card.start_date) return { label: tr("لم تبدأ"), tone: "bg-slate-100 text-slate-700" }
   if (now > card.end_date) return { label: tr("منتهية"), tone: "bg-rose-100 text-rose-700" }
   if (card.max_uses > 0 && card.used_count >= card.max_uses) return { label: tr("مستنفدة"), tone: "bg-amber-100 text-amber-700" }
   return { label: tr("فعّالة"), tone: "bg-emerald-100 text-emerald-700" }

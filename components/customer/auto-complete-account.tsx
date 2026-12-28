@@ -547,7 +547,7 @@ export default function AutoCompleteAccount({
                 tabIndex={-1}
                 aria-selected={index === highlightedIndex}
                 onMouseEnter={() => setHighlightedIndex(index)}
-                className={`flex w-full items-center justify-between gap-3 rounded px-3 py-2 text-start text-sm hover:bg-slate-100 focus:bg-slate-100 ${index === highlightedIndex ? "bg-blue-100 text-blue-900" : ""}`}
+                className={`flex w-full items-center justify-between gap-3 rounded px-3 py-2 text-start text-sm hover:bg-slate-100 focus:bg-slate-100 ${index === highlightedIndex ? "bg-emerald-50 text-emerald-900" : ""}`}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => handleSelectFromSearch(account)}
               >
@@ -565,7 +565,7 @@ export default function AutoCompleteAccount({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-9 px-3 border-slate-200 bg-slate-50 text-slate-700 hover:bg-blue-50 hover:text-blue-700"
+                className="h-9 px-3 border-slate-200 bg-slate-50 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700"
                 ref={searchButtonRef}
                 onClick={() => void handleOpenSearch()}
                 disabled={disabled}

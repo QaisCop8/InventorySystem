@@ -137,7 +137,7 @@ export function PermissionApprovalHost() {
         hideCloseButton
         onPointerDownOutside={(event) => event.preventDefault()}
         onInteractOutside={(event) => event.preventDefault()}
-        className="z-[3000] w-[calc(100vw-1.5rem)] max-w-lg gap-0 overflow-hidden rounded-3xl border-0 p-0 shadow-2xl ring-0"
+        className="z-[3000] w-[calc(100vw-1.5rem)] max-w-lg gap-0 overflow-hidden rounded-xl border-0 p-0 shadow-2xl ring-0"
       >
         {/* الرأس: القفل + اسم الصلاحية المطلوبة */}
         <div className="px-5 pb-5 pt-4 border-b bg-card text-card-foreground">
@@ -157,7 +157,7 @@ export function PermissionApprovalHost() {
 
           {mode === "choose" && (
             <div className="grid gap-3 sm:grid-cols-2">
-              <button type="button" onClick={openPin} disabled={busy} className="group flex flex-col items-start gap-2 rounded-2xl border bg-card p-4 text-start transition hover:border-primary hover:bg-primary/5 disabled:opacity-50">
+              <button type="button" onClick={openPin} disabled={busy} className="group flex flex-col items-start gap-2 rounded-xl border bg-card p-4 text-start transition hover:border-primary hover:bg-primary/5 disabled:opacity-50">
                 <div className="flex w-full items-center justify-between">
                   <span className="text-primary"><ShieldCheck className="h-5 w-5" /></span>
                   <Kbd>F6</Kbd>
@@ -165,7 +165,7 @@ export function PermissionApprovalHost() {
                 <b className="text-base">{tr("رمز المدير (PIN)")}</b>
                 <span className="text-xs leading-5 text-muted-foreground">{tr("يكتب المدير أو المسؤول رمزه الشخصي على هذه الشاشة الآن")}</span>
               </button>
-              <button type="button" onClick={() => void sendCode()} disabled={busy} className="group flex flex-col items-start gap-2 rounded-2xl border bg-card p-4 text-start transition hover:border-primary hover:bg-primary/5 disabled:opacity-50">
+              <button type="button" onClick={() => void sendCode()} disabled={busy} className="group flex flex-col items-start gap-2 rounded-xl border bg-card p-4 text-start transition hover:border-primary hover:bg-primary/5 disabled:opacity-50">
                 <div className="flex w-full items-center justify-between">
                   <span className="text-primary"><Mail className="h-5 w-5" /></span>
                   <Kbd>F5</Kbd>
@@ -177,7 +177,7 @@ export function PermissionApprovalHost() {
           )}
 
           {mode === "pin" && (
-            <div className="space-y-2 rounded-2xl border bg-muted/40 p-4">
+            <div className="space-y-2 rounded-xl border bg-muted/40 p-4">
               <label className="flex items-center gap-2 text-sm font-bold"><ShieldCheck className="h-4 w-4" />{tr("رمز المدير (PIN)")}</label>
               <div className="relative">
                 <KeyRound className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -200,7 +200,7 @@ export function PermissionApprovalHost() {
           )}
 
           {mode === "email" && (approvalId ? (
-            <div className="space-y-2 rounded-2xl border bg-muted/40 p-4">
+            <div className="space-y-2 rounded-xl border bg-muted/40 p-4">
               <p className="flex items-start gap-2 text-emerald-800">
                 <MailCheck className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{tr("تم إرسال رمز التفعيل إلى: ")}<span dir="ltr" className="font-semibold">{sentTo.join("، ")}</span></span>
@@ -222,7 +222,7 @@ export function PermissionApprovalHost() {
               </div>
             </div>
           ) : busy ? (
-            <p className="flex items-center justify-center gap-2 rounded-2xl bg-amber-50 p-5 text-amber-800"><Loader2 className="h-5 w-5 animate-spin" />{tr("جاري إرسال رمز التفعيل...")}</p>
+            <p className="flex items-center justify-center gap-2 rounded-xl bg-amber-50 p-5 text-amber-800"><Loader2 className="h-5 w-5 animate-spin" />{tr("جاري إرسال رمز التفعيل...")}</p>
           ) : null)}
 
           {error && <p className="rounded-xl bg-rose-50 p-3 text-rose-700 ring-1 ring-rose-200">{error}</p>}

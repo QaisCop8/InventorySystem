@@ -165,7 +165,7 @@ export function ItemSerialsDialog({ open, onOpenChange, vchType, voucherId, prod
   return (
     <WorkspaceDialogProvider container={null} confined={false}>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="z-[3001] flex max-h-[90vh] w-[min(980px,calc(100vw-1rem))] max-w-none flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()} onPointerDownOutside={(event) => event.preventDefault()}>
+        <DialogContent className="z-[3001] flex max-h-[90vh] w-[min(980px,calc(100vw-1rem))] max-w-none flex-col gap-0 overflow-hidden rounded-xl p-0" dir={appDir()} onPointerDownOutside={(event) => event.preventDefault()}>
           <div className="shrink-0 px-5 py-4 border-b bg-card text-card-foreground">
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1 text-start">

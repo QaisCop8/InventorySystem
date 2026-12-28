@@ -123,7 +123,7 @@ function PeriodSheet() {
 
   return (
     <div className="grid gap-3">
-      <div className="flex flex-wrap items-end gap-2 rounded-2xl border bg-white p-3 dark:bg-slate-950">
+      <div className="flex flex-wrap items-end gap-2 rounded-xl border bg-white p-3 dark:bg-slate-950">
         <div className="grid gap-1"><Label>{tr("السنة")}</Label><Input type="number" dir="ltr" value={year} onChange={(event) => setYear(event.target.value)} className="h-9 w-28" /></div>
         <div className="grid gap-1"><Label>{tr("الشهر")}</Label>
           <select value={month} onChange={(event) => setMonth(event.target.value)} className={`${SELECT_CLASS} w-24`}>{Array.from({ length: 12 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}</select></div>
@@ -199,7 +199,7 @@ function ZoneMeters() {
       ]} />
       <Dialog open={Boolean(form)} onOpenChange={(value) => { if (!value) setForm(null) }}>
         <DialogContent className={MUN_SMALL_DIALOG_CLASS} dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
-          <DialogTitle className="flex items-center gap-2 font-bold"><Droplets className="h-5 w-5 text-sky-600" />{form?.id ? tr("تعديل عداد رئيسي") : tr("عداد رئيسي جديد")}</DialogTitle>
+          <DialogTitle className="flex items-center gap-2 font-bold"><Droplets className="h-5 w-5 text-emerald-700" />{form?.id ? tr("تعديل عداد رئيسي") : tr("عداد رئيسي جديد")}</DialogTitle>
           <FormErrorMessages error={dialogError} />
           {form && <div className="grid gap-3 sm:grid-cols-2">
             <div className="grid gap-1"><Label>{tr("الاسم")} *</Label><Input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} className="h-9" /></div>

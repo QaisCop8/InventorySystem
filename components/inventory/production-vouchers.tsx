@@ -646,7 +646,7 @@ export default function ProductionVouchers() {
         </>} />
       <VoucherStats stats={listStats} />
 
-      <section className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-5">
+      <section className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="space-y-1"><Label>{tr("من تاريخ")}</Label><Input type="date" dir="ltr" value={filters.from} onChange={(event) => setFilters({ ...filters, from: event.target.value })} onKeyDown={searchOnEnter(() => void loadList())} /></div>
         <div className="space-y-1"><Label>{tr("إلى تاريخ")}</Label><Input type="date" dir="ltr" value={filters.to} onChange={(event) => setFilters({ ...filters, to: event.target.value })} onKeyDown={searchOnEnter(() => void loadList())} /></div>
         <div className="space-y-1">
@@ -1060,7 +1060,7 @@ function ProductionCodeSearch({ branchId, onClose, onPick }: { branchId: number 
   useEffect(() => { void run("") }, [run])
   return (
     <Dialog open onOpenChange={(value) => { if (!value) onClose() }}>
-      <DialogContent data-search-popup="" hideCloseButton dir={appDir()} className="flex h-[min(620px,calc(100%-1.5rem))] w-[calc(100vw-1.5rem)] max-w-3xl flex-col gap-0 overflow-hidden rounded-2xl border border-border bg-card p-0" onPointerDownOutside={(event) => event.preventDefault()}>
+      <DialogContent data-search-popup="" hideCloseButton dir={appDir()} className="flex h-[min(620px,calc(100%-1.5rem))] w-[calc(100vw-1.5rem)] max-w-3xl flex-col gap-0 overflow-hidden rounded-xl border border-border bg-card p-0" onPointerDownOutside={(event) => event.preventDefault()}>
         <DialogTitle className="sr-only">{tr("بحث سندات الانتاج")}</DialogTitle>
         <SearchDialogHeader title={tr("بحث سندات الانتاج")} count={rows.length} onClose={onClose} />
         <div className="flex shrink-0 gap-2 border-b px-4 py-3">

@@ -16,7 +16,7 @@ import {
 // بنك الدم (lib/hospital-care.ts): المخزون المتاح حسب المكوّن والفصيلة، طلبات الدم المفتوحة والصرف بفحص التوافق،
 // الوحدات (حجر ← فحص ← متاحة، إتلاف، وحدة واردة)، المتبرعون والتبرع.
 const UNIT_STATUS: Record<string, string> = { quarantine: "في الحجر", available: "متاحة", issued: "مصروفة", discarded: "متلفة" }
-const UNIT_TONE: Record<string, string> = { quarantine: "bg-amber-100 text-amber-800", available: "bg-emerald-100 text-emerald-800", issued: "bg-sky-100 text-sky-800", discarded: "bg-slate-200 text-slate-500" }
+const UNIT_TONE: Record<string, string> = { quarantine: "bg-amber-100 text-amber-800", available: "bg-emerald-100 text-emerald-800", issued: "bg-slate-100 text-slate-800", discarded: "bg-slate-200 text-slate-500" }
 const GROUPS = ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"]
 const REQ_STATUS: Record<string, string> = { open: "مفتوح", partial: "صُرف جزئياً", fulfilled: "مكتمل", cancelled: "ملغى" }
 

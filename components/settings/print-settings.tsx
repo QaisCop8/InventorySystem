@@ -239,7 +239,7 @@ export default function PrintSettings() {
   const columns = FAMILY_COLUMNS[family]
 
   return <div dir={appDir()} className="flex min-h-full flex-col gap-4 p-3 sm:p-5">
-    <header className="horizon-flat flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-l from-slate-900 via-slate-800 to-teal-900 px-5 py-4 text-white shadow-sm">
+    <header className="horizon-flat flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-800 px-5 py-4 text-white shadow-sm">
       <div className="flex items-center gap-3">
         <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/10"><Printer className="h-6 w-6" /></span>
         <div>
@@ -255,20 +255,20 @@ export default function PrintSettings() {
     </header>
 
     <div className="grid min-h-0 flex-1 gap-4 xl:grid-cols-[260px_minmax(0,1fr)_minmax(340px,0.9fr)] lg:grid-cols-[240px_minmax(0,1fr)]">
-      <aside className="flex min-h-0 flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+      <aside className="flex min-h-0 flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
         <button type="button" onClick={() => requestSelect(GENERAL_ID)} className={cn("flex items-center gap-3 rounded-xl border p-3 text-start transition", selectedId === GENERAL_ID && !reportMode ? "border-teal-500 bg-teal-50 dark:bg-teal-950/40" : "border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800")}>
           <Settings2 className="h-5 w-5 shrink-0 text-teal-600" />
           <span><b className="block text-sm">{tr("الإعدادات العامة")}</b><small className="text-[11px] text-slate-500">{tr("تُطبَّق على كل سند بلا إعدادات خاصة")}</small></span>
         </button>
         <button type="button" onClick={() => { if (dirty && !reportMode) setPendingId(REPORT_VIEW); else setReportMode(true) }} className={cn("flex items-center gap-3 rounded-xl border p-3 text-start transition", reportMode ? "border-teal-500 bg-teal-50 dark:bg-teal-950/40" : "border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800")}>
-          <FileBarChart className="h-5 w-5 shrink-0 text-indigo-600" />
+          <FileBarChart className="h-5 w-5 shrink-0 text-emerald-700" />
           <span><b className="block text-sm">{tr("طباعة التقارير")}</b><small className="text-[11px] text-slate-500">{tr("الترويسة والتذييل والورق لكل التقارير")}</small></span>
         </button>
         <div className="relative"><Search className="absolute start-3 top-2.5 h-4 w-4 text-slate-400" /><Input value={search} onChange={event => setSearch(event.target.value)} className="h-9 ps-9 text-sm" placeholder={tr("بحث عن نوع سند…")} /></div>
         <nav className="min-h-0 flex-1 space-y-3 overflow-y-auto lg:max-h-[calc(100dvh-260px)]" aria-label={tr("أنواع السندات")}>
           {filteredGroups.map(group => <div key={group.key}>
             <p className="mb-1 px-1 text-[11px] font-black text-slate-400">{group.label}</p>
-            <div className="space-y-1">{group.rows.map(row => <button key={row.id} type="button" onClick={() => requestSelect(row.id)} className={cn("flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-start text-sm transition", selectedId === row.id && !reportMode ? "bg-slate-900 font-bold text-white dark:bg-teal-700" : "hover:bg-slate-100 dark:hover:bg-slate-800")}>
+            <div className="space-y-1">{group.rows.map(row => <button key={row.id} type="button" onClick={() => requestSelect(row.id)} className={cn("flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-start text-sm transition", selectedId === row.id && !reportMode ? "bg-emerald-700 font-bold text-white" : "hover:bg-slate-100 dark:hover:bg-slate-800")}>
               <span className="truncate">{row.name}</span>
               <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold", row.configured ? "bg-teal-100 text-teal-700" : selectedId === row.id ? "bg-white/15 text-white" : "bg-slate-100 text-slate-500 dark:bg-slate-800")}>{row.configured ? tr("مخصص") : tr("عام")}</span>
             </button>)}</div>
@@ -278,7 +278,7 @@ export default function PrintSettings() {
       </aside>
 
       {reportMode ? <ReportPrintSettingsPanel /> : <>
-      <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <h2 className="text-lg font-black">{selectedId === GENERAL_ID ? tr("الإعدادات العامة") : selectedType?.name}</h2>
           {selectedId !== GENERAL_ID && <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-bold", isOverride ? "bg-teal-100 text-teal-700" : "bg-amber-100 text-amber-700")}>{isOverride ? tr("إعدادات خاصة") : tr("يستخدم الإعدادات العامة — الحفظ ينشئ إعدادات خاصة")}</span>}
@@ -308,7 +308,7 @@ export default function PrintSettings() {
                   <Field key={key} label={label} htmlFor={`print-${key}`}><NumberInput id={`print-${key}`} value={form[key]} min={0} max={60} onChange={value => update({ [key]: value })} /></Field>)}
               </div>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-700 dark:bg-slate-800/40">
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-700 dark:bg-slate-800/40">
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label={tr("طريقة الطباعة")} htmlFor="print-method" className="sm:col-span-2"><Dropdown id="print-method" value={form.print_method} options={METHOD_OPTIONS} onChange={value => update({ print_method: value })} /></Field>
                 <Field label={tr("اسم الطابعة")} htmlFor="print-printer" hint={tr("اتركه فارغاً لاستخدام الطابعة الافتراضية في خدمة الطباعة أو في ويندوز")}><Input id="print-printer" dir="ltr" className="text-start" value={form.printer_name} onChange={event => update({ printer_name: event.target.value })} placeholder={tr("الطابعة الافتراضية")} /></Field>
@@ -388,7 +388,7 @@ export default function PrintSettings() {
         </Tabs>
       </section>
 
-      <section className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-3 lg:col-span-2 xl:col-span-1 dark:border-slate-800 dark:bg-slate-900">
+      <section className="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-3 lg:col-span-2 xl:col-span-1 dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-2 flex items-center justify-between gap-2 px-1">
           <h3 className="text-sm font-black">{tr("معاينة")}</h3>
           <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] text-slate-600 dark:bg-slate-800 dark:text-slate-300" dir="ltr">{Math.round(paper.widthMm)} × {paper.receipt ? "auto" : Math.round(paper.heightMm)} mm</span>

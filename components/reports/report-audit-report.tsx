@@ -25,7 +25,7 @@ type Row = {
 }
 
 const ACTION_LABELS: Record<string, string> = { open: tr("فتح التقرير"), run: tr("عرض التقرير"), print: tr("طباعة التقرير"), pdf: tr("حفظ PDF"), whatsapp: tr("إرسال واتساب") }
-const ACTION_TONES: Record<string, string> = { open: "bg-slate-100 text-slate-700", run: "bg-indigo-100 text-indigo-800", print: "bg-sky-100 text-sky-800", pdf: "bg-amber-100 text-amber-800", whatsapp: "bg-green-100 text-green-800" }
+const ACTION_TONES: Record<string, string> = { open: "bg-slate-100 text-slate-700", run: "bg-slate-100 text-slate-800", print: "bg-slate-100 text-slate-800", pdf: "bg-amber-100 text-amber-800", whatsapp: "bg-green-100 text-green-800" }
 const CHANNELS: Record<string, string> = { business_api: "إرسال مباشر", share: "مشاركة", wa_link: "رابط واتساب", download: "تنزيل" }
 const today = (offset = 0) => { const value = new Date(); value.setDate(value.getDate() + offset); return value.toISOString().slice(0, 10) }
 const dateTime = (value?: string | null) => {
@@ -112,7 +112,7 @@ export default function ReportAuditReport() {
 
     {error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-700">{error}</div>}
 
-    <div className="overflow-hidden rounded-2xl border bg-white shadow-sm">
+    <div className="overflow-hidden rounded-xl border bg-white shadow-sm">
       <ReportGrid rows={rows} exportFileName={tr("سجل التقارير")}
           columns={[
             { key: "created_at", label: tr("الوقت"), width: 170, value: (row: any) => dateTime(row.created_at) },

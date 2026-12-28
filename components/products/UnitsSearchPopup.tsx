@@ -134,7 +134,7 @@ const UnitsSearchPopup: React.FC<UnitsSearchPopupProps> = ({
 
         <div ref={listRef} className="-mx-1 flex min-h-[120px] flex-1 flex-col gap-2 overflow-y-auto px-1">
           {gridUnits.length === 0 ? (
-            <div className="flex min-h-[120px] items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 px-5 text-center text-sm text-slate-400">
+            <div className="flex min-h-[120px] items-center justify-center rounded-xl border-2 border-dashed border-slate-200 px-5 text-center text-sm text-slate-400">
               {tr("لا توجد وحدات لهذا الصنف")}
             </div>
           ) : gridUnits.map((unit) => {

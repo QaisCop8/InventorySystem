@@ -382,7 +382,7 @@ export default function VouchersGeneralSettings({ embedded = false, registerSave
         </div>
       )}
 
-      <Card className="rounded-2xl border-emerald-100 shadow-sm">
+      <Card className="rounded-xl border-emerald-100 shadow-sm">
         <CardContent className="p-4">
           <div className="mb-3 flex items-center gap-2 text-base font-semibold">
             <CalendarRange className="h-4 w-4 text-emerald-600" />
@@ -416,7 +416,7 @@ export default function VouchersGeneralSettings({ embedded = false, registerSave
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl shadow-sm">
+      <Card className="rounded-xl shadow-sm">
         <CardContent className="p-4">
           <TooltipProvider>
             <Collapsible open={receiptPaymentOpen} onOpenChange={setReceiptPaymentOpen}>
@@ -508,7 +508,7 @@ export default function VouchersGeneralSettings({ embedded = false, registerSave
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl shadow-sm">
+      <Card className="rounded-xl shadow-sm">
         <CardContent className="p-4">
           <Collapsible open={accountsOpen} onOpenChange={setAccountsOpen}>
             <CollapsibleTrigger className="flex w-full items-center justify-between text-base font-semibold">
@@ -556,7 +556,7 @@ export default function VouchersGeneralSettings({ embedded = false, registerSave
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl shadow-sm">
+      <Card className="rounded-xl shadow-sm">
         <CardContent className="p-4">
           <Collapsible open={itemsOpen} onOpenChange={setItemsOpen}>
             <CollapsibleTrigger className="flex w-full items-center justify-between text-base font-semibold">
@@ -792,7 +792,7 @@ export default function VouchersGeneralSettings({ embedded = false, registerSave
       </Card>
 
       {/* ملاحظة السند لكل نوع سند: اجبارية + طول أدنى (يجب أن يزيد عن) — تُفرَض على كل السندات في قاعدة البيانات */}
-      <Card className="rounded-2xl shadow-sm">
+      <Card className="rounded-xl shadow-sm">
         <CardContent className="p-4">
           <Collapsible open={voucherNotesOpen} onOpenChange={setVoucherNotesOpen}>
             <CollapsibleTrigger className="flex w-full items-center justify-between text-base font-semibold">
@@ -847,7 +847,7 @@ export default function VouchersGeneralSettings({ embedded = false, registerSave
       </Card>
 
       {/* حقول إجبارية في ملف العملاء — يُتحقَّق منها عند الحفظ والتعديل (الواجهة + /api/customers) */}
-      <Card className="rounded-2xl shadow-sm">
+      <Card className="rounded-xl shadow-sm">
         <CardContent className="p-4">
           <div className="text-base font-semibold">{tr("العملاء")}</div>
           <div className="grid grid-cols-2 gap-x-6 gap-y-4 pt-4">

@@ -135,16 +135,16 @@ function CashDesk() {
 
   return (
     <div className="grid gap-4">
-      <div className="rounded-2xl border bg-white p-3 dark:bg-slate-950"><CitizenSearch onPick={pick} /></div>
+      <div className="rounded-xl border bg-white p-3 dark:bg-slate-950"><CitizenSearch onPick={pick} /></div>
       <FormErrorMessages error={error} />
       {notice && <p className="break-all rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700">{notice}</p>}
       {data && <>
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border bg-white p-4 dark:bg-slate-950">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-white p-4 dark:bg-slate-950">
           <Wallet className="h-6 w-6 text-emerald-600" />
           <div><div className="text-lg font-bold">{data.dues.citizen.name}</div><div className="text-xs text-slate-500" dir="ltr">{[data.dues.citizen.national_id, data.dues.citizen.phone].filter(Boolean).join(" · ")}</div></div>
           <div className="ms-auto text-end"><div className="text-xs text-slate-500">{tr("إجمالي المستحق")}</div><div className="text-2xl font-black text-rose-600" dir="ltr">{money(data.dues.total_balance)}</div></div>
         </div>
-        <div className="overflow-x-auto rounded-2xl border bg-white dark:bg-slate-950">
+        <div className="overflow-x-auto rounded-xl border bg-white dark:bg-slate-950">
           <table className="w-full min-w-[760px] text-sm">
             <thead className="bg-slate-50 text-xs text-slate-500 dark:bg-slate-900"><tr>
               <th className="p-2 text-start">{tr("الاشتراك")}</th><th className="p-2 text-start">{tr("الخدمة")}</th><th className="p-2 text-start">{tr("الحالة")}</th>
@@ -154,7 +154,7 @@ function CashDesk() {
               <tr key={row.id} className="border-t align-top">
                 <td className="p-2 font-semibold" dir="ltr">{row.code}</td>
                 <td className="p-2">{row.service_name}</td>
-                <td className="p-2"><MunStatusBadge kind="subscription" status={row.status} />{row.plan && <div className="mt-1 text-xs text-sky-700"><CalendarClock className="me-1 inline h-3 w-3" />{tr("تقسيط: مسدد {0} من {1}", money(row.plan.paid), money(row.plan.total))}{row.plan.next_due ? ` · ${tr("القسط القادم {0}", row.plan.next_due)}` : ""}{row.plan.overdue > 0 ? <span className="text-rose-600"> · {tr("متأخر {0}", money(row.plan.overdue))}</span> : null}</div>}</td>
+                <td className="p-2"><MunStatusBadge kind="subscription" status={row.status} />{row.plan && <div className="mt-1 text-xs text-emerald-700"><CalendarClock className="me-1 inline h-3 w-3" />{tr("تقسيط: مسدد {0} من {1}", money(row.plan.paid), money(row.plan.total))}{row.plan.next_due ? ` · ${tr("القسط القادم {0}", row.plan.next_due)}` : ""}{row.plan.overdue > 0 ? <span className="text-rose-600"> · {tr("متأخر {0}", money(row.plan.overdue))}</span> : null}</div>}</td>
                 <td className="p-2 text-xs">{row.open_bills.length ? row.open_bills.map((bill: Row) => <div key={bill.id}>{period(bill.period_key)} · <span dir="ltr">{money(bill.remaining)}</span>{bill.due_date < new Date().toISOString().slice(0, 10) ? <span className="text-rose-600"> · {tr("متأخرة")}</span> : null}</div>) : <span className="text-slate-400">—</span>}</td>
                 <td className="p-2 text-end font-mono text-rose-600">{row.overdue_amount ? money(row.overdue_amount) : ""}</td>
                 <td className="p-2 text-end font-mono font-bold">{money(row.balance)}</td>
@@ -167,7 +167,7 @@ function CashDesk() {
             {!subs.length && <tr><td colSpan={9} className="p-6 text-center text-slate-500">{tr("لا اشتراكات لهذا المواطن")}</td></tr>}</tbody>
           </table>
         </div>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,200px),1fr))] items-end gap-3 rounded-2xl border bg-white p-3 dark:bg-slate-950">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,200px),1fr))] items-end gap-3 rounded-xl border bg-white p-3 dark:bg-slate-950">
           <div className="min-[560px]:col-span-2"><AutoCompleteAccount label={tr("حساب الصندوق / البنك *")} value={form.cash_account_id} valueMode="id" onValueChange={(value) => setForm((current) => ({ ...current, cash_account_id: value }))}
             onAccountSelect={(account) => setForm((current) => ({ ...current, cash_account_id: account ? String(account.id) : "" }))} showCostCenterButton={false} placeholder={tr("ابحث عن حساب الصندوق")} /></div>
           <div className="grid gap-1"><Label>{tr("الفرع")} *</Label>
@@ -227,7 +227,7 @@ function Overdue() {
   return (
     <div className="grid gap-3">
       <VoucherStats stats={stats} />
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,160px),1fr))] items-end gap-2 rounded-2xl border bg-white p-3 dark:bg-slate-950">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,160px),1fr))] items-end gap-2 rounded-xl border bg-white p-3 dark:bg-slate-950">
         <div className="grid gap-1"><Label>{tr("متأخر أكثر من (يوم)")}</Label><Input type="number" dir="ltr" value={filters.days} onChange={(event) => setFilters({ ...filters, days: event.target.value })} className="h-9" /></div>
         <div className="grid gap-1"><Label>{tr("مبلغ لا يقل عن")}</Label><Input type="number" dir="ltr" value={filters.min_amount} onChange={(event) => setFilters({ ...filters, min_amount: event.target.value })} className="h-9" /></div>
         <div className="grid gap-1"><Label>{tr("الخدمة")}</Label>
@@ -346,7 +346,7 @@ function Clearances() {
   }
   return (
     <div className="grid gap-4">
-      <div className="grid gap-3 rounded-2xl border bg-white p-3 dark:bg-slate-950">
+      <div className="grid gap-3 rounded-xl border bg-white p-3 dark:bg-slate-950">
         <CitizenSearch onPick={(row) => { setCitizen(row); void load(Number(row.id)) }} />
         {citizen && <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-end gap-2">
           <div className="grid gap-1"><Label>{tr("الغرض من الوثيقة")} — {citizen.name}</Label><Input value={purpose} onChange={(event) => setPurpose(event.target.value)} className="h-9" /></div>
@@ -355,7 +355,7 @@ function Clearances() {
         </div>}
       </div>
       <FormErrorMessages error={error} />
-      <div className="flex flex-wrap items-end gap-2 rounded-2xl border bg-white p-3 dark:bg-slate-950">
+      <div className="flex flex-wrap items-end gap-2 rounded-xl border bg-white p-3 dark:bg-slate-950">
         <div className="grid flex-1 gap-1"><Label>{tr("التحقق من وثيقة")}</Label><Input dir="ltr" value={code} onChange={(event) => setCode(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void verify() }} placeholder={tr("رقم الوثيقة أو رمز التحقق")} className="h-9" /></div>
         <Button variant="outline" className="h-9" onClick={() => void verify()}><BadgeCheck className="me-2 h-4 w-4" />{tr("تحقق")}</Button>
         {verified && <div className={`w-full rounded-xl px-3 py-2 text-sm ${verified.expired ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-800"}`}>
@@ -415,7 +415,7 @@ function PlanDialog({ sub, onClose, onSaved }: { sub: Row | null; onClose: () =>
   return (
     <Dialog open={Boolean(sub)} onOpenChange={(value) => { if (!value) onClose() }}>
       <DialogContent className={MUN_SMALL_DIALOG_CLASS} dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
-        <DialogTitle className="flex items-center gap-2 font-bold"><CalendarClock className="h-5 w-5 text-sky-600" />{tr("ترتيب تقسيط — {0}", sub ? `${sub.code} · ${sub.service_name}` : "")}</DialogTitle>
+        <DialogTitle className="flex items-center gap-2 font-bold"><CalendarClock className="h-5 w-5 text-emerald-700" />{tr("ترتيب تقسيط — {0}", sub ? `${sub.code} · ${sub.service_name}` : "")}</DialogTitle>
         <p className="text-sm text-slate-500">{tr("الدفعات على الاشتراك بعد إنشاء الترتيب تسدد الأقساط بالترتيب، ولا يظهر في المتأخرين إلا إذا تأخر قسط.")}</p>
         <FormErrorMessages error={error} />
         <div className="grid gap-3 sm:grid-cols-2">
@@ -425,7 +425,7 @@ function PlanDialog({ sub, onClose, onSaved }: { sub: Row | null; onClose: () =>
           <div className="grid gap-1"><Label>{tr("كل (أشهر)")}</Label><Input type="number" dir="ltr" min={1} value={form.interval_months} onChange={(event) => setForm({ ...form, interval_months: event.target.value })} className="h-9 font-mono" /></div>
           <div className="grid gap-1 sm:col-span-2"><Label>{tr("ملاحظات")}</Label><Input value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} className="h-9" /></div>
         </div>
-        {each > 0 && <p className="rounded-xl bg-sky-50 px-3 py-2 text-sm text-sky-800 dark:bg-sky-950 dark:text-sky-200">{tr("القسط ≈ {0} × {1}", money(each), count)}</p>}
+        {each > 0 && <p className="rounded-xl bg-slate-50 px-3 py-2 text-sm text-slate-800 dark:bg-slate-800 dark:text-slate-200">{tr("القسط ≈ {0} × {1}", money(each), count)}</p>}
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onClose}>{tr("إلغاء")}</Button>
           <Button onClick={() => void save()} disabled={busy}>{busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <CalendarClock className="me-2 h-4 w-4" />}{tr("حفظ الترتيب")}</Button>

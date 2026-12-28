@@ -232,7 +232,7 @@ export default function MunCitizens() {
       <FormErrorMessages error={error || setupError} />
       {notice && !open && <p className="rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700">{notice}</p>}
       <VoucherStats stats={stats} />
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,180px),1fr))] items-end gap-2 rounded-2xl border bg-white p-3 dark:bg-slate-950">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,180px),1fr))] items-end gap-2 rounded-xl border bg-white p-3 dark:bg-slate-950">
         <div className="col-span-full grid gap-1 min-[560px]:col-span-2"><Label>{tr("بحث")}</Label>
           <Input value={filters.search} onChange={(event) => setFilters({ ...filters, search: event.target.value })} onKeyDown={(event) => { if (event.key === "Enter") void loadList() }}
             placeholder={tr("الاسم، رقم الهوية، الهاتف، رقم الاشتراك، رقم العداد")} className="h-9" /></div>
@@ -277,7 +277,7 @@ export default function MunCitizens() {
             </DialogTitle>
             <FormErrorMessages error={formError} />
             {notice && !formError && <p className="rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700">{notice}</p>}
-            <section className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,200px),1fr))] gap-3 rounded-2xl border bg-white p-3 dark:bg-slate-950 sm:p-4">
+            <section className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,200px),1fr))] gap-3 rounded-xl border bg-white p-3 dark:bg-slate-950 sm:p-4">
               {field(tr("رقم المواطن"), <Input value={form.code} onChange={(event) => patch({ code: event.target.value })} placeholder={tr("تلقائي")} className="h-9" />)}
               {field(tr("النوع"), <select value={form.kind} onChange={(event) => patch({ kind: event.target.value as CitizenForm["kind"] })} className={SELECT_CLASS}>
                 <option value="person">{tr("فرد")}</option><option value="institution">{tr("مؤسسة")}</option></select>)}
@@ -308,7 +308,7 @@ export default function MunCitizens() {
 
               {tab === "subscriptions" && <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {detail.subscriptions.map((sub) => (
-                  <article key={sub.id} className={`grid gap-2 rounded-2xl border bg-white p-3 dark:bg-slate-950 ${sub.status === "closed" ? "opacity-60" : ""}`}>
+                  <article key={sub.id} className={`grid gap-2 rounded-xl border bg-white p-3 dark:bg-slate-950 ${sub.status === "closed" ? "opacity-60" : ""}`}>
                     <div className="flex items-start justify-between gap-2">
                       <div><div className="flex items-center gap-2 font-bold">{sub.service_kind === "metered" ? <Gauge className="h-4 w-4 text-emerald-600" /> : <Zap className="h-4 w-4 text-emerald-600" />}{sub.service_name}</div>
                         <div className="text-xs text-muted-foreground">{tr("رقم الاشتراك")}: <span dir="ltr">{sub.code}</span>{sub.legacy_ref ? ` · ${sub.legacy_ref}` : ""}</div></div>
@@ -384,7 +384,7 @@ export default function MunCitizens() {
             {field(tr("رقم الاشتراك حسب السجلات"), <Input value={subForm.legacy_ref} onChange={(event) => setSubForm({ ...subForm, legacy_ref: event.target.value })} className="h-9" />)}
             {!subForm.id && field(tr("تاريخ بداية الاشتراك"), <Input type="date" dir="ltr" value={subForm.start_date} onChange={(event) => setSubForm({ ...subForm, start_date: event.target.value })} className="h-9" />)}
             {field(tr("ملاحظات"), <Input value={subForm.notes} onChange={(event) => setSubForm({ ...subForm, notes: event.target.value })} className="h-9" />, true)}
-            {!subForm.id && subService && <p className="col-span-full rounded-xl bg-sky-50 px-3 py-2 text-xs text-sky-800 dark:bg-sky-950/40 dark:text-sky-200">
+            {!subForm.id && subService && <p className="col-span-full rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-800 dark:bg-slate-800/40 dark:text-slate-200">
               {subService.kind === "metered" ? tr("يبدأ الاشتراك «غير موصول»: ركّب العداد ثم سجّل «وصل الخدمة»") : tr("يبدأ الاشتراك موصولاً ويُفوتر من أول دورة")}</p>}
           </div>}
           <div className="flex justify-end gap-2">
@@ -437,7 +437,7 @@ export default function MunCitizens() {
             {needsNewMeter && field(tr("قراءة التركيب"), <Input type="number" dir="ltr" value={eventForm.reading} onChange={(event) => setEventForm({ ...eventForm, reading: event.target.value })} className="h-9" />)}
             {field(tr("رسوم الحركة"), <Input type="number" dir="ltr" value={eventForm.fee} onChange={(event) => setEventForm({ ...eventForm, fee: event.target.value })} className="h-9" />)}
             {field(tr("السبب / ملاحظات"), <Input value={eventForm.reason} onChange={(event) => setEventForm({ ...eventForm, reason: event.target.value })} className="h-9" />, true)}
-            {Number(eventForm.fee) > 0 && <p className="col-span-full rounded-xl bg-sky-50 px-3 py-2 text-xs text-sky-800 dark:bg-sky-950/40 dark:text-sky-200">{tr("تُضاف رسوم الحركة إلى أول فاتورة تصدر للاشتراك")}</p>}
+            {Number(eventForm.fee) > 0 && <p className="col-span-full rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-800 dark:bg-slate-800/40 dark:text-slate-200">{tr("تُضاف رسوم الحركة إلى أول فاتورة تصدر للاشتراك")}</p>}
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setEventFor(null)}>{tr("إلغاء")}</Button>

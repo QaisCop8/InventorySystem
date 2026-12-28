@@ -37,7 +37,7 @@ export default function VerifyEmailPage() {
 
   return (
     <div dir={appDir()} className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-lg">
+      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center shadow-lg">
         {status === "loading" && (
           <>
             <Loader2 className="mx-auto mb-4 h-10 w-10 animate-spin text-slate-400" />
@@ -48,7 +48,7 @@ export default function VerifyEmailPage() {
           <>
             <CheckCircle2 className="mx-auto mb-4 h-12 w-12 text-emerald-500" />
             <h1 className="text-xl font-bold text-slate-900">{tr("تم تأكيد البريد الإلكتروني بنجاح")}</h1>
-            <Link href="/management/login" className="mt-6 inline-block text-sm font-medium text-violet-600 hover:underline">
+            <Link href="/management/login" className="mt-6 inline-block text-sm font-medium text-emerald-700 hover:underline">
               {tr("الذهاب لتسجيل الدخول")}
             </Link>
           </>
@@ -58,7 +58,7 @@ export default function VerifyEmailPage() {
             <XCircle className="mx-auto mb-4 h-12 w-12 text-red-500" />
             <h1 className="text-xl font-bold text-slate-900">{tr("تعذّر تأكيد البريد الإلكتروني")}</h1>
             <p className="mt-2 text-sm text-slate-500">{error}</p>
-            <Link href="/management/login" className="mt-6 inline-block text-sm font-medium text-violet-600 hover:underline">
+            <Link href="/management/login" className="mt-6 inline-block text-sm font-medium text-emerald-700 hover:underline">
               {tr("الذهاب لتسجيل الدخول")}
             </Link>
           </>

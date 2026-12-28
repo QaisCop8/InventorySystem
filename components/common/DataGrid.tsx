@@ -159,7 +159,7 @@ export default function CustomFlexGrid({
                                         ) : col.iconType === "trash" ? (
                                             <Trash2 className="w-4 h-4 text-red-600" />
                                         ) : col.iconType === "barcode" ? (
-                                            <Barcode className="w-4 h-4 text-blue-600" />
+                                            <Barcode className="w-4 h-4 text-emerald-700" />
                                         ) : col.iconType === "search" ? (
                                             <Search className="w-4 h-4 text-black-900" />
                                         )

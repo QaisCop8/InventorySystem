@@ -252,7 +252,7 @@ export function DailyExchangeRatesDialog({ open, onOpenChange, onSaved }: DailyE
           )}
 
           {others.map((row) => (
-            <div key={row.currency_id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition focus-within:border-emerald-300 focus-within:shadow-md dark:border-slate-700 dark:bg-slate-950">
+            <div key={row.currency_id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition focus-within:border-emerald-300 focus-within:shadow-md dark:border-slate-700 dark:bg-slate-950">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-3">
                   <span className="grid h-11 w-11 place-items-center rounded-xl bg-muted text-xs font-bold">{row.currency_code}</span>
@@ -282,7 +282,7 @@ export function DailyExchangeRatesDialog({ open, onOpenChange, onSaved }: DailyE
                       readOnly={!canSave}
                       className={`h-11 w-full rounded-xl border px-3 text-center font-mono text-base font-bold outline-none transition focus:ring-4 dark:bg-slate-900 ${field.key === "exchange_rate"
                         ? "border-emerald-300 bg-emerald-50/60 text-emerald-800 focus:border-emerald-500 focus:ring-emerald-100 dark:text-emerald-200 dark:focus:ring-emerald-900/50"
-                        : "border-slate-200 bg-slate-50 text-slate-800 focus:border-sky-400 focus:bg-white focus:ring-sky-100 dark:border-slate-700 dark:text-slate-100 dark:focus:ring-sky-900/50"}`}
+                        : "border-slate-200 bg-slate-50 text-slate-800 focus:border-emerald-400 focus:bg-white focus:ring-emerald-100 dark:border-slate-700 dark:text-slate-100 dark:focus:ring-slate-700/50"}`}
                     />
                   </label>
                 ))}

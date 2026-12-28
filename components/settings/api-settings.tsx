@@ -342,7 +342,7 @@ export default function APISettings() {
                             <Button variant="outline" size="sm">
                               {tr("إعدادات")}
                             </Button>
-                            <Button variant="outline" size="sm" className="text-orange-600 bg-transparent">
+                            <Button variant="outline" size="sm" className="text-amber-600 bg-transparent">
                               {tr("تعليق")}
                             </Button>
                             <Button variant="outline" size="sm" className="text-red-600 bg-transparent">
@@ -414,9 +414,9 @@ export default function APISettings() {
                                   endpoint.method === "GET"
                                     ? "bg-emerald-100 text-emerald-800"
                                     : endpoint.method === "POST"
-                                      ? "bg-blue-100 text-blue-800"
+                                      ? "bg-slate-100 text-slate-800"
                                       : endpoint.method === "PUT"
-                                        ? "bg-orange-100 text-orange-800"
+                                        ? "bg-amber-100 text-amber-800"
                                         : "bg-red-100 text-red-800"
                                 }
                               >
@@ -730,13 +730,13 @@ export default function APISettings() {
                     </div>
                     <div className="flex justify-between">
                       <span>
-                        <strong className="text-orange-600">{tr("⚠️ تحذير:")}</strong>{tr(" استخدام مفتاح API منتهي الصلاحية: sk_test_expired_123")}
+                        <strong className="text-amber-600">{tr("⚠️ تحذير:")}</strong>{tr(" استخدام مفتاح API منتهي الصلاحية: sk_test_expired_123")}
                       </span>
                       <span className="text-gray-500 text-sm">{tr("قبل ساعة")}</span>
                     </div>
                     <div className="flex justify-between">
                       <span>
-                        <strong className="text-blue-600">{tr("ℹ️ معلومة:")}</strong>{tr(" تم تحديث شهادة SSL بنجاح")}
+                        <strong className="text-emerald-700">{tr("ℹ️ معلومة:")}</strong>{tr(" تم تحديث شهادة SSL بنجاح")}
                       </span>
                       <span className="text-gray-500 text-sm">{tr("قبل 3 أيام")}</span>
                     </div>

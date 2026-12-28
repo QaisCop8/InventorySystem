@@ -93,13 +93,13 @@ const WEEK_DAYS = [
 const MACHINE_TYPE_NEO_CASH = 0
 
 const INPUT_CLASS = "h-10 rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white dark:border-slate-700 dark:bg-slate-900"
-const SELECT_CLASS = "h-10 rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-sm outline-none focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100 dark:border-slate-700 dark:bg-slate-900 dark:focus:ring-sky-900/40"
+const SELECT_CLASS = "h-10 rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-sm outline-none focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-100 dark:border-slate-700 dark:bg-slate-900 dark:focus:ring-slate-700/40"
 
 // بطاقة حقول ناعمة بعنوان — تصميم موحّد لنافذة بطاقات الائتمان
 function FormCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-slate-950">
-      <h3 className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100"><span className="h-4 w-1 rounded-full bg-sky-500" />{title}</h3>
+    <section className="grid gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-slate-950">
+      <h3 className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100"><span className="h-4 w-1 rounded-full bg-emerald-700" />{title}</h3>
       {children}
     </section>
   )
@@ -120,7 +120,7 @@ function Section({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between text-sm font-bold text-blue-600 hover:text-blue-700"
+        className="flex w-full items-center justify-between text-sm font-bold text-emerald-700 hover:text-emerald-700"
       >
         <span>{title}</span>
         {open ? <ChevronDown className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
@@ -377,7 +377,7 @@ export default function UnifiedCreditCards({
                     <div className="flex min-h-10 flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 dark:border-slate-700 dark:bg-slate-900">
                       {WEEK_DAYS.map((d) => (
                         <label key={d.day_no} className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-200">
-                          <input type="checkbox" className="accent-sky-600" checked={holidays.includes(d.day_no)} onChange={() => toggleHoliday(d.day_no)} />
+                          <input type="checkbox" className="accent-emerald-700" checked={holidays.includes(d.day_no)} onChange={() => toggleHoliday(d.day_no)} />
                           {d.label}
                         </label>
                       ))}
@@ -423,7 +423,7 @@ export default function UnifiedCreditCards({
                   <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
                     <input
                       type="checkbox"
-                      className="accent-sky-600"
+                      className="accent-emerald-700"
                       checked={form.link_bank_machine}
                       onChange={(e) => {
                         onFormChange("link_bank_machine", e.target.checked)

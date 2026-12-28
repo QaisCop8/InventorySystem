@@ -6,7 +6,6 @@ import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Card, CardContent } from "@/components/ui/card"
 import { Loader2, Trash2, Printer } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import type { SiblingOrderItem, StepType } from "./types"
@@ -104,28 +103,27 @@ export function OrderItemsPanel({ customerOrderId, stepType, showAllItems = fals
   if (!showAllItems && !isLoadingStep && !showBarcode) return null
 
   return (
-    <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-      <div className="flex items-center justify-between">
-        <div className="text-sm font-semibold text-slate-700">{tr("أصناف الطلبية")}</div>
-        {loading && <Loader2 className="h-4 w-4 animate-spin text-slate-400" />}
+    <div className="flex flex-col gap-2.5">
+      <div className="tko-rule flex items-center justify-between">
+        <h3>{tr("أصناف الطلبية")}</h3>
+        {loading && <Loader2 className="h-4 w-4 animate-spin" />}
       </div>
 
-      {items.length === 0 && !loading && <div className="py-4 text-center text-xs text-slate-400">{tr("لا توجد أصناف")}</div>}
+      {items.length === 0 && !loading && <div className="tko-empty">{tr("لا توجد أصناف")}</div>}
 
       <div className="flex flex-col gap-2">
         {items.map((item) => (
-          <Card key={item.id}>
-            <CardContent className="space-y-2 py-3">
+          <section key={item.id} className="tko-step">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="truncate text-sm font-medium">{item.title}</div>
-                  <div className="font-mono text-xs text-slate-400">{item.item_code}</div>
+                  <div className="text-[15px] font-bold">{item.title}</div>
+                  <div className="tko-note">{item.item_code}</div>
                 </div>
                 {canDelete && (
                   <Button
                     size="icon"
                     variant="ghost"
-                    className="shrink-0 text-red-500 hover:bg-red-50"
+                    className="tko-late shrink-0"
                     disabled={busyId === item.id}
                     onClick={() => handleDelete(item.id)}
                   >
@@ -136,7 +134,7 @@ export function OrderItemsPanel({ customerOrderId, stepType, showAllItems = fals
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <div className="text-xs text-slate-500">{tr("الكمية المطلوبة")}</div>
+                  <div className="tko-label">{tr("الكمية المطلوبة")}</div>
                   {canEditQty ? (
                     <Input
                       type="number"
@@ -155,7 +153,7 @@ export function OrderItemsPanel({ customerOrderId, stepType, showAllItems = fals
                 </div>
 
                 <div className="space-y-1">
-                  <div className="text-xs text-slate-500">{tr("الكمية المجهزة")}</div>
+                  <div className="tko-label">{tr("الكمية المجهزة")}</div>
                   {canEditPrepared ? (
                     <Input
                       type="number"
@@ -174,7 +172,7 @@ export function OrderItemsPanel({ customerOrderId, stepType, showAllItems = fals
               </div>
 
               {showBarcode && (
-                <div className="flex items-center justify-between gap-2 border-t border-dashed border-slate-200 pt-2">
+                <div className="flex items-center justify-between gap-2 border-t pt-2.5">
                   <label className="flex items-center gap-2 text-sm">
                     <Checkbox
                       checked={!!item.loading_checked_at}
@@ -194,8 +192,7 @@ export function OrderItemsPanel({ customerOrderId, stepType, showAllItems = fals
                   </Button>
                 </div>
               )}
-            </CardContent>
-          </Card>
+          </section>
         ))}
       </div>
     </div>

@@ -552,6 +552,9 @@ html { font-size: calc(16px * var(--ui-scale)); }
     letter-spacing: var(--letter-spacing-custom, 0px);
   }
 
+  /* نص داخل صندوق ملوّن (text-white): الفقرات والعناوين ترث الأبيض بدل اللون الداكن العام */
+  .text-white :is(p, h1, h2, h3, h4):not(:is(.bg-white, .bg-card, .bg-background, .bg-popover, .bg-muted) *) { color: inherit; }
+
   .text-small {
     font-family: var(--font-family-custom, "IBM Plex Sans Arabic"), "Inter", var(--font-inter), ui-sans-serif, system-ui, sans-serif;
     @apply text-xs md:text-sm text-muted-foreground leading-relaxed;
@@ -2108,7 +2111,7 @@ td {
   .system-settings-form textarea {
     height: 34px !important;
     min-height: 34px !important;
-    border: 2px solid #cbd5e1 !important;
+    border: 1px solid var(--input) !important;
     border-radius: 8px !important;
     font-size: 0.8rem !important;
     padding-block: 4px !important;
@@ -2132,7 +2135,7 @@ td {
   .system-settings-form .date-time-control {
     height: 34px !important;
     min-height: 34px !important;
-    border: 2px solid #cbd5e1 !important;
+    border: 1px solid var(--input) !important;
     border-radius: 8px !important;
   }
 
@@ -2988,34 +2991,6 @@ td {
 .dark table .hover\:bg-gray-50:hover {
   background-color: var(--muted) !important;
 }
-/* Place the sales-draft customer refresh action inside the left side of the
-   customer input row (the marked position), without covering entered text. */
-.draft-order-form [data-refresh-customers="true"] {
-  position: absolute !important;
-  top: 1.65rem;
-  inset-inline-start: auto;
-  inset-inline-end: 0.35rem;
-  z-index: 2;
-  float: none !important;
-}
-
-.draft-order-form #draft-customer {
-  padding-inline-end: 2.6rem;
-}
-
-/* Sales-draft item layout: product (2 columns) + warehouse + quantity + price
-   + discount + delete + specifications, all on one desktop row. */
-@media (min-width: 1024px) {
-  .draft-order-form [data-slot="card-content"] > .grid:has(input[type="number"]) {
-    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
-  }
-
-  .draft-order-form [data-slot="card-content"] > .grid:has(input[type="number"]) > button {
-    align-self: end;
-    width: 100%;
-  }
-}
-
 /* داخل @layer base مع !important: في هذا المشروع طبقة components تفرض الأبيض بـ !important (.invoice-currency-dropdown…)،
    ولـ !important تفوز الطبقة الأسبق — فقط @layer base يتقدّم عليها (انظر ذاكرة الوضع الداكن). */
 @layer base {
@@ -3250,12 +3225,13 @@ td {
   .dark :where(.to-amber-50, .to-orange-50, .to-yellow-50) { --tw-gradient-to: rgb(245 158 11 / 0.06); }
   .dark :where(.from-violet-50, .from-purple-50, .from-rose-50, .from-pink-50) { --tw-gradient-from: rgb(139 92 246 / 0.14); }
   .dark :where(.to-violet-50, .to-purple-50, .to-rose-50, .to-pink-50) { --tw-gradient-to: rgb(139 92 246 / 0.06); }
+  .dark :where(.text-green-900, .text-emerald-900) { color: var(--color-emerald-300); }
   .dark :where(.border-emerald-200, .border-emerald-100, .border-teal-200, .border-green-200) { border-color: color-mix(in srgb, var(--color-emerald-500) 35%, transparent); }
   .dark :where(.text-emerald-700, .text-emerald-800, .text-teal-700, .text-green-700) { color: var(--color-emerald-300); }
   .dark :where(.text-blue-700, .text-sky-700, .text-indigo-700) { color: #93c5fd; }
   .dark :where(.text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900, .text-orange-700, .text-orange-800, .text-orange-900) { color: #e3b04b; }
   .dark :where(.text-rose-600, .text-rose-700, .text-rose-800, .text-rose-900, .text-red-600, .text-red-700, .text-red-800, .text-red-900) { color: #f08a7e; }
-  .dark :where(.ring-slate-200, .ring-emerald-100, .ring-emerald-200, .ring-teal-200, .ring-amber-100, .ring-amber-200, .ring-rose-200) { --tw-ring-color: var(--dk-line); }
+  .dark :where(.ring-slate-200, .ring-emerald-100, .ring-emerald-200, .ring-teal-200, .ring-amber-100, .ring-amber-200, .ring-rose-100, .ring-rose-200) { --tw-ring-color: var(--dk-line); }
 }
 @layer base {
   .dark .universal-toolbar[data-toolbar-template="classic"] .universal-toolbar-nav-wrap { background: var(--muted) !important; border-color: var(--border) !important; }

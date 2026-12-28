@@ -315,7 +315,7 @@ export default function FuelSales() {
         actions={<button type="button" onClick={() => { void reloadMeta(); void loadReadings(); void loadReading() }} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</button>} />
 
       {/* الصف 1: المحطة والفترة · الصف 2: القراءة والعداد (أعرض) وحالة القراءة */}
-      <div className="rounded-2xl border bg-card p-3 shadow-sm sm:p-4">
+      <div className="rounded-xl border bg-card p-3 shadow-sm sm:p-4">
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="space-y-1.5"><Label>{tr("المحطة")}</Label><SearchableSelect value={stationId} options={stations} optionLabel="label" optionValue="id" placeholder={tr("اختر المحطة")} onChange={(value) => { setStationId(Number(value) || null); setReadingId(null); resetForm(form.sale_type, false) }} /></div>
           <div className="space-y-1.5"><Label>{tr("من تاريخ")}</Label><Input type="date" dir="ltr" value={fromDate} onChange={(event) => { setFromDate(event.target.value); setReadingId(null) }} className="rounded-xl" /></div>
@@ -335,15 +335,15 @@ export default function FuelSales() {
       {reading && (
         <>
           {/* الكوبونات تُضاف/تُعدَّل في نافذة منفصلة — زر «إضافة كوبون» */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-3 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3 shadow-sm">
             <div className="flex items-center gap-2 text-sm"><ReceiptText className="h-4 w-4 text-emerald-600" />{isShift ? tr("كوبونات الشفت") : tr("كوبونات القراءة")}: <b>{sales.length}</b>
               {!open && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">{isShift ? tr("الشفت مغلق — لا يمكن إضافة أو تعديل كوبوناته") : tr("القراءة مرحّلة — لا يمكن تعديل مبيعاتها")}</span>}
-              {open && isShift && <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-800 dark:bg-sky-950/40 dark:text-sky-200">{tr("شفت مفتوح — كوبون الذمم/النقدي يُفوتر فوراً عند الحفظ")}</span>}</div>
+              {open && isShift && <span className="rounded-full bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-800 dark:bg-slate-800/40 dark:text-slate-200">{tr("شفت مفتوح — كوبون الذمم/النقدي يُفوتر فوراً عند الحفظ")}</span>}</div>
             {open && canCreate && <Button onClick={openNewCoupon}><Plus className="me-2 h-4 w-4" />{tr("إضافة كوبون")}</Button>}
           </div>
           <Dialog open={couponOpen} onOpenChange={(value) => { if (!value) closeCoupon() }}>
             {/* تصميم 2026-12-08: أعرض وأقصر — شريط الأدوات الموحّد بدل الرأس وأزرار الحفظ/الإغلاق (F3 حفظ، F4/F5/F6 نوع البيع) */}
-            <DialogContent className="txn-labels flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-6xl flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+            <DialogContent className="txn-labels flex max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-6xl flex-col gap-0 overflow-hidden rounded-xl p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
               {/* شريط الأدوات ملاصق لأعلى النافذة وزر الإغلاق فوقه في زاويته (كسند القبض — globals.css universal-dialog-close) */}
                   <UniversalToolbar
                     currentRecord={couponIndex >= 0 ? couponIndex + 1 : sales.length + 1}
@@ -416,7 +416,7 @@ export default function FuelSales() {
               <div className="space-y-1.5"><Label>{tr("الكمية")} *</Label><Input type="number" step="any" dir="ltr" value={form.quantity} disabled={readOnly} onChange={(event) => set({ quantity: event.target.value })} className={`rounded-xl font-mono ${available !== null && Number(form.quantity) > available + 0.0005 ? "border-rose-400" : ""}`} />
                 {counterNotRead ? <p className="text-[11px] font-semibold text-rose-600">{tr("أدخل القراءة الحالية للعداد أولاً")}</p>
                   : available !== null && <p className={`text-[11px] font-semibold ${Number(form.quantity) > available + 0.0005 ? "text-rose-600" : "text-emerald-700"}`}>{tr("المتاح على العداد")}: <span dir="ltr">{qty(available)}</span></p>}</div>
-              <div className="space-y-1.5"><Label>{tr("السعر")}{Number(form.list_price) > 0 && Number(form.price) !== Number(form.list_price) ? <span className="ms-1 text-[11px] text-amber-600">({tr("السعر النقدي")} {form.list_price})</span> : null}{customerPriceNote && <span className="ms-1 text-[11px] font-semibold text-sky-700">· {customerPriceNote}</span>}</Label>
+              <div className="space-y-1.5"><Label>{tr("السعر")}{Number(form.list_price) > 0 && Number(form.price) !== Number(form.list_price) ? <span className="ms-1 text-[11px] text-amber-600">({tr("السعر النقدي")} {form.list_price})</span> : null}{customerPriceNote && <span className="ms-1 text-[11px] font-semibold text-emerald-700">· {customerPriceNote}</span>}</Label>
                 <Input type="number" step="any" dir="ltr" value={form.price} disabled={readOnly} readOnly={form.sale_type !== 1} tabIndex={form.sale_type !== 1 ? -1 : undefined}
                   title={form.sale_type !== 1 ? tr("سعر صنف العداد في المحطة") : undefined} onChange={(event) => set({ price: event.target.value })}
                   className={`rounded-xl font-mono ${form.sale_type !== 1 ? "bg-muted" : ""}`} /></div>
@@ -431,7 +431,7 @@ export default function FuelSales() {
             </DialogContent>
           </Dialog>
 
-          <div className="overflow-auto rounded-2xl border bg-card shadow-sm">
+          <div className="overflow-auto rounded-xl border bg-card shadow-sm">
             <table className="w-full min-w-[1000px] text-sm">
               <thead className="sticky top-0 bg-muted/80"><tr>{[tr("النوع"), tr("الكوبون"), tr("الوقت"), tr("العداد"), tr("الصنف"), tr("الزبون"), tr("السيارة"), tr("السائق"), tr("الكمية"), tr("السعر"), tr("المبلغ"), tr("البائع"), tr("الفاتورة"), ""].map((label, index) => <th key={index} className="whitespace-nowrap px-3 py-2.5 text-start font-bold">{label}</th>)}</tr></thead>
               <tbody>

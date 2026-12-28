@@ -59,7 +59,7 @@ export function InventoryAnalytics() {
             <CardTitle className="text-sm font-medium">{tr("إجمالي المخزون")}</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">610</div>
+            <div className="text-2xl font-bold text-foreground">610</div>
             <p className="text-xs text-muted-foreground">{tr("قطعة")}</p>
           </CardContent>
         </Card>
@@ -79,7 +79,7 @@ export function InventoryAnalytics() {
             <CardTitle className="text-sm font-medium">{tr("معدل الدوران")}</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-orange-600">76%</div>
+            <div className="text-2xl font-bold text-amber-600">76%</div>
             <p className="text-xs text-muted-foreground">{tr("شهرياً")}</p>
           </CardContent>
         </Card>

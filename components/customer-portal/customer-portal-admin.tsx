@@ -137,15 +137,15 @@ export function CustomerPortalAdmin() {
 
   return (
     <div dir={appDir()} className="mx-auto w-full max-w-7xl space-y-4 p-1 md:p-2">
-      <div className="horizon-flat flex flex-col gap-3 rounded-3xl bg-gradient-to-l from-emerald-700 to-teal-600 p-5 text-white shadow-lg md:flex-row md:items-center md:justify-between">
+      <div className="horizon-flat flex flex-col gap-3 rounded-xl bg-emerald-700 p-5 text-white md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-3">
-          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white/20"><Globe className="h-6 w-6" /></span>
+          <span className="grid h-12 w-12 place-items-center rounded-xl bg-white/20"><Globe className="h-6 w-6" /></span>
           <div>
             <h1 className="text-2xl font-black">{tr("بوابة العملاء")}</h1>
             <p className="text-sm text-white/85">{tr("رابط خاص لكل عميل يعرض كشف حسابه ويرسل منه إشعار التحويل — القبول ينشئ سند قبض تلقائياً")}</p>
           </div>
         </div>
-        <div className="flex rounded-2xl bg-white/15 p-1">
+        <div className="flex rounded-xl bg-white/15 p-1">
           {([["payments", "الدفعات الواردة"], ["links", "روابط العملاء"]] as const).map(([key, label]) => (
             <button key={key} type="button" onClick={() => setTab(key)} className={`rounded-xl px-4 py-2 text-sm font-bold ${tab === key ? "bg-white text-emerald-800" : "text-white hover:bg-white/10"}`}>{label}</button>
           ))}
@@ -155,9 +155,9 @@ export function CustomerPortalAdmin() {
       {message && <div className={`flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm ${message.type === "success" ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-700"}`}><span>{message.text}</span><button type="button" onClick={() => setMessage(null)}><X className="h-4 w-4" /></button></div>}
 
       {tab === "payments" ? (
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap gap-1">{STATUS_TABS.map((item) => <button key={item.key} type="button" onClick={() => setStatus(item.key)} className={`rounded-full px-3 py-1.5 text-xs font-bold ${status === item.key ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"}`}>{item.label}</button>)}</div>
+            <div className="flex flex-wrap gap-1">{STATUS_TABS.map((item) => <button key={item.key} type="button" onClick={() => setStatus(item.key)} className={`rounded-full px-3 py-1.5 text-xs font-bold ${status === item.key ? "bg-emerald-700 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"}`}>{item.label}</button>)}</div>
             <button type="button" onClick={() => void loadPayments()} className="inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold"><RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</button>
           </div>
           <div className="overflow-x-auto">
@@ -170,7 +170,7 @@ export function CustomerPortalAdmin() {
                     <td className="py-2 text-end font-black tabular-nums" dir="ltr">{money(payment.amount)} {payment.currency_code}</td>
                     <td className="py-2 tabular-nums" dir="ltr" style={{ textAlign: "start" }}>{payment.transfer_date}</td>
                     <td className="py-2 text-xs"><div dir="ltr" style={{ textAlign: "start" }}>{payment.reference || "—"}</div><div className="text-slate-500">{[payment.bank_name, payment.payer_name].filter(Boolean).join(" · ")}</div></td>
-                    <td className="py-2">{payment.has_proof ? <a href={`/api/customer-portal/payments/${payment.id}/proof`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg bg-sky-50 px-2 py-1 text-xs font-bold text-sky-700 hover:bg-sky-100"><FileImage className="h-3.5 w-3.5" />{tr("عرض")}</a> : "—"}</td>
+                    <td className="py-2">{payment.has_proof ? <a href={`/api/customer-portal/payments/${payment.id}/proof`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg bg-slate-50 px-2 py-1 text-xs font-bold text-slate-700 hover:bg-emerald-50"><FileImage className="h-3.5 w-3.5" />{tr("عرض")}</a> : "—"}</td>
                     <td className="py-2 text-xs">
                       {payment.status === "pending" ? <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 font-bold text-amber-700"><Clock3 className="h-3 w-3" />{tr("بانتظار المراجعة")}</span>
                         : payment.status === "approved" ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 font-bold text-emerald-700"><BadgeCheck className="h-3 w-3" />{tr("سند ")}{payment.receipt_code || ""}</span>
@@ -190,7 +190,7 @@ export function CustomerPortalAdmin() {
         </section>
       ) : (
         <div className="grid gap-4 lg:grid-cols-[360px_1fr]">
-          <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <h2 className="flex items-center gap-2 font-black"><Link2 className="h-4 w-4 text-emerald-600" />{tr("رابط جديد لعميل")}</h2>
             <AutoCompleteAccount label={tr("العميل")} value={customer ? String(customer.id) : ""} valueMode="id" onValueChange={() => undefined}
               onAccountSelect={(account) => setCustomer(account ? { id: Number(account.id), name: String((account as any).name || "") } : null)}
@@ -210,7 +210,7 @@ export function CustomerPortalAdmin() {
             )}
           </section>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div className="mb-3 flex items-center justify-between"><h2 className="font-black">{tr("الروابط الفعّالة (")}{links.length})</h2><button type="button" onClick={() => void loadLinks()} className="inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold"><RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</button></div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-sm">

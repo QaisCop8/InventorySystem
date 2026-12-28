@@ -74,7 +74,7 @@ export function ProductionDashboard() {
         description={tr("ما أُنتج وبكم كلّف وأين الهدر — سندات الانتاج المعتمدة في الفترة")}
         actions={<Button className="bg-white text-emerald-800 hover:bg-emerald-50" onClick={(event) => void printReportFrom(event.currentTarget)} disabled={!data}><Printer className="me-2 h-4 w-4" />{tr("طباعة")}</Button>}
       />
-      <div className="flex shrink-0 flex-wrap items-end gap-3 rounded-2xl border bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-950">
+      <div className="flex shrink-0 flex-wrap items-end gap-3 rounded-xl border bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-950">
         <div className="space-y-1.5"><Label>{tr("من تاريخ")}</Label><Input type="date" dir="ltr" value={filters.from} onChange={(event) => setFilters({ ...filters, from: event.target.value })} className="w-44 max-w-full rounded-xl" /></div>
         <div className="space-y-1.5"><Label>{tr("إلى تاريخ")}</Label><Input type="date" dir="ltr" value={filters.to} onChange={(event) => setFilters({ ...filters, to: event.target.value })} className="w-44 max-w-full rounded-xl" /></div>
         <div className="w-64 max-w-full"><ReportMultiChoice label={tr("الفروع")} options={branches} selected={filters.branchIds} onChange={(branchIds) => setFilters({ ...filters, branchIds })} placeholder={tr("جميع الفروع")} /></div>

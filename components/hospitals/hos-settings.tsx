@@ -194,7 +194,7 @@ export default function HosSettings({ only }: { only?: Tab } = {}) {
   )
 
   const general = (
-    <section className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-3 rounded-2xl border bg-white p-4 dark:bg-slate-950">
+    <section className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-3 rounded-xl border bg-white p-4 dark:bg-slate-950">
       <h3 className="col-span-full text-sm font-bold text-teal-700">{tr("الفوترة في نون")}</h3>
       {plainSelect("book_id", "دفتر فواتير المبيعات", options.books)}
       {plainSelect("branch_id", "الفرع", options.branches)}
@@ -240,7 +240,7 @@ export default function HosSettings({ only }: { only?: Tab } = {}) {
   )
 
   const editor = tab === "general" ? general : (
-    <section className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,200px),1fr))] gap-3 rounded-2xl border bg-white p-4 dark:bg-slate-950">
+    <section className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,200px),1fr))] gap-3 rounded-xl border bg-white p-4 dark:bg-slate-950">
       {FIELDS[tab].map(control)}
     </section>
   )

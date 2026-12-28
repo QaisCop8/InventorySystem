@@ -28,7 +28,7 @@ const isOpenShift = (row: any) => Number(row?.status) === 1 && !row?.closed_at
 const isPendingShift = (row: any) => Number(row?.status) === 1 && !!row?.closed_at
 
 function ShiftStatus({ status, pending }: { status: number; pending?: boolean }) {
-  if (pending) return <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-sky-100 px-2 py-0.5 text-xs font-bold text-sky-800 dark:bg-sky-950/50 dark:text-sky-200"><Lock className="h-3 w-3" />{tr("مغلق — بانتظار الترحيل")}</span>
+  if (pending) return <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-800 dark:bg-slate-800/50 dark:text-slate-200"><Lock className="h-3 w-3" />{tr("مغلق — بانتظار الترحيل")}</span>
   return Number(status) === 1
     ? <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-950/50 dark:text-amber-200"><LockOpen className="h-3 w-3" />{tr("مفتوح")}</span>
     : <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"><Lock className="h-3 w-3" />{tr("مغلق ومرحّل")}</span>
@@ -208,7 +208,7 @@ export default function FuelShifts() {
           {canOpen && <button type="button" onClick={startOpen} className="inline-flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-teal-700 shadow transition hover:bg-teal-50"><Play className="h-4 w-4" />{tr("فتح شفت")}</button>}
         </div>} />
 
-      <div className="grid gap-3 rounded-2xl border bg-card p-3 shadow-sm sm:grid-cols-2 sm:p-4 lg:grid-cols-4">
+      <div className="grid gap-3 rounded-xl border bg-card p-3 shadow-sm sm:grid-cols-2 sm:p-4 lg:grid-cols-4">
         <div className="space-y-1.5"><Label>{tr("المحطة")}</Label><SearchableSelect value={stationId || 0} options={[{ id: 0, label: tr("كل المحطات") }, ...stations]} optionLabel="label" optionValue="id" onChange={(value) => setStationId(Number(value) || null)} /></div>
         <div className="space-y-1.5"><Label>{tr("من تاريخ")}</Label><Input type="date" dir="ltr" value={fromDate} onChange={(event) => setFromDate(event.target.value)} className="rounded-xl" /></div>
         <div className="space-y-1.5"><Label>{tr("إلى تاريخ")}</Label><Input type="date" dir="ltr" value={toDate} onChange={(event) => setToDate(event.target.value)} className="rounded-xl" /></div>
@@ -216,7 +216,7 @@ export default function FuelShifts() {
       </div>
       {error && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-200">{error}</p>}
 
-      <div className="overflow-auto rounded-2xl border bg-card shadow-sm">
+      <div className="overflow-auto rounded-xl border bg-card shadow-sm">
         <table className="w-full min-w-[1100px] text-sm">
           <thead className="sticky top-0 bg-muted/80"><tr>
             {[tr("الشفت"), tr("المحطة"), tr("البائع"), tr("العدادات"), tr("الفتح"), tr("الإغلاق")].map((label) => <th key={label} className="whitespace-nowrap px-3 py-2.5 text-start font-bold">{label}</th>)}

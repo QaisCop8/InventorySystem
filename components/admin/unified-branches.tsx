@@ -240,7 +240,7 @@ export default function UnifiedBranches({
                   id="branch-bank"
                   value={form.bank_id != null ? String(form.bank_id) : ""}
                   onChange={(e) => onFormChange("bank_id", e.target.value ? Number(e.target.value) : null)}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200"
                 >
                   <option value="" disabled>
                     {tr("اختر البنك")}
@@ -268,7 +268,7 @@ export default function UnifiedBranches({
                   id="branch-status"
                   value={Number(form.status) === 2 ? 2 : 1}
                   onChange={(e) => onFormChange("status", Number(e.target.value))}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200"
                 >
                   <option value={1}>{tr("نشط")}</option>
                   <option value={2}>{tr("متوقف (لا يظهر في الحسابات البنكية والحركات الجديدة)")}</option>

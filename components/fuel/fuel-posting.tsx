@@ -119,7 +119,7 @@ export default function FuelPosting() {
       </div>
 
       {/* دفعة الترحيل: كل القراءات المفتوحة حسب الفلاتر */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-3 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3 shadow-sm">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
           <span>{tr("قراءات مفتوحة للترحيل")}: <b>{openRows.length}</b></span>
           {openRows.length > 0 && <>
@@ -134,7 +134,7 @@ export default function FuelPosting() {
       </div>
       {message && <p role="alert" className={`rounded-xl px-4 py-3 text-sm font-semibold ${message.type === "error" ? "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-200" : "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"}`}>{message.text}</p>}
 
-      <div className="max-h-[40vh] overflow-auto rounded-2xl border bg-card shadow-sm">
+      <div className="max-h-[40vh] overflow-auto rounded-xl border bg-card shadow-sm">
         <table className="w-full min-w-[900px] text-sm">
           <thead className="sticky top-0 z-10 bg-muted/80"><tr>{COLUMNS.map((column) => <th key={column.label} className={`whitespace-nowrap px-3 py-2.5 font-bold ${alignClass(column.align)}`}>{column.label}</th>)}</tr></thead>
           <tbody>

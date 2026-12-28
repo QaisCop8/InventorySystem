@@ -65,7 +65,7 @@ export default function BillNotesSettings() {
         subtitle={tr("الحسابات التي تُقيَّد عليها الكمبيالات عند الإصدار والتسديد")} />
       {error && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">{error}</p>}
       {notice && <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">{notice}</p>}
-      <section className="grid gap-5 rounded-2xl border bg-white p-5 dark:bg-slate-950 md:grid-cols-2">
+      <section className="grid gap-5 rounded-xl border bg-white p-5 dark:bg-slate-950 md:grid-cols-2">
         {accountField("receivable_account_id", tr("حساب أوراق القبض (الكمبيالات الواردة)"),
           tr("عند تحديده: الإصدار يقيد من العميل إلى هذا الحساب، والتسديد يقفله. فارغ: لا قيد عند الإصدار والتسديد يقيد على العميل مباشرة"))}
         {accountField("payable_account_id", tr("حساب أوراق الدفع (الكمبيالات الصادرة)"),

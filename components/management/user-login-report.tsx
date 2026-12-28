@@ -73,13 +73,13 @@ export function UserLoginReport({ companies }: { companies: CompanyOption[] }) {
   }
 
   return (
-    <section dir={appDir()} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <section dir={appDir()} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-4 sm:px-6">
         <div>
-          <h2 className="flex items-center gap-2 font-bold text-slate-800"><CalendarClock className="h-5 w-5 text-violet-600" />{tr("سجل دخول المستخدمين")}</h2>
+          <h2 className="flex items-center gap-2 font-bold text-slate-800"><CalendarClock className="h-5 w-5 text-emerald-700" />{tr("سجل دخول المستخدمين")}</h2>
           <p className="mt-1 text-xs text-slate-500 sm:text-sm">{tr("الشركة ووقت الدخول لكل عملية تسجيل دخول ناجحة")}</p>
         </div>
-        <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700">{tr("آخر ")}{rows.length}{tr(" سجل")}</span>
+        <span className="rounded-full bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700">{tr("آخر ")}{rows.length}{tr(" سجل")}</span>
       </header>
 
       <form onSubmit={submit} className="grid grid-cols-1 gap-3 border-b border-slate-100 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-4">
@@ -87,14 +87,14 @@ export function UserLoginReport({ companies }: { companies: CompanyOption[] }) {
           <span>{tr("المستخدم")}</span>
           <span className="relative block">
             <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input value={filters.user} onChange={(event) => setFilters((current) => ({ ...current, user: event.target.value }))} placeholder={tr("الاسم أو البريد الإلكتروني")} className="h-10 w-full rounded-lg border border-slate-200 bg-white ps-9 pe-3 text-sm font-normal outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
+            <input value={filters.user} onChange={(event) => setFilters((current) => ({ ...current, user: event.target.value }))} placeholder={tr("الاسم أو البريد الإلكتروني")} className="h-10 w-full rounded-lg border border-slate-200 bg-white ps-9 pe-3 text-sm font-normal outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100" />
           </span>
         </label>
         <label className="min-w-0 space-y-1.5 text-xs font-semibold text-slate-600">
           <span>{tr("الشركة")}</span>
           <span className="relative block">
             <Building2 className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <select value={filters.company_id} onChange={(event) => setFilters((current) => ({ ...current, company_id: event.target.value }))} className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white ps-9 pe-3 text-sm font-normal outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100">
+            <select value={filters.company_id} onChange={(event) => setFilters((current) => ({ ...current, company_id: event.target.value }))} className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white ps-9 pe-3 text-sm font-normal outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100">
               <option value="">{tr("كل الشركات")}</option>
               {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
             </select>
@@ -102,14 +102,14 @@ export function UserLoginReport({ companies }: { companies: CompanyOption[] }) {
         </label>
         <label className="min-w-0 space-y-1.5 text-xs font-semibold text-slate-600">
           <span>{tr("من تاريخ")}</span>
-          <input type="date" value={filters.from} onChange={(event) => setFilters((current) => ({ ...current, from: event.target.value }))} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
+          <input type="date" value={filters.from} onChange={(event) => setFilters((current) => ({ ...current, from: event.target.value }))} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100" />
         </label>
         <label className="min-w-0 space-y-1.5 text-xs font-semibold text-slate-600">
           <span>{tr("إلى تاريخ")}</span>
-          <input type="date" value={filters.to} onChange={(event) => setFilters((current) => ({ ...current, to: event.target.value }))} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
+          <input type="date" value={filters.to} onChange={(event) => setFilters((current) => ({ ...current, to: event.target.value }))} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100" />
         </label>
         <div className="flex gap-2 sm:col-span-2 lg:col-span-4">
-          <button type="submit" disabled={loading} className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-violet-700 px-4 text-sm font-bold text-white transition hover:bg-violet-800 disabled:opacity-60 sm:flex-none">
+          <button type="submit" disabled={loading} className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-bold text-white transition hover:bg-emerald-800 disabled:opacity-60 sm:flex-none">
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}{tr(" تطبيق الفلاتر")}
           </button>
           <button type="button" disabled={loading} onClick={reset} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">
@@ -121,7 +121,7 @@ export function UserLoginReport({ companies }: { companies: CompanyOption[] }) {
       {error && <p role="alert" className="m-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
 
       {loading ? (
-        <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-slate-500"><Loader2 className="h-5 w-5 animate-spin text-violet-600" />{tr("جاري تحميل سجل الدخول...")}</div>
+        <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-slate-500"><Loader2 className="h-5 w-5 animate-spin text-emerald-700" />{tr("جاري تحميل سجل الدخول...")}</div>
       ) : rows.length === 0 ? (
         <div className="flex min-h-48 flex-col items-center justify-center gap-2 px-4 text-center text-sm text-slate-500"><UserRound className="h-8 w-8 text-slate-300" />{tr("لا توجد سجلات مطابقة للفلاتر")}</div>
       ) : (
@@ -134,7 +134,7 @@ export function UserLoginReport({ companies }: { companies: CompanyOption[] }) {
                     <div className="truncate font-bold text-slate-800">{row.user_name || row.user_email}</div>
                     <div className="truncate text-xs text-slate-500" dir="ltr">{row.user_email}</div>
                   </div>
-                  <span className="shrink-0 rounded-full bg-violet-50 px-2 py-1 text-[11px] font-semibold text-violet-700">{loginTypeLabel[row.login_type] || row.login_type}</span>
+                  <span className="shrink-0 rounded-full bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700">{loginTypeLabel[row.login_type] || row.login_type}</span>
                 </div>
                 <div className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 border-t border-slate-100 pt-3 text-xs">
                   <span className="text-slate-500">{tr("الشركة")}</span><span className="text-end font-semibold text-slate-700">{row.company_name || tr("لوحة الإدارة")}</span>
@@ -154,7 +154,7 @@ export function UserLoginReport({ companies }: { companies: CompanyOption[] }) {
                 {rows.map((row) => <tr key={row.id} className="hover:bg-slate-50/80">
                   <td className="px-4 py-3"><div className="font-semibold text-slate-800">{row.user_name || "—"}</div><div className="text-xs text-slate-500" dir="ltr">{row.user_email}</div></td>
                   <td className="px-4 py-3">{row.company_name || tr("لوحة الإدارة")}</td>
-                  <td className="px-4 py-3"><span className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-700">{loginTypeLabel[row.login_type] || row.login_type}</span></td>
+                  <td className="px-4 py-3"><span className="rounded-full bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700">{loginTypeLabel[row.login_type] || row.login_type}</span></td>
                   <td className="px-4 py-3 tabular-nums" dir="ltr">{formatLoginDate(row.logged_at)}</td>
                   <td className="px-4 py-3 font-mono text-xs" dir="ltr">{row.ip_address || "—"}</td>
                 </tr>)}

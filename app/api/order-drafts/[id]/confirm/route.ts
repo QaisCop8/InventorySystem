@@ -33,8 +33,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       false,
     )
     if (unavailable && allowConfirmationWithoutProductionMaterials !== true) return NextResponse.json({ error: `${unavailable.product_name}: المطلوب ${unavailable.quantity} والمتوفر ${unavailable.available_stock} بالوحدة الرئيسية`, availability: productionCheck.items }, { status: 400 })
+    // عناوين الحقول وقت التأكيد: تُحفظ مع الحدث لأن تعديل قائمة التحقق يحذف حقولها ويعيد إنشاءها بأرقام جديدة
+    let checklistFields: { id: number; label: string }[] = []
     if (draft.checklist_template_id) {
       const fields: any[] = await sql`SELECT * FROM order_checklist_fields WHERE template_id=${draft.checklist_template_id} ORDER BY position`
+      checklistFields = fields.map((f) => ({ id: Number(f.id), label: String(f.label) }))
       const values = body.checklist_values || {}
       for (const f of fields) {
         const v = values[f.id]
@@ -49,7 +52,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const order: any = await createOrder({ id:0, order_date:draft.order_date, customer_id:draft.account_id, customer_name:draft.customer_name, customer_phone:draft.contact_phone||"", currency_id:1, exchange_rate:1, total_amount:total, order_type:1, order_status:1, order_status2:1, order_decision:1, general_notes:draft.notes||"", user_id:actingUserId, branch_id:draft.branch_id }, items.map(i=>({ product_id:i.product_id, product_name:i.product_name, quantity:Number(i.quantity), price:Number(i.price), discount:discountPercent(i), bonus:0, barcode:i.barcode, unit_id:i.unit_id, store_id:i.store_id, delivered_quantity:0, item_status:1, specifications:i.specifications })))
     try { await createOrderWorkflowStatus(order.id, "sales", order.order_number) } catch (e) { console.error(e) }
     await sql`UPDATE sales_order_drafts SET status='confirmed', confirmed_order_id=${order.id}, checklist_values=${JSON.stringify(body.checklist_values||{})}::jsonb, updated_at=NOW() WHERE id=${id}`
-    await sql`INSERT INTO sales_order_draft_events (draft_id,event_type,user_id,details) VALUES (${id}, 'confirmed', ${actingUserId}, ${JSON.stringify({ order_id: order.id, order_number: order.order_number, checklist_values: body.checklist_values || {}, availability: productionCheck.items, continued_with_shortage: Boolean(unavailable) })}::jsonb)`
+    await sql`INSERT INTO sales_order_draft_events (draft_id,event_type,user_id,details) VALUES (${id}, 'confirmed', ${actingUserId}, ${JSON.stringify({ order_id: order.id, order_number: order.order_number, checklist_values: body.checklist_values || {}, checklist_fields: checklistFields, availability: productionCheck.items, continued_with_shortage: Boolean(unavailable) })}::jsonb)`
     claimedId = null
     return NextResponse.json({
       ...order,

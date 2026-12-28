@@ -92,12 +92,11 @@ export function ExchangeRatesReport() {
 
   return (
     <div dir={appDir()} className="min-h-full space-y-4 p-3 sm:p-5">
-      <header className="page-hero relative overflow-hidden rounded-2xl px-5 py-5 sm:px-7">
-        <div className="pointer-events-none absolute -end-16 -top-24 h-64 w-64 rounded-full bg-white/15 blur-3xl" />
+      <header className="page-hero relative overflow-hidden rounded-xl px-5 py-5 sm:px-7">
         <div className="pointer-events-none absolute inset-0 opacity-[0.12] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:18px_18px]" />
         <div className="relative flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/25"><Coins className="h-6 w-6 text-white" /></span>
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white/15 ring-1 ring-white/25"><Coins className="h-6 w-6 text-white" /></span>
             <div className="min-w-0">
               <h1 className="text-xl font-black leading-tight text-white drop-shadow-sm sm:text-2xl">{tr("تقرير اسعار الصرف")}</h1>
               <p className="mt-1 text-sm text-emerald-50/90">{tr("أسعار العملات لكل يوم، والتغيّر عن اليوم السابق، ومن أدخل السعر")}</p>
@@ -145,14 +144,14 @@ export function ExchangeRatesReport() {
           [tr("أُدخلت يدوياً"), stats.entered],
           [tr("منسوخة تلقائياً"), stats.copied],
         ].map(([label, value]) => (
-          <div key={String(label)} className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div key={String(label)} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div className="text-xs text-slate-500">{label}</div>
             <div className="mt-1 text-xl font-black tabular-nums text-slate-800 dark:text-slate-100">{value}</div>
           </div>
         ))}
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
         {loading ? (
           <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-slate-500"><Loader2 className="h-5 w-5 animate-spin text-emerald-600" />{tr("جاري التحميل...")}</div>
         ) : rows.length === 0 ? (

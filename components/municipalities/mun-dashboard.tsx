@@ -17,13 +17,13 @@ type Dashboard = {
   kpis: { subscribers: number; connected: number; billed_12: number; collected_12: number; collection_rate: number | null; outstanding: number; overdue: number; unread_meters: number; review_readings: number; open_disconnect_orders: number }
 }
 const money = (value: unknown) => Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const BILLED = "#2563eb"
-const COLLECTED = "#16a34a"
+const BILLED = "#94a3b8"
+const COLLECTED = "var(--color-emerald-500)"
 const OVERDUE = "#dc2626"
 
 function Kpi({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: "warn" | "good" }) {
   return (
-    <div className="rounded-2xl border bg-white p-3 dark:bg-slate-950">
+    <div className="rounded-xl border bg-white p-3 dark:bg-slate-950">
       <div className="text-xs text-slate-500">{label}</div>
       <div className={`mt-1 text-xl font-bold tabular-nums ${tone === "warn" ? "text-red-600" : tone === "good" ? "text-emerald-700" : ""}`}>{value}</div>
       {hint && <div className="mt-0.5 text-xs text-slate-500">{hint}</div>}
@@ -60,7 +60,7 @@ export default function MunDashboard() {
             <Kpi label={tr("أوامر فصل مفتوحة")} value={String(k.open_disconnect_orders)} />
           </div>
           <div className="grid gap-3 lg:grid-cols-[2fr_1fr]">
-            <section className="rounded-2xl border bg-white p-3 dark:bg-slate-950">
+            <section className="rounded-xl border bg-white p-3 dark:bg-slate-950">
               <h3 className="mb-2 text-sm font-semibold">{tr("المفوتر مقابل المحصّل")}</h3>
               <div dir="ltr" className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
@@ -76,7 +76,7 @@ export default function MunDashboard() {
                 </ResponsiveContainer>
               </div>
             </section>
-            <section className="rounded-2xl border bg-white p-3 dark:bg-slate-950">
+            <section className="rounded-xl border bg-white p-3 dark:bg-slate-950">
               <h3 className="mb-2 text-sm font-semibold">{tr("حالات الاشتراكات")}</h3>
               <div className="space-y-2">
                 {data!.statuses.map((row) => {
@@ -84,7 +84,7 @@ export default function MunDashboard() {
                   return (
                     <div key={row.status}>
                       <div className="flex justify-between text-sm"><span>{optionName(SUBSCRIPTION_STATUS_OPTIONS, row.status)}</span><span className="tabular-nums">{row.n}</span></div>
-                      <div className="mt-1 h-2 rounded-full bg-slate-100 dark:bg-slate-800"><div className="h-2 rounded-full bg-blue-600" style={{ inlineSize: `${share}%` }} /></div>
+                      <div className="mt-1 h-2 rounded-full bg-slate-100 dark:bg-slate-800"><div className="h-2 rounded-full bg-emerald-700" style={{ inlineSize: `${share}%` }} /></div>
                     </div>
                   )
                 })}
@@ -92,7 +92,7 @@ export default function MunDashboard() {
               </div>
             </section>
           </div>
-          <section className="rounded-2xl border bg-white p-3 dark:bg-slate-950">
+          <section className="rounded-xl border bg-white p-3 dark:bg-slate-950">
             <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><Gauge className="h-4 w-4" />{tr("الذمم المفتوحة حسب الخدمة")}</h3>
             {data!.by_service.length === 0 ? <div className="text-sm text-slate-500">{tr("لا فواتير مفتوحة")}</div> : (
               <div dir="ltr" className="h-64">

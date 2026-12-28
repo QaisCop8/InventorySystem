@@ -256,7 +256,7 @@ export default function FuelReadings() {
       </div>
       {error && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-200">{error}</p>}
 
-      <div className="min-h-0 flex-1 overflow-auto rounded-2xl border bg-card shadow-sm">
+      <div className="min-h-0 flex-1 overflow-auto rounded-xl border bg-card shadow-sm">
         <table className="w-full min-w-[900px] text-sm">
           <thead className="sticky top-0 z-10 bg-muted/80 backdrop-blur">
             <tr>{[tr("رقم القراءة"), tr("التاريخ"), tr("الفترة"), tr("المحطة"), tr("من - الى"), tr("كمية العدادات"), tr("مبلغ العدادات"), tr("الذمم"), tr("فحص عداد"), tr("المبيعات"), tr("الحالة"), tr("الفواتير"), ""].map((label, index) => <th key={index} className={`whitespace-nowrap px-3 py-2.5 font-bold ${[0, 3, 11, 12].includes(index) ? "text-start" : "text-center"}`}>{label}</th>)}</tr>

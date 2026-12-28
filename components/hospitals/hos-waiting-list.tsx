@@ -16,7 +16,7 @@ import {
 // سجل الاتصالات، الإنهاء أو الإزالة بسبب، والتجاوزات وعدد المنتظرين والوسيط حسب التخصص.
 const KIND: Record<string, string> = { surgery: "عملية", admission: "إدخال", procedure: "إجراء" }
 const STATUS: Record<string, string> = { waiting: "منتظر", scheduled: "مجدول", done: "تم", removed: "أُزيل" }
-const TONE: Record<string, string> = { waiting: "bg-amber-100 text-amber-800", scheduled: "bg-sky-100 text-sky-800", done: "bg-emerald-100 text-emerald-800", removed: "bg-slate-200 text-slate-500" }
+const TONE: Record<string, string> = { waiting: "bg-amber-100 text-amber-800", scheduled: "bg-slate-100 text-slate-800", done: "bg-emerald-100 text-emerald-800", removed: "bg-slate-200 text-slate-500" }
 const PRIORITY: Record<number, string> = { 1: "عاجل (14 يوماً)", 2: "مستعجل (42 يوماً)", 3: "اعتيادي (180 يوماً)" }
 const OUTCOMES: Record<string, string> = { reached: "تم التواصل", no_answer: "لم يرد", declined: "اعتذر/أجّل", wrong_number: "رقم خاطئ" }
 
@@ -106,7 +106,7 @@ function ContactDialog({ entry, onClose, onDone }: { entry: Row | null; onClose:
         {open && (
           <div className="flex flex-wrap items-end gap-2 rounded-xl border p-3">
             <Field label={tr("جدولة في")}><input type="date" dir="ltr" min={todayIso()} className={INPUT_CLASS} value={form.scheduled_for} onChange={(e) => setForm({ ...form, scheduled_for: e.target.value })} /></Field>
-            <Button size="sm" className="bg-sky-600 hover:bg-sky-700" onClick={() => void run({ op: "schedule", scheduled_for: form.scheduled_for })}><CalendarCheck2 className="me-1 h-4 w-4" />{tr("جدولة")}</Button>
+            <Button size="sm" className="bg-emerald-700 hover:bg-emerald-800" onClick={() => void run({ op: "schedule", scheduled_for: form.scheduled_for })}><CalendarCheck2 className="me-1 h-4 w-4" />{tr("جدولة")}</Button>
             <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => void run({ op: "done" })}><CheckCircle2 className="me-1 h-4 w-4" />{tr("تم الإجراء")}</Button>
           </div>
         )}

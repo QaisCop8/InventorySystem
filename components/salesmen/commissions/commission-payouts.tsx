@@ -53,7 +53,7 @@ function PayDialog({ row, onClose, onPaid }: { row: Row; onClose: () => void; on
     } catch (cause) { setError(errorText(cause)); return false } finally { setSaving(false) }
   }
   return <FormDialog open icon={<Banknote />} title={tr("صرف عمولة")} subtitle={`${row.salesman_name}${row.branch_name ? ` · ${row.branch_name}` : ""}`} dirty={dirty} saving={saving} error={error} saveLabel={tr("إنشاء سند الصرف")} onSave={save} onClose={onClose} width="max-w-lg">
-    <div className="rounded-2xl bg-emerald-50 p-4 text-center text-slate-900"><span className="text-sm text-slate-600">{tr("المستحق للصرف")}</span><b dir="ltr" className="block text-3xl tabular-nums">{money(payable)} <small className="text-base">{row.currency_code}</small></b></div>
+    <div className="rounded-xl bg-emerald-50 p-4 text-center text-slate-900"><span className="text-sm text-slate-600">{tr("المستحق للصرف")}</span><b dir="ltr" className="block text-3xl tabular-nums">{money(payable)} <small className="text-base">{row.currency_code}</small></b></div>
     <div className="grid gap-4 sm:grid-cols-2">
       <Field label={tr("المبلغ")} hint={tr("يُوزَّع تلقائياً على أقدم العمولات المعتمدة")}><NumberInput label={tr("المبلغ")} value={form.amount} onChange={(amount) => patch({ amount })} /></Field>
       <Field label={tr("تاريخ السند")}><Input type="date" className="h-10" value={form.vch_date} onChange={(event) => patch({ vch_date: event.target.value })} /></Field>
@@ -100,7 +100,7 @@ export default function CommissionPayouts() {
     <Panel title={tr("أرصدة المندوبين")} hint={tr("المستحق = العمولات المعتمدة بعد خصم المرتجعات، ناقص ما صُرف (كل الفترات)")}>
       {balances.length ? <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,290px),1fr))] gap-3">{balances.map((row) => {
         const active = row.key === selected?.key, due = Number(row.payable)
-        return <article key={row.key} className={`flex flex-col gap-3 rounded-2xl border-2 p-4 ${active ? "border-emerald-600" : "border-slate-200 dark:border-slate-800"}`}>
+        return <article key={row.key} className={`flex flex-col gap-3 rounded-xl border-2 p-4 ${active ? "border-emerald-600" : "border-slate-200 dark:border-slate-800"}`}>
           <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="truncate font-bold">{row.salesman_name}</h3><span className="text-xs text-slate-500">{row.branch_name}</span></div>
             <div className="text-end"><small className="block text-xs text-slate-500">{due < -0.009 ? tr("عليه للشركة") : tr("مستحق للصرف")}</small><b dir="ltr" className={`text-xl tabular-nums ${due < -0.009 ? "text-rose-700" : ""}`}>{money(Math.abs(due))}</b> <small className="text-xs text-slate-500">{row.currency_code}</small></div></div>
           <dl className="grid grid-cols-3 gap-2 text-center text-xs">{[[tr("معتمد"), row.approved], [tr("صُرف"), row.paid], [tr("غير معتمد"), row.pending]].map(([label, value]) => <div key={label} className="rounded-xl bg-slate-50 p-2 dark:bg-slate-900"><dt className="text-slate-500">{label}</dt><dd dir="ltr" className="mt-0.5 font-bold tabular-nums">{money(value)}</dd></div>)}</dl>

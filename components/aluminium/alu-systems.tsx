@@ -442,7 +442,7 @@ export default function AluSystems() {
                       ))}
                     </div>
                   )}>
-                  <div className="mb-3 flex flex-wrap items-start gap-2 rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900 dark:bg-sky-950/40 dark:text-sky-100">
+                  <div className="mb-3 flex flex-wrap items-start gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-900 dark:bg-slate-800/40 dark:text-slate-100">
                     <Info className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>
                       {tr("المتغيرات:")} {FORMULA_VARIABLES.map((variable) => <b key={variable.name} className="mx-1 font-mono">{variable.name} = {tr(variable.label)}</b>)}

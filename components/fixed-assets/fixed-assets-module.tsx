@@ -67,7 +67,7 @@ export default function FixedAssetsModule() {
   const setupMissing = !loading && lookups.categories.length === 0
 
   return <div dir={appDir()} className="flex min-h-full flex-col gap-4 p-3 sm:p-5" onKeyDown={enterAsTabKeyDown}>
-    <header className="page-hero flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-4">
+    <header className="page-hero flex flex-wrap items-center justify-between gap-3 rounded-xl px-5 py-4">
       <div className="flex items-center gap-3">
         <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/15"><Landmark className="h-6 w-6" /></span>
         <div><h1 className="text-xl font-black">{tr("الأصول الثابتة")}</h1><p className="text-xs text-emerald-50/85">{tr("دفتر فرعي مرتبط بالأستاذ العام: الاقتناء، الإهلاك، النقل، الاستبعاد")}</p></div>
@@ -79,11 +79,11 @@ export default function FixedAssetsModule() {
       </div>
     </header>
 
-    <nav className="flex gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-1.5 dark:border-slate-800 dark:bg-slate-900" aria-label={tr("أقسام الأصول الثابتة")}>
+    <nav className="flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1.5 dark:border-slate-800 dark:bg-slate-900" aria-label={tr("أقسام الأصول الثابتة")}>
       {NAV.map((item, index) => <span key={item.key} className="flex shrink-0 items-center">
         {item.group && NAV[index - 1]?.group !== item.group && <span className="mx-2 h-6 w-px bg-slate-200 dark:bg-slate-700" />}
         <button type="button" onClick={() => setView(item.key)} aria-pressed={view === item.key}
-          className={cn("flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-semibold transition", view === item.key ? "bg-slate-900 text-white shadow dark:bg-teal-700" : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800")}>
+          className={cn("flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-semibold transition", view === item.key ? "bg-emerald-700 text-white" : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800")}>
           {item.icon}{item.label}
         </button>
       </span>)}
@@ -175,7 +175,7 @@ function AssetList({ assets, lookups, onOpen }: { assets: Row[]; lookups: Lookup
   }, [assets, search, category, status, location])
   const columns: Column[] = [
     { key: "asset_no", label: tr("رقم الأصل"), render: row => <b className="font-mono">{row.asset_no}</b>, csv: row => row.asset_no },
-    { key: "name", label: tr("الأصل"), render: row => <span>{row.parent_asset_no && <small className="me-1 rounded bg-violet-100 px-1.5 text-violet-700">{tr("مكوّن ")}{row.parent_asset_no}</small>}{row.name}</span>, csv: row => row.name },
+    { key: "name", label: tr("الأصل"), render: row => <span>{row.parent_asset_no && <small className="me-1 rounded bg-slate-100 px-1.5 text-slate-700">{tr("مكوّن ")}{row.parent_asset_no}</small>}{row.name}</span>, csv: row => row.name },
     { key: "category_name", label: tr("التصنيف") },
     { key: "acquisition_date", label: tr("الاقتناء"), render: row => day(row.acquisition_date), csv: row => day(row.acquisition_date) },
     { key: "location_name", label: tr("الموقع") },

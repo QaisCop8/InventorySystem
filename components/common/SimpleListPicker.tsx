@@ -87,7 +87,7 @@ export default function SimpleListPicker({ open, onOpenChange, title, items, onS
         </div>
         <div className="-mx-1 flex max-h-[min(320px,45dvh)] flex-col gap-1.5 overflow-y-auto px-1">
           {filtered.length === 0 ? (
-            <div className="rounded-2xl border-2 border-dashed border-slate-200 p-5 text-center text-sm text-slate-400">{tr("لا توجد نتائج")}</div>
+            <div className="rounded-xl border-2 border-dashed border-slate-200 p-5 text-center text-sm text-slate-400">{tr("لا توجد نتائج")}</div>
           ) : (
             filtered.map((item) => (
               <button

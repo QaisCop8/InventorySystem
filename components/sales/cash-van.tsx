@@ -126,20 +126,20 @@ export default function CashVan() {
         ))}
       </div>
       {tab === "profit" ? <CarProfitPanel /> : <>
-      <div className="flex flex-wrap items-end gap-3 rounded-2xl border bg-white p-3 dark:bg-slate-950">
+      <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-white p-3 dark:bg-slate-950">
         <div className="grid gap-1"><Label>{tr("من تاريخ")}</Label><Input type="date" dir="ltr" value={from} onChange={(event) => setFrom(event.target.value)} className="h-9 w-40" /></div>
         <div className="grid gap-1"><Label>{tr("إلى تاريخ")}</Label><Input type="date" dir="ltr" value={to} onChange={(event) => setTo(event.target.value)} className="h-9 w-40" /></div>
       </div>
       {error && !dialog && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</p>}
       {notice && <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">{notice}</p>}
-      {!loading && rows.length === 0 && <div className="rounded-2xl border-2 border-dashed py-14 text-center text-sm text-muted-foreground">
+      {!loading && rows.length === 0 && <div className="rounded-xl border-2 border-dashed py-14 text-center text-sm text-muted-foreground">
         <Truck className="mx-auto mb-2 h-10 w-10 text-emerald-600" />{tr("لا توجد سيارات — عرّف السيارة ومندوبها ومستودعها وصندوقها من شاشة السيارات")}
       </div>}
       {loading && rows.length === 0 && <div className="relative h-40"><LoadingOverlay /></div>}
       <div className="relative grid gap-4 xl:grid-cols-2">
         {loading && rows.length > 0 && <LoadingOverlay />}
         {rows.map((van) => (
-          <div key={van.id} className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm dark:bg-slate-950">
+          <div key={van.id} className="space-y-3 rounded-xl border bg-white p-4 shadow-sm dark:bg-slate-950">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-3">
                 <span className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-600 text-white"><Truck className="h-5 w-5" /></span>
@@ -260,7 +260,7 @@ function CarProfitPanel() {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-end gap-3 rounded-2xl border bg-white p-3 dark:bg-slate-950">
+      <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-white p-3 dark:bg-slate-950">
         <div className="grid gap-1"><Label>{tr("من تاريخ")}</Label><Input type="date" dir="ltr" value={from} onChange={(event) => setFrom(event.target.value)} className="h-9 w-40" /></div>
         <div className="grid gap-1"><Label>{tr("إلى تاريخ")}</Label><Input type="date" dir="ltr" value={to} onChange={(event) => setTo(event.target.value)} className="h-9 w-40" /></div>
         <div className="fa-field grid w-48 gap-1"><Label>{tr("طريقة احتساب الكلفة")}</Label>
@@ -293,8 +293,8 @@ function CarProfitPanel() {
 /** طبقة تحميل فوق الشبكة/البطاقات: دائرة + «جاري تحميل البيانات...» + شريط تقدّم متحرك. */
 function LoadingOverlay() {
   return (
-    <div role="status" aria-live="polite" className="absolute inset-0 z-20 flex items-center justify-center rounded-2xl bg-white/75 backdrop-blur-[1px] dark:bg-slate-950/75">
-      <div className="flex w-64 flex-col items-center gap-3 rounded-2xl border bg-white px-6 py-5 shadow-lg dark:bg-slate-900">
+    <div role="status" aria-live="polite" className="absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-white/75 backdrop-blur-[1px] dark:bg-slate-950/75">
+      <div className="flex w-64 flex-col items-center gap-3 rounded-xl border bg-white px-6 py-5 shadow-lg dark:bg-slate-900">
         <Loader2 className="h-7 w-7 animate-spin text-emerald-600" />
         <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">{tr("جاري تحميل البيانات...")}</div>
         <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-emerald-100 dark:bg-emerald-950">

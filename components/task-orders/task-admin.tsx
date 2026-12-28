@@ -6,17 +6,15 @@ import { useAuth } from "@/components/auth/auth-context"
 import { useToast } from "@/hooks/use-toast"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import PrimeDropdown from "@/components/common/FocusDropdown"
 import MultiSelect from "@/components/common/MultiSelect"
 import { WorkflowDesigner } from "./workflow-designer"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Label } from "@/components/ui/label"
-import { Separator } from "@/components/ui/separator"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
-import { Plus, Trash2, Loader2, Save, Users, Search, Pencil, GitBranch, RefreshCw } from "lucide-react"
+import { Plus, Trash2, Loader2, Save, Search, Pencil, RefreshCw } from "lucide-react"
+import { cn } from "@/lib/utils"
+import "./task-orders.css"
 import { VoucherStats } from "@/components/common/voucher-list-shell"
 import type { AppUser, TaskSection, TaskStepType, TaskWorkflow } from "./types"
 import ItemGroupSearch, { type ItemGroupRecord } from "./item-group-search"
@@ -93,22 +91,22 @@ export function TaskAdmin() {
   if (initialLoading) {
     return (
       <div className="flex justify-center py-16">
-        <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
       </div>
     )
   }
 
   return (
-    <div dir={appDir()} className="w-full space-y-5">
+    <div dir={appDir()} className="tko w-full space-y-4">
       <VoucherStats stats={[{ label: tr("أقسام العمل"), value: sections.length }, { label: tr("مسارات سير العمل"), value: workflows.length }, { label: tr("الأعضاء المعيّنون"), value: sections.reduce((total, section) => total + section.members.length, 0) }]} />
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <div className="flex flex-col gap-3 rounded-2xl border bg-white p-3 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-          <TabsList className="grid h-auto w-full grid-cols-3 rounded-xl bg-slate-100 p-1 sm:w-[620px]">
-            <TabsTrigger value="sections" className="gap-2 rounded-lg py-2.5 data-[state=active]:bg-white data-[state=active]:text-emerald-700 data-[state=active]:shadow-sm"><Users className="h-4 w-4" />{tr("الأقسام والأعضاء")}</TabsTrigger>
-            <TabsTrigger value="step-types" className="gap-2 rounded-lg py-2.5">{tr("انواع الخطوات")}</TabsTrigger>
-            <TabsTrigger value="workflows" className="gap-2 rounded-lg py-2.5 data-[state=active]:bg-white data-[state=active]:text-emerald-700 data-[state=active]:shadow-sm"><GitBranch className="h-4 w-4" />{tr("مخطط سير العمل")}</TabsTrigger>
+      <Tabs dir={appDir()} value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <div className="tko-head border-b">
+          <TabsList className="tko-tabs">
+            <TabsTrigger value="sections">{tr("الأقسام والأعضاء")}</TabsTrigger>
+            <TabsTrigger value="step-types">{tr("أنواع الخطوات")}</TabsTrigger>
+            <TabsTrigger value="workflows">{tr("مخطط سير العمل")}</TabsTrigger>
           </TabsList>
-          <Button variant="outline" size="sm" onClick={() => void loadAll()}><RefreshCw className="me-2 h-4 w-4" />{tr("تحديث البيانات")}</Button>
+          <Button variant="outline" size="sm" className="mb-1.5" onClick={() => void loadAll()}><RefreshCw className="me-2 h-4 w-4" />{tr("تحديث البيانات")}</Button>
         </div>
         <TabsContent value="sections" className="mt-4 w-full">
           <SectionsAdmin sections={sections} branches={branches} departments={departments} users={users} userId={userId} onChanged={loadAll} />
@@ -242,21 +240,16 @@ function SectionsAdmin({
   }
 
   return (
-    <Card className="flex min-h-[calc(100vh-260px)] flex-col overflow-visible shadow-none">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          {tr("الأقسام وأعضاؤها")}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex-1 space-y-4 overflow-visible">
-        <div className="flex flex-wrap gap-2 rounded-xl border border-emerald-100 bg-white/70 p-3">
-          <div className="invoice-currency-dropdown-wrap w-72">
+    <div className="flex flex-col gap-3">
+      <div className="tko-panel tko-bar file-filters">
+        <div className="tko-field w-full sm:w-80">
+          <span className="tko-label">{tr("القسم (من تعريفات الأقسام)")}</span>
+          <div className="invoice-currency-dropdown-wrap">
             <PrimeDropdown
               value={departmentId}
               options={activeDepartments}
               optionLabel="department_name"
               optionValue="id"
-              placeholder={tr("القسم (من تعريفات الأقسام)")}
               filter
               className="invoice-currency-dropdown w-full"
               panelClassName="invoice-currency-dropdown-panel"
@@ -264,34 +257,32 @@ function SectionsAdmin({
               onChange={(e: any) => setDepartmentId(e.value ?? null)}
             />
           </div>
-          {/* branch selector removed: sections are tied to department.branch_id */}
-          <Button onClick={createSection} disabled={busy || !departmentId} className="shrink-0 gap-1">
-            <Plus className="h-4 w-4" />{tr(" إضافة")}
-          </Button>
         </div>
+        {/* branch selector removed: sections are tied to department.branch_id */}
+        <Button onClick={createSection} disabled={busy || !departmentId} className="shrink-0 gap-1">
+          <Plus className="h-4 w-4" />{tr("إضافة قسم")}
+        </Button>
         {activeDepartments.length === 0 && (
-          <p className="text-xs text-slate-400">{tr("لا توجد أقسام معرَّفة بعد — أضِفها أولاً من التعريفات ثم عُد لهذه الصفحة")}</p>
+          <p className="tko-note w-full">{tr("لا توجد أقسام معرَّفة بعد — أضِفها أولاً من التعريفات ثم عُد لهذه الصفحة")}</p>
         )}
+      </div>
 
-        <Separator />
-
-        <div className="space-y-3">
+      {sections.length === 0 && activeDepartments.length > 0 && <div className="tko-empty">{tr("لا توجد أقسام عمل بعد — اختر قسماً ثم اضغط إضافة")}</div>}
+      <div className="file-filters grid grid-cols-[repeat(auto-fill,minmax(min(100%,400px),1fr))] items-start gap-3">
           {sections.map((section) => (
             <div
               key={section.id}
-              className="rounded-xl border border-s-4 border-slate-200 border-s-emerald-400 bg-white p-3 shadow-sm transition-shadow hover:shadow-md"
+              className="tko-step"
             >
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <div className="font-semibold text-slate-800">
+              <div className="tko-rule tko-head">
+                <div className="tko-heading">
                   {section.name}
                   {!section.is_active && (
-                    <Badge variant="outline" className="ms-2 border-red-200 text-red-500">
-                      {tr("معطّل")}
-                    </Badge>
+                    <span className="tko-state ms-2">{tr("معطّل")}</span>
                   )}
                 </div>
                 <div className="flex items-center gap-2">
-                  <label className="flex items-center gap-1.5 text-xs text-slate-500" title={tr("أقصى عدد مهام قيد العمل أو متوقفة في القسم معاً")}>
+                  <label className="tko-label flex items-center gap-1.5" title={tr("أقصى عدد مهام قيد العمل أو متوقفة في القسم معاً")}>
                     {tr("حد العمل المتزامن")}
                     <Input
                       key={`${section.id}-${section.wip_limit ?? ""}`}
@@ -299,31 +290,31 @@ function SectionsAdmin({
                       min={0}
                       defaultValue={section.wip_limit ?? ""}
                       onBlur={(e) => void saveWipLimit(section, e.target.value)}
-                      className="h-8 w-20 text-center"
+                      className="h-8 w-16 text-center font-normal"
                     />
                   </label>
-                  <Button size="sm" variant="ghost" onClick={() => toggleActive(section)}>
+                  <Button size="sm" variant="outline" onClick={() => toggleActive(section)}>
                     {section.is_active ? tr("تعطيل") : tr("تفعيل")}
                   </Button>
                 </div>
               </div>
 
-              <div className="space-y-1 rounded-lg bg-slate-50 p-2">
+              <div className="divide-y">
                 {section.members.map((m) => (
-                  <div key={m.id} className="flex items-center justify-between text-sm">
+                  <div key={m.id} className="flex items-center justify-between gap-2 py-0.5 text-sm">
                     <span>
-                      {m.full_name} {m.is_manager && <Badge className="ms-1 bg-emerald-50 text-emerald-700 border-emerald-200">{tr("مدير القسم")}</Badge>}
+                      {m.full_name} {m.is_manager && <span className="tko-ok ms-1 text-[13px] font-bold">{tr("مدير القسم")}</span>}
                     </span>
-                    <Button size="icon" variant="ghost" onClick={() => removeMember(section.id, m.user_id)}>
-                      <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                    <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={tr("حذف")} onClick={() => removeMember(section.id, m.user_id)}>
+                      <Trash2 className="h-3.5 w-3.5 tko-late" />
                     </Button>
                   </div>
                 ))}
-                {section.members.length === 0 && <div className="text-xs text-slate-400">{tr("لا يوجد أعضاء بعد")}</div>}
+                {section.members.length === 0 && <div className="tko-note">{tr("لا يوجد أعضاء بعد")}</div>}
               </div>
 
-              <div className="mt-2 flex items-center gap-2">
-                <div className="invoice-currency-dropdown-wrap flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="invoice-currency-dropdown-wrap min-w-0 flex-1 basis-[170px]">
                   <PrimeDropdown
                     value={memberPicks[section.id]?.userId ?? null}
                     options={users.filter((u) => !section.members.some((m) => m.user_id === u.user_id))}
@@ -331,7 +322,7 @@ function SectionsAdmin({
                     optionValue="user_id"
                     placeholder={tr("إضافة عضو")}
                     filter
-                    className="invoice-currency-dropdown h-8 w-full text-xs"
+                    className="invoice-currency-dropdown w-full"
                     panelClassName="invoice-currency-dropdown-panel"
                     appendTo="self"
                     onChange={(e: any) =>
@@ -339,7 +330,7 @@ function SectionsAdmin({
                     }
                   />
                 </div>
-                <label className="flex items-center gap-1 text-xs text-slate-500">
+                <label className="tko-check">
                   <Checkbox
                     checked={!!memberPicks[section.id]?.isManager}
                     onCheckedChange={(c) => setMemberPicks((p) => ({ ...p, [section.id]: { userId: p[section.id]?.userId ?? null, isManager: !!c } }))}
@@ -352,9 +343,8 @@ function SectionsAdmin({
               </div>
             </div>
           ))}
-        </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   )
 }
 
@@ -384,7 +374,53 @@ function StepTypesAdmin({ stepTypes, onChanged }: { stepTypes: TaskStepType[]; o
     setNewName("")
     onChanged()
   }
-  return <Card><CardHeader><CardTitle className="text-base">{tr("انواع الخطوات")}</CardTitle></CardHeader><CardContent className="space-y-3"><div className="flex gap-2"><Input value={newName} onChange={(event) => setNewName(event.target.value)} placeholder={tr("اسم نوع خطوة جديد")} /><Button onClick={() => void add()}><Plus className="me-2 h-4 w-4" />{tr("إضافة")}</Button></div>{stepTypes.map((type) => { const draft = drafts[type.id] || type; return <div key={type.id} className="grid gap-3 rounded-lg border p-3 md:grid-cols-[1fr_auto_auto_auto_auto_auto]"><Input value={draft.name} onChange={(event) => setDrafts((current) => ({ ...current, [type.id]: { ...draft, name: event.target.value } }))} /><Label className="flex items-center gap-2"><Checkbox checked={draft.mandatory} onCheckedChange={(checked) => setDrafts((current) => ({ ...current, [type.id]: { ...draft, mandatory: checked === true } }))} />{tr("اجباري")}</Label><Label className="flex items-center gap-2"><Checkbox checked={draft.show_all_items} onCheckedChange={(checked) => setDrafts((current) => ({ ...current, [type.id]: { ...draft, show_all_items: checked === true } }))} />{tr("إظهار كافة أصناف الطلبية")}</Label><Label className="flex items-center gap-2"><Checkbox checked={draft.print_barcode} onCheckedChange={(checked) => setDrafts((current) => ({ ...current, [type.id]: { ...draft, print_barcode: checked === true } }))} />{tr("طباعة باركود")}</Label><Label className="flex items-center gap-2"><Checkbox checked={draft.attachment_required} onCheckedChange={(checked) => setDrafts((current) => ({ ...current, [type.id]: { ...draft, attachment_required: checked === true } }))} />{tr("المرفق اجباري")}</Label><Button onClick={() => void save(draft)} disabled={saving === type.id}><Save className="me-2 h-4 w-4" />{tr("حفظ")}</Button></div>})}</CardContent></Card>
+  const flags = [
+    { key: "mandatory", label: tr("اجباري") },
+    { key: "show_all_items", label: tr("إظهار كافة أصناف الطلبية") },
+    { key: "print_barcode", label: tr("طباعة باركود") },
+    { key: "attachment_required", label: tr("المرفق اجباري") },
+  ] as const
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="tko-panel tko-bar">
+        <label className="tko-field w-full sm:w-80">
+          <span className="tko-label">{tr("اسم نوع خطوة جديد")}</span>
+          <Input value={newName} onChange={(event) => setNewName(event.target.value)} className="h-9" />
+        </label>
+        <Button onClick={() => void add()}><Plus className="me-2 h-4 w-4" />{tr("إضافة")}</Button>
+      </div>
+      <div className="tko-panel overflow-x-auto">
+        <table className="file-table min-w-[820px]">
+          <thead>
+            <tr>
+              <th>{tr("نوع الخطوة")}</th>
+              {flags.map((flag) => <th key={flag.key} className="!text-center">{flag.label}</th>)}
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {stepTypes.map((type) => {
+              const draft = drafts[type.id] || type
+              const change = (patch: Partial<TaskStepType>) => setDrafts((current) => ({ ...current, [type.id]: { ...draft, ...patch } }))
+              return (
+                <tr key={type.id}>
+                  <td><Input value={draft.name} aria-label={tr("نوع الخطوة")} onChange={(event) => change({ name: event.target.value })} className="h-9 min-w-[180px]" /></td>
+                  {flags.map((flag) => (
+                    <td key={flag.key} className="text-center">
+                      <Checkbox checked={draft[flag.key]} aria-label={flag.label} onCheckedChange={(checked) => change({ [flag.key]: checked === true })} />
+                    </td>
+                  ))}
+                  <td className="text-end">
+                    <Button size="sm" variant="outline" onClick={() => void save(draft)} disabled={saving === type.id}><Save className="me-2 h-4 w-4" />{tr("حفظ")}</Button>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
 }
 
 function WorkflowsAdmin({
@@ -423,7 +459,7 @@ function WorkflowsAdmin({
 
   const selectedWorkflow = workflows.find((w) => w.id === selectedWorkflowId) || null
   const activeBranches = branches.filter((b) => b.status === 1)
-  const branchOptions = [{ id: null as number | null, branch_name: "الكل" }, ...activeBranches]
+  const branchOptions = [{ id: null as number | null, branch_name: tr("الكل") }, ...activeBranches]
   const [deletingWorkflow, setDeletingWorkflow] = useState<TaskWorkflow | null>(null)
   const [deletingBusy, setDeletingBusy] = useState(false)
 
@@ -504,7 +540,11 @@ function WorkflowsAdmin({
   }
 
   const saveWorkflow = async () => {
-    if (!name.trim() || !userId) return
+    if (!userId) return
+    if (!name.trim()) {
+      toast({ title: tr("مطلوب"), description: tr("اكتب اسم سير العمل"), variant: "destructive" })
+      return
+    }
     if (type === "group" && !groupId) {
       toast({ title: tr("مطلوب"), description: tr("يجب تحديد مجموعة الصنف"), variant: "destructive" })
       groupInputRef.current?.focus()
@@ -562,21 +602,25 @@ function WorkflowsAdmin({
   }
 
   return (
-    <div className="grid w-full gap-4 2xl:grid-cols-[380px_1fr]">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">{tr("سير العمل")}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
+    <div className="grid w-full items-start gap-3 2xl:grid-cols-[320px_minmax(0,1fr)]">
+      <div className="tko-panel flex min-w-0 flex-col gap-3 px-4 py-3">
+        <div className="tko-rule tko-head">
+          <h2>{tr("مسارات سير العمل")}</h2>
           {!formOpen && (
-            <Button onClick={openCreateForm} className="w-full gap-1">
+            <Button size="sm" onClick={openCreateForm} className="gap-1">
               <Plus className="h-4 w-4" />{tr(" جديد")}
             </Button>
           )}
+        </div>
 
           {formOpen && (
-            <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
-              <Input placeholder={tr("اسم سير العمل")} value={name} onChange={(e) => setName(e.target.value)} />
+            <div className="tko-ask file-filters !grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] items-end !gap-3">
+              <label className="tko-field">
+                <span className="tko-label">{tr("اسم سير العمل")}</span>
+                <Input value={name} onChange={(e) => setName(e.target.value)} className="h-9" autoFocus />
+              </label>
+              <div className="tko-field">
+              <span className="tko-label">{tr("يطبق على")}</span>
               <div className="invoice-currency-dropdown-wrap w-full">
                 <PrimeDropdown
                   value={type}
@@ -593,13 +637,15 @@ function WorkflowsAdmin({
                   onChange={(e: any) => setType(e.value)}
                 />
               </div>
+              </div>
+              <div className="tko-field">
+              <span className="tko-label">{tr("الفرع")}</span>
               <div className="invoice-currency-dropdown-wrap w-full">
                 <PrimeDropdown
                   value={branchId}
                   options={branchOptions}
                   optionLabel="branch_name"
                   optionValue="id"
-                  placeholder={tr("الفرع")}
                   filter
                   className="invoice-currency-dropdown w-full"
                   panelClassName="invoice-currency-dropdown-panel"
@@ -607,23 +653,28 @@ function WorkflowsAdmin({
                   onChange={(e: any) => setBranchId(e.value ?? null)}
                 />
               </div>
+              </div>
               {type === "group" && (
+                <div className="tko-field">
+                <span className="tko-label">{tr("مجموعة الصنف")}</span>
                 <div className="flex gap-2">
                   <Input
                     ref={groupInputRef}
                     readOnly
                     value={groupCode}
                     onFocus={() => setGroupSearchOpen(true)}
-                    placeholder={tr("مجموعة الصنف")}
-                    className="flex-1 cursor-pointer"
+                    className="h-9 flex-1 cursor-pointer"
                     onClick={() => setGroupSearchOpen(true)}
                   />
-                  <Button type="button" variant="outline" size="icon" onClick={() => setGroupSearchOpen(true)}>
+                  <Button type="button" variant="outline" size="icon" aria-label={tr("بحث")} onClick={() => setGroupSearchOpen(true)}>
                     <Search className="h-4 w-4" />
                   </Button>
                 </div>
+                </div>
               )}
               {type === "specific" && (
+                <div className="tko-field">
+                <span className="tko-label">{tr("الأصناف")}</span>
                 <MultiSelect
                   value={itemIds}
                   options={products}
@@ -638,9 +689,10 @@ function WorkflowsAdmin({
                   className="w-full"
                   onChange={(e: any) => setItemIds(Array.isArray(e.value) ? e.value : [])}
                 />
+                </div>
               )}
               <div className="flex gap-2">
-                <Button onClick={saveWorkflow} disabled={busy || !name.trim()} className="flex-1 gap-1">
+                <Button onClick={saveWorkflow} disabled={busy} className="gap-1">
                   <Save className="h-4 w-4" /> {editingId ? tr("حفظ التعديل") : tr("إضافة سير عمل")}
                 </Button>
                 <Button
@@ -656,64 +708,53 @@ function WorkflowsAdmin({
             </div>
           )}
 
-          <Separator />
-
-          <div className="space-y-1">
+          {workflows.length === 0 && !formOpen && <div className="tko-empty">{tr("لا يوجد سير عمل بعد — اضغط جديد لإنشاء أول مسار")}</div>}
+          <div className="tko-flows">
             {workflows.map((w) => (
-              <div
-                key={w.id}
-                onClick={() => setSelectedWorkflowId(w.id)}
-                className={`w-full cursor-pointer rounded-md border p-2 text-start text-sm ${
-                  selectedWorkflowId === w.id ? "border-emerald-400 bg-emerald-50" : "border-slate-200 hover:bg-slate-50"
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-medium">
-                    {w.name} {w.version > 1 ? `v${w.version}` : ""}
-                  </span>
-                  <div className="flex items-center gap-1">
-                    {!w.is_active && (
-                      <Badge variant="outline" className="border-slate-300 text-slate-400 text-[10px]">
-                        {tr("قديم")}
-                      </Badge>
-                    )}
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="h-6 w-6"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        openEditForm(w)
-                      }}
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="h-6 w-6"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setDeletingWorkflow(w)
-                      }}
-                    >
-                      <Trash2 className="h-3.5 w-3.5 text-red-500" />
-                    </Button>
+              <div key={w.id} onClick={() => setSelectedWorkflowId(w.id)} className={cn("tko-flow", selectedWorkflowId === w.id && "is-on")}>
+                <div className="min-w-0">
+                  <button type="button" aria-pressed={selectedWorkflowId === w.id} className="text-start text-[15px] font-bold leading-6">{w.name}</button>
+                  {!w.is_active && <span className="tko-state ms-2">{tr("قديم")}</span>}
+                  <div className="tko-note">
+                    {w.type === "specific"
+                      ? tr("أصناف محددة ({0})", w.item_ids?.length || 0)
+                      : w.type === "group"
+                      ? tr("مجموعة: {0}", w.group_name || w.group_id || "-")
+                      : tr("عام")}{" "}
+                    · {w.branch_name || tr("كل الفروع")}
                   </div>
+                  <div className="tko-note">{w.version > 1 && <>{tr("الإصدار {0}", w.version)} · </>}{w.steps.length}{tr(" خطوات · ")}{w.usage_count}{tr(" صنف")}</div>
                 </div>
-                <div className="text-xs text-slate-400">
-                  {w.type === "specific"
-                    ? tr("أصناف محددة ({0})", w.item_ids?.length || 0)
-                    : w.type === "group"
-                    ? tr("مجموعة: {0}", w.group_name || w.group_id || "-")
-                    : tr("عام")}{" "}
-                  · {w.branch_name || tr("كل الفروع")} · {w.steps.length}{tr(" خطوات · ")}{w.usage_count}{tr(" صنف")}
+                <div className="flex shrink-0 items-center">
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-8 w-8"
+                    aria-label={tr("تعديل")}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      openEditForm(w)
+                    }}
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-8 w-8"
+                    aria-label={tr("حذف")}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setDeletingWorkflow(w)
+                    }}
+                  >
+                    <Trash2 className="tko-late h-4 w-4" />
+                  </Button>
                 </div>
               </div>
             ))}
           </div>
-        </CardContent>
-      </Card>
+      </div>
 
       {selectedWorkflow && (
         <WorkflowDesigner

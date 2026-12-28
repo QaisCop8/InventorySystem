@@ -159,7 +159,7 @@ export function FixedAssetReports({ lookups }: { lookups: Lookups }) {
     }
     const html = `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${escape(meta.label)}</title><style>
       @page{size:A4 landscape;margin:10mm}body{font-family:Cairo,Tahoma,Arial,sans-serif;font-size:11px;color:#0f172a}h1{font-size:18px;margin:0 0 4px}
-      p{margin:0 0 10px;color:#475569}table{width:100%;border-collapse:collapse}th{background:#0f766e;color:#fff;padding:5px;text-align:right}
+      p{margin:0 0 10px;color:#475569}table{width:100%;border-collapse:collapse}th{background:#1d5a2e;color:#fff;padding:5px;text-align:right}
       td{padding:4px 5px;border-bottom:1px solid #e2e8f0}td.n{text-align:left;direction:ltr;font-variant-numeric:tabular-nums}tfoot td{font-weight:800;background:#f1f5f9}
     </style></head><body><h1>${escape(meta.label)}</h1><p>${meta.range ? `من ${escape(filters.from)} إلى ${escape(filters.to)}` : `حتى ${escape(filters.as_of)}`}</p>
     <table><thead><tr>${columns.map(column => `<th>${escape(column.label)}</th>`).join("")}</tr></thead>
@@ -175,9 +175,9 @@ export function FixedAssetReports({ lookups }: { lookups: Lookups }) {
   }
 
   return <div className="grid gap-4 lg:grid-cols-[230px_minmax(0,1fr)]">
-    <nav className="space-y-1 rounded-2xl border border-slate-200 bg-white p-2 dark:border-slate-800 dark:bg-slate-900" aria-label={tr("التقارير")}>
+    <nav className="space-y-1 rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-800 dark:bg-slate-900" aria-label={tr("التقارير")}>
       {REPORTS.map(item => <button key={item.key} type="button" onClick={() => { setReport(item.key); setRows(null) }}
-        className={cn("flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm transition", report === item.key ? "bg-slate-900 font-bold text-white dark:bg-teal-700" : "hover:bg-slate-100 dark:hover:bg-slate-800")}>
+        className={cn("flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm transition", report === item.key ? "bg-emerald-700 font-bold text-white" : "hover:bg-slate-100 dark:hover:bg-slate-800")}>
         <FileBarChart className="h-4 w-4 shrink-0 opacity-70" />{item.label}
       </button>)}
     </nav>

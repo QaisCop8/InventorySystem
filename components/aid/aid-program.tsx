@@ -158,10 +158,10 @@ export default function AidProgram() {
   return (
     <main dir={appDir()} className="min-h-full space-y-4 p-3 sm:p-5">
       {/* نفس ترويسة شاشات النظام (الشيكات...): بطاقة متدرجة بأيقونة وعنوان ووصف والأزرار */}
-      <div className="horizon-flat overflow-hidden rounded-3xl bg-gradient-to-l from-emerald-700 via-emerald-600 to-teal-600 p-5 text-white shadow-xl sm:p-7">
+      <div className="horizon-flat overflow-hidden rounded-xl bg-emerald-700 p-5 text-white sm:p-7">
         <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
           <div className="flex items-start gap-4">
-            <span className="rounded-2xl bg-white/15 p-3 backdrop-blur"><HeartHandshake className="h-7 w-7" /></span>
+            <span className="rounded-xl bg-white/15 p-3 backdrop-blur"><HeartHandshake className="h-7 w-7" /></span>
             <div className="min-w-0">
               <h1 className="text-2xl font-black sm:text-3xl">{tr("برامج المساعدات")}</h1>
               <p className="mt-1 max-w-2xl text-sm text-white/75">{tr("أنشطة القسائم بلا بطاقة: المستفيدون ورموز الصرف، والصرف من الكاشير بطريقة الدفع «قسيمة مساعدة».")}</p>
@@ -176,11 +176,11 @@ export default function AidProgram() {
 
       {/* الجوال: بطاقة لكل نشاط بدل جدول عريض */}
       <div className="space-y-2 md:hidden">
-        {loading && <div className="rounded-2xl border bg-white p-6 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></div>}
-        {!loading && !rows.length && <div className="rounded-2xl border bg-white p-6 text-center text-sm text-slate-500">{tr("لا توجد أنشطة بعد — أضف نشاطاً جديداً.")}</div>}
+        {loading && <div className="rounded-xl border bg-white p-6 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></div>}
+        {!loading && !rows.length && <div className="rounded-xl border bg-white p-6 text-center text-sm text-slate-500">{tr("لا توجد أنشطة بعد — أضف نشاطاً جديداً.")}</div>}
         {rows.map((row) => (
           <div key={row.id} role="button" tabIndex={0} onClick={() => setSelectedId(row.id)} onKeyDown={(event) => { if (event.key === "Enter") setSelectedId(row.id) }}
-            className={`rounded-2xl border bg-white p-3 shadow-sm ${row.id === selectedId ? "border-emerald-400 ring-2 ring-emerald-100" : "border-slate-200"}`}>
+            className={`rounded-xl border bg-white p-3 shadow-sm ${row.id === selectedId ? "border-emerald-400 ring-2 ring-emerald-100" : "border-slate-200"}`}>
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
                 <p className="truncate font-black text-slate-900">{row.name}</p>
@@ -462,7 +462,7 @@ function ParticipantsTab({ activity, canCreate, canUpdate, onChanged, fail }: { 
         {loading && <div className="p-6 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></div>}
         {!loading && !rows.length && <p className="p-6 text-center text-sm text-slate-500">{tr("لا يوجد مستفيدون — استورد ملف Excel.")}</p>}
         {!loading && rows.map((row) => (
-          <div key={row.id} className="rounded-2xl border border-slate-200 bg-white p-3">
+          <div key={row.id} className="rounded-xl border border-slate-200 bg-white p-3">
             <div className="flex items-start gap-2">
               <input type="checkbox" className="mt-1" aria-label={tr("تحديد {0}", row.full_name)} checked={selected.includes(row.id)} onChange={(e) => setSelected(e.target.checked ? [...selected, row.id] : selected.filter((id) => id !== row.id))} />
               <div className="min-w-0 flex-1">

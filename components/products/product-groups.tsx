@@ -601,10 +601,10 @@ export default function ProductGroups() {
       />
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm shadow-sm">
-        <span className="flex items-center gap-2 text-slate-500"><Layers className="h-4 w-4 text-sky-600" />{tr("إجمالي المجموعات")}<b className="text-base text-slate-900">{statistics.totalGroups}</b></span>
+        <span className="flex items-center gap-2 text-slate-500"><Layers className="h-4 w-4 text-emerald-700" />{tr("إجمالي المجموعات")}<b className="text-base text-slate-900">{statistics.totalGroups}</b></span>
         <span className="flex items-center gap-2 text-slate-500"><Package className="h-4 w-4 text-emerald-600" />{tr("إجمالي الأصناف")}<b className="text-base text-slate-900">{statistics.totalProducts}</b></span>
         <span className="flex min-w-0 items-center gap-2 text-slate-500"><BarChart3 className="h-4 w-4 text-amber-600" />{tr("أكبر مجموعة")}<b className="max-w-[14rem] truncate text-slate-900">{statistics.largestGroup.product_count ? statistics.largestGroup.group_name : "—"}</b>{statistics.largestGroup.product_count ? <span className="text-xs text-slate-400">({statistics.largestGroup.product_count})</span> : null}</span>
-        <span className="flex items-center gap-2 text-slate-500"><TrendingUp className="h-4 w-4 text-violet-600" />{tr("متوسط الأصناف")}<b className="text-base text-slate-900">{statistics.averageProducts}</b></span>
+        <span className="flex items-center gap-2 text-slate-500"><TrendingUp className="h-4 w-4 text-emerald-700" />{tr("متوسط الأصناف")}<b className="text-base text-slate-900">{statistics.averageProducts}</b></span>
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -631,7 +631,7 @@ export default function ProductGroups() {
           <tbody>
             {filteredGroups.length === 0 && <tr><td colSpan={7} className="px-3 py-10 text-center text-slate-500">{tr("لا توجد مجموعات مطابقة")}</td></tr>}
             {filteredGroups.map((group, index) => (
-              <tr key={group.id} className={`cursor-pointer border-b border-slate-100 transition hover:bg-sky-50/60`} onClick={() => openEditGroupDialog(group, index)}>
+              <tr key={group.id} className={`cursor-pointer border-b border-slate-100 transition hover:bg-emerald-50/60`} onClick={() => openEditGroupDialog(group, index)}>
                 <td className="px-3 py-2 text-start font-mono text-[13px] text-slate-700"><span dir="ltr" className="inline-block">{group.group_code}</span></td>
                 <td className="px-3 py-2 font-semibold text-slate-900">{group.group_name}</td>
                 <td className="px-3 py-2 text-slate-600">{itemGroups.find((parent) => parent.id === group.parent_id)?.group_name || <span className="text-slate-300">—</span>}</td>
@@ -640,7 +640,7 @@ export default function ProductGroups() {
                 <td className="px-3 py-2 text-center">{group.status === "نشط" ? <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />{tr("نشط")}</span> : <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500"><span className="h-1.5 w-1.5 rounded-full bg-slate-400" />{tr("مجمّد")}</span>}</td>
                 <td className="px-3 py-2">
                   <div className="flex justify-center gap-1">
-                    <button type="button" title={tr("تعديل")} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-sky-700" onClick={(e) => { e.stopPropagation(); openEditGroupDialog(group, index) }}><Edit className="h-4 w-4" /></button>
+                    <button type="button" title={tr("تعديل")} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-emerald-700" onClick={(e) => { e.stopPropagation(); openEditGroupDialog(group, index) }}><Edit className="h-4 w-4" /></button>
                     <button type="button" title={group.status === "نشط" ? tr("تجميد") : tr("الغاء التجميد")} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-amber-700" onClick={(e) => { e.stopPropagation(); handleFreeze(group, index) }}><Snowflake className="h-4 w-4" /></button>
                   </div>
                 </td>

@@ -81,7 +81,7 @@ export default function MunImport() {
       <VoucherListHero title={tr("استيراد المشتركين والعدادات")} icon={FileSpreadsheet} category={tr("البلديات")}
         subtitle={tr("من ملف Excel: المواطن، الاشتراك بالخدمة، العداد وقراءته — يُنشأ حساب المشترك ويُركَّب العداد ويُوصل آلياً")} />
       <FormErrorMessages error={error || setupError} />
-      <section className="grid gap-3 rounded-2xl border bg-white p-4 dark:bg-slate-950">
+      <section className="grid gap-3 rounded-xl border bg-white p-4 dark:bg-slate-950">
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => void downloadTemplate()} disabled={!columns.length}><Download className="me-2 h-4 w-4" />{tr("تنزيل النموذج")}</Button>
           <Button variant="outline" onClick={() => inputRef.current?.click()}><Upload className="me-2 h-4 w-4" />{tr("اختيار ملف Excel")}</Button>

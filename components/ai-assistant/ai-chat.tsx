@@ -178,19 +178,19 @@ const QUICK_ACTIONS: { group: string; items: { icon: any; title: string; prompt:
   {
     group: "المبيعات والطلبات",
     items: [
-      { icon: FilePlus2, title: tr("مسودة طلبية مبيعات"), prompt: "طلبية للزبون [اسم الزبون] [الكمية] [اسم الصنف]", tone: "bg-sky-50 text-sky-700 ring-sky-100" },
+      { icon: FilePlus2, title: tr("مسودة طلبية مبيعات"), prompt: "طلبية للزبون [اسم الزبون] [الكمية] [اسم الصنف]", tone: "bg-slate-50 text-slate-700 ring-slate-200" },
       { icon: Truck, title: tr("طلب بضاعة داخلي"), prompt: "طلب بضاعة داخلي من فرع [الفرع] [الكمية] [اسم الصنف]", tone: "bg-amber-50 text-amber-700 ring-amber-100" },
     ],
   },
   {
     group: "استعلامات",
     items: [
-      { icon: BarChart3, title: tr("ملخص المبيعات"), prompt: "أعطني ملخص المبيعات خلال آخر 30 يوماً", tone: "bg-violet-50 text-violet-700 ring-violet-100" },
-      { icon: Package, title: tr("الأصناف منخفضة المخزون"), prompt: "ما هي الأصناف التي ستنفد خلال أسبوع؟", tone: "bg-lime-50 text-lime-700 ring-lime-100" },
-      { icon: User, title: tr("رصيد زبون"), prompt: "كم رصيد الزبون [اسم الزبون]؟", tone: "bg-violet-50 text-violet-700 ring-violet-100" },
+      { icon: BarChart3, title: tr("ملخص المبيعات"), prompt: "أعطني ملخص المبيعات خلال آخر 30 يوماً", tone: "bg-slate-50 text-slate-700 ring-slate-200" },
+      { icon: Package, title: tr("الأصناف منخفضة المخزون"), prompt: "ما هي الأصناف التي ستنفد خلال أسبوع؟", tone: "bg-slate-50 text-slate-700 ring-slate-200" },
+      { icon: User, title: tr("رصيد زبون"), prompt: "كم رصيد الزبون [اسم الزبون]؟", tone: "bg-slate-50 text-slate-700 ring-slate-200" },
       { icon: AlertCircle, title: tr("أكبر الذمم"), prompt: "من أكبر 10 زبائن عليهم ذمم؟", tone: "bg-rose-50 text-rose-700 ring-rose-100" },
-      { icon: Package, title: tr("رصيد صنف"), prompt: "كم رصيد الصنف [اسم الصنف]؟", tone: "bg-lime-50 text-lime-700 ring-lime-100" },
-      { icon: BarChart3, title: tr("مقارنة المبيعات"), prompt: "قارن مبيعات هذا الشهر بالشهر الماضي", tone: "bg-violet-50 text-violet-700 ring-violet-100" },
+      { icon: Package, title: tr("رصيد صنف"), prompt: "كم رصيد الصنف [اسم الصنف]؟", tone: "bg-slate-50 text-slate-700 ring-slate-200" },
+      { icon: BarChart3, title: tr("مقارنة المبيعات"), prompt: "قارن مبيعات هذا الشهر بالشهر الماضي", tone: "bg-slate-50 text-slate-700 ring-slate-200" },
     ],
   },
 ]
@@ -818,12 +818,12 @@ export function AIChat() {
     />
     <section className="flex min-h-0 w-full min-w-0 flex-1 gap-4" aria-label={tr("المساعد الذكي")}>
       {/* ── المحادثة ── */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-slate-950">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-slate-950">
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-slate-50/60 px-3 py-5 dark:bg-transparent sm:px-6">
           {messages.length === 0 ? (
             <div className="mx-auto flex min-h-full max-w-2xl flex-col justify-center py-6 text-center">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-300 dark:ring-emerald-400/20">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100 dark:bg-emerald-400/10 dark:text-emerald-300 dark:ring-emerald-400/20">
                 <Bot className="h-7 w-7" />
               </div>
               <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">{tr("كيف أساعدك اليوم؟")}</h2>
@@ -867,7 +867,7 @@ export function AIChat() {
                       {message.kind ? (
                         <div
                           className={cn(
-                            "overflow-hidden rounded-2xl border bg-white shadow-sm dark:bg-slate-900",
+                            "overflow-hidden rounded-xl border bg-white shadow-sm dark:bg-slate-900",
                             message.kind === "success" ? "border-emerald-200 dark:border-emerald-400/30" : "border-rose-200 dark:border-rose-400/30",
                           )}
                         >
@@ -928,7 +928,7 @@ export function AIChat() {
                       ) : (
                         <div
                           className={cn(
-                            "group relative rounded-2xl px-4 py-2.5 shadow-sm",
+                            "group relative rounded-xl px-4 py-2.5 shadow-sm",
                             isUser
                               ? "rounded-es-md bg-emerald-600 text-white"
                               : "rounded-ee-md border border-slate-200 bg-white text-slate-800 dark:border-white/10 dark:bg-slate-900 dark:text-slate-100",
@@ -1012,7 +1012,7 @@ export function AIChat() {
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
                     <Sparkles className="h-4 w-4" />
                   </span>
-                  <div className="flex items-center gap-2 rounded-2xl rounded-ee-md border border-slate-200 bg-white px-4 py-3 text-sm text-slate-500 dark:border-white/10 dark:bg-slate-900">
+                  <div className="flex items-center gap-2 rounded-xl rounded-ee-md border border-slate-200 bg-white px-4 py-3 text-sm text-slate-500 dark:border-white/10 dark:bg-slate-900">
                     <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
                     {tr("جارٍ معالجة طلبك...")}
                   </div>
@@ -1051,7 +1051,7 @@ export function AIChat() {
                 {tr("الميكروفون يعمل — تحدّث ثم اضغط إيقاف")}
               </div>
             )}
-            <div className="flex items-end gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-1.5 transition-shadow focus-within:border-emerald-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-500/15 dark:border-white/10 dark:bg-white/5">
+            <div className="flex items-end gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1.5 transition-shadow focus-within:border-emerald-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-500/15 dark:border-white/10 dark:bg-white/5">
               <Button
                 type="button"
                 variant="ghost"
@@ -1140,7 +1140,7 @@ export function AIChat() {
             <CloseIcon className="h-4 w-4" />
           </button>
         )}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-slate-950">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-slate-950">
           <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-slate-800 dark:text-slate-100">
             <Sparkles className="h-4 w-4 text-emerald-600" />
             {tr("أوامر جاهزة")}
@@ -1169,7 +1169,7 @@ export function AIChat() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-slate-950">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-slate-950">
           <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-slate-800 dark:text-slate-100">
             <History className="h-4 w-4 text-emerald-600" />
             {tr("ما تم إنشاؤه في هذه الجلسة")}
@@ -1199,7 +1199,7 @@ export function AIChat() {
           )}
         </div>
 
-        <div className="rounded-2xl border border-amber-100 bg-amber-50/60 p-4 text-xs leading-6 text-amber-900 dark:border-amber-400/20 dark:bg-amber-400/5 dark:text-amber-100">
+        <div className="rounded-xl border border-amber-100 bg-amber-50/60 p-4 text-xs leading-6 text-amber-900 dark:border-amber-400/20 dark:bg-amber-400/5 dark:text-amber-100">
           <h3 className="mb-1.5 flex items-center gap-2 text-sm font-extrabold">
             <Lightbulb className="h-4 w-4" />
             {tr("لنتيجة أدق")}

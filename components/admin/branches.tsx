@@ -388,7 +388,7 @@ export default function Branches() {
                 <select
                   value={selectedBankId}
                   onChange={(e) => setSelectedBankId(e.target.value === "all" ? "all" : Number(e.target.value))}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200"
                 >
                   <option value="all">{tr("الكل")}</option>
                   {banks.map((bank) => (

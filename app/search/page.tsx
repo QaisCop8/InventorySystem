@@ -21,7 +21,7 @@ export default function SearchPage() {
       {!activeSearch && (
         <div className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
           <Card
-            className="cursor-pointer hover:shadow-lg transition-shadow duration-200"
+            className="cursor-pointer transition-shadow duration-200"
             onClick={() => setActiveSearch("products")}
           >
             <CardHeader className="text-center">
@@ -39,7 +39,7 @@ export default function SearchPage() {
           </Card>
 
           <Card
-            className="cursor-pointer hover:shadow-lg transition-shadow duration-200"
+            className="cursor-pointer transition-shadow duration-200"
             onClick={() => setActiveSearch("customers")}
           >
             <CardHeader className="text-center">

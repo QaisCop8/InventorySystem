@@ -28,7 +28,7 @@ const TRANS_LABEL: Record<string, string> = {
   private_departure: "مغادرة خاصة", official_departure: "مغادرة رسمية", overtime: "إضافي",
 }
 const WEEK_DAYS = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"]
-const card = "rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+const card = "rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
 const today = () => new Date().toISOString().slice(0, 10)
 const fmt = (value: unknown) => { const n = Number(value) || 0; return Number.isInteger(n) ? String(n) : n.toFixed(2) }
 const hoursBetween = (from: string, to: string) => {
@@ -132,7 +132,7 @@ function LeavesTab({ employees, settings }: { employees: any[]; settings: Settin
       <Message text={message.text} tone={message.tone} />
       <div className={`${card} max-h-[60vh] overflow-auto p-0`}>
         <table className="w-full min-w-[1000px] text-sm">
-          <thead className="sticky top-0 z-10 bg-slate-800 text-white">
+          <thead className="sticky top-0 z-10 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
             <tr>{[tr("النوع"), tr("الموظف"), tr("من"), tr("إلى"), tr("أيام / ساعات"), tr("النسبة"), tr("أثرها على الراتب"), tr("ملاحظات"), ""].map((label, index) => <th key={index} className="px-3 py-2.5 text-start text-xs font-bold">{label}</th>)}</tr>
           </thead>
           <tbody>
@@ -296,7 +296,7 @@ function BalancesTab({ employees }: { employees: any[] }) {
       <Message text={message.text} tone={message.tone} />
       <div className={`${card} max-h-[62vh] overflow-auto p-0`}>
         <table className="w-full min-w-[1150px] text-sm">
-          <thead className="sticky top-0 z-10 bg-slate-800 text-white">
+          <thead className="sticky top-0 z-10 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
             <tr>{[tr("الموظف"), tr("تاريخ التعيين"), tr("سنوات الخدمة"), tr("الرصيد السنوي"), tr("المدوّر"), tr("المستخدم"), tr("المتبقي"), tr("مرضية مستخدمة"), tr("خصم اليوم المرضي التالي"), tr("بدون راتب"), tr("مغادرة خاصة (س)"), tr("مغادرة رسمية (س)"), tr("إضافي (س)"), ""].map((label, index) => <th key={index} className="px-3 py-2.5 text-start text-xs font-bold">{label}</th>)}</tr>
           </thead>
           <tbody>
@@ -317,7 +317,7 @@ function BalancesTab({ employees }: { employees: any[] }) {
                 <td className="px-3 py-2 font-mono">{fmt(row.overtime_hours)}</td>
                 <td className="whitespace-nowrap px-2 py-2">
                   <Button size="sm" variant="ghost" className="h-7 px-2" title={tr("تعديل الرصيد السنوي")} onClick={() => { setEditError(""); setEdit({ employee_id: row.id, name: row.full_name, balance_type: "annual", entitled_days: row.annual_entitled, carried_days: row.annual_carried, notes: row.annual_notes }) }}><Pencil className="h-3.5 w-3.5" /></Button>
-                  <Button size="sm" variant="ghost" className="h-7 px-2 text-cyan-700" title={tr("شرائح المرضية لهذا الموظف")} onClick={() => { setEditError(""); setEdit({ employee_id: row.id, name: row.full_name, balance_type: "sick", sick_tiers: row.sick_tiers, sick_beyond_percent: row.sick_beyond_percent }) }}>%</Button>
+                  <Button size="sm" variant="ghost" className="h-7 px-2 text-emerald-700" title={tr("شرائح المرضية لهذا الموظف")} onClick={() => { setEditError(""); setEdit({ employee_id: row.id, name: row.full_name, balance_type: "sick", sick_tiers: row.sick_tiers, sick_beyond_percent: row.sick_beyond_percent }) }}>%</Button>
                 </td>
               </tr>
             ))}
@@ -443,7 +443,7 @@ export function EmployeeLeavesPage() {
     <HrPage title={tr("الإجازات والمغادرات والعمل الإضافي")} subtitle={tr("إجازات سنوية ومرضية وبدون راتب، مغادرات خاصة ورسمية، وعمل إضافي بنسبة — تدخل راتب الشهر المفتوح")}>
       <div className="flex gap-1 border-b border-slate-200">
         {tabs.map(([key, label]) => (
-          <button key={key} type="button" onClick={() => setTab(key)} className={`-mb-px border-b-2 px-4 py-2 text-sm font-bold transition ${tab === key ? "border-blue-600 text-blue-700" : "border-transparent text-slate-500 hover:text-slate-800"}`}>{label}</button>
+          <button key={key} type="button" onClick={() => setTab(key)} className={`-mb-px border-b-2 px-4 py-2 text-sm font-bold transition ${tab === key ? "border-emerald-600 text-emerald-700" : "border-transparent text-slate-500 hover:text-slate-800"}`}>{label}</button>
         ))}
       </div>
       {tab === "leaves" && <LeavesTab employees={employees} settings={settings} />}

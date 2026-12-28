@@ -58,7 +58,7 @@ export default function CrmActivities() {
         addLabel={tr("نشاط جديد")} onNew={() => setEditing("new")}
         actions={<Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={`me-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</Button>} />
       <FormErrorMessages error={error || setupError} />
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border bg-white p-3 dark:bg-slate-950">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-white p-3 dark:bg-slate-950">
         <div role="tablist" className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-900">
           {SCOPES.map((item) => <button key={item.key} type="button" role="tab" aria-selected={scope === item.key} onClick={() => setScope(item.key)}
             className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${scope === item.key ? "bg-white text-emerald-700 shadow-sm dark:bg-slate-950" : "text-slate-600 hover:text-slate-900"}`}>
@@ -78,7 +78,7 @@ export default function CrmActivities() {
           const kind = activityKind(row.kind)
           const Icon = kind?.icon || ClipboardList
           const late = !row.done_at && isOverdue(row.due_at)
-          return <li key={row.id} className={`flex items-center gap-3 rounded-2xl border bg-white p-3 dark:bg-slate-950 ${late ? "border-rose-200" : ""}`}>
+          return <li key={row.id} className={`flex items-center gap-3 rounded-xl border bg-white p-3 dark:bg-slate-950 ${late ? "border-rose-200" : ""}`}>
             {row.kind !== "note" ? <button type="button" title={row.done_at ? tr("إعادة فتح") : tr("تم الإنجاز")} onClick={() => void toggle(row)} className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-emerald-700 hover:bg-emerald-50">
               {row.done_at ? <CheckCircle2 className="h-6 w-6" /> : <Circle className="h-6 w-6" />}</button> : <span className="w-9" />}
             <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${late ? "bg-rose-50 text-rose-600" : "bg-emerald-50 text-emerald-700"}`}><Icon className="h-4 w-4" /></span>
@@ -96,7 +96,7 @@ export default function CrmActivities() {
             <span className={`shrink-0 text-xs font-semibold ${late ? "text-rose-600" : "text-slate-500"}`} dir="ltr">{dateTime(row.done_at || row.due_at)}</span>
           </li>
         })}
-      </ul> : <div className="rounded-2xl border border-dashed bg-white p-10 text-center text-sm text-slate-500 dark:bg-slate-950">{loading ? tr("جاري التحميل...") : tr("لا مهام هنا")}</div>}
+      </ul> : <div className="rounded-xl border border-dashed bg-white p-10 text-center text-sm text-slate-500 dark:bg-slate-950">{loading ? tr("جاري التحميل...") : tr("لا مهام هنا")}</div>}
 
       <ActivityDialog open={editing != null} activity={editing === "new" ? null : editing} target={null} setup={setup}
         onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void load() }} />

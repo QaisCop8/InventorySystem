@@ -487,7 +487,7 @@ export function BranchPermissionEditor({ items, values, onChange, search, onSear
   return (
     <div className={cn("relative space-y-4", loading && "pointer-events-none opacity-55")} dir={appDir()} aria-busy={loading}>
       {loading && (
-        <div role="status" className="absolute inset-0 z-20 flex min-h-48 items-center justify-center rounded-2xl bg-background/75 backdrop-blur-[1px]">
+        <div role="status" className="absolute inset-0 z-20 flex min-h-48 items-center justify-center rounded-xl bg-background/75 backdrop-blur-[1px]">
           <span className="flex items-center gap-2 rounded-xl border bg-card px-4 py-3 text-sm font-semibold text-foreground shadow-sm">
             <Loader2 className="h-5 w-5 animate-spin text-primary" />
             {tr("جاري تحميل الصلاحيات")}
@@ -495,7 +495,7 @@ export function BranchPermissionEditor({ items, values, onChange, search, onSear
         </div>
       )}
       {/* شريط الأدوات */}
-      <div className="rounded-2xl border bg-card p-4 shadow-sm">
+      <div className="rounded-xl border bg-card p-4 shadow-sm">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center">
           <div className="flex items-center gap-3">
             <div className="relative grid size-14 place-items-center rounded-full" style={{ background: `conic-gradient(hsl(var(--primary)) ${percent * 3.6}deg, hsl(var(--muted)) 0deg)` }}>
@@ -542,7 +542,7 @@ export function BranchPermissionEditor({ items, values, onChange, search, onSear
               const open = !collapsed.has(section.title)
               const SectionIcon = section.icon
               return (
-                <section key={section.title} className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+                <section key={section.title} className="overflow-hidden rounded-xl border bg-card shadow-sm">
                   <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/30 px-4 py-2.5">
                     <button type="button" onClick={() => toggleCollapsed(section.title)} className="flex items-center gap-3 text-start">
                       <span className="grid size-8 place-items-center rounded-lg bg-primary/10 text-primary"><SectionIcon className="h-4 w-4" /></span>
@@ -617,7 +617,7 @@ export function BranchPermissionEditor({ items, values, onChange, search, onSear
                                         aria-label={`${action.label} ${name}`}
                                         title={`${action.label} ${name}${source ? ` — ${source}` : ""}`}
                                         className={cn(
-                                          "mx-auto grid size-7 place-items-center rounded-lg border transition-all hover:scale-105",
+                                          "mx-auto grid size-7 place-items-center rounded-lg border transition-all",
                                           on ? toneClasses[action.tone].on + " shadow-sm" : partial ? "border-dashed border-muted-foreground/50 bg-muted" : "border-muted-foreground/20 bg-background text-transparent hover:border-muted-foreground/50",
                                         )}
                                       >
@@ -667,7 +667,7 @@ export function BranchPermissionEditor({ items, values, onChange, search, onSear
               const open = !collapsed.has(collapseKey)
               const SectionIcon = section.icon
               return (
-                <section key={section.title} className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+                <section key={section.title} className="overflow-hidden rounded-xl border bg-card shadow-sm">
                   <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/30 px-4 py-2.5">
                     <button type="button" onClick={() => toggleCollapsed(collapseKey)} aria-expanded={open} className="flex items-center gap-3 text-start">
                       <span className="grid size-8 place-items-center rounded-lg bg-primary/10 text-primary"><SectionIcon className="h-4 w-4" /></span>
@@ -732,7 +732,7 @@ export function BranchPermissionEditor({ items, values, onChange, search, onSear
                                         aria-pressed={partial ? "mixed" : on} aria-label={`${action.label} ${name}`}
                                         title={`${action.label} ${name}${source ? ` — ${source}` : ""}`}
                                         className={cn(
-                                          "mx-auto grid size-7 place-items-center rounded-lg border transition-all hover:scale-105",
+                                          "mx-auto grid size-7 place-items-center rounded-lg border transition-all",
                                           on ? toneClasses[action.tone].on + " shadow-sm" : partial ? "border-dashed border-muted-foreground/50 bg-muted" : "border-muted-foreground/20 bg-background text-transparent hover:border-muted-foreground/50",
                                         )}>
                                         {on ? <Check className="h-3.5 w-3.5" strokeWidth={2.5} /> : partial ? <Minus className="h-3.5 w-3.5 text-muted-foreground" /> : <Check className="h-3.5 w-3.5" />}
@@ -757,7 +757,7 @@ export function BranchPermissionEditor({ items, values, onChange, search, onSear
         )
       ) : tab === "reports" ? (
         visibleReportRows.length === 0 ? <Empty text={tr("لا توجد تقارير مطابقة للبحث أو الفلتر.")} /> : (
-          <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+          <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
             <div className="border-b bg-muted/30 p-4 text-sm text-muted-foreground">{tr("حدد صلاحية الدخول إلى كل تقرير، والطباعة، والإرسال عبر واتساب. إلغاء الدخول يعطّل بقية صلاحيات التقرير تلقائياً.")}</div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[700px] text-sm">
@@ -794,7 +794,7 @@ export function BranchPermissionEditor({ items, values, onChange, search, onSear
                             aria-pressed={partial ? "mixed" : on} aria-label={`${action.label}: ${row.definition.title}`}
                             title={`${action.label}: ${row.definition.title}`}
                             className={cn(
-                              "mx-auto grid size-7 place-items-center rounded-lg border transition-all hover:scale-105",
+                              "mx-auto grid size-7 place-items-center rounded-lg border transition-all",
                               on ? toneClasses[action.tone].on + " shadow-sm" : partial ? "border-dashed border-muted-foreground/50 bg-muted" : "border-muted-foreground/20 bg-background text-transparent hover:border-muted-foreground/50",
                             )}>
                             {on ? <Check className="h-3.5 w-3.5" strokeWidth={2.5} /> : partial ? <Minus className="h-3.5 w-3.5 text-muted-foreground" /> : <Check className="h-3.5 w-3.5" />}
@@ -821,7 +821,7 @@ export function BranchPermissionEditor({ items, values, onChange, search, onSear
               const groupGranted = count(groupItems)
               const allOn = groupGranted === groupItems.length
               return (
-                <section key={group.module} className="overflow-hidden rounded-2xl border bg-card">
+                <section key={group.module} className="overflow-hidden rounded-xl border bg-card">
                   <header className="flex items-center justify-between gap-3 border-b bg-muted/30 px-4 py-2.5">
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><LayoutGrid className="h-4 w-4" /></span>
@@ -872,7 +872,7 @@ export function BranchPermissionEditor({ items, values, onChange, search, onSear
             const groupGranted = count(groupItems)
             const allOn = groupGranted === groupItems.length
             return (
-              <section key={group.category} className="overflow-hidden rounded-2xl border bg-card">
+              <section key={group.category} className="overflow-hidden rounded-xl border bg-card">
                 <header className="flex items-center justify-between gap-3 border-b bg-muted/30 px-4 py-2.5">
                   <div className="flex items-center gap-3">
                     <span className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary"><ShieldCheck className="h-4 w-4" /></span>
@@ -918,7 +918,7 @@ function TabButton({ active, onClick, icon: Icon, label, granted, total }: { act
 
 function Empty({ text }: { text: string }) {
   return (
-    <div className="rounded-2xl border border-dashed px-6 py-16 text-center text-sm text-muted-foreground">
+    <div className="rounded-xl border border-dashed px-6 py-16 text-center text-sm text-muted-foreground">
       <RotateCcw className="mx-auto mb-2 h-8 w-8 opacity-30" />{text}
     </div>
   )

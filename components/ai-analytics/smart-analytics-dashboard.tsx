@@ -54,21 +54,21 @@ export function SmartAnalyticsDashboard() {
       title: tr("تحليل المخزون"),
       description: tr("تقييم حالة المخزون وتوصيات التحسين"),
       icon: Package,
-      color: "text-blue-600",
+      color: "text-emerald-700",
     },
     {
       id: "customers",
       title: tr("تحليل العملاء"),
       description: tr("فهم سلوك العملاء وفرص النمو"),
       icon: Users,
-      color: "text-purple-600",
+      color: "text-emerald-700",
     },
     {
       id: "workflow",
       title: tr("تحليل سير العمل"),
       description: tr("تقييم كفاءة العمليات والاختناقات"),
       icon: GitBranch,
-      color: "text-orange-600",
+      color: "text-amber-600",
     },
   ]
 

@@ -11,7 +11,7 @@ export function LanguageToggle({ className = "" }: { className?: string }) {
   const label = english ? "العربية" : "English"
   return (
     <Button variant="ghost" size="sm" onClick={() => setLanguage(english ? "ar" : "en")} title={label} lang={english ? "ar" : "en"}
-      className={`h-8 gap-1 rounded-full px-2 text-xs font-bold text-slate-500 hover:bg-white hover:text-emerald-600 hover:shadow-sm dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-emerald-300 ${className}`}>
+      className={`h-8 gap-1 rounded-full px-2 text-xs font-bold text-slate-500 hover:bg-white hover:text-emerald-600 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-emerald-300 ${className}`}>
       <Languages className="h-[16px] w-[16px]" />
       <span>{english ? "ع" : "EN"}</span>
       <span className="sr-only">{label}</span>

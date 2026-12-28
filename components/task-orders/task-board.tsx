@@ -8,16 +8,12 @@ import { useToast } from "@/hooks/use-toast"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent } from "@/components/ui/card"
 import PrimeDropdown from "@/components/common/FocusDropdown"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { Separator } from "@/components/ui/separator"
 import { NotificationCenter } from "@/components/notifications/notification-center"
 import {
-  Search, RefreshCw, Play, Pause, CheckCircle2, Undo2, ArrowRightLeft, Clock, Loader2, ShieldAlert,
+  Search, RefreshCw, Play, Pause, CheckCircle2, Undo2, ArrowRightLeft, Loader2, ShieldAlert,
   KanbanSquare, ScanLine, OctagonAlert,
 } from "lucide-react"
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
@@ -25,11 +21,13 @@ import { HOLD_REASONS, holdReasonLabel } from "@/lib/task-orders-shared"
 import { cn } from "@/lib/utils"
 import { formatDateTimeToBritish } from "@/lib/utils"
 import type { TaskOpenTask, TaskOrderItemDetail, TaskSection, TaskStepInstance, TaskWorkflow, TaskWorkflowStep } from "./types"
-import { ACTION_LABELS, PRIORITY_LABELS, STEP_STATUS_LABELS, STEP_TYPE_LABELS } from "./types"
-import { PRIORITY_BADGE_CLASS, STATUS_BADGE_CLASS, elapsedSecondsSince, formatDuration, initials } from "./utils"
+import { ACTION_LABELS, STEP_STATUS_LABELS, STEP_TYPE_LABELS } from "./types"
+import { STEP_STATE_CLASS, elapsedSecondsSince, formatDuration } from "./utils"
+import { PriorityTag, ProgressLine } from "./task-parts"
 import { OrderItemsPanel } from "./order-items-panel"
 import AttachmentManager from "@/components/common/AttachmentManager"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
+import "./task-orders.css"
 
 const SPECIAL_STEP_TYPES = new Set(["audit", "approval", "preparation", "loading"])
 
@@ -54,7 +52,7 @@ function slaInfo(task: { due_at?: string | null; status: string }): { overdue: b
   const days = Math.floor(abs / 86400)
   const hours = Math.floor((abs % 86400) / 3600)
   const minutes = Math.floor((abs % 3600) / 60)
-  const span = days > 0 ? `${days} يوم ${hours} س` : hours > 0 ? `${hours} س ${minutes} د` : `${minutes} د`
+  const span = days > 0 ? tr("{0} يوم {1} س", days, hours) : hours > 0 ? tr("{0} س {1} د", hours, minutes) : tr("{0} د", minutes)
   return diffSeconds < 0 ? { overdue: true, label: tr("متأخرة {0}", span) } : { overdue: false, label: tr("متبقٍ {0}", span) }
 }
 
@@ -78,15 +76,16 @@ function compareTasks(a: TaskOpenTask, b: TaskOpenTask) {
   )
 }
 
-function taskState(t: TaskOpenTask): { label: string; tone: string; dot: string } {
-  if (t.status === "completed") return { label: tr("منجزة"), tone: "text-emerald-700", dot: "bg-emerald-600" }
-  if (t.status === "in_progress") return { label: tr("قيد التنفيذ"), tone: "text-foreground", dot: "bg-emerald-400" }
+// الحالة مكتوبة بلونها (.tko-state): أخضر معبّأ = يُعمل عليها، كهرماني = متوقفة، أحمر = عائق، رمادي = بانتظار أو منجزة
+function taskState(t: TaskOpenTask): { label: string; tone: string } {
+  if (t.status === "completed") return { label: tr("منجزة"), tone: "" }
+  if (t.status === "in_progress") return { label: tr("قيد التنفيذ"), tone: "is-run" }
   if (t.status === "paused") {
     const reason = holdReasonLabel(t.hold_reason)
-    if (t.is_blocked) return { label: reason ? tr("عائق: {0}", tr(reason)) : tr("عائق"), tone: "text-red-700", dot: "bg-red-600" }
-    return { label: reason ? tr("متوقفة: {0}", tr(reason)) : tr("متوقفة"), tone: "text-amber-700", dot: "bg-amber-500" }
+    if (t.is_blocked) return { label: reason ? tr("عائق: {0}", tr(reason)) : tr("عائق"), tone: "is-late" }
+    return { label: reason ? tr("متوقفة: {0}", tr(reason)) : tr("متوقفة"), tone: "is-wait" }
   }
-  return { label: t.claimed_by_user_id ? tr("مسندة") : tr("بانتظار الاستلام"), tone: "text-slate-600", dot: "bg-slate-400" }
+  return { label: t.claimed_by_user_id ? tr("مسندة") : tr("بانتظار الاستلام"), tone: "" }
 }
 
 function qtyNumber(value: unknown): number | null {
@@ -725,76 +724,55 @@ export function TaskBoard() {
   const liveSecondsOf = (t: TaskOpenTask) =>
     t.has_running_timer ? t.total_duration_seconds + elapsedSecondsSince(t.running_since) : t.total_duration_seconds
 
-  const renderTaskCard = (t: GroupedTask) => {
+  const slaText = (t: TaskOpenTask) => {
     const sla = slaInfo(t)
+    return sla && <span className={cn("text-[13px] font-bold", sla.overdue ? "tko-late" : "tko-ok")}>{sla.label}</span>
+  }
+
+  const renderTaskCard = (t: GroupedTask) => {
     const state = taskState(t)
     const isGroup = t.siblingItemIds.length > 1
-    const itemQty = qtyNumber(t.item_qty)
-    const doneQty = qtyNumber(t.done_qty)
     return (
       <button
         key={`${t.id}-${t.siblingItemIds.length}`}
         type="button"
         onClick={() => openItem(t.order_item_id)}
-        className={cn(
-          "flex w-full flex-col gap-1.5 rounded-xl border bg-white p-3 text-start shadow-sm transition hover:border-emerald-300 hover:shadow-md dark:bg-slate-900",
-          t.status === "paused" && t.is_blocked && "border-red-200",
-          t.status === "completed" && "opacity-70",
-        )}
+        className={cn("tko-card", t.status === "paused" && t.is_blocked && "is-late", t.status === "completed" && "is-done")}
       >
-        <div className="flex items-center justify-between gap-2 text-[11px]">
-          <span className="truncate font-mono text-slate-500">{t.source_order_number || t.item_code}</span>
-          <span className={cn("flex shrink-0 items-center gap-1 font-semibold", state.tone)}>
-            <span className={cn("h-2 w-2 rounded-full", state.dot, t.has_running_timer && "animate-pulse")} />
-            {state.label}
-          </span>
-        </div>
-        <div className="line-clamp-2 text-sm font-bold leading-6 text-slate-800 dark:text-slate-100">
+        <span className="flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <span className={cn("tko-state", state.tone)}>{state.label}</span>
+          <span dir="ltr" className="tko-note truncate">{t.source_order_number || t.item_code}</span>
+        </span>
+        <span className="line-clamp-2 text-[15px] font-bold leading-6">
           {isGroup ? tr("الطلبية — {0} أصناف", t.siblingItemIds.length) : t.title}
-        </div>
-        {t.customer_name && <div className="truncate text-xs text-slate-500">{t.customer_name}</div>}
-        {!selectedWorkflow && <div className="truncate text-[11px] text-slate-400">{t.step_label} · {t.workflow_name}</div>}
-        {itemQty != null && doneQty != null && itemQty > 0 && t.status !== "completed" && (
-          <div className="h-1.5 rounded-full bg-slate-100">
-            <div className="h-1.5 rounded-full bg-emerald-600" style={{ width: `${Math.min(100, Math.round((doneQty / itemQty) * 100))}%` }} />
-          </div>
+        </span>
+        {t.customer_name && <span className="tko-note truncate">{t.customer_name}</span>}
+        {!selectedWorkflow && <span className="tko-note truncate">{t.step_label} · {t.workflow_name}</span>}
+        {t.status !== "completed" && <ProgressLine done={qtyNumber(t.done_qty)} total={qtyNumber(t.item_qty)} />}
+        {(t.item_priority !== "normal" || slaInfo(t)) && (
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {slaText(t)}
+            <PriorityTag priority={t.item_priority} />
+          </span>
         )}
-        <div className="flex items-center justify-between gap-2 pt-0.5">
-          <div className="flex min-w-0 flex-wrap items-center gap-1">
-            {sla && (
-              <span className={cn("rounded-md px-1.5 py-0.5 text-[11px] font-semibold", sla.overdue ? "bg-red-100 text-red-700" : "bg-emerald-50 text-emerald-700")}>
-                {sla.label}
-              </span>
-            )}
-            {t.item_priority !== "normal" && (
-              <Badge className={cn("border px-1.5 py-0 text-[10px]", PRIORITY_BADGE_CLASS[t.item_priority])}>{PRIORITY_LABELS[t.item_priority] || t.item_priority}</Badge>
-            )}
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {(t.status === "in_progress" || t.total_duration_seconds > 0) && (
-              <span className="font-mono text-[11px] text-slate-500">{formatDuration(liveSecondsOf(t))}</span>
-            )}
-            <Avatar className="h-6 w-6">
-              <AvatarFallback className="bg-emerald-100 text-[10px] font-bold text-emerald-800" title={t.claimed_by_name || tr("غير مسند")}>
-                {t.claimed_by_name ? initials(t.claimed_by_name) : "—"}
-              </AvatarFallback>
-            </Avatar>
-          </div>
-        </div>
+        <span className="mt-0.5 flex w-full items-center justify-between gap-2 border-t pt-1.5">
+          <span className="tko-note truncate">{t.claimed_by_name || tr("غير مسند")}</span>
+          {(t.status === "in_progress" || t.total_duration_seconds > 0) && <span className="tko-time">{formatDuration(liveSecondsOf(t))}</span>}
+        </span>
       </button>
     )
   }
 
-  const kpiCards = [
-    { key: "pending", label: tr("بانتظار الاستلام"), value: kpi.pending, hint: tr("في نطاق العرض"), tone: "text-slate-800 dark:text-slate-100", onClick: undefined as undefined | (() => void), active: false },
-    { key: "running", label: tr("قيد التنفيذ"), value: kpi.running, hint: tr("العداد يعمل"), tone: "text-emerald-700", onClick: undefined, active: false },
-    { key: "paused", label: tr("متوقفة أو عليها عائق"), value: kpi.paused, hint: tr("عوائق: {0}", kpi.blocked), tone: "text-amber-700", onClick: undefined, active: false },
+  const stats = [
+    { key: "pending", label: tr("بانتظار الاستلام"), value: kpi.pending, hint: tr("في نطاق العرض"), tone: "" },
+    { key: "running", label: tr("قيد التنفيذ"), value: kpi.running, hint: tr("العداد يعمل"), tone: "tko-ok" },
+    { key: "paused", label: tr("متوقفة أو عليها عائق"), value: kpi.paused, hint: tr("عوائق: {0}", kpi.blocked), tone: kpi.paused > 0 ? "tko-wait" : "" },
     {
       key: "overdue",
       label: tr("متأخرة عن المدة المتوقعة"),
       value: overdueCount,
-      hint: overdueOnly ? tr("إلغاء التصفية") : tr("اضغط للتصفية"),
-      tone: overdueCount > 0 ? "text-red-700" : "text-slate-800 dark:text-slate-100",
+      hint: overdueOnly ? tr("إلغاء التصفية") : tr("عرض المتأخرة فقط"),
+      tone: overdueCount > 0 ? "tko-late" : "",
       onClick: () => setOverdueOnly((v) => !v),
       active: overdueOnly,
     },
@@ -802,15 +780,15 @@ export function TaskBoard() {
       key: "completed",
       label: tr("منجزة خلال الفترة"),
       value: kpi.completed,
-      hint: COMPLETED_DAYS_OPTIONS.find((o) => o.value === completedDays)?.label || "",
-      tone: "text-emerald-700",
+      hint: showCompleted ? tr("إخفاؤها من اللوحة") : tr("إظهارها في اللوحة"),
+      tone: "",
       onClick: () => setShowCompleted((v) => !v),
       active: showCompleted,
     },
   ]
 
   return (
-    <div dir={appDir()} className="flex flex-col gap-4">
+    <div dir={appDir()} className="tko flex flex-col gap-4">
       <VoucherListHero
         title={tr("مركز العمل")}
         subtitle={tr("كل ما ينتظرك الآن، مرتباً حسب الموعد والأولوية")}
@@ -818,7 +796,7 @@ export function TaskBoard() {
         category={tr("تتبع أوامر العمل")}
         actions={
           <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => fetchTasks(selectedWorkflowId)} disabled={loadingTasks} className="h-9 rounded-lg">
+            <Button variant="outline" onClick={() => fetchTasks(selectedWorkflowId)} disabled={loadingTasks}>
               <RefreshCw className={cn("me-2 h-4 w-4", loadingTasks && "animate-spin")} />
               {tr("تحديث")}
             </Button>
@@ -827,28 +805,23 @@ export function TaskBoard() {
         }
       />
 
-      <div className="flex flex-wrap items-end gap-3">
-        <div role="group" aria-label={tr("نطاق العرض")} className="flex rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
-          {[
-            { label: tr("مهامي"), value: "mine" as Scope },
-            { label: tr("أقسامي"), value: "section" as Scope },
-            ...(canSeeAll ? [{ label: tr("كل الأقسام"), value: "all" as Scope }] : []),
-          ].map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => setScope(option.value)}
-              className={cn(
-                "h-8 rounded-md px-3 text-xs font-semibold transition",
-                scope === option.value ? "bg-white text-emerald-700 shadow-sm dark:bg-slate-900" : "text-slate-600 hover:text-slate-900 dark:text-slate-300",
-              )}
-            >
-              {option.label}
-            </button>
-          ))}
+      <div className="tko-panel tko-bar file-filters">
+        <div className="tko-field max-sm:w-full">
+          <span className="tko-label">{tr("نطاق العرض")}</span>
+          <div role="group" aria-label={tr("نطاق العرض")} className="tko-seg">
+            {[
+              { label: tr("مهامي"), value: "mine" as Scope },
+              { label: tr("أقسامي"), value: "section" as Scope },
+              ...(canSeeAll ? [{ label: tr("كل الأقسام"), value: "all" as Scope }] : []),
+            ].map((option) => (
+              <button key={option.value} type="button" aria-pressed={scope === option.value} onClick={() => setScope(option.value)}>
+                {option.label}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="flex min-w-[200px] flex-1 flex-col gap-1 sm:max-w-[260px]">
-          <label className="text-xs text-slate-500">{tr("سير العمل")}</label>
+        <div className="tko-field flex-1 basis-[210px]">
+          <span className="tko-label">{tr("سير العمل")}</span>
           <div className="invoice-currency-dropdown-wrap">
             <PrimeDropdown
               value={selectedWorkflowId}
@@ -866,8 +839,8 @@ export function TaskBoard() {
             />
           </div>
         </div>
-        <div className="flex min-w-[160px] flex-col gap-1 sm:max-w-[200px]">
-          <label className="text-xs text-slate-500">{tr("الفرع")}</label>
+        <div className="tko-field flex-1 basis-[150px]">
+          <span className="tko-label">{tr("الفرع")}</span>
           <div className="invoice-currency-dropdown-wrap">
             <PrimeDropdown
               value={branchFilter}
@@ -882,128 +855,104 @@ export function TaskBoard() {
             />
           </div>
         </div>
-        <div className="relative min-w-[200px] flex-1">
-          <Search className="pointer-events-none absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <Input value={searchText} onChange={(e) => setSearchText(e.target.value)} placeholder={tr("رقم الصنف، العنوان، العميل أو رقم الطلبية")} className="h-9 ps-8" />
-        </div>
-        <div className="relative min-w-[180px]">
-          <ScanLine className="pointer-events-none absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <Input
-            value={scanText}
-            onChange={(e) => setScanText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault()
-                handleScan()
-              }
-            }}
-            placeholder={tr("مسح باركود الصنف")}
-            className="h-9 ps-8"
-          />
-        </div>
-        <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800" title={tr("فترة المهام المنجزة")}>
-          {COMPLETED_DAYS_OPTIONS.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => setCompletedDays(option.value)}
-              className={cn(
-                "h-7 rounded-md px-2 text-[11px] font-semibold transition",
-                completedDays === option.value ? "bg-white text-emerald-700 shadow-sm dark:bg-slate-900" : "text-slate-500",
-              )}
-            >
-              {option.label}
-            </button>
-          ))}
+        <label className="tko-field flex-[2] basis-[230px]">
+          <span className="tko-label">{tr("بحث")}</span>
+          <span className="relative">
+            <Search className="pointer-events-none absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input value={searchText} onChange={(e) => setSearchText(e.target.value)} placeholder={tr("رقم الصنف، العنوان، العميل أو رقم الطلبية")} className="h-9 ps-8" />
+          </span>
+        </label>
+        <label className="tko-field flex-1 basis-[160px]">
+          <span className="tko-label">{tr("مسح باركود الصنف")}</span>
+          <span className="relative">
+            <ScanLine className="pointer-events-none absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={scanText}
+              onChange={(e) => setScanText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault()
+                  handleScan()
+                }
+              }}
+              className="h-9 ps-8"
+            />
+          </span>
+        </label>
+        <div className="tko-field max-sm:w-full">
+          <span className="tko-label">{tr("فترة المهام المنجزة")}</span>
+          <div role="group" aria-label={tr("فترة المهام المنجزة")} className="tko-seg">
+            {COMPLETED_DAYS_OPTIONS.map((option) => (
+              <button key={option.value} type="button" aria-pressed={completedDays === option.value} onClick={() => setCompletedDays(option.value)}>
+                {option.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        {kpiCards.map((card) => {
-          const body = (
-            <>
-              <span className="text-xs text-slate-500">{card.label}</span>
-              <span className={cn("text-2xl font-bold", card.tone)}>{card.value}</span>
-              <span className="text-[11px] text-slate-400">{card.hint}</span>
-            </>
-          )
-          const className = cn(
-            "flex flex-col gap-0.5 rounded-xl border bg-white px-4 py-3 text-start dark:bg-slate-900",
-            card.active && "border-emerald-300 ring-2 ring-emerald-100",
-          )
-          return card.onClick ? (
-            <button key={card.key} type="button" onClick={card.onClick} className={cn(className, "transition hover:border-emerald-200")}>
-              {body}
-            </button>
-          ) : (
-            <div key={card.key} className={className}>
-              {body}
-            </div>
-          )
-        })}
-      </div>
+      <dl className="stat-strip tko-stats" data-count={5}>
+        {stats.map((stat) => (
+          <div key={stat.key} className={stat.active ? "is-on" : undefined}>
+            <dt>{stat.label}</dt>
+            <dd className={stat.tone}>{stat.value}</dd>
+            <dd className="stat-hint">
+              {stat.onClick ? <button type="button" aria-pressed={stat.active} onClick={stat.onClick}>{stat.hint}</button> : stat.hint}
+            </dd>
+          </div>
+        ))}
+      </dl>
 
       <div className="flex flex-wrap items-start gap-4">
-        <aside aria-label={tr("طابوري")} className="flex w-full flex-col gap-3 rounded-2xl border bg-white p-3 dark:bg-slate-900 lg:w-[340px] lg:shrink-0">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold">{tr("طابوري")}</h2>
-            <span className="text-xs text-slate-500">{tr("{0} مهمة", myCurrent.length + myNext.length)}</span>
+        <aside aria-label={tr("طابوري")} className="tko-panel flex w-full flex-col gap-2.5 p-3 lg:w-[330px] lg:shrink-0">
+          <div className="tko-rule tko-head">
+            <h2>{tr("طابوري")}</h2>
+            <span className="tko-note font-normal">{tr("{0} مهمة", myCurrent.length + myNext.length)}</span>
           </div>
 
           {myCurrent.map((t) => {
             const itemQty = qtyNumber(t.item_qty)
             const doneQty = qtyNumber(t.done_qty)
             return (
-              <div key={t.id} className="flex flex-col gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900 dark:bg-emerald-950/30">
-                <div className="flex items-center justify-between text-xs text-emerald-900 dark:text-emerald-200">
-                  <span>{tr("أعمل عليها الآن")}</span>
-                  <span className="font-mono font-bold">{formatDuration(liveSecondsOf(t))}</span>
+              <div key={t.id} className="tko-card is-current">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="tko-state is-run">{tr("أعمل عليها الآن")}</span>
+                  <span className="tko-time text-[17px]">{formatDuration(liveSecondsOf(t))}</span>
                 </div>
-                <button type="button" onClick={() => openItem(t.order_item_id)} className="text-start text-sm font-bold hover:underline">
+                <button type="button" onClick={() => openItem(t.order_item_id)} className="text-start text-[15px] font-bold leading-6 hover:underline">
                   {t.step_label} — {t.title}
                 </button>
-                <div className="text-xs text-slate-600 dark:text-slate-300">
-                  {[t.source_order_number, t.customer_name].filter(Boolean).join(" · ")}
-                </div>
-                {slaInfo(t) && <div className={cn("text-xs font-semibold", slaInfo(t)?.overdue ? "text-red-700" : "text-emerald-700")}>{slaInfo(t)?.label}</div>}
+                <div className="tko-note">{[t.source_order_number, t.customer_name].filter(Boolean).join(" · ")}</div>
+                {slaText(t)}
                 {!isOrderLevelTask(t) && (
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Input
                       type="number"
                       min={0}
                       value={qtyDrafts[t.id] ?? (doneQty != null ? String(doneQty) : "")}
                       onChange={(e) => setQtyDrafts((d) => ({ ...d, [t.id]: e.target.value }))}
-                      className="h-8 w-24 bg-white text-center dark:bg-slate-900"
+                      className="h-8 w-20 text-center"
                       aria-label={tr("الكمية المنجزة")}
                     />
-                    <span className="text-xs text-slate-500">{itemQty != null ? tr("من {0}", itemQty) : tr("الكمية المنجزة")}</span>
-                    <Button size="sm" variant="outline" className="h-8 bg-white dark:bg-slate-900" disabled={actionBusy} onClick={() => saveDoneQty(t)}>
+                    <span className="tko-note">{itemQty != null ? tr("من {0}", itemQty) : tr("الكمية المنجزة")}</span>
+                    <Button size="sm" variant="outline" className="ms-auto h-8" disabled={actionBusy} onClick={() => saveDoneQty(t)}>
                       {tr("حفظ الكمية")}
                     </Button>
                   </div>
                 )}
-                {itemQty != null && doneQty != null && itemQty > 0 && (
-                  <div className="h-1.5 rounded-full bg-emerald-100">
-                    <div className="h-1.5 rounded-full bg-emerald-600" style={{ width: `${Math.min(100, Math.round((doneQty / itemQty) * 100))}%` }} />
-                  </div>
-                )}
-                <div className="flex flex-wrap gap-1.5">
+                <ProgressLine done={doneQty} total={itemQty} />
+                <div className="grid grid-cols-2 gap-1.5">
                   {isOrderLevelTask(t) ? (
-                    <Button size="sm" className="flex-1" onClick={() => openItem(t.order_item_id)}>{tr("فتح الطلبية")}</Button>
+                    <Button size="sm" className="col-span-2" onClick={() => openItem(t.order_item_id)}>{tr("فتح الطلبية")}</Button>
                   ) : (
-                    <Button
-                      size="sm"
-                      className="flex-1 bg-emerald-700 hover:bg-emerald-800"
-                      disabled={actionBusy}
-                      onClick={() => openNoteDialog(t.id, "complete", tr("إنهاء الخطوة"))}
-                    >
+                    <Button size="sm" className="col-span-2" disabled={actionBusy} onClick={() => openNoteDialog(t.id, "complete", tr("إنهاء الخطوة"))}>
                       <CheckCircle2 className="me-1 h-3.5 w-3.5" />{tr("إنهاء الخطوة")}
                     </Button>
                   )}
-                  <Button size="sm" variant="outline" className="bg-white dark:bg-slate-900" disabled={actionBusy} onClick={() => openHold(t.id, "pause")}>
+                  <Button size="sm" variant="outline" disabled={actionBusy} onClick={() => openHold(t.id, "pause")}>
                     <Pause className="me-1 h-3.5 w-3.5" />{tr("إيقاف مؤقت")}
                   </Button>
-                  <Button size="sm" variant="outline" className="border-red-200 bg-white text-red-700 hover:bg-red-50 dark:bg-slate-900" disabled={actionBusy} onClick={() => openHold(t.id, "block")}>
+                  <Button size="sm" variant="outline" className="tko-late" disabled={actionBusy} onClick={() => openHold(t.id, "block")}>
                     <OctagonAlert className="me-1 h-3.5 w-3.5" />{tr("إبلاغ عن عائق")}
                   </Button>
                 </div>
@@ -1011,33 +960,23 @@ export function TaskBoard() {
             )
           })}
 
-          {myCurrent.length === 0 && myNext.length === 0 && (
-            <div className="rounded-xl border border-dashed py-8 text-center text-xs text-slate-400">{tr("لا توجد مهام بانتظارك الآن")}</div>
-          )}
+          {myCurrent.length === 0 && myNext.length === 0 && <div className="tko-empty">{tr("لا توجد مهام بانتظارك الآن")}</div>}
 
           {myNext.map((t) => {
-            const sla = slaInfo(t)
             const isMinePaused = t.status === "paused"
             return (
-              <div key={`${t.id}-${t.siblingItemIds.length}`} className="flex items-center gap-2.5 rounded-xl border p-2.5">
-                <span
-                  className={cn(
-                    "w-1 self-stretch rounded-full",
-                    t.is_blocked ? "bg-red-600" : sla?.overdue ? "bg-red-500" : t.item_priority === "urgent" || t.item_priority === "high" ? "bg-amber-500" : "bg-slate-300",
-                  )}
-                />
-                <button type="button" onClick={() => openItem(t.order_item_id)} className="flex min-w-0 flex-1 flex-col gap-0.5 text-start">
-                  <span className="truncate text-sm font-semibold">
+              <div key={`${t.id}-${t.siblingItemIds.length}`} className={cn("tko-card !flex-row items-center !gap-2.5", t.is_blocked && "is-late")}>
+                <button type="button" onClick={() => openItem(t.order_item_id)} className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-start">
+                  <span className="line-clamp-2 text-sm font-bold leading-6">
                     {t.siblingItemIds.length > 1 ? tr("الطلبية — {0} أصناف", t.siblingItemIds.length) : `${t.step_label} — ${t.title}`}
                   </span>
-                  <span className="truncate text-xs text-slate-500">{[t.source_order_number, t.customer_name].filter(Boolean).join(" · ")}</span>
-                  {isMinePaused ? (
-                    <span className={cn("text-xs font-semibold", taskState(t).tone)}>{taskState(t).label}</span>
-                  ) : (
-                    sla && <span className={cn("text-xs font-semibold", sla.overdue ? "text-red-700" : "text-emerald-700")}>{sla.label}</span>
-                  )}
+                  <span className="tko-note max-w-full truncate">{[t.source_order_number, t.customer_name].filter(Boolean).join(" · ")}</span>
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    {isMinePaused ? <span className={cn("tko-state", taskState(t).tone)}>{taskState(t).label}</span> : slaText(t)}
+                    <PriorityTag priority={t.item_priority} />
+                  </span>
                 </button>
-                <Button size="sm" variant="outline" className="shrink-0 border-emerald-300 text-emerald-700" disabled={actionBusy} onClick={() => startFromQueue(t)}>
+                <Button size="sm" variant="outline" className="tko-ok shrink-0" disabled={actionBusy} onClick={() => startFromQueue(t)}>
                   {isOrderLevelTask(t) ? tr("فتح") : isMinePaused ? tr("استئناف") : tr("استلام")}
                 </Button>
               </div>
@@ -1045,59 +984,40 @@ export function TaskBoard() {
           })}
         </aside>
 
-        <main className="flex min-w-0 flex-1 basis-[560px] flex-col gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-bold">{selectedWorkflow ? tr("مراحل سير العمل") : tr("الأقسام")}</h2>
-            <div className="flex flex-wrap gap-3 text-[11px] text-slate-500">
-              <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-emerald-400" />{tr("قيد التنفيذ")}</span>
-              <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-amber-500" />{tr("متوقفة")}</span>
-              <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-red-600" />{tr("عائق")}</span>
-              <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-slate-400" />{tr("بانتظار الاستلام")}</span>
-            </div>
-          </div>
+        <main className="flex min-w-0 flex-1 basis-[300px] flex-col gap-2 sm:basis-[520px]">
+          <h2 className="tko-heading">{selectedWorkflow ? tr("مراحل سير العمل") : tr("الأقسام")}</h2>
           {workflows.length === 0 && !loadingTasks ? (
-            <Card className="rounded-2xl">
-              <CardContent className="py-10 text-center text-slate-500">{tr("لا يوجد سير عمل نشِط بعد — أنشئ واحداً من شاشة إدارة الأقسام وسير العمل")}</CardContent>
-            </Card>
+            <div className="tko-empty">{tr("لا يوجد سير عمل نشِط بعد — أنشئ واحداً من شاشة إدارة الأقسام وسير العمل")}</div>
           ) : stageColumns.length === 0 ? (
-            <div className="rounded-2xl border border-dashed py-14 text-center text-sm text-slate-400">
+            <div className="tko-empty">
               {loadingTasks ? <Loader2 className="mx-auto h-5 w-5 animate-spin" /> : tr("لا توجد مهام في نطاق العرض الحالي")}
             </div>
           ) : (
-            <div className="overflow-x-auto pb-2">
-              <div className="flex gap-3">
-                {stageColumns.map((column) => {
-                  const limit = column.sectionId ? sectionById.get(column.sectionId)?.wip_limit ?? null : null
-                  const load = column.sectionId ? sectionLoad.get(column.sectionId) || 0 : 0
-                  const over = !!limit && load > limit
-                  return (
-                    <section key={column.key} className="flex w-[78vw] shrink-0 flex-col gap-2 rounded-xl bg-slate-100/80 p-2.5 dark:bg-slate-800/60 sm:w-[260px]">
-                      <div className="flex items-start justify-between gap-2 px-0.5">
-                        <div className="min-w-0">
-                          <div className="truncate text-sm font-bold">{column.label}</div>
-                          <div className="truncate text-[11px] text-slate-500">{column.subtitle}</div>
-                        </div>
-                        <span
-                          className={cn(
-                            "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold",
-                            over ? "bg-red-100 text-red-700" : "bg-white text-slate-700 dark:bg-slate-900 dark:text-slate-200",
-                          )}
-                          title={limit ? tr("الأعمال الجارية في القسم مقابل الحد المسموح") : tr("عدد البطاقات")}
-                        >
-                          {limit ? `${load} / ${limit}` : column.tasks.length}
-                        </span>
+            <div className="tko-columns">
+              {stageColumns.map((column) => {
+                const limit = column.sectionId ? sectionById.get(column.sectionId)?.wip_limit ?? null : null
+                const load = column.sectionId ? sectionLoad.get(column.sectionId) || 0 : 0
+                const over = !!limit && load > limit
+                return (
+                  <section key={column.key} className="tko-column">
+                    <header>
+                      <div className="min-w-0">
+                        <h3 className="tko-heading truncate">{column.label}</h3>
+                        <div className="tko-note truncate">{column.subtitle}</div>
                       </div>
-                      <div className="flex max-h-[62vh] flex-col gap-2 overflow-y-auto">
-                        {column.tasks.length === 0 ? (
-                          <div className="rounded-lg border border-dashed border-slate-300 py-6 text-center text-[11px] text-slate-400">{tr("لا توجد مهام")}</div>
-                        ) : (
-                          column.tasks.map(renderTaskCard)
-                        )}
-                      </div>
-                    </section>
-                  )
-                })}
-              </div>
+                      <span
+                        className={cn("tko-count", over && "tko-late")}
+                        title={limit ? tr("الأعمال الجارية في القسم مقابل الحد المسموح") : tr("عدد البطاقات")}
+                      >
+                        {limit ? tr("{0} من {1}", load, limit) : column.tasks.length}
+                      </span>
+                    </header>
+                    <div>
+                      {column.tasks.length === 0 ? <div className="tko-empty">{tr("لا توجد مهام")}</div> : column.tasks.map(renderTaskCard)}
+                    </div>
+                  </section>
+                )
+              })}
             </div>
           )}
         </main>
@@ -1106,47 +1026,56 @@ export function TaskBoard() {
       {/* نافذة تفاصيل الصنف — تعرض كل المهام (StepInstance) المفتوحة/المكتملة له معاً، لأن التفرّع
           المتوازي قد يعني أكثر من مهمة مفتوحة في آنٍ واحد بأقسام مختلفة. */}
       <Dialog open={detailItemId !== null} onOpenChange={(open) => !open && setDetailItemId(null)}>
-        <DialogContent className="w-[95vw] max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl p-0" dir={appDir()}>
+        <DialogContent className="tko max-h-[90vh] w-[95vw] max-w-3xl gap-0 overflow-y-auto bg-card p-0" dir={appDir()}>
           {detailLoading || !detailItem ? (
             <div className="flex items-center justify-center py-16">
-              <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
           ) : (
             <>
-              <DialogHeader className="space-y-0 rounded-t-2xl px-5 py-4 border-b bg-card text-card-foreground">
-                <DialogTitle className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs">{detailItem.item_code}</span>
-                  <span className="text-lg font-bold">{detailItem.title}</span>
-                </DialogTitle>
-                <div className="flex flex-wrap items-center gap-1.5 pt-2">
-                  <Badge className="border-0 bg-muted text-emerald-800">
+              <DialogHeader className="space-y-0 border-b px-5 py-4 text-start">
+                <DialogTitle className="flex flex-wrap items-center gap-x-3 gap-y-1 pe-10">
+                  <span className="text-lg font-bold leading-7">{detailItem.title}</span>
+                  <span className="tko-state">
                     {detailItem.status === "completed" ? tr("مكتمل") : detailItem.status === "cancelled" ? tr("ملغى") : tr("جارٍ بسير العمل")}
-                  </Badge>
-                  <Badge className={cn("border", PRIORITY_BADGE_CLASS[detailItem.priority])}>{PRIORITY_LABELS[detailItem.priority] || detailItem.priority}</Badge>
-                  {detailItem.qty != null && <Badge className="border-0 bg-muted">{tr("الكمية: ")}{Number(detailItem.qty)}</Badge>}
-                </div>
+                  </span>
+                  <PriorityTag priority={detailItem.priority} />
+                </DialogTitle>
               </DialogHeader>
 
-              <div className="space-y-4 px-5 pb-5">
-              <div className="grid grid-cols-1 gap-2 rounded-xl border bg-slate-50/60 p-3 text-sm sm:grid-cols-3">
+              <div className="flex flex-col gap-4 px-5 py-4">
+              <dl className="tko-facts">
                 <div>
-                  <div className="text-[11px] text-slate-400">{tr("سير العمل")}</div>
-                  <div className="font-semibold text-slate-700">{detailItem.workflow_name}</div>
+                  <dt>{tr("رقم الصنف")}</dt>
+                  <dd><bdi>{detailItem.item_code}</bdi></dd>
                 </div>
-                <div>
-                  <div className="text-[11px] text-slate-400">{tr("الطلبية")}</div>
-                  <div className="font-semibold text-slate-700">
-                    {detailItem.customer_order_code ? detailItem.source_order_number || detailItem.customer_order_code : "-"}
-                    {detailItem.customer_name ? <span className="font-normal text-slate-500"> · {detailItem.customer_name}</span> : null}
+                {detailItem.qty != null && (
+                  <div>
+                    <dt>{tr("الكمية")}</dt>
+                    <dd>{Number(detailItem.qty)}</dd>
                   </div>
+                )}
+                <div>
+                  <dt>{tr("الطلبية")}</dt>
+                  <dd>{detailItem.customer_order_code ? detailItem.source_order_number || detailItem.customer_order_code : "-"}</dd>
+                </div>
+                {detailItem.customer_name && (
+                  <div>
+                    <dt>{tr("العميل")}</dt>
+                    <dd>{detailItem.customer_name}</dd>
+                  </div>
+                )}
+                <div>
+                  <dt>{tr("سير العمل")}</dt>
+                  <dd>{detailItem.workflow_name}</dd>
                 </div>
                 <div>
-                  <div className="text-[11px] text-slate-400">{tr("أنشئ بواسطة")}</div>
-                  <div className="font-semibold text-slate-700">{detailItem.created_by_name || "-"}</div>
+                  <dt>{tr("أنشئ بواسطة")}</dt>
+                  <dd>{detailItem.created_by_name || "-"}</dd>
                 </div>
-              </div>
+              </dl>
 
-              {detailItem.description && <p className="rounded-md bg-slate-50 p-2 text-sm text-slate-600">{detailItem.description}</p>}
+              {detailItem.description && <p className="text-sm leading-7">{detailItem.description}</p>}
 
               {(() => {
                 const activeSpecialInstance = detailItem.instances.find(
@@ -1188,7 +1117,7 @@ export function TaskBoard() {
                           <Button
                             size="sm"
                             variant="outline"
-                            className="gap-1 border-red-200 text-red-600 hover:bg-red-50"
+                            className="tko-late gap-1"
                             disabled={actionBusy || !activeSpecialInstance.parent_instance_id}
                             onClick={() => {
                               setRejectingInstanceId(activeSpecialInstance.id)
@@ -1203,8 +1132,8 @@ export function TaskBoard() {
                         {canForce && (
                           <Button
                             size="sm"
-                            variant="ghost"
-                            className="gap-1 text-emerald-600"
+                            variant="outline"
+                            className="gap-1"
                             disabled={actionBusy}
                             onClick={() => setForceCloseInstanceId(activeSpecialInstance.id)}
                           >
@@ -1215,7 +1144,7 @@ export function TaskBoard() {
                     )}
 
                     {rejectingInstanceId === activeSpecialInstance.id && (
-                      <div className="space-y-2 rounded-md border border-red-200 bg-red-50 p-2">
+                      <div className="tko-ask is-late">
                         <Textarea value={rejectNote} onChange={(e) => setRejectNote(e.target.value)} placeholder={tr("سبب إعادة المهمة للمرحلة السابقة (مطلوب)")} rows={2} />
                         <div className="flex justify-end gap-2">
                           <Button
@@ -1238,10 +1167,8 @@ export function TaskBoard() {
                 )
               })()}
 
-              <Separator />
-
-              <div className="space-y-2">
-                <div className="text-sm font-semibold text-slate-600">{tr("مراحل التنفيذ")}</div>
+              <div className="flex flex-col gap-2.5">
+                <h3 className="tko-rule">{tr("مراحل التنفيذ")}</h3>
                 {/* خطوات تدقيق/اعتماد/تجهيز/تحميل (التي تعرض لوحة أصناف الطلبية أعلاه) لا تظهر هنا
                     إطلاقاً — إجراؤها عبر أزرار تم/رفض/إغلاق إجباري المبسّطة فقط، لا سجل المراحل
                     التفصيلي (بدء/إيقاف مؤقت/تحويل إداري...) المخصَّص للخطوات العادية. */}
@@ -1254,30 +1181,25 @@ export function TaskBoard() {
                         elapsedSecondsSince(detailItem.logs.find((l) => l.step_instance_id === instance.id && l.action === "start")?.at)
                       : instance.total_duration_seconds
                   return (
-                    <Card key={instance.id}>
-                      <CardContent className="space-y-2 py-3">
+                    <section key={instance.id} className="tko-step">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
-                            <div className="text-sm font-medium">
-                              {instance.step_label} <span className="text-xs text-slate-400">({instance.section_name})</span>
-                              {instance.step_type !== "normal" && (
-                                <Badge variant="outline" className="ms-1 text-[10px]">
-                                  {STEP_TYPE_LABELS[instance.step_type]}
-                                </Badge>
-                              )}
+                            <div className="text-[15px] font-bold">
+                              {instance.step_label}
+                              {instance.step_type !== "normal" && <span className="tko-note font-normal"> · {STEP_TYPE_LABELS[instance.step_type]}</span>}
                             </div>
-                            <div className="text-xs text-slate-500">
-                              {instance.claimed_by_name || tr("غير مسند")} · <Clock className="inline h-3 w-3" /> {formatDuration(liveSeconds)}
+                            <div className="tko-note">
+                              {instance.section_name} · {instance.claimed_by_name || tr("غير مسند")} · <span className="tko-time">{formatDuration(liveSeconds)}</span>
                               {qtyNumber(instance.done_qty) != null && <> · {tr("المنجز: {0}", qtyNumber(instance.done_qty))}</>}
                             </div>
                             {instance.status === "paused" && holdReasonLabel(instance.hold_reason) && (
-                              <div className={cn("text-xs font-semibold", instance.is_blocked ? "text-red-700" : "text-amber-700")}>
+                              <div className={cn("text-[13px] font-bold", instance.is_blocked ? "tko-late" : "tko-wait")}>
                                 {instance.is_blocked ? tr("عائق: {0}", tr(holdReasonLabel(instance.hold_reason) || "")) : tr("متوقفة: {0}", tr(holdReasonLabel(instance.hold_reason) || ""))}
                                 {instance.hold_note ? ` — ${instance.hold_note}` : ""}
                               </div>
                             )}
                           </div>
-                          <Badge className={cn("border text-[10px]", STATUS_BADGE_CLASS[instance.status])}>{STEP_STATUS_LABELS[instance.status]}</Badge>
+                          <span className={cn("tko-state", instance.status === "paused" && instance.is_blocked ? "is-late" : STEP_STATE_CLASS[instance.status])}>{STEP_STATUS_LABELS[instance.status]}</span>
                         </div>
 
                         {isOpen && canAct && (
@@ -1304,7 +1226,7 @@ export function TaskBoard() {
                               <Button
                                 size="sm"
                                 variant="outline"
-                                className="gap-1 border-red-200 text-red-600 hover:bg-red-50"
+                                className="tko-late gap-1"
                                 disabled={actionBusy || !instance.parent_instance_id}
                                 onClick={() => setRejectingInstanceId(instance.id)}
                               >
@@ -1315,11 +1237,11 @@ export function TaskBoard() {
                         )}
 
                         {isOpen && (canTransfer || canForce) && (
-                          <div className="flex flex-wrap items-center gap-2 border-t border-dashed border-slate-200 pt-2">
+                          <div className="flex flex-wrap items-center gap-2 border-t pt-2.5">
                             {canTransfer && <Button
                               size="sm"
-                              variant="ghost"
-                              className="gap-1 text-emerald-600"
+                              variant="outline"
+                              className="gap-1"
                               disabled={actionBusy}
                               onClick={() => setTransferringInstanceId(instance.id)}
                             >
@@ -1327,8 +1249,8 @@ export function TaskBoard() {
                             </Button>}
                             {canForce && <Button
                               size="sm"
-                              variant="ghost"
-                              className="gap-1 text-emerald-600"
+                              variant="outline"
+                              className="gap-1"
                               disabled={actionBusy}
                               onClick={() => openNoteDialog(instance.id, "force_complete", tr("إنهاء إجباري"))}
                             >
@@ -1337,8 +1259,8 @@ export function TaskBoard() {
                             {canForce && instance.parent_instance_id && (
                               <Button
                                 size="sm"
-                                variant="ghost"
-                                className="gap-1 text-red-600"
+                                variant="outline"
+                                className="tko-late gap-1"
                                 disabled={actionBusy}
                                 onClick={() => {
                                   setRejectNote("")
@@ -1352,7 +1274,7 @@ export function TaskBoard() {
                         )}
 
                         {rejectingInstanceId === instance.id && (
-                          <div className="space-y-2 rounded-md border border-red-200 bg-red-50 p-2">
+                          <div className="tko-ask is-late">
                             <Textarea value={rejectNote} onChange={(e) => setRejectNote(e.target.value)} placeholder={tr("سبب إعادة المهمة للمرحلة السابقة (مطلوب)")} rows={2} />
                             <div className="flex justify-end gap-2">
                               <Button size="sm" variant="ghost" onClick={() => setRejectingInstanceId(null)}>
@@ -1366,8 +1288,8 @@ export function TaskBoard() {
                         )}
 
                         {forceRejectInstanceId === instance.id && (
-                          <div className="space-y-2 rounded-xl border border-red-200 bg-red-50 p-2.5">
-                            <div className="text-xs font-semibold text-red-700">{tr("رفض إجباري (إداري) — تُعاد المهمة للمرحلة السابقة حتى لو بدأ العمل عليها")}</div>
+                          <div className="tko-ask is-late">
+                            <div className="tko-late text-[13px] font-bold">{tr("رفض إجباري (إداري) — تُعاد المهمة للمرحلة السابقة حتى لو بدأ العمل عليها")}</div>
                             <Textarea value={rejectNote} onChange={(e) => setRejectNote(e.target.value)} placeholder={tr("سبب الرفض الإجباري (مطلوب)")} rows={2} autoFocus />
                             <div className="flex justify-end gap-2">
                               <Button size="sm" variant="ghost" onClick={() => setForceRejectInstanceId(null)}>
@@ -1392,8 +1314,8 @@ export function TaskBoard() {
                         )}
 
                         {transferringInstanceId === instance.id && (
-                          <div className="space-y-2 rounded-md border border-emerald-200 bg-emerald-50 p-2">
-                            <div className="grid grid-cols-2 gap-2">
+                          <div className="tko-ask">
+                            <div className="file-filters grid gap-2 sm:grid-cols-2">
                               <div className="invoice-currency-dropdown-wrap">
                                 <PrimeDropdown
                                   value={transferTarget.sectionId}
@@ -1443,28 +1365,26 @@ export function TaskBoard() {
                             </div>
                           </div>
                         )}
-                      </CardContent>
-                    </Card>
+                    </section>
                   )
                 })}
               </div>
 
-              <Separator />
-
               <div>
-                <div className="mb-2 text-sm font-semibold text-slate-600">{tr("سجلّ الأحداث")}</div>
-                <ScrollArea className="max-h-56">
-                  <div className="space-y-2 pe-2">
+                <h3 className="tko-rule">{tr("سجلّ الأحداث")}</h3>
+                <ScrollArea dir={appDir()} className="max-h-56">
+                  <ol className="tko-log pe-2">
                     {detailItem.logs.map((log) => (
-                      <div key={log.id} className="text-xs">
-                        <span className="font-medium text-slate-700">{log.user_name || tr("النظام")}</span>{" "}
-                        <span className="text-slate-500">{ACTION_LABELS[log.action] || log.action}</span>
-                        {log.duration_sec > 0 && <span className="text-slate-500"> — {formatDuration(log.duration_sec)}</span>}
-                        {log.note && <div className="text-slate-500">{log.note}</div>}
-                        <div className="text-slate-400">{formatDateTimeToBritish(log.at)}</div>
-                      </div>
+                      <li key={log.id}>
+                        <span>
+                          <b>{log.user_name || tr("النظام")}</b> {ACTION_LABELS[log.action] || log.action}
+                          {log.duration_sec > 0 && <> — <span className="tko-time">{formatDuration(log.duration_sec)}</span></>}
+                        </span>
+                        <span className="tko-note">{formatDateTimeToBritish(log.at)}</span>
+                        {log.note && <span className="tko-note col-span-2">{log.note}</span>}
+                      </li>
                     ))}
-                  </div>
+                  </ol>
                 </ScrollArea>
               </div>
               </div>
@@ -1475,7 +1395,7 @@ export function TaskBoard() {
 
       {/* نافذة ملاحظة عند الإيقاف المؤقت أو الإنهاء — اختيارية، لا تمنع التأكيد بلا نص. */}
       <Dialog open={noteDialog !== null} onOpenChange={(open) => !open && setNoteDialog(null)}>
-        <DialogContent dir={appDir()} className="max-w-md">
+        <DialogContent dir={appDir()} className="tko max-w-md">
           <DialogHeader>
             <DialogTitle>{noteDialog?.label}</DialogTitle>
           </DialogHeader>
@@ -1506,33 +1426,27 @@ export function TaskBoard() {
 
       {/* إيقاف بسبب: العائق (blocking) يُبلَّغ به مشرفو القسم ويظهر باللون الأحمر على اللوحة */}
       <Dialog open={holdDialog !== null} onOpenChange={(open) => !open && setHoldDialog(null)}>
-        <DialogContent dir={appDir()} className="max-w-md">
+        <DialogContent dir={appDir()} className="tko max-w-md">
           <DialogHeader>
             <DialogTitle>{holdDialog?.mode === "block" ? tr("إبلاغ عن عائق") : tr("إيقاف مؤقت")}</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col gap-3">
-            <div className="text-xs text-slate-500">{tr("السبب")}</div>
+            <div className="tko-label">{tr("السبب")}</div>
             <div className="flex flex-wrap gap-2">
               {holdOptions.map((r) => (
                 <button
                   key={r.code}
                   type="button"
                   onClick={() => setHoldReason(r.code)}
-                  className={cn(
-                    "rounded-full border px-3 py-1.5 text-xs font-semibold transition",
-                    holdReason === r.code
-                      ? r.blocking
-                        ? "border-red-300 bg-red-50 text-red-700"
-                        : "border-emerald-300 bg-emerald-50 text-emerald-700"
-                      : "border-slate-200 text-slate-600 hover:bg-slate-50",
-                  )}
+                  aria-pressed={holdReason === r.code}
+                  className={cn("tko-choice", r.blocking && "is-late")}
                 >
                   {tr(r.label)}
                 </button>
               ))}
             </div>
             {HOLD_REASONS.find((r) => r.code === holdReason)?.blocking && (
-              <div className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{tr("سيتم إبلاغ مشرفي القسم بهذا العائق")}</div>
+              <div className="tko-late text-[13px] font-bold">{tr("سيتم إبلاغ مشرفي القسم بهذا العائق")}</div>
             )}
             <Textarea
               value={holdNote}

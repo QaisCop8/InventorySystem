@@ -6,12 +6,12 @@ import { useAuth } from "@/components/auth/auth-context"
 import { useToast } from "@/hooks/use-toast"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
+import { VoucherListHero, VoucherStats } from "@/components/common/voucher-list-shell"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
-import { CheckCircle2, Clock, Loader2, PackageCheck, RefreshCw, Search, ShoppingBag, Boxes } from "lucide-react"
+import { Loader2, PackageCheck, RefreshCw, Search } from "lucide-react"
 import type { ApprovableCustomerOrder } from "./types"
-import { PRIORITY_LABELS } from "./types"
-import { PRIORITY_BADGE_CLASS, formatDuration } from "./utils"
+import { formatDuration } from "./utils"
+import { PriorityTag } from "./task-parts"
 import { formatDateTimeToBritish } from "@/lib/utils"
 import { cn } from "@/lib/utils"
 
@@ -86,102 +86,75 @@ export default function OrderApprovalPage() {
   }
 
   return (
-    <div dir={appDir()} className="flex flex-col gap-4 p-1">
-      <div className="horizon-flat relative overflow-hidden rounded-2xl bg-gradient-to-l from-emerald-700 via-emerald-600 to-teal-600 px-5 py-5 text-white shadow-lg">
-        <div className="pointer-events-none absolute -end-10 -top-12 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25">
-              <PackageCheck className="h-6 w-6" />
-            </span>
-            <div>
-              <h1 className="text-xl font-extrabold sm:text-2xl">{tr("اعتماد الطلبيات الجاهزة")}</h1>
-              <p className="text-xs text-emerald-50/90 sm:text-sm">{tr("طلبيات اكتملت كل أصنافها بسير العمل وتنتظر الاعتماد النهائي لتصبح جاهزة")}</p>
-            </div>
-          </div>
-          <Button
-            variant="outline"
-            onClick={fetchOrders}
-            disabled={loading}
-            className="h-10 rounded-xl border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
-          >
+    <div dir={appDir()} className="tko flex flex-col gap-4 p-1">
+      <VoucherListHero
+        title={tr("اعتماد الطلبيات الجاهزة")}
+        subtitle={tr("طلبيات اكتملت كل أصنافها بسير العمل وتنتظر الاعتماد النهائي لتصبح جاهزة")}
+        category={tr("تتبع أوامر العمل")}
+        actions={
+          <Button variant="outline" onClick={fetchOrders} disabled={loading}>
             <RefreshCw className={cn("me-2 h-4 w-4", loading && "animate-spin")} />
             {tr("تحديث")}
           </Button>
-        </div>
-      </div>
+        }
+      />
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        {[
-          ["بانتظار الاعتماد", totals.orders, ShoppingBag, "text-emerald-600"],
-          ["إجمالي الأصناف", totals.items, Boxes, "text-sky-600"],
-          ["عاجلة / عالية الأولوية", totals.urgent, Clock, "text-amber-600"],
-        ].map(([label, value, Icon, color]: any) => (
-          <div key={label} className="flex items-center justify-between rounded-2xl border bg-white p-5 shadow-sm">
-            <div>
-              <p className="text-sm text-muted-foreground">{label}</p>
-              <p className="mt-1 text-2xl font-bold">{value}</p>
-            </div>
-            <Icon className={`h-7 w-7 ${color}`} />
-          </div>
-        ))}
-      </div>
+      <VoucherStats
+        stats={[
+          { label: tr("بانتظار الاعتماد"), value: totals.orders },
+          { label: tr("إجمالي الأصناف"), value: totals.items },
+          { label: tr("عاجلة / عالية الأولوية"), value: totals.urgent, danger: totals.urgent > 0 },
+        ]}
+      />
 
-      <div className="relative max-w-md">
-        <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("بحث برقم الطلبية أو اسم العميل")} className="h-10 rounded-xl bg-white ps-9" />
+      <div className="tko-panel tko-bar">
+        <label className="tko-field w-full sm:w-96">
+          <span className="tko-label">{tr("بحث")}</span>
+          <span className="relative">
+            <Search className="pointer-events-none absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("بحث برقم الطلبية أو اسم العميل")} className="h-9 ps-8" />
+          </span>
+        </label>
       </div>
 
       {loading && orders.length === 0 ? (
         <div className="flex items-center justify-center py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
       ) : visibleOrders.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed bg-white py-14 text-center text-slate-500">
-          <CheckCircle2 className="h-8 w-8 text-emerald-400" />
-          {orders.length === 0 ? tr("لا توجد طلبيات جاهزة للاعتماد حالياً") : tr("لا توجد طلبيات مطابقة للبحث")}
-        </div>
+        <div className="tko-empty py-14">{orders.length === 0 ? tr("لا توجد طلبيات جاهزة للاعتماد حالياً") : tr("لا توجد طلبيات مطابقة للبحث")}</div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-3">
           {visibleOrders.map((order) => (
-            <div key={order.id} className="flex flex-col overflow-hidden rounded-2xl border bg-white shadow-sm transition hover:shadow-md">
-              <div className="h-1 w-full bg-emerald-500" />
-              <div className="flex flex-1 flex-col gap-3 p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="font-mono text-sm font-bold text-emerald-700">{order.source_order_number || order.order_code}</div>
-                    <div className="truncate text-base font-bold text-slate-800">{order.customer_name || tr("بدون عميل")}</div>
-                  </div>
-                  <Badge className={cn("border", PRIORITY_BADGE_CLASS[order.priority])}>{PRIORITY_LABELS[order.priority] || order.priority}</Badge>
+            <section key={order.id} className="tko-step">
+              <div className="tko-rule flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h2 className="tko-heading">{order.source_order_number || order.order_code}</h2>
+                  <div className="truncate text-sm font-normal">{order.customer_name || tr("بدون عميل")}</div>
                 </div>
-
-                <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-sm">
-                  <div>
-                    <div className="text-[11px] text-slate-400">{tr("عدد الأصناف")}</div>
-                    <div className="font-bold text-slate-700">{order.item_count}</div>
-                  </div>
-                  <div>
-                    <div className="text-[11px] text-slate-400">{tr("وقت التنفيذ الفعلي")}</div>
-                    <div className="font-mono font-bold text-slate-700">{formatDuration(Number(order.total_work_seconds || 0))}</div>
-                  </div>
-                  {order.completed_at && (
-                    <div className="col-span-2">
-                      <div className="text-[11px] text-slate-400">{tr("اكتملت في")}</div>
-                      <div className="text-xs text-slate-600">{formatDateTimeToBritish(order.completed_at)}</div>
-                    </div>
-                  )}
-                </div>
-
-                <Button
-                  className="mt-auto w-full gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700"
-                  disabled={approvingId === order.id}
-                  onClick={() => setConfirmOrder(order)}
-                >
-                  {approvingId === order.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackageCheck className="h-4 w-4" />}
-                  {tr("اعتماد الطلبية")}
-                </Button>
+                <PriorityTag priority={order.priority} />
               </div>
-            </div>
+              <dl className="tko-facts !grid-cols-2">
+                <div>
+                  <dt>{tr("عدد الأصناف")}</dt>
+                  <dd>{order.item_count}</dd>
+                </div>
+                <div>
+                  <dt>{tr("وقت التنفيذ الفعلي")}</dt>
+                  <dd><bdi>{formatDuration(Number(order.total_work_seconds || 0))}</bdi></dd>
+                </div>
+                {order.completed_at && (
+                  <div className="col-span-2">
+                    <dt>{tr("اكتملت في")}</dt>
+                    <dd>{formatDateTimeToBritish(order.completed_at)}</dd>
+                  </div>
+                )}
+              </dl>
+              <Button className="mt-auto w-full gap-1.5" disabled={approvingId === order.id} onClick={() => setConfirmOrder(order)}>
+                {approvingId === order.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackageCheck className="h-4 w-4" />}
+                {tr("اعتماد الطلبية")}
+              </Button>
+            </section>
           ))}
         </div>
       )}

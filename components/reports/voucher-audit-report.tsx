@@ -42,7 +42,7 @@ const ACTION_LABELS: Record<string, string> = {
 }
 const ACTION_TONES: Record<string, string> = {
   create: "bg-emerald-100 text-emerald-800", update: "bg-amber-100 text-amber-800", post: "bg-emerald-200 text-emerald-900",
-  cancel: "bg-orange-100 text-orange-800", delete: "bg-red-100 text-red-800", clone: "bg-slate-200 text-slate-800",
+  cancel: "bg-red-50 text-red-700 ring-1 ring-red-200", delete: "bg-red-100 text-red-800", clone: "bg-slate-200 text-slate-800",
   whatsapp: "bg-green-100 text-green-800", pdf: "bg-slate-100 text-slate-800",
 }
 const toneFor = (action: string) => ACTION_TONES[action] || (action.startsWith("print") ? "bg-slate-100 text-slate-700" : "bg-slate-100 text-slate-700")
@@ -183,7 +183,7 @@ export default function VoucherAuditReport() {
 
     {error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-700">{error}</div>}
 
-    <div className="overflow-hidden rounded-2xl border bg-white shadow-sm">
+    <div className="overflow-hidden rounded-xl border bg-white shadow-sm">
       <ReportGrid rows={rows} exportFileName={tr("سجل السندات")} onRowDoubleClick={(row: any) => setSelected(row)}
           columns={[
             { key: "created_at", label: tr("الوقت"), width: 160, value: (row: any) => dateTime(row.created_at) },
@@ -240,7 +240,7 @@ function AuditDetails({ row }: { row: AuditRow }) {
   const after = detail.after_data
   // @container: الأعمدة تتبع عرض النافذة نفسها لا عرض الشاشة (النافذة داخل مساحة عمل قد تكون أضيق بكثير)
   return <div className="@container min-w-0 space-y-6">
-    <div className="grid gap-3 rounded-2xl bg-emerald-50 p-4 text-sm @md:grid-cols-2 @3xl:grid-cols-4">
+    <div className="grid gap-3 rounded-xl bg-emerald-50 p-4 text-sm @md:grid-cols-2 @3xl:grid-cols-4">
       <div>{tr("المستخدم: ")}<b>{detail.user_name || detail.user_id || "-"}</b></div>
       <div>{tr("الوقت: ")}<b dir="ltr">{dateTime(detail.created_at)}</b></div>
       <div>{tr("نوع السند: ")}<b>{detail.vch_type_name || "-"}</b></div>
@@ -300,7 +300,7 @@ function SnapshotView({ title, snapshot, tone, hideHeader = false, names }: { ti
   const header = snapshot.header || {}
   const headerKeys = Object.keys(header).filter(key => isUserField(key) && display(key, header[key], names) !== "")
   const itemColumns = ITEM_COLUMNS.filter(([keys]) => (snapshot.items || []).some(item => pick(item, keys) !== ""))
-  return <div className={`min-w-0 rounded-2xl border-2 p-3 @md:p-4 ${tone === "red" ? "border-red-200 bg-red-50/30" : "border-emerald-200 bg-emerald-50/30"}`}>
+  return <div className={`min-w-0 rounded-xl border-2 p-3 @md:p-4 ${tone === "red" ? "border-red-200 bg-red-50/30" : "border-emerald-200 bg-emerald-50/30"}`}>
     <h3 className="mb-3 flex items-center gap-2 font-bold"><Copy className="h-4 w-4" />{title}</h3>
     {!hideHeader && <div className="mb-4 grid gap-x-4 gap-y-1 text-sm @md:grid-cols-2 @3xl:grid-cols-3">
       {headerKeys.map(key => <div key={key} className="flex gap-2"><span className="text-muted-foreground">{HEADER_LABELS[key]}:</span><b className="break-words">{display(key, header[key], names)}</b></div>)}

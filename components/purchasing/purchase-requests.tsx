@@ -214,7 +214,7 @@ export default function PurchaseRequests() {
       </div>
 
       <Dialog open={request !== null} onOpenChange={(value) => { if (!value) { setRequest(null); setHeader(null) } }}>
-        <DialogContent className="txn-labels flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-[1400px] flex-col gap-2 overflow-hidden rounded-2xl p-3 sm:p-4" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
+        <DialogContent className="txn-labels flex h-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] max-w-[1400px] flex-col gap-2 overflow-hidden rounded-xl p-3 sm:p-4" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
           {request && header && (
             <>
               <div className="flex flex-wrap items-center gap-2 border-b pb-2 pe-8">

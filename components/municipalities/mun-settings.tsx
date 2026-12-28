@@ -81,7 +81,7 @@ export default function MunSettings() {
   )
 
   const editor = (
-    <section className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,200px),1fr))] gap-3 rounded-2xl border bg-white p-4 dark:bg-slate-950">
+    <section className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,200px),1fr))] gap-3 rounded-xl border bg-white p-4 dark:bg-slate-950">
       {tab === "service" && <>
         {text("code", tr("رمز الخدمة"), { required: true })}
         {text("name", tr("اسم الخدمة"), { required: true })}

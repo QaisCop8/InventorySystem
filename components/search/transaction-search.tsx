@@ -330,9 +330,9 @@ const TransactionSearch = ({
       case "sale":
         return <TrendingDown className="h-4 w-4 text-red-600" />
       case "adjustment":
-        return <ArrowRightLeft className="h-4 w-4 text-blue-600" />
+        return <ArrowRightLeft className="h-4 w-4 text-emerald-700" />
       case "transfer":
-        return <ArrowRightLeft className="h-4 w-4 text-purple-600" />
+        return <ArrowRightLeft className="h-4 w-4 text-emerald-700" />
       default:
         return <FileText className="h-4 w-4 text-gray-600" />
     }
@@ -360,7 +360,7 @@ const TransactionSearch = ({
       <div className="flex items-start justify-between">
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-2">
-            <FileText className="h-4 w-4 text-blue-600" />
+            <FileText className="h-4 w-4 text-emerald-700" />
             <h3 className="search-result-title">{order.order_number}</h3>
             <Badge className="search-badge active">{order.order_status}</Badge>
             {order.financial_status && (

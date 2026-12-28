@@ -100,7 +100,7 @@ export function BranchUsersDialog({ branch, onClose }: { branch: { id: number; b
                         <b className="block truncate text-sm text-slate-900 dark:text-slate-100">{user.full_name}</b>
                         <small className="text-xs text-slate-500">{user.username}</small>
                       </span>
-                      {user.unrestricted && <span className="shrink-0 rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-bold text-sky-700" title={tr("لا يوجد قيد فروع على هذا المستخدم")}>{tr("كل الفروع")}</span>}
+                      {user.unrestricted && <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700" title={tr("لا يوجد قيد فروع على هذا المستخدم")}>{tr("كل الفروع")}</span>}
                       {!user.unrestricted && <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">{user.branch_count}{tr(" فرع")}</span>}
                     </label>
                   )

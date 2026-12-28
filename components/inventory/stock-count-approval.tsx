@@ -68,7 +68,7 @@ function ApprovalList({ onOpen }: { onOpen: (id: number) => void }) {
         ))}
       </div>
 
-      <div className="overflow-hidden rounded-2xl border bg-card">
+      <div className="overflow-hidden rounded-xl border bg-card">
         <div className="overflow-x-auto">
           <table className="file-table w-full min-w-[980px] text-sm">
             <thead>
@@ -215,7 +215,7 @@ function ApprovalDetail({ countId, onBack }: { countId: number; onBack: () => vo
       )}
 
       {/* الجلسات */}
-      <div className="overflow-hidden rounded-2xl border bg-card">
+      <div className="overflow-hidden rounded-xl border bg-card">
         <div className="px-4 py-2.5 text-sm font-bold">{tr("جلسات الجرد")}</div>
         <div className="overflow-x-auto">
           <table className="file-table w-full min-w-[820px] text-sm">
@@ -281,7 +281,7 @@ function ApprovalDetail({ countId, onBack }: { countId: number; onBack: () => vo
         ))}
       </div>
 
-      <div className="overflow-hidden rounded-2xl border bg-card">
+      <div className="overflow-hidden rounded-xl border bg-card">
         <div className="max-h-[58vh] overflow-auto">
           <table className="file-table w-full min-w-[1080px] text-sm">
             <thead className="sticky top-0 z-[1]">

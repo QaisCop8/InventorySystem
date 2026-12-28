@@ -765,8 +765,8 @@ export function SystemSettings({ initialSection }: { initialSection?: SettingsSe
 
   if (initialLoading) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white p-12 shadow-sm" dir={appDir()}>
-        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
+      <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white p-12 shadow-sm" dir={appDir()}>
+        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
           <Loader2 className="h-6 w-6 animate-spin" />
         </span>
         <span className="text-sm font-semibold text-slate-600">{tr("جاري تحميل الإعدادات...")}</span>
@@ -779,12 +779,10 @@ export function SystemSettings({ initialSection }: { initialSection?: SettingsSe
       <Messages innerRef={message} />
 
       {/* الرأس: نفس تدرّج الزمردي/الفيروزي المعتمد في رؤوس السندات ومعالج الاستيراد */}
-      <div className="horizon-flat relative overflow-hidden rounded-2xl bg-gradient-to-l from-emerald-700 via-emerald-600 to-teal-600 px-5 py-5 text-white shadow-lg sm:px-6">
-        <div className="pointer-events-none absolute -end-10 -top-12 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-16 end-1/3 h-40 w-40 rounded-full bg-teal-300/20 blur-2xl" />
+      <div className="horizon-flat relative overflow-hidden rounded-xl bg-emerald-700 px-5 py-5 text-white sm:px-6">
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25">
               <Settings className="h-6 w-6" />
             </span>
             <div className="min-w-0">
@@ -813,7 +811,7 @@ export function SystemSettings({ initialSection }: { initialSection?: SettingsSe
       <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
         {/* قائمة الأقسام: عمودية على الشاشات الواسعة، أفقية قابلة للتمرير على الصغيرة */}
         <nav className="lg:sticky lg:top-4 lg:self-start" aria-label={tr("أقسام الإعدادات")}>
-          <div className="flex gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-sm lg:flex-col lg:overflow-visible">
+          <div className="flex gap-2 overflow-x-auto rounded-xl border border-slate-200 bg-white p-2 shadow-sm lg:flex-col lg:overflow-visible">
             {SETTINGS_SECTIONS.map((section) => {
               const Icon = section.icon
               const active = activeSection === section.id
@@ -848,7 +846,7 @@ export function SystemSettings({ initialSection }: { initialSection?: SettingsSe
         {/* كل الأقسام تبقى مُركَّبة (مخفية فقط) — التنقل بينها لا يعيد تحميل الحقول ولا يفقد ما كُتب */}
         <div className="min-w-0 space-y-4">
         <section hidden={activeSection !== "company"} className="space-y-4" aria-labelledby="settings-section-company">
-          <Card className="erp-card overflow-hidden rounded-2xl border-slate-200 shadow-sm gap-0 py-0">
+          <Card className="erp-card overflow-hidden rounded-xl border-slate-200 shadow-sm gap-0 py-0">
             <SettingsSectionHeader id="company" />
             <CardContent className="space-y-4 py-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1027,7 +1025,7 @@ export function SystemSettings({ initialSection }: { initialSection?: SettingsSe
           </Card>
         </section>
         <section hidden={activeSection !== "system"} className="space-y-4" aria-labelledby="settings-section-system">
-          <Card className="erp-card overflow-hidden rounded-2xl border-slate-200 shadow-sm gap-0 py-0">
+          <Card className="erp-card overflow-hidden rounded-xl border-slate-200 shadow-sm gap-0 py-0">
             <SettingsSectionHeader id="system" />
             <CardContent className="space-y-4 py-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1135,7 +1133,7 @@ export function SystemSettings({ initialSection }: { initialSection?: SettingsSe
           </Card>
         </section>
         <section hidden={activeSection !== "general"} className="space-y-4" aria-labelledby="settings-section-general">
-          <Card className="erp-card overflow-hidden rounded-2xl border-slate-200 shadow-sm gap-0 py-0">
+          <Card className="erp-card overflow-hidden rounded-xl border-slate-200 shadow-sm gap-0 py-0">
             <SettingsSectionHeader id="general" />
             <CardContent className="py-5">
               {/* صفحة "اعدادات عامة" (كانت بالقائمة الجانبية) — تحفظ مفاتيحها الخاصة عبر زر حفظ هذه الصفحة */}
@@ -1143,7 +1141,7 @@ export function SystemSettings({ initialSection }: { initialSection?: SettingsSe
             </CardContent>
           </Card>
           {/* نظام ادارة محطات الوقود — الترحيل التلقائي (lib/fuel.ts#fuelAutoSettings، الافتراضي مفعّل) */}
-          <Card className="erp-card overflow-hidden rounded-2xl border-slate-200 shadow-sm gap-0 py-0">
+          <Card className="erp-card overflow-hidden rounded-xl border-slate-200 shadow-sm gap-0 py-0">
             <div className="flex items-center gap-3 px-5 py-3 border-b bg-card text-card-foreground">
               <div className="min-w-0">
                 <h3 className="text-sm font-bold">{tr("نظام ادارة محطات الوقود")}</h3>
@@ -1167,7 +1165,7 @@ export function SystemSettings({ initialSection }: { initialSection?: SettingsSe
           </Card>
         </section>
         <section hidden={activeSection !== "accounts"} className="space-y-4" aria-labelledby="settings-section-accounts">
-          <Card className="erp-card overflow-hidden rounded-2xl border-slate-200 shadow-sm gap-0 py-0">
+          <Card className="erp-card overflow-hidden rounded-xl border-slate-200 shadow-sm gap-0 py-0">
             <SettingsSectionHeader id="accounts" />
             <CardContent className="space-y-4 py-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1203,7 +1201,7 @@ export function SystemSettings({ initialSection }: { initialSection?: SettingsSe
           </Card>
         </section>
         <section hidden={activeSection !== "product_accounts"} className="space-y-4" aria-labelledby="settings-section-product_accounts">
-          <Card className="erp-card overflow-hidden rounded-2xl border-slate-200 shadow-sm gap-0 py-0">
+          <Card className="erp-card overflow-hidden rounded-xl border-slate-200 shadow-sm gap-0 py-0">
             <SettingsSectionHeader id="product_accounts" />
             <CardContent className="space-y-4 py-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1239,7 +1237,7 @@ export function SystemSettings({ initialSection }: { initialSection?: SettingsSe
           </Card>
         </section>
         <section hidden={activeSection !== "documents"} className="space-y-4" aria-labelledby="settings-section-documents">
-          <Card className="erp-card overflow-hidden rounded-2xl border-slate-200 shadow-sm gap-0 py-0">
+          <Card className="erp-card overflow-hidden rounded-xl border-slate-200 shadow-sm gap-0 py-0">
             <SettingsSectionHeader id="documents" />
             <CardContent className="space-y-6 py-5">
               {hasTransactions && (

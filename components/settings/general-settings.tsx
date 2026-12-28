@@ -218,7 +218,7 @@ export default function GeneralSettings() {
           </TabsTrigger>
           <TabsTrigger
             value="communications"
-            className="flex items-center gap-2 data-[state=active]:bg-green-600 data-[state=active]:text-white"
+            className="flex items-center gap-2 data-[state=active]:bg-emerald-700 data-[state=active]:text-white"
           >
             <MessageCircle className="h-4 w-4" />
             {tr("الاتصالات")}
@@ -232,7 +232,7 @@ export default function GeneralSettings() {
           </TabsTrigger>
           <TabsTrigger
             value="labels"
-            className="flex items-center gap-2 data-[state=active]:bg-orange-600 data-[state=active]:text-white"
+            className="flex items-center gap-2 data-[state=active]:bg-emerald-700 data-[state=active]:text-white"
           >
             <Settings className="h-4 w-4" />
             {tr("تخصيص المسميات")}
@@ -705,7 +705,7 @@ export default function GeneralSettings() {
                   </Button>
                   <Button
                     variant="outline"
-                    className="border-orange-300 text-orange-700 hover:bg-orange-50 bg-transparent"
+                    className="border-amber-300 text-amber-700 hover:bg-amber-50 bg-transparent"
                   >
                     <Download className="h-4 w-4 me-2" />
                     {tr("إنشاء نسخة احتياطية الآن")}
@@ -719,7 +719,7 @@ export default function GeneralSettings() {
         <TabsContent value="labels">
           <Card className="erp-card shadow-sm">
             <CardHeader className="rounded-t-lg border-b bg-card text-card-foreground">
-              <CardTitle className="flex items-center text-orange-800">
+              <CardTitle className="flex items-center text-amber-800">
                 <Settings className="h-5 w-5 me-2" />
                 {tr("تخصيص مسميات النظام")}
               </CardTitle>
@@ -757,7 +757,7 @@ export default function GeneralSettings() {
                             <Input
                               value={label.currentLabel}
                               onChange={(e) => updateLabel(label.id, e.target.value)}
-                              className="max-w-xs focus:ring-2 focus:ring-orange-500"
+                              className="max-w-xs focus:ring-2 focus:ring-emerald-600"
                             />
                           </td>
                           <td className="p-4 text-center border-b">
@@ -765,7 +765,7 @@ export default function GeneralSettings() {
                               variant="outline"
                               size="sm"
                               onClick={() => updateLabel(label.id, label.defaultLabel)}
-                              className="hover:bg-orange-50 hover:text-orange-700"
+                              className="hover:bg-amber-50 hover:text-amber-700"
                             >
                               <RotateCcw className="h-3 w-3 me-1" />
                               {tr("استعادة")}
@@ -777,18 +777,18 @@ export default function GeneralSettings() {
                   </table>
                 </div>
 
-                <div className="bg-orange-50 p-4 rounded-lg">
+                <div className="bg-amber-50 p-4 rounded-lg">
                   <div className="flex items-center gap-2 mb-2">
-                    <AlertTriangle className="h-5 w-5 text-orange-600" />
-                    <span className="font-medium text-orange-800">{tr("ملاحظة مهمة")}</span>
+                    <AlertTriangle className="h-5 w-5 text-amber-600" />
+                    <span className="font-medium text-amber-800">{tr("ملاحظة مهمة")}</span>
                   </div>
-                  <p className="text-sm text-orange-700">
+                  <p className="text-sm text-amber-700">
                     {tr("تغيير المسميات سيؤثر على جميع أجزاء النظام. تأكد من اختيار مسميات واضحة ومفهومة لفريق العمل.")}
                   </p>
                 </div>
 
                 <div className="flex justify-end">
-                  <Button className="bg-orange-600 hover:bg-orange-700 text-white">
+                  <Button className="bg-emerald-700 hover:bg-emerald-800 text-white">
                     <Save className="h-4 w-4 me-2" />
                     {tr("حفظ المسميات")}
                   </Button>

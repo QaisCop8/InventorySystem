@@ -1,0 +1,147 @@
+/* مركز العمل وإدارة الأقسام ومصمم سير العمل (2026-12-28): أوراق بيضاء بخطوط رفيعة، أخضر واحد من ألوان النظام.
+   الحالة تُكتب بلونها: قيد التنفيذ = أخضر معبّأ، متوقفة = كهرماني، عائق/متأخرة = أحمر، منجزة وبانتظار = رمادي.
+   النوافذ خارج الصفحة (portal) تحمل .tko أيضاً. */
+.tko { --tko-wait: #8a5a00; --tko-late: #b42318; --tko-soft: color-mix(in srgb, var(--primary) 6%, var(--card)); }
+.dark .tko, .dark.tko { --tko-wait: #e3b04b; --tko-late: #f08a7e; }
+
+.tko-panel { min-width: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--card-foreground); }
+.tko-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.tko-heading { min-width: 0; font-size: 15px; font-weight: 700; line-height: 1.5; color: var(--foreground); }
+.tko-title { font-size: 20px; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
+.tko-note { font-size: 13px; line-height: 1.6; color: var(--muted-foreground); }
+.tko-late { color: var(--tko-late); }
+.tko-wait { color: var(--tko-wait); }
+.tko-ok { color: var(--primary); }
+.tko-empty { padding: 32px 14px; border: 1px dashed var(--border); border-radius: 8px; text-align: center; font-size: 13.5px; color: var(--muted-foreground); }
+
+/* الحقول: عنوان غامق فوق حقل ناعم */
+.tko-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; padding: 12px 14px; }
+.tko-field { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+.tko-label { font-size: 13px; font-weight: 700; line-height: 1.5; color: var(--foreground); }
+.tko-field :is(input, select) { width: 100%; font-weight: 400; color: var(--foreground); }
+.tko-select { height: var(--soft-field-h, 36px); min-width: 0; padding: 0 8px; border: 1px solid var(--soft-field-border); border-radius: 8px; background: var(--soft-field-bg); font-size: 13.5px; color: var(--foreground); }
+.tko-select option { background: var(--card); color: var(--foreground); }
+.tko-check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--foreground); }
+.tko-check input[type="radio"] { width: 16px; height: 16px; accent-color: var(--primary); }
+
+/* اختيار واحد من عدة: المختار أخضر معبّأ */
+.tko-seg { display: inline-flex; max-width: 100%; overflow: hidden; height: var(--soft-field-h, 36px); border: 1px solid var(--soft-field-border); border-radius: 8px; background: var(--soft-field-bg); }
+.tko-seg button { flex: 1 1 auto; padding: 0 13px; border-inline-start: 1px solid var(--soft-field-border); font-size: 13.5px; font-weight: 600; white-space: nowrap; color: var(--foreground); }
+.tko-seg button:first-child { border-inline-start: 0; }
+.tko-seg button:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.tko-seg button[aria-pressed="true"] { background: var(--primary); color: #fff; }
+
+.tko-choice { padding: 4px 11px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); font-size: 13px; font-weight: 600; line-height: 1.6; color: var(--foreground); }
+.tko-choice:hover { border-color: var(--primary); }
+.tko-choice[aria-pressed="true"] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 11%, var(--card)); color: var(--primary); }
+.tko-choice.is-late[aria-pressed="true"] { border-color: var(--tko-late); background: color-mix(in srgb, var(--tko-late) 9%, var(--card)); color: var(--tko-late); }
+:is(.tko-seg button, .tko-choice, .tko-card, .tko-flow, .wfd-node):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.tko-seg button:focus-visible { outline-offset: -3px; }
+
+/* شريط الأرقام: الخانة القابلة للضغط كلها زر */
+.tko-stats dd.tko-late { color: var(--tko-late); }
+.tko-stats dd.tko-wait { color: var(--tko-wait); }
+.tko-stats dd.tko-ok { color: var(--primary); }
+.tko-stats > div { position: relative; background: transparent; }
+.tko-stats > div.is-on { background: color-mix(in srgb, var(--primary) 9%, transparent); }
+.tko-stats button { font-weight: 600; color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+.tko-stats button::after { content: ""; position: absolute; inset: 0; }
+.tko-stats > div:has(button):hover { background: color-mix(in srgb, var(--primary) 6%, transparent); }
+@media (max-width: 1023px) { .tko-stats > div:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+
+/* حالة المهمة */
+.tko-state { display: inline-block; max-width: 100%; padding: 1px 8px; border-radius: 5px; background: color-mix(in srgb, currentColor 10%, transparent); font-size: 12.5px; font-weight: 700; line-height: 1.7; color: var(--muted-foreground); }
+.tko-state.is-run { background: var(--primary); color: #fff; }
+.tko-state.is-wait { color: var(--tko-wait); }
+.tko-state.is-late { color: var(--tko-late); }
+.tko-state.is-ok { color: var(--primary); }
+.tko-time { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--foreground); }
+.tko-progress { height: 5px; overflow: hidden; border-radius: 3px; background: color-mix(in srgb, var(--primary) 14%, transparent); }
+.tko-progress > span { display: block; height: 100%; background: var(--primary); }
+
+/* أعمدة اللوحة وبطاقاتها */
+.tko-columns { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; }
+.tko-column { display: flex; flex: 1 0 256px; max-width: 380px; flex-direction: column; border: 1px solid var(--border); border-radius: 10px; background: color-mix(in srgb, var(--foreground) 3%, var(--card)); }
+.tko-column > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 9px 12px; border-bottom: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border)); }
+.tko-column > div { display: flex; max-height: 62vh; flex-direction: column; gap: 8px; overflow-y: auto; padding: 8px; }
+.tko-count { flex-shrink: 0; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tko-card { display: flex; width: 100%; flex: none; flex-direction: column; gap: 4px; padding: 10px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); text-align: start; }
+.tko-card:hover { border-color: var(--primary); }
+.tko-card.is-late { border-color: color-mix(in srgb, var(--tko-late) 45%, var(--border)); }
+.tko-card.is-picked { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--card)); box-shadow: inset 0 0 0 1px var(--primary); }
+.tko-card.is-done { background: transparent; }
+.tko-card.is-current { gap: 8px; border-color: var(--primary); background: var(--tko-soft); }
+@media (max-width: 639px) { .tko-column { flex-basis: 80vw; } }
+
+/* نافذة المهمة وبطاقات الإدارة */
+.tko-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 18px; }
+.tko-facts dt { font-size: 13px; color: var(--muted-foreground); }
+.tko-facts dd { margin: 0; font-size: 14.5px; font-weight: 700; overflow-wrap: anywhere; }
+.tko-step { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+.tko-rule { padding-bottom: 6px; border-bottom: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border)); font-size: 15px; font-weight: 700; }
+.tko-rule > :is(h2, h3) { font-size: inherit; font-weight: inherit; line-height: 1.5; }
+.tko-ask { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--tko-soft); }
+.tko-ask.is-late { border-color: color-mix(in srgb, var(--tko-late) 40%, var(--border)); background: color-mix(in srgb, var(--tko-late) 5%, var(--card)); }
+.tko-log > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 14px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+.tko-log > li:last-child { border-bottom: 0; }
+
+/* التبويبات: نص بخط سفلي */
+.tko-tabs[role="tablist"] { display: flex; width: auto; height: auto; flex-wrap: wrap; justify-content: flex-start; gap: 0 22px; padding: 0; border-radius: 0; background: transparent; }
+.tko-tabs > [role="tab"] { flex: none; margin-bottom: -1px; padding: 9px 2px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; box-shadow: none; font-size: 14.5px; font-weight: 600; color: var(--muted-foreground); }
+.tko-tabs > [role="tab"]:hover { color: var(--foreground); }
+.tko-tabs > [role="tab"][data-state="active"] { border-bottom-color: var(--primary); background: transparent; box-shadow: none; font-weight: 700; color: var(--primary); }
+
+.tko-flows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 8px; }
+.tko-flow { display: flex; cursor: pointer; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+.tko-flow:hover { border-color: color-mix(in srgb, var(--primary) 55%, var(--border)); }
+.tko-flow.is-on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--card)); box-shadow: inset 0 0 0 1px var(--primary); }
+
+/* مصمم سير العمل */
+.wfd-canvas { overflow: auto; background: color-mix(in srgb, var(--foreground) 2.5%, var(--card)); }
+.wfd-line { fill: none; stroke: color-mix(in srgb, var(--foreground) 42%, transparent); stroke-width: 1.6; }
+.wfd-line.is-if { stroke: var(--primary); }
+.wfd-line.is-else { stroke: var(--tko-wait); stroke-dasharray: 6 4; }
+.wfd-line.is-near { stroke-width: 2.4; }
+.wfd-line.is-path { stroke: var(--primary); stroke-width: 3; stroke-dasharray: none; }
+.wfd-line.is-off { opacity: .28; }
+.wfd-tip { fill: color-mix(in srgb, var(--foreground) 55%, var(--card)); }
+.wfd-tip.is-if, .wfd-tip.is-path { fill: var(--primary); }
+.wfd-tip.is-else { fill: var(--tko-wait); }
+.wfd-cond { position: absolute; z-index: 20; max-width: 112px; padding: 1px 7px; border: 1px solid var(--primary); border-radius: 5px; background: var(--card); text-align: center; font-size: 12px; font-weight: 700; line-height: 1.5; color: var(--primary); overflow-wrap: anywhere; pointer-events: none; transform: translate(-50%, -50%); }
+.wfd-cond.is-else { border-color: var(--tko-wait); color: var(--tko-wait); }
+.wfd-node { display: flex; width: 204px; flex-direction: column; gap: 2px; padding: 9px 11px; border: 1px solid color-mix(in srgb, var(--foreground) 22%, var(--border)); border-radius: 8px; background: var(--card); text-align: start; }
+.wfd-node:hover { border-color: var(--primary); }
+.wfd-node.is-bad { border-color: var(--tko-late); }
+.wfd-node.is-on { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary); }
+.wfd-node.is-path { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 9%, var(--card)); }
+.wfd-node.is-off { opacity: .45; }
+.wfd-edge { flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--primary); }
+.wfd-group { display: flex; flex-direction: column; gap: 9px; padding-top: 12px; border-top: 1px solid var(--border); }
+
+/* دورة حياة الطلبية: خط فوق كل مرحلة، منجزة أخضر والحالية كهرماني */
+.tko-stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px 8px; }
+.tko-stages > li { padding-top: 8px; border-top: 4px solid var(--border); font-size: 13px; line-height: 1.6; color: var(--muted-foreground); }
+.tko-stages > li > b { display: block; font-size: 14.5px; color: var(--foreground); }
+.tko-stages > li.is-done { border-top-color: var(--primary); }
+.tko-stages > li.is-done > b { color: var(--primary); }
+.tko-stages > li.is-current { border-top-color: var(--tko-wait); }
+.tko-stages > li.is-current > b { color: var(--tko-wait); }
+
+/* نموذج مسودة الطلبية (draft-order-form.tsx) وفلاتر قائمة المسودات */
+.tko-bar button[data-filter-value] { height: var(--soft-field-h, 36px); border: 1px solid var(--soft-field-border); border-radius: 8px; background: var(--soft-field-bg); box-shadow: none; }
+.tko-bar label:not(.tko-check, .tko-field) { font-size: 13px; font-weight: 700; color: var(--foreground); }
+.draft-order-form label:not(.tko-choice, .dof-items label) { display: block; }
+.dof-head { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--card); }
+[role="dialog"] .dof-head { padding-inline-end: 60px; }
+.dof-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.dof-line b { font-variant-numeric: tabular-nums; }
+.dof-total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 3px double var(--foreground); font-size: 14px; font-weight: 700; }
+.dof-total b { font-size: 19px; font-variant-numeric: tabular-nums; }
+.dof-items { min-width: 0; }
+.dof-items > div { display: grid; min-width: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.dof-items > .dof-items-head { display: none; }
+@media (min-width: 1024px) {
+  .dof-items > div { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.2fr) 84px 92px 84px 88px 138px; }
+  .dof-items > .dof-items-head { display: grid; padding: 7px 0; border-bottom-color: color-mix(in srgb, var(--primary) 30%, var(--border)); font-size: 13px; font-weight: 700; }
+}
+.dof-thumb { width: 38px; height: 38px; flex-shrink: 0; border: 1px solid var(--border); border-radius: 6px; object-fit: cover; background: var(--soft-field-bg); }

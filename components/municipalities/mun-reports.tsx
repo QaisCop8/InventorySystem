@@ -128,7 +128,7 @@ export default function MunReports() {
     <div dir={appDir()} className="space-y-4 p-3 md:p-5">
       <VoucherListHero title={tr("تقارير البلديات")} icon={FileBarChart} category={tr("البلديات")} subtitle={tr("المشتركون، كشوف الحساب، القراءات، الاستهلاك، أعمار الذمم، التحصيلات والإيرادات")} />
       <FormErrorMessages error={error || setupError} />
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,170px),1fr))] items-end gap-2 rounded-2xl border bg-white p-3 dark:bg-slate-950">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,170px),1fr))] items-end gap-2 rounded-xl border bg-white p-3 dark:bg-slate-950">
         <div className="grid gap-1 min-[560px]:col-span-2"><Label>{tr("التقرير")}</Label>
           <select value={report} onChange={(event) => { setReport(event.target.value as ReportKey); setRows([]); setRan(null) }} className={SELECT_CLASS}>
             {REPORTS.map((row) => <option key={row.key} value={row.key}>{tr(row.label)}</option>)}

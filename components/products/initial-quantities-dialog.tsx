@@ -220,7 +220,7 @@ export function InitialQuantitiesDialog({
                     <p className="text-sm text-muted-foreground">{tr("إجمالي الكمية")}</p>
                     <p className="text-2xl font-bold">{totalQuantity}</p>
                   </div>
-                  <Package className="h-8 w-8 text-blue-600" />
+                  <Package className="h-8 w-8 text-emerald-700" />
                 </div>
               </CardContent>
             </Card>
@@ -244,7 +244,7 @@ export function InitialQuantitiesDialog({
                     <p className="text-sm text-muted-foreground">{tr("إجمالي القيمة")}</p>
                     <p className="text-2xl font-bold">{totalValue.toFixed(2)}</p>
                   </div>
-                  <Hash className="h-8 w-8 text-purple-600" />
+                  <Hash className="h-8 w-8 text-emerald-700" />
                 </div>
               </CardContent>
             </Card>
@@ -253,12 +253,12 @@ export function InitialQuantitiesDialog({
           {/* Tracking Info */}
           <div className="flex gap-2">
             {hasBatchTracking && (
-              <Badge variant="secondary" className="bg-blue-100 text-blue-800">
+              <Badge variant="secondary" className="bg-slate-100 text-slate-800">
                 {tr("تتبع الدفعات مفعل")}
               </Badge>
             )}
             {hasExpiryTracking && (
-              <Badge variant="secondary" className="bg-orange-100 text-orange-800">
+              <Badge variant="secondary" className="bg-amber-100 text-amber-800">
                 {tr("تتبع الصلاحية مفعل")}
               </Badge>
             )}

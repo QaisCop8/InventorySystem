@@ -58,7 +58,7 @@ export function BillsPaymentDialog({ open, onOpenChange, voucherId }: { open: bo
   return (
     <WorkspaceDialogProvider container={null} confined={false}>
       <Dialog open={open} onOpenChange={(value) => { if (!busy) onOpenChange(value) }}>
-        <DialogContent className="z-[3001] flex max-h-[92vh] w-[min(1100px,calc(100vw-1.5rem))] max-w-none flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()}>
+        <DialogContent className="z-[3001] flex max-h-[92vh] w-[min(1100px,calc(100vw-1.5rem))] max-w-none flex-col gap-0 overflow-hidden rounded-xl p-0" dir={appDir()}>
           <div className="flex items-center gap-3 px-5 py-3 border-b bg-card text-card-foreground">
             <div className="text-start">
               <DialogTitle className="text-base font-bold">{tr("تسديد الفواتير ")}{voucher ? `— ${voucher.type_label} ${voucher.vch_code}` : ""}</DialogTitle>
@@ -97,7 +97,7 @@ export function BillsPaymentDialog({ open, onOpenChange, voucherId }: { open: bo
                       {candidates.map((row, index) => <tr key={row.id} className="border-t">
                         <td className="whitespace-nowrap px-2 py-1.5 text-muted-foreground">{index + 1}</td>
                         <td className="whitespace-nowrap px-2 py-1.5">{row.type_label}</td>
-                        <td className="whitespace-nowrap px-2 py-1.5 font-mono font-bold text-indigo-700">{row.vch_code}</td>
+                        <td className="whitespace-nowrap px-2 py-1.5 font-mono font-bold text-emerald-700">{row.vch_code}</td>
                         <td className="whitespace-nowrap px-2 py-1.5 text-end tabular-nums" dir="ltr">{row.vch_date}</td>
                         {!isInvoice && <><td className="whitespace-nowrap px-2 py-1.5 text-end tabular-nums" dir="ltr">{row.due_date || "-"}</td><td className={`whitespace-nowrap px-2 py-1.5 font-semibold ${row.overdue_days ? "text-rose-600" : "text-muted-foreground"}`}>{row.overdue_days || "-"}</td></>}
                         <td className="whitespace-nowrap px-2 py-1.5 text-end tabular-nums" dir="ltr">{fmt(row.amount)} <span className="text-[10px] text-muted-foreground">{row.currency_name}</span></td>
@@ -121,7 +121,7 @@ export function BillsPaymentDialog({ open, onOpenChange, voucherId }: { open: bo
                       {(view?.linked || []).map((row, index) => <tr key={row.id} className="border-t">
                         <td className="whitespace-nowrap px-2 py-1.5 text-muted-foreground">{index + 1}</td>
                         <td className="whitespace-nowrap px-2 py-1.5">{row.type_label}</td>
-                        <td className="whitespace-nowrap px-2 py-1.5 font-mono font-bold text-indigo-700">{row.vch_code}</td>
+                        <td className="whitespace-nowrap px-2 py-1.5 font-mono font-bold text-emerald-700">{row.vch_code}</td>
                         <td className="whitespace-nowrap px-2 py-1.5 text-end tabular-nums" dir="ltr">{row.vch_date}</td>
                         <td className="whitespace-nowrap px-2 py-1.5 text-end tabular-nums" dir="ltr">{fmt(row.voucher_amount)} <span className="text-[10px] text-muted-foreground">{row.currency_name}</span></td>
                         <td className="whitespace-nowrap px-2 py-1.5 text-end tabular-nums font-semibold text-emerald-700" dir="ltr">{fmt(isInvoice ? row.amount : row.payment_amount)}</td>

@@ -46,7 +46,7 @@ export function LicenseUsageStrip({ resource, license, onRequest }: { resource: 
       <div className="h-2 w-32 overflow-hidden rounded-full bg-slate-100"><div className={`h-full ${full ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${Math.min(100, (used / Math.max(limit, 1)) * 100)}%` }} /></div>
       <span className={`font-bold ${full ? "text-amber-700" : "text-slate-700"}`} dir="ltr">{used} / {limit}</span>
       {pending
-        ? <span className="flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-xs text-sky-700 ring-1 ring-sky-200"><Clock className="h-3 w-3" />{tr("طلب زيادة +")}{pending.quantity}{tr(" بانتظار الاعتماد")}</span>
+        ? <span className="flex items-center gap-1 rounded-full bg-slate-50 px-2 py-0.5 text-xs text-slate-700 ring-1 ring-slate-200"><Clock className="h-3 w-3" />{tr("طلب زيادة +")}{pending.quantity}{tr(" بانتظار الاعتماد")}</span>
         : <Button type="button" size="sm" variant="outline" className="h-7 gap-1 text-xs" onClick={onRequest}><Send className="h-3.5 w-3.5" />{tr("طلب زيادة")}</Button>}
     </div>
   )
@@ -139,7 +139,7 @@ export function useLicenseRequestDialog(onSent?: () => void) {
   const element = (
     <WorkspaceDialogProvider container={null} confined={false}>
       <Dialog open={!!state && !popupOpen} onOpenChange={(value) => { if (!value && !busy) setState(null) }}>
-        <DialogContent className="z-[3001] flex w-[min(540px,calc(100vw-2rem))] max-w-none flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()}>
+        <DialogContent className="z-[3001] flex w-[min(540px,calc(100vw-2rem))] max-w-none flex-col gap-0 overflow-hidden rounded-xl p-0" dir={appDir()}>
           <div className="flex items-center gap-3 px-5 py-4 border-b bg-card text-card-foreground">
             <div className="text-start">
               <DialogTitle className="text-base font-bold">{tr("زيادة عدد ")}{label.plural}{tr(" المرخّص")}</DialogTitle>
@@ -153,7 +153,7 @@ export function useLicenseRequestDialog(onSent?: () => void) {
             ) : sent ? (
               <p className="rounded-lg bg-emerald-50 p-3 font-semibold text-emerald-700">{salesCard ? tr("تم إرسال البطاقة لفريق المبيعات. سنتواصل معك قريباً، وتستطيع الإضافة فور الاعتماد.") : tr("تم إرسال الطلب. ستتمكن من الإضافة فور اعتماده من إدارة النظام.")}</p>
             ) : state?.pending && !canPay ? (
-              <p className="rounded-lg bg-sky-50 p-3 text-sky-800">{tr("يوجد طلب زيادة ")}{label.plural}{tr(" بانتظار الاعتماد بالفعل.")}</p>
+              <p className="rounded-lg bg-slate-50 p-3 text-slate-800">{tr("يوجد طلب زيادة ")}{label.plural}{tr(" بانتظار الاعتماد بالفعل.")}</p>
             ) : (
               <>
                 <label className="block text-slate-600">{tr("عدد ")}{label.plural}{tr(" الإضافي المطلوب")}
@@ -177,7 +177,7 @@ export function useLicenseRequestDialog(onSent?: () => void) {
                     <div className="flex items-center justify-between text-xs text-slate-600"><span>{tr("سعر ")}{label.single}{tr(" (سنوياً)")}</span><span className="tabular-nums" dir="ltr">{unitPrice.toFixed(2)} {payInfo?.currency}</span></div>
                     <div className="flex items-center justify-between font-bold text-emerald-800"><span>{tr("الإجمالي")}</span><span className="tabular-nums" dir="ltr">{total.toFixed(2)} {payInfo?.currency}</span></div>
                     {payInfo?.testMode && <p className="pt-1 text-[11px] text-amber-700">{tr("وضع تجريبي: البطاقة ")}<span dir="ltr" className="font-mono">4111 1111 1111 1111</span> — <span dir="ltr" className="font-mono">03/30</span> — CVV <span dir="ltr" className="font-mono">004</span></p>}
-                    {state?.pending && <p className="pt-1 text-[11px] text-sky-700">{tr("يوجد طلب بانتظار الاعتماد — الدفع الإلكتروني يضيف العدد فوراً دون انتظاره.")}</p>}
+                    {state?.pending && <p className="pt-1 text-[11px] text-emerald-700">{tr("يوجد طلب بانتظار الاعتماد — الدفع الإلكتروني يضيف العدد فوراً دون انتظاره.")}</p>}
                   </div>
                 )}
                 {error && <p className="text-red-600">{error}</p>}

@@ -56,10 +56,10 @@ const TREE_DEFAULT_EXPANDED = [TREE_BALANCE_SHEET, TREE_ASSETS, TREE_LIABILITIES
 // يرثه ما تحته — العناوين بلون قوي، الحسابات الأب بدرجة أفتح، والحسابات الفرعية محايدة
 type TreeTone = { heading: string; parent: string; icon: string; badge: string; line: string }
 const TREE_TONES: Record<string, TreeTone> = {
-  sky: { heading: "text-sky-800 dark:text-sky-300", parent: "text-sky-700 dark:text-sky-300", icon: "text-sky-600 dark:text-sky-400", badge: "bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300", line: "border-sky-300 dark:border-sky-800" },
+  sky: { heading: "text-foreground dark:text-emerald-300", parent: "text-emerald-700 dark:text-emerald-300", icon: "text-emerald-700 dark:text-emerald-400", badge: "bg-slate-100 text-slate-700 dark:bg-slate-800/60 dark:text-slate-300", line: "border-emerald-300 dark:border-slate-700" },
   emerald: { heading: "text-emerald-800 dark:text-emerald-300", parent: "text-emerald-700 dark:text-emerald-300", icon: "text-emerald-600 dark:text-emerald-400", badge: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300", line: "border-emerald-300 dark:border-emerald-800" },
   rose: { heading: "text-rose-800 dark:text-rose-300", parent: "text-rose-700 dark:text-rose-300", icon: "text-rose-600 dark:text-rose-400", badge: "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300", line: "border-rose-300 dark:border-rose-800" },
-  violet: { heading: "text-violet-800 dark:text-violet-300", parent: "text-violet-700 dark:text-violet-300", icon: "text-violet-600 dark:text-violet-400", badge: "bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300", line: "border-violet-300 dark:border-violet-800" },
+  violet: { heading: "text-foreground dark:text-emerald-300", parent: "text-emerald-700 dark:text-emerald-300", icon: "text-emerald-700 dark:text-emerald-400", badge: "bg-slate-100 text-slate-700 dark:bg-slate-800/60 dark:text-slate-300", line: "border-emerald-300 dark:border-slate-700" },
   amber: { heading: "text-amber-800 dark:text-amber-300", parent: "text-amber-700 dark:text-amber-300", icon: "text-amber-600 dark:text-amber-400", badge: "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300", line: "border-amber-300 dark:border-amber-800" },
 }
 const TREE_TONE_BY_HEADER: Record<number, string> = { [TREE_BALANCE_SHEET]: "sky", [TREE_ASSETS]: "emerald", [TREE_LIABILITIES]: "rose", [TREE_INCOME]: "violet", [TREE_MERCHANDISE]: "amber" }
@@ -2459,7 +2459,7 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
 
           <ProgressSpinner loading={loading} />
           <fieldset disabled={isNonLedgerAccount} aria-disabled={isNonLedgerAccount} className={`mx-0 mt-0 min-w-0 border-0 p-0 ${isNonLedgerAccount ? "pointer-events-none" : ""}`}>
-          <div className="space-y-3 rounded-2xl border bg-card p-4">
+          <div className="space-y-3 rounded-xl border bg-card p-4">
             <div className="grid gap-4 md:grid-cols-2 items-end">
               <div>
                 <Label className="mb-2 block text-sm font-medium">{tr("رقم الحساب * ")}</Label>
@@ -2534,7 +2534,7 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
             <TabsContent value="main" className="space-y-6">
               <fieldset disabled={isNonLedgerAccount} aria-disabled={isNonLedgerAccount} className={`m-0 min-w-0 border-0 p-0 ${isNonLedgerAccount ? "pointer-events-none" : ""}`}>
               {/* Currency and Financial Settings */}
-              <div className="space-y-3 rounded-2xl border bg-card p-4">
+              <div className="space-y-3 rounded-xl border bg-card p-4">
                 <h4 className="text-base font-bold">{tr("الإعدادات المالية")}</h4>
                 <div className="grid gap-4 md:grid-cols-2">
                   <div>
@@ -2825,7 +2825,7 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
             </TabsContent>
             <TabsContent value="constraints" className="space-y-4" dir={appDir()}>
               <fieldset disabled={isNonLedgerAccount} aria-disabled={isNonLedgerAccount} className={`m-0 min-w-0 border-0 p-0 ${isNonLedgerAccount ? "pointer-events-none" : ""}`}>
-              <div className="space-y-4 rounded-2xl border bg-card p-4">
+              <div className="space-y-4 rounded-xl border bg-card p-4">
                 <h4 className="text-base font-bold">{tr("الحدود المالية والإجراءات")}</h4>
                 <div className="grid gap-4 md:grid-cols-2">
                   <div>
@@ -2905,7 +2905,7 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
             <TabsContent value="stop-transactions" className="space-y-4" dir={appDir()}>
               <fieldset disabled={isNonLedgerAccount} aria-disabled={isNonLedgerAccount} className={`m-0 min-w-0 border-0 p-0 ${isNonLedgerAccount ? "pointer-events-none" : ""}`}>
               <div className="space-y-4">
-                <div className="flex items-center gap-3 rounded-2xl border bg-card px-4 py-3">
+                <div className="flex items-center gap-3 rounded-xl border bg-card px-4 py-3">
                   <Checkbox
                     checked={visibleStopTransactionRows.length > 0 && visibleStopTransactionRows.every((row) => row.is_stopped)}
                     className="size-4"
@@ -2941,7 +2941,7 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
               <fieldset disabled={isNonLedgerAccount} aria-disabled={isNonLedgerAccount} className={`m-0 min-w-0 border-0 p-0 ${isNonLedgerAccount ? "pointer-events-none" : ""}`}>
               <div className="space-y-4">
                 {/* Header Section */}
-                <div className="flex items-center justify-between gap-4 rounded-2xl border bg-card px-4 py-3">
+                <div className="flex items-center justify-between gap-4 rounded-xl border bg-card px-4 py-3">
                   <div className="flex-1">
                     <h4 className="text-base font-bold">{tr("مراكز التكلفة")}</h4>
                   </div>
@@ -2996,7 +2996,7 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
                 {/* Unified Classification Section */}
 
                 {/* Header with Two Action Buttons */}
-                <div className="flex items-center justify-end gap-3 rounded-2xl border bg-card px-4 py-3">
+                <div className="flex items-center justify-end gap-3 rounded-xl border bg-card px-4 py-3">
                   <Button
                     variant="default"
                     size="sm"
@@ -3103,7 +3103,7 @@ export default function UnifiedAccounts({ action, accountId, onOpenChange, inWin
         </div>
         </main>
 
-        <aside className={`flex min-w-0 shrink-0 flex-col overflow-hidden rounded-2xl border bg-card lg:h-auto lg:min-h-0 lg:w-[360px] xl:w-[400px] ${mobileTreeOpen ? "h-[70dvh]" : ""}`}>
+        <aside className={`flex min-w-0 shrink-0 flex-col overflow-hidden rounded-xl border bg-card lg:h-auto lg:min-h-0 lg:w-[360px] xl:w-[400px] ${mobileTreeOpen ? "h-[70dvh]" : ""}`}>
           <div className="border-b p-3">
             <div className="mb-2 flex items-center gap-2 font-bold text-foreground">
               <button type="button" onClick={() => setMobileTreeOpen((value) => !value)} className="flex items-center gap-2 lg:pointer-events-none" aria-expanded={mobileTreeOpen}>

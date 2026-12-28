@@ -193,7 +193,7 @@ const customerCategories_initial = [
   { id: 2, name: "العملاء عاديين", discount: 5 },
   { id: 3, name: "العملاء الجملة", discount: 20 },
 ]
-const colors = ["#10B981", "#6B7280", "#3B82F6", "#F59E0B", "#EF4444"];
+const colors = ["var(--color-emerald-700)"];
 
 const getStatusLabel = (status?: number) =>
   status === 1 ? tr("نشط") : status === 2 ? tr("مجمّد") : tr("محذوف")
@@ -2533,7 +2533,7 @@ function Definitions() {
       ]} />
 
       <Tabs defaultValue={DEFS_FOCUS_TAB[focusTarget] || "definitions"} className="w-full" dir={appDir()}>
-        <TabsList className="defs-tabs mb-5 grid h-auto w-full grid-cols-2 gap-2 rounded-2xl border p-2 lg:grid-cols-4">
+        <TabsList className="defs-tabs mb-5 grid h-auto w-full grid-cols-2 gap-2 rounded-xl border p-2 lg:grid-cols-4">
           {[
             { value: "definitions", label: tr("التعريفات الأساسية"), hint: tr("مدن، مستودعات، رخص، تصنيفات"), icon: Package },
             { value: "items", label: tr("الأصناف"), hint: tr("وحدات، فئات أسعار، تصنيفات"), icon: Package2 },

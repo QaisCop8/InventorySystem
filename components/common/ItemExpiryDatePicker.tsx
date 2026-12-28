@@ -228,7 +228,7 @@ export default function ItemExpiryDatePicker({
           >
             <X className="h-4 w-4" />
           </Button>
-          <h2 className="text-base font-extrabold text-blue-700">
+          <h2 className="text-base font-extrabold text-emerald-700">
             {tr("تواريخ الصلاحية للصنف / ")}{productName}
             {productCode ? ` — ${productCode}` : ""}
           </h2>

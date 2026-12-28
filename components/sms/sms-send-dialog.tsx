@@ -67,7 +67,7 @@ export function SmsSendDialog({ open, onOpenChange, docKey, documentId }: { open
   return (
     <WorkspaceDialogProvider container={null} confined={false}>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent dir={appDir()} className="z-[3001] w-[min(560px,calc(100vw-1.5rem))] max-w-none gap-0 overflow-hidden rounded-2xl p-0">
+        <DialogContent dir={appDir()} className="z-[3001] w-[min(560px,calc(100vw-1.5rem))] max-w-none gap-0 overflow-hidden rounded-xl p-0">
           <div className="flex items-center gap-3 px-5 py-3 border-b bg-card text-card-foreground">
             <div className="text-start">
               <DialogTitle className="text-base font-bold">{tr("رسالة SMS للعميل")}</DialogTitle>
@@ -95,7 +95,7 @@ export function SmsSendDialog({ open, onOpenChange, docKey, documentId }: { open
           </div>
           <div className="flex justify-end gap-2 border-t bg-slate-50 px-5 py-3">
             <Button variant="outline" onClick={() => onOpenChange(false)}>{tr("إغلاق")}</Button>
-            <Button onClick={() => void send()} disabled={sending || loading || !mobile.trim() || !message.trim() || preview?.enabled === false} className="bg-sky-600 hover:bg-sky-700">
+            <Button onClick={() => void send()} disabled={sending || loading || !mobile.trim() || !message.trim() || preview?.enabled === false} className="bg-emerald-700 hover:bg-emerald-800">
               {sending ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Send className="me-2 h-4 w-4" />}{tr("إرسال")}
             </Button>
           </div>

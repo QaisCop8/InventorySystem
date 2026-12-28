@@ -56,7 +56,7 @@ export function ImageUploadField({ value, onChange, label, size = 96, disabled, 
       {label && <span className="text-sm font-medium text-muted-foreground">{label}</span>}
       <div
         className={`group relative flex cursor-pointer items-center justify-center overflow-hidden border-2 border-dashed border-border bg-muted/40 transition-colors hover:border-primary/50 ${
-          rounded === "full" ? "rounded-full" : "rounded-2xl"
+          rounded === "full" ? "rounded-full" : "rounded-xl"
         } ${disabled ? "pointer-events-none opacity-60" : ""}`}
         style={{ width: size, height: size }}
         onClick={() => inputRef.current?.click()}

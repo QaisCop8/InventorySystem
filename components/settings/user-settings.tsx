@@ -232,7 +232,7 @@ export function UserSettings() {
   })
 
   const userSummary = [
-    { title: tr("إجمالي المستخدمين"), value: users.length, icon: Users, color: "text-blue-600" },
+    { title: tr("إجمالي المستخدمين"), value: users.length, icon: Users, color: "text-emerald-700" },
     {
       title: tr("المستخدمون النشطون"),
       value: users.filter((u) => u.is_active).length,
@@ -250,7 +250,7 @@ export function UserSettings() {
       value: users.filter((u) => u.last_login && new Date(u.last_login).toDateString() === new Date().toDateString())
         .length,
       icon: Clock,
-      color: "text-orange-600",
+      color: "text-amber-600",
     },
   ]
 
@@ -854,7 +854,7 @@ export function UserSettings() {
                     <Input id="newUsername" name="username" autoComplete="off" spellCheck={false} className={FIELD_CLASS} dir="ltr"
                       onChange={(event) => { event.currentTarget.dataset.touched = event.currentTarget.value ? "1" : "" }} />
                   </FieldBox>
-                  <div className="flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50/80 p-3 text-sm text-sky-900 md:col-span-2 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-100">
+                  <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50/80 p-3 text-sm text-slate-900 md:col-span-2 dark:border-slate-500/30 dark:bg-slate-500/10 dark:text-slate-100">
                     <Mail className="mt-0.5 h-4 w-4 shrink-0" />
                     {tr("لا حاجة لإدخال كلمة مرور — سيصل المستخدم بريد دعوة برمز لتعيين كلمة المرور الخاصة به بنفسه.")}
                   </div>
@@ -961,9 +961,8 @@ function UserDialogHero({ title, name, subtitle, meta, badge, isNew, onClose }: 
 }) {
   return (
     <div className="page-hero relative shrink-0 overflow-hidden px-4 py-4 text-white sm:px-6 sm:py-5">
-      <div className="pointer-events-none absolute -end-10 -top-12 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
       <div className="relative flex items-start gap-3 sm:items-center sm:gap-4">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-lg font-extrabold ring-1 ring-white/30 sm:h-14 sm:w-14">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/15 text-lg font-extrabold ring-1 ring-white/30 sm:h-14 sm:w-14">
           {isNew ? <UserPlus className="h-6 w-6" /> : initialsOf(name) || <User className="h-6 w-6" />}
         </span>
         <div className="min-w-0 flex-1">
@@ -1006,7 +1005,7 @@ function FormSection({ icon: Icon, title, description, tone, children }: {
   children: React.ReactNode
 }) {
   return (
-    <section className="relative rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+    <section className="relative rounded-xl border border-slate-200/80 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900">
       <div className="mb-4 flex items-center gap-3">
         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${SECTION_TONES[tone]}`}>
           <Icon className="h-[18px] w-[18px]" />

@@ -153,13 +153,13 @@ export function NotificationCenter({ userId, department, className }: Notificati
       case "urgent":
         return <AlertTriangle className="h-4 w-4 text-red-500" />
       case "high":
-        return <AlertTriangle className="h-4 w-4 text-orange-500" />
+        return <AlertTriangle className="h-4 w-4 text-amber-500" />
       case "normal":
-        return <Info className="h-4 w-4 text-blue-500" />
+        return <Info className="h-4 w-4 text-emerald-700" />
       case "low":
         return <Clock className="h-4 w-4 text-gray-500" />
       default:
-        return <Info className="h-4 w-4 text-blue-500" />
+        return <Info className="h-4 w-4 text-emerald-700" />
     }
   }
 
@@ -169,13 +169,13 @@ export function NotificationCenter({ userId, department, className }: Notificati
       case "urgent":
         return "bg-red-100 border-red-200 text-red-800"
       case "high":
-        return "bg-orange-100 border-orange-200 text-orange-800"
+        return "bg-amber-100 border-amber-200 text-amber-800"
       case "normal":
-        return "bg-blue-100 border-blue-200 text-blue-800"
+        return "bg-slate-100 border-slate-200 text-slate-800"
       case "low":
         return "bg-gray-100 border-gray-200 text-gray-800"
       default:
-        return "bg-blue-100 border-blue-200 text-blue-800"
+        return "bg-slate-100 border-slate-200 text-slate-800"
     }
   }
 
@@ -294,7 +294,7 @@ export function NotificationCenter({ userId, department, className }: Notificati
                       key={notification.id}
                       className={cn(
                         "p-4 hover:bg-muted/50 cursor-pointer transition-colors",
-                        !notification.is_read && "bg-blue-50/50",
+                        !notification.is_read && "bg-slate-50/50",
                       )}
                       onClick={() => !notification.is_read && markAsRead(notification.id)}
                     >
@@ -309,7 +309,7 @@ export function NotificationCenter({ userId, department, className }: Notificati
                               {notification.title}
                             </h4>
                             {!notification.is_read && (
-                              <div className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0"></div>
+                              <div className="w-2 h-2 bg-emerald-700 rounded-full flex-shrink-0"></div>
                             )}
                           </div>
 

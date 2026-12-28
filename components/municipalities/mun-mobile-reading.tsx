@@ -181,7 +181,7 @@ export default function MunMobileReading() {
         <FormErrorMessages error={error} />
         <p className="text-sm text-slate-500">{tr("اختر دورة القراءة — تُحفظ ورقتها على الجهاز لتعمل بلا إنترنت")}</p>
         {cycles.map((row) => (
-          <button key={row.id} type="button" onClick={() => void openCycle(row)} className="grid gap-1 rounded-2xl border bg-white p-4 text-start shadow-sm active:bg-slate-50 dark:bg-slate-950">
+          <button key={row.id} type="button" onClick={() => void openCycle(row)} className="grid gap-1 rounded-xl border bg-white p-4 text-start shadow-sm active:bg-slate-50 dark:bg-slate-950">
             <div className="flex items-center justify-between"><strong className="text-lg">{row.service_name} · {periodLabel(row.period_year, row.period_month)}</strong>
               <span className="text-sm text-slate-500">{tr("{0} / {1}", Number(row.total) - Number(row.pending_count), row.total)}</span></div>
             <div className="flex items-center gap-1 text-sm text-slate-500"><MapPin className="h-4 w-4" />{row.town ? [row.town, row.neighbourhood].filter(Boolean).join(" — ") : tr("كل المناطق")}</div>
@@ -211,12 +211,12 @@ export default function MunMobileReading() {
       </div>
 
       {current ? (
-        <div className="grid gap-3 rounded-2xl border bg-white p-4 shadow-sm dark:bg-slate-950">
+        <div className="grid gap-3 rounded-xl border bg-white p-4 shadow-sm dark:bg-slate-950">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0"><div className="text-lg font-bold">{current.citizen_name}</div>
               <div className="text-sm text-slate-500" dir="ltr">{current.subscription_code}</div>
               <div className="flex items-center gap-1 text-sm text-slate-500"><MapPin className="h-4 w-4 shrink-0" />{[current.town, current.neighbourhood, current.premise_description].filter(Boolean).join(" — ")}</div></div>
-            {current.status === "queued" ? <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-bold text-sky-800">{tr("بانتظار الإرسال")}</span> : <ReadingStatusBadge status={current.status} />}
+            {current.status === "queued" ? <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-800">{tr("بانتظار الإرسال")}</span> : <ReadingStatusBadge status={current.status} />}
           </div>
           <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-center dark:bg-slate-900">
             <div><div className="text-xs text-slate-500">{tr("العداد")}</div><div className="font-mono font-bold" dir="ltr">{current.meter_serial}</div></div>
@@ -250,7 +250,7 @@ export default function MunMobileReading() {
           </div>
         </div>
       ) : (
-        <p className="rounded-2xl bg-emerald-50 p-6 text-center font-semibold text-emerald-800">{rows.length ? tr("تمت قراءة كل العدادات في هذه الدورة") : tr("الورقة فارغة")}</p>
+        <p className="rounded-xl bg-emerald-50 p-6 text-center font-semibold text-emerald-800">{rows.length ? tr("تمت قراءة كل العدادات في هذه الدورة") : tr("الورقة فارغة")}</p>
       )}
     </div>
   )

@@ -187,7 +187,7 @@ export function SystemDiagnostics() {
           <Card>
             <CardContent className="p-4">
               <div className="flex items-center gap-2">
-                <Clock className="h-5 w-5 text-blue-500" />
+                <Clock className="h-5 w-5 text-emerald-700" />
                 <div>
                   <p className="text-sm text-muted-foreground">{tr("وقت التشغيل")}</p>
                   <p className="text-lg font-bold">{formatUptime(healthData.uptime)}</p>
@@ -199,7 +199,7 @@ export function SystemDiagnostics() {
           <Card>
             <CardContent className="p-4">
               <div className="flex items-center gap-2">
-                <HardDrive className="h-5 w-5 text-purple-500" />
+                <HardDrive className="h-5 w-5 text-emerald-700" />
                 <div>
                   <p className="text-sm text-muted-foreground">{tr("الذاكرة")}</p>
                   <p className="text-lg font-bold">

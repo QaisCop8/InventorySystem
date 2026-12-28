@@ -27,7 +27,7 @@ type Summary = {
 
 export const ORDER_TYPE_OPTIONS = [{ id: 1, name: "طلبيات المبيعات" }, { id: 2, name: "طلبيات المشتريات" }] as ReportOption[]
 const STATUS_LABEL: Record<number, string> = { 1: tr("غير جاهزة"), 2: tr("جاهزة"), 3: tr("مرسلة جزئياً"), 4: tr("مرسلة كلياً"), 5: tr("ملغاة"), 6: tr("مغلقة") }
-const STATUS_TONE: Record<number, string> = { 1: "bg-amber-500", 2: "bg-emerald-500", 3: "bg-sky-500", 4: "bg-indigo-500", 5: "bg-rose-500", 6: "bg-slate-500" }
+const STATUS_TONE: Record<number, string> = { 1: "bg-amber-500", 2: "bg-emerald-500", 3: "bg-emerald-300", 4: "bg-emerald-800", 5: "bg-rose-500", 6: "bg-slate-500" }
 const money = (value: unknown) => Number(value || 0).toLocaleString("en-US", amountFractionOptions())
 const qty = (value: unknown) => Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: 3 })
 const day = (value: unknown) => (value ? new Date(String(value)).toLocaleDateString("en-GB") : "—")
@@ -36,7 +36,7 @@ const today = () => new Date().toISOString().slice(0, 10)
 
 function Kpi({ label, value, hint, icon: Icon, tone }: { label: string; value: string; hint?: string; icon: typeof BarChart3; tone: string }) {
   return (
-    <div className="flex items-start justify-between gap-3 rounded-2xl border bg-white p-4 shadow-sm">
+    <div className="flex items-start justify-between gap-3 rounded-xl border bg-white p-4 shadow-sm">
       <div className="min-w-0">
         <p className="text-xs font-semibold text-slate-500">{label}</p>
         <p className="mt-1 truncate text-2xl font-bold text-slate-900" dir="ltr">{value}</p>
@@ -49,7 +49,7 @@ function Kpi({ label, value, hint, icon: Icon, tone }: { label: string; value: s
 
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border bg-white p-4 shadow-sm">
+    <section className="rounded-xl border bg-white p-4 shadow-sm">
       <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-800"><span className="h-4 w-1 rounded-full bg-emerald-500" />{title}</h3>
       {children}
     </section>
@@ -115,9 +115,9 @@ export function OrderReports() {
       {data && (
         <>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Kpi label={tr("عدد الطلبيات")} value={String(kpis.orders || 0)} hint={tr("{0} عميل/مورد", kpis.parties || 0)} icon={ClipboardList} tone="bg-sky-100 text-sky-700" />
+            <Kpi label={tr("عدد الطلبيات")} value={String(kpis.orders || 0)} hint={tr("{0} عميل/مورد", kpis.parties || 0)} icon={ClipboardList} tone="bg-slate-100 text-slate-700" />
             <Kpi label={tr("القيمة الإجمالية")} value={money(kpis.total_value)} hint={tr("متوسط الطلبية {0}", money(kpis.avg_value))} icon={DollarSign} tone="bg-emerald-100 text-emerald-700" />
-            <Kpi label={tr("طلبيات مفتوحة")} value={String(kpis.open_orders || 0)} hint={tr("مرسلة/مغلقة {0} · ملغاة {1}", kpis.completed_orders || 0, kpis.cancelled_orders || 0)} icon={CheckCircle2} tone="bg-indigo-100 text-indigo-700" />
+            <Kpi label={tr("طلبيات مفتوحة")} value={String(kpis.open_orders || 0)} hint={tr("مرسلة/مغلقة {0} · ملغاة {1}", kpis.completed_orders || 0, kpis.cancelled_orders || 0)} icon={CheckCircle2} tone="bg-slate-100 text-slate-700" />
             <Kpi label={tr("طلبيات متأخرة")} value={String(kpis.late_orders || 0)} hint={tr("مفتوحة وتجاوزت تاريخ التسليم")} icon={AlertTriangle} tone="bg-rose-100 text-rose-700" />
           </div>
 
@@ -131,7 +131,7 @@ export function OrderReports() {
                       <XAxis dataKey="month" fontSize={11} />
                       <YAxis fontSize={11} />
                       <Tooltip formatter={(value: any) => [money(value), "القيمة"]} />
-                      <Bar dataKey="value" fill="#10b981" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="value" fill="var(--color-emerald-500)" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

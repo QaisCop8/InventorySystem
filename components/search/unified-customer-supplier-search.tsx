@@ -265,7 +265,7 @@ const UnifiedCustomerSupplierSearch = ({
       <div className="flex items-start justify-between">
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-2">
-            <User className="h-4 w-4 text-blue-600" />
+            <User className="h-4 w-4 text-emerald-700" />
             <h3 className="search-result-title">{customer.customer_name}</h3>
             <Badge className={`search-badge ${customer.status === "نشط" ? "active" : "inactive"}`}>
               {customer.status}

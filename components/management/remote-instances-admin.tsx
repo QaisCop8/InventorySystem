@@ -76,12 +76,12 @@ export function RemoteInstancesAdmin() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-white p-4 shadow-sm">
         <div className="min-w-0 flex-1">
-          <h2 className="flex items-center gap-2 text-base font-bold text-slate-800"><Server className="h-5 w-5 text-violet-600" />{tr("الخوادم المحلية")}</h2>
+          <h2 className="flex items-center gap-2 text-base font-bold text-slate-800"><Server className="h-5 w-5 text-emerald-700" />{tr("الخوادم المحلية")}</h2>
           <p className="mt-1 text-xs text-slate-500">{tr("عملاء التثبيت على خادم محلي: يظهر هنا اتصالهم ومن يعمل الآن، وتصل رسائلهم إلى بريد الرسائل والبريد الإلكتروني. بلا إنترنت يعمل خادم العميل عادياً وتُرسل الرسائل لاحقاً.")}</p>
           <p className="mt-1 text-xs font-semibold text-slate-600">{tr("{0} من {1} متصل · {2} مستخدم يعمل الآن", onlineCount, rows.length, usersOnline)}</p>
         </div>
         <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("اسم العميل / الخادم")} className="w-60" />
-        <Button onClick={() => void create()} disabled={!name.trim() || busy === -1} className="gap-1 bg-violet-600 text-white hover:bg-violet-700">{busy === -1 ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}{tr("إضافة خادم")}</Button>
+        <Button onClick={() => void create()} disabled={!name.trim() || busy === -1} className="gap-1 bg-emerald-700 text-white hover:bg-emerald-800">{busy === -1 ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}{tr("إضافة خادم")}</Button>
         <Button variant="outline" onClick={() => { setLoading(true); void load() }} className="gap-1"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /></Button>
       </div>
 
@@ -98,7 +98,7 @@ export function RemoteInstancesAdmin() {
       )}
 
       {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
-      {loading && !rows.length ? <div className="flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-violet-600" /></div>
+      {loading && !rows.length ? <div className="flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-emerald-700" /></div>
         : !rows.length ? <div className="rounded-xl border border-dashed p-10 text-center text-sm text-slate-500">{tr("لا توجد خوادم محلية بعد — أضف خادماً وضع مفتاحه على خادم العميل.")}</div>
         : <div className="grid gap-3 lg:grid-cols-2">
           {rows.map((row) => {

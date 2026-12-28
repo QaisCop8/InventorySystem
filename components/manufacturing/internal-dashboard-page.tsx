@@ -104,15 +104,15 @@ export default function InternalDashboardPage() {
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={(data?.trend || []).map((row) => ({ ...row, label: row.day.slice(5) }))} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
               <defs>
-                <linearGradient id="imCreated" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#0ea5e9" stopOpacity={0.35} /><stop offset="100%" stopColor="#0ea5e9" stopOpacity={0} /></linearGradient>
-                <linearGradient id="imCompleted" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#10b981" stopOpacity={0.35} /><stop offset="100%" stopColor="#10b981" stopOpacity={0} /></linearGradient>
+                <linearGradient id="imCreated" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#94a3b8" stopOpacity={0.35} /><stop offset="100%" stopColor="#94a3b8" stopOpacity={0} /></linearGradient>
+                <linearGradient id="imCompleted" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-emerald-500)" stopOpacity={0.35} /><stop offset="100%" stopColor="var(--color-emerald-500)" stopOpacity={0} /></linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
               <XAxis dataKey="label" tick={{ fontSize: 11 }} />
               <YAxis allowDecimals={false} tick={{ fontSize: 11 }} domain={[0, (max: number) => Math.max(2, max)]} />
               <Tooltip formatter={(value: any, name: any) => [value, name === "created" ? "طلبات جديدة" : "طلبات مكتملة"]} />
-              <Area type="monotone" dataKey="created" stroke="#0ea5e9" fill="url(#imCreated)" strokeWidth={2} />
-              <Area type="monotone" dataKey="completed" stroke="#10b981" fill="url(#imCompleted)" strokeWidth={2} />
+              <Area type="monotone" dataKey="created" stroke="#94a3b8" fill="url(#imCreated)" strokeWidth={2} />
+              <Area type="monotone" dataKey="completed" stroke="var(--color-emerald-500)" fill="url(#imCompleted)" strokeWidth={2} />
             </AreaChart>
           </ResponsiveContainer>
         </div>

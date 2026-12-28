@@ -267,7 +267,7 @@ export default function VoucherBookPermissions() {
               <select
                 value={selectedUserId ?? ""}
                 onChange={(e) => setSelectedUserId(e.target.value ? Number(e.target.value) : null)}
-                className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200"
               >
                 <option value="">{tr("اختر")}</option>
                 {users.map((u) => (
@@ -327,7 +327,7 @@ export default function VoucherBookPermissions() {
               <select
                 value={pickerDefaultBook ?? ""}
                 onChange={(e) => setDefaultBook(e.target.value === "" ? null : Number(e.target.value))}
-                className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200"
               >
                 {(pickerRow?.books || []).map((book) => (
                   <option key={book.id} value={book.id}>
@@ -353,7 +353,7 @@ export default function VoucherBookPermissions() {
                     type="button"
                     onClick={() => toggleBook(book.id)}
                     className={`flex w-full items-center justify-between px-3 py-1.5 text-sm ${
-                      selected ? "bg-sky-500 text-white" : "bg-white text-slate-700 hover:bg-slate-50"
+                      selected ? "bg-emerald-700 text-white" : "bg-white text-slate-700 hover:bg-slate-50"
                     }`}
                   >
                     {book.name}
@@ -394,7 +394,7 @@ export default function VoucherBookPermissions() {
               <select
                 value={copyFromUserId ?? ""}
                 onChange={(e) => setCopyFromUserId(e.target.value ? Number(e.target.value) : null)}
-                className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200"
               >
                 <option value="">{tr("اختر")}</option>
                 {users.filter((u) => u.id !== selectedUserId).map((u) => (

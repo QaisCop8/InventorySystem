@@ -17,7 +17,7 @@ export default function TaskOrdersAdminPage() {
       {isAdmin ? (
         <TaskAdmin />
       ) : (
-        <div className="rounded-2xl border border-red-100 bg-red-50 p-10 text-center text-red-700">{tr("هذه الصفحة متاحة لمدير النظام فقط")}</div>
+        <div className="tko tko-empty tko-late">{tr("هذه الصفحة متاحة لمدير النظام فقط")}</div>
       )}
     </div>
   )

@@ -40,7 +40,7 @@ const STATUS_OPTIONS: ReportOption[] = [
   { id: 3, name: "مُسلَّمة", code: "handed_over" } as any, { id: 4, name: "مغلقة", code: "closed" } as any,
 ]
 const STATUS_LABEL: Record<string, string> = { open: tr("مفتوحة"), handover_pending: tr("بانتظار الاستلام"), handed_over: tr("مُسلَّمة"), closed: tr("مغلقة") }
-const STATUS_TONE: Record<string, string> = { open: "bg-sky-100 text-sky-700", handover_pending: "bg-amber-100 text-amber-700", handed_over: "bg-emerald-100 text-emerald-700", closed: "bg-slate-200 text-slate-700" }
+const STATUS_TONE: Record<string, string> = { open: "bg-emerald-700 text-white", handover_pending: "bg-amber-100 text-amber-700", handed_over: "bg-emerald-100 text-emerald-700", closed: "bg-slate-200 text-slate-700" }
 const METHOD_LABEL: Record<string, string> = { cash: tr("نقدي"), card: tr("بطاقات"), cheque: tr("شيكات"), cheques: tr("شيكات"), credit: tr("ذمم"), account: tr("ذمم"), voucher: tr("قسائم"), gift_card: tr("بطاقات الهدايا"), aid_voucher: tr("قسائم المساعدة"), loyalty_points: tr("النقاط الذهبية") }
 const MOVEMENT_LABEL: Record<string, string> = { opening: tr("فتح الوردية"), receive: tr("استلام العهدة"), sale: tr("بيع"), refund: tr("مردود"), cash_in: tr("إيداع"), cash_out: tr("سحب"), handover: tr("تسليم العهدة"), close: tr("إغلاق الوردية") }
 const money = (value: unknown) => Number(value || 0).toLocaleString("en-US", amountFractionOptions())

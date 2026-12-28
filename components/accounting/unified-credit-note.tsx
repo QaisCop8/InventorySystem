@@ -477,7 +477,7 @@ export default function UnifiedCreditNote({
             type="button"
             aria-label={tr("إغلاق")}
             onClick={() => guardedAction(() => onOpenChange(false))}
-            className="universal-dialog-close absolute end-[14px] top-[10px] z-[100] inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-slate-900 shadow-lg ring-1 ring-slate-200 transition-opacity hover:opacity-80 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:ring-offset-2"
+            className="universal-dialog-close absolute end-[14px] top-[10px] z-[100] inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-slate-900 shadow-lg ring-1 ring-slate-200 transition-opacity hover:opacity-80 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2"
           >
             <X className="h-4 w-4" />
           </button>

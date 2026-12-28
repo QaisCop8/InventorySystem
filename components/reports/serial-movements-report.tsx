@@ -192,7 +192,7 @@ export function SerialMovementsReport() {
 
       {error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-700">{error}</div>}
 
-      <div className="overflow-hidden rounded-2xl border bg-white shadow-sm">
+      <div className="overflow-hidden rounded-xl border bg-white shadow-sm">
         <ReportGrid rows={rows} exportFileName={tr("تقرير الأرقام التسلسلية")} onRowDoubleClick={(row: any) => void showMovements(row)}
             columns={[
               { key: "product_code", label: tr("رقم الصنف"), width: 130 },
@@ -200,7 +200,7 @@ export function SerialMovementsReport() {
               { key: "serial", label: tr("الرقم التسلسلي"), width: 170 },
               { key: "state", label: tr("الحالة"), width: 120, value: (row: any) => serialState(row).label, render: (row: any) => { const state = serialState(row); return <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${state.className}`}>{state.label}</span> } },
               { key: "store", label: tr("المستودع"), width: 130, value: (row: any) => row.last_voucher_id != null && row.in_stock ? row.store_name || "" : "" },
-              { key: "last_vch", label: tr("آخر حركة"), width: 170, value: (row: any) => row.last_voucher_id ? `${row.last_vch_type_name || ""} ${row.last_vch_code}` : "", render: (row: any) => row.last_voucher_id ? <button className="text-start" onClick={(event) => { event.stopPropagation(); openVoucher(row.last_voucher_id, row.last_vch_type) }}><span className="text-xs text-muted-foreground">{row.last_vch_type_name || "-"} </span><span className="font-mono font-bold text-blue-700 underline">{row.last_vch_code}</span></button> : "-" },
+              { key: "last_vch", label: tr("آخر حركة"), width: 170, value: (row: any) => row.last_voucher_id ? `${row.last_vch_type_name || ""} ${row.last_vch_code}` : "", render: (row: any) => row.last_voucher_id ? <button className="text-start" onClick={(event) => { event.stopPropagation(); openVoucher(row.last_voucher_id, row.last_vch_type) }}><span className="text-xs text-muted-foreground">{row.last_vch_type_name || "-"} </span><span className="font-mono font-bold text-emerald-700 underline">{row.last_vch_code}</span></button> : "-" },
               { key: "last_vch_date", label: tr("تاريخ آخر حركة"), width: 120, value: (row: any) => dateOnly(row.last_vch_date) },
               { key: "movements_count", label: tr("عدد الحركات"), type: "number", decimals: 0, width: 100 },
               { key: "actions", label: tr("الحركات"), width: 110, render: (row: any) => <Button size="sm" variant="outline" className="h-7 gap-1.5 border-emerald-200 text-emerald-700 hover:bg-emerald-50" onClick={(event) => { event.stopPropagation(); void showMovements(row) }}><History className="h-3.5 w-3.5" />{tr("الحركات")}</Button> },
@@ -221,7 +221,7 @@ export function SerialMovementsReport() {
           </DialogHeader>
           {selected && (
             <div className="space-y-4">
-              <div className="grid gap-3 rounded-2xl bg-emerald-50 p-4 text-sm sm:grid-cols-3">
+              <div className="grid gap-3 rounded-xl bg-emerald-50 p-4 text-sm sm:grid-cols-3">
                 <div>
                   {tr("الصنف: ")}<b>{selected.product_code} — {selected.product_name}</b>
                 </div>
@@ -241,7 +241,7 @@ export function SerialMovementsReport() {
                   rowClassName={(movement: any) => Number(movement.status) === 3 ? "report-row-muted" : undefined}
                   columns={[
                     { key: "vch_type_name", label: tr("نوع السند"), width: 140, value: (m: any) => m.vch_type_name || m.vch_type },
-                    { key: "vch_code", label: tr("رقم السند"), width: 130, render: (m: any) => <button className="font-mono font-bold text-blue-700 underline" onClick={() => openVoucher(m.voucher_id, m.vch_type)}>{m.vch_code}</button> },
+                    { key: "vch_code", label: tr("رقم السند"), width: 130, render: (m: any) => <button className="font-mono font-bold text-emerald-700 underline" onClick={() => openVoucher(m.voucher_id, m.vch_type)}>{m.vch_code}</button> },
                     { key: "vch_date", label: tr("التاريخ"), width: 110, value: (m: any) => dateOnly(m.vch_date) },
                     { key: "direction", label: tr("الحركة"), width: 90, value: (m: any) => m.in_stock ? tr("دخول") : tr("خروج") },
                     { key: "store_name", label: tr("المستودع"), width: 130 },

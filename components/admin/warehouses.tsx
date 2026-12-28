@@ -173,7 +173,7 @@ export default function Warehouses() {
         { label: tr("المستودعات المتوقفة"), value: stoppedWarehouses },
       ]} />
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-950">
+      <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-950">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <div className="relative min-w-[220px] flex-1">
             <Search className="absolute start-3 top-2.5 h-4 w-4 text-muted-foreground" />

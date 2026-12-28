@@ -143,9 +143,9 @@ export function MessageTemplates() {
 
   const getCategoryBadge = (category: string) => {
     const colors: Record<string, string> = {
-      inventory: "bg-blue-100 text-blue-800",
+      inventory: "bg-slate-100 text-slate-800",
       orders: "bg-green-100 text-green-800",
-      customers: "bg-purple-100 text-purple-800",
+      customers: "bg-slate-100 text-slate-800",
       general: "bg-gray-100 text-gray-800",
     }
     return <Badge className={colors[category] || colors.general}>{category}</Badge>
