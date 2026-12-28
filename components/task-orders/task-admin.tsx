@@ -16,7 +16,8 @@ import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
-import { Plus, Trash2, Loader2, Save, Users, Search, Pencil, GitBranch, Building2, UserRoundCheck, RefreshCw } from "lucide-react"
+import { Plus, Trash2, Loader2, Save, Users, Search, Pencil, GitBranch, RefreshCw } from "lucide-react"
+import { VoucherStats } from "@/components/common/voucher-list-shell"
 import type { AppUser, TaskSection, TaskStepType, TaskWorkflow } from "./types"
 import ItemGroupSearch, { type ItemGroupRecord } from "./item-group-search"
 
@@ -99,17 +100,13 @@ export function TaskAdmin() {
 
   return (
     <div dir={appDir()} className="w-full space-y-5">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Card className="border-indigo-100 bg-gradient-to-br from-white to-indigo-50/70"><CardContent className="flex items-center gap-3 p-4"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600 text-white"><Building2 className="h-5 w-5" /></span><div><div className="text-2xl font-bold text-slate-900">{sections.length}</div><div className="text-xs text-slate-500">{tr("أقسام العمل")}</div></div></CardContent></Card>
-        <Card className="border-violet-100 bg-gradient-to-br from-white to-violet-50/70"><CardContent className="flex items-center gap-3 p-4"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-600 text-white"><GitBranch className="h-5 w-5" /></span><div><div className="text-2xl font-bold text-slate-900">{workflows.length}</div><div className="text-xs text-slate-500">{tr("مسارات سير العمل")}</div></div></CardContent></Card>
-        <Card className="border-emerald-100 bg-gradient-to-br from-white to-emerald-50/70"><CardContent className="flex items-center gap-3 p-4"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-600 text-white"><UserRoundCheck className="h-5 w-5" /></span><div><div className="text-2xl font-bold text-slate-900">{sections.reduce((total, section) => total + section.members.length, 0)}</div><div className="text-xs text-slate-500">{tr("الأعضاء المعيّنون")}</div></div></CardContent></Card>
-      </div>
+      <VoucherStats stats={[{ label: tr("أقسام العمل"), value: sections.length }, { label: tr("مسارات سير العمل"), value: workflows.length }, { label: tr("الأعضاء المعيّنون"), value: sections.reduce((total, section) => total + section.members.length, 0) }]} />
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <div className="flex flex-col gap-3 rounded-2xl border bg-white p-3 shadow-sm sm:flex-row sm:items-center sm:justify-between">
           <TabsList className="grid h-auto w-full grid-cols-3 rounded-xl bg-slate-100 p-1 sm:w-[620px]">
-            <TabsTrigger value="sections" className="gap-2 rounded-lg py-2.5 data-[state=active]:bg-white data-[state=active]:text-indigo-700 data-[state=active]:shadow-sm"><Users className="h-4 w-4" />{tr("الأقسام والأعضاء")}</TabsTrigger>
+            <TabsTrigger value="sections" className="gap-2 rounded-lg py-2.5 data-[state=active]:bg-white data-[state=active]:text-emerald-700 data-[state=active]:shadow-sm"><Users className="h-4 w-4" />{tr("الأقسام والأعضاء")}</TabsTrigger>
             <TabsTrigger value="step-types" className="gap-2 rounded-lg py-2.5">{tr("انواع الخطوات")}</TabsTrigger>
-            <TabsTrigger value="workflows" className="gap-2 rounded-lg py-2.5 data-[state=active]:bg-white data-[state=active]:text-violet-700 data-[state=active]:shadow-sm"><GitBranch className="h-4 w-4" />{tr("مخطط سير العمل")}</TabsTrigger>
+            <TabsTrigger value="workflows" className="gap-2 rounded-lg py-2.5 data-[state=active]:bg-white data-[state=active]:text-emerald-700 data-[state=active]:shadow-sm"><GitBranch className="h-4 w-4" />{tr("مخطط سير العمل")}</TabsTrigger>
           </TabsList>
           <Button variant="outline" size="sm" onClick={() => void loadAll()}><RefreshCw className="me-2 h-4 w-4" />{tr("تحديث البيانات")}</Button>
         </div>
@@ -245,17 +242,14 @@ function SectionsAdmin({
   }
 
   return (
-    <Card className="flex min-h-[calc(100vh-260px)] flex-col overflow-visible border-indigo-100 bg-gradient-to-b from-indigo-50/40 to-white shadow-md">
+    <Card className="flex min-h-[calc(100vh-260px)] flex-col overflow-visible shadow-none">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-400 to-purple-600 text-white shadow-sm">
-            <Users className="h-4 w-4" />
-          </span>
           {tr("الأقسام وأعضاؤها")}
         </CardTitle>
       </CardHeader>
       <CardContent className="flex-1 space-y-4 overflow-visible">
-        <div className="flex flex-wrap gap-2 rounded-xl border border-indigo-100 bg-white/70 p-3">
+        <div className="flex flex-wrap gap-2 rounded-xl border border-emerald-100 bg-white/70 p-3">
           <div className="invoice-currency-dropdown-wrap w-72">
             <PrimeDropdown
               value={departmentId}
@@ -285,7 +279,7 @@ function SectionsAdmin({
           {sections.map((section) => (
             <div
               key={section.id}
-              className="rounded-xl border border-s-4 border-slate-200 border-s-indigo-400 bg-white p-3 shadow-sm transition-shadow hover:shadow-md"
+              className="rounded-xl border border-s-4 border-slate-200 border-s-emerald-400 bg-white p-3 shadow-sm transition-shadow hover:shadow-md"
             >
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <div className="font-semibold text-slate-800">
@@ -318,7 +312,7 @@ function SectionsAdmin({
                 {section.members.map((m) => (
                   <div key={m.id} className="flex items-center justify-between text-sm">
                     <span>
-                      {m.full_name} {m.is_manager && <Badge className="ms-1 bg-indigo-50 text-indigo-700 border-indigo-200">{tr("مدير القسم")}</Badge>}
+                      {m.full_name} {m.is_manager && <Badge className="ms-1 bg-emerald-50 text-emerald-700 border-emerald-200">{tr("مدير القسم")}</Badge>}
                     </span>
                     <Button size="icon" variant="ghost" onClick={() => removeMember(section.id, m.user_id)}>
                       <Trash2 className="h-3.5 w-3.5 text-red-500" />
@@ -670,7 +664,7 @@ function WorkflowsAdmin({
                 key={w.id}
                 onClick={() => setSelectedWorkflowId(w.id)}
                 className={`w-full cursor-pointer rounded-md border p-2 text-start text-sm ${
-                  selectedWorkflowId === w.id ? "border-blue-400 bg-blue-50" : "border-slate-200 hover:bg-slate-50"
+                  selectedWorkflowId === w.id ? "border-emerald-400 bg-emerald-50" : "border-slate-200 hover:bg-slate-50"
                 }`}
               >
                 <div className="flex items-center justify-between">

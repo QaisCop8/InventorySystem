@@ -116,7 +116,7 @@ export default function AluReports() {
           <div className="space-y-1.5"><Label>{tr("من تاريخ")}</Label><Input type="date" dir="ltr" value={from} onChange={(event) => setFrom(event.target.value)} className="w-44 max-w-full rounded-xl" /></div>
           <div className="space-y-1.5"><Label>{tr("إلى تاريخ")}</Label><Input type="date" dir="ltr" value={to} onChange={(event) => setTo(event.target.value)} className="w-44 max-w-full rounded-xl" /></div>
         </>}
-        <Button data-report-apply onClick={() => void load()} disabled={loading} className="rounded-xl bg-gradient-to-l from-teal-600 to-emerald-600">
+        <Button data-report-apply onClick={() => void load()} disabled={loading} className="rounded-xl">
           {loading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <RefreshCw className="me-2 h-4 w-4" />}{tr("عرض")}
         </Button>
         {current.dated && <p className="text-xs text-muted-foreground">{tr(view === "projects" ? "الفترة على تاريخ إنشاء المشروع" : view === "production" ? "الفترة على تاريخ إنشاء الأمر" : view === "cutting" ? "الفترة على تاريخ تنفيذ القص" : "الفترة على تاريخ البلاغ")}</p>}

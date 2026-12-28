@@ -585,7 +585,7 @@ export default function VirtualAccounts() {
       </section>
 
       <Card className="w-full overflow-hidden border-slate-200 shadow-sm">
-        <CardHeader className="border-b border-slate-200 bg-gradient-to-l from-teal-50 to-sky-50 px-6 py-5 dark:from-slate-900 dark:to-slate-900">
+        <CardHeader className="border-slate-200 px-6 py-5 border-b bg-card text-card-foreground">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <CardTitle className="text-lg text-slate-900 dark:text-slate-100">{tr("حسابات الصناديق والبنوك الافتراضية")}</CardTitle>
@@ -732,10 +732,9 @@ export default function VirtualAccounts() {
 
 function SectionHeading({ icon: Icon, title, description }: { icon: typeof Wallet; title: string; description?: string }) {
   return (
-    <div className="flex items-center gap-3 border-b border-slate-200 bg-gradient-to-l from-emerald-50 to-teal-50/40 px-4 py-3 sm:px-6 dark:border-slate-800 dark:from-slate-900 dark:to-slate-900">
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm"><Icon className="h-4 w-4" /></span>
+    <div className="flex items-center gap-3 border-slate-200 px-4 py-3 sm:px-6 dark:border-slate-800 border-b bg-card text-card-foreground">
       <div>
-        <h3 className="text-sm font-extrabold text-slate-800 sm:text-base dark:text-slate-100">{title}</h3>
+        <h3 className="text-sm font-bold text-slate-800 sm:text-base dark:text-slate-100">{title}</h3>
         {description && <p className="text-xs text-slate-500">{description}</p>}
       </div>
     </div>

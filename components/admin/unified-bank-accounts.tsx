@@ -3,7 +3,7 @@
 import { tr, appDir } from "@/lib/i18n"
 import NativeSelect from "@/components/common/native-select"
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { BookOpen, Building2, CalendarClock, ChevronDown, Hash, Landmark, Loader2, Percent, Search, Settings, Wand2, type LucideIcon } from "lucide-react"
+import { BookOpen, Building2, CalendarClock, ChevronDown, Hash, Loader2, Percent, Search, Settings, Wand2, type LucideIcon } from "lucide-react"
 import BankAccountsAutoSettings from "@/components/admin/bank-accounts-auto-settings"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -387,7 +387,6 @@ export default function UnifiedBankAccounts({
             <DialogHeader className="mb-4 space-y-0">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-sky-500 text-white shadow-sm"><Landmark className="h-5 w-5" /></span>
                   <div className="min-w-0 text-start">
                     <DialogTitle className="text-lg font-bold">{form.id > 0 ? tr("تعديل حساب البنك") : tr("إضافة حساب بنك جديد")}</DialogTitle>
                     <p className="truncate text-xs text-muted-foreground">

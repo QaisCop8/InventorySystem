@@ -1,0 +1,12 @@
+Out of stock
+Negative balance
+Choose one item to see its movement
+Choose one item, then press Show results
+Balances, movement, batches and expiry dates from posted vouchers
+Used for item movement only
+Movement of one item in the period
+Double-click an item to see its movement
+Items that have a batch number or an expiry date
+The file could not be exported
+The item reports could not be loaded
+Items with a negative balance

@@ -448,7 +448,7 @@ function FuelDefinitions({ resource }: { resource: Resource }) {
           <div className="flex h-48 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed bg-card/50 text-center">
             <span className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"><Icon className="h-6 w-6" /></span>
             <p className="text-sm text-muted-foreground">{rows.length ? tr("لا توجد نتائج") : tr("لا توجد بيانات")}</p>
-            {!rows.length && canCreate && <Button size="sm" onClick={() => void openForm()} className="rounded-xl bg-gradient-to-l from-teal-600 to-emerald-600"><Plus className="me-1 h-4 w-4" />{config.addLabel}</Button>}
+            {!rows.length && canCreate && <Button size="sm" onClick={() => void openForm()} className="rounded-xl"><Plus className="me-1 h-4 w-4" />{config.addLabel}</Button>}
           </div>
         ) : (
           <>

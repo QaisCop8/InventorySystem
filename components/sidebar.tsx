@@ -8,77 +8,7 @@ import { NoonMark } from "@/components/brand/noon-logo"
 import { useTransactionSectionAccess } from "@/components/auth/transaction-access-gate"
 import { useCompanyModuleAccess } from "@/components/auth/use-company-modules"
 import { cn } from "@/lib/utils"
-import {
-  LayoutDashboard,
-  Users,
-  ShoppingCart,
-  FileText,
-  Settings,
-  ChevronDown,
-  ChevronRight,
-  Package,
-  Truck,
-  BarChart3,
-  DollarSign,
-  UserCheck,
-  Printer,
-  Shield,
-  Database,
-  Palette,
-  GitBranch,
-  Building,
-  MapPin,
-  Archive,
-  TrendingUp,
-  Unlock,
-  Sparkles,
-  Lightbulb,
-  MailOpen,
-  ListChecks,
-  DatabaseZap,
-  SendHorizontal,
-  Landmark,
-  Hospital,
-  Stethoscope,
-  HeartPulse,
-  FlaskConical,
-  ScanLine,
-  ClipboardPlus,
-  Car,
-  IdCard,
-  Wallet,
-  Receipt,
-  ArrowDownCircle,
-  ArrowUpCircle,
-  CreditCard,
-  BookOpen,
-  FilePlus2,
-  FileMinus2,
-  ArrowLeftRight,
-  WalletCards,
-  KanbanSquare,
-  PackageCheck,
-  GitMerge,
-  Activity,
-  Grid3x3,
-  Megaphone,
-  Wrench,
-  ClipboardCheck,
-  CheckCircle2,
-  Clock3,
-  CalendarDays,
-  Settings2,
-  BriefcaseBusiness,
-  Store,
-  UtensilsCrossed,
-  LayoutGrid,
-  Search,
-  X,
-  PanelRightClose,
-  PanelRightOpen,
-  PanelTop,
-  PanelRight,
-  LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Check, Container, Medal, Hammer, Route, Smartphone, Gift, UsersRound, BedDouble, Pill, Siren, CalendarClock, Baby, Waves, Accessibility, ListOrdered, ShieldCheck, ShieldAlert, FileHeart, SmilePlus, Cable, ShieldPlus, Building2, GraduationCap, Tags, BedSingle, Award, HelpCircle, Boxes, Handshake, UserPlus, CalendarCheck } from "lucide-react"
+import { LayoutDashboard, Users, ShoppingCart, FileText, Settings, ChevronDown, Package, Truck, BarChart3, DollarSign, UserCheck, Printer, Shield, Palette, Building, MapPin, Archive, TrendingUp, Unlock, Sparkles, Lightbulb, MailOpen, ListChecks, DatabaseZap, SendHorizontal, Landmark, Hospital, Stethoscope, HeartPulse, FlaskConical, ScanLine, ClipboardPlus, Car, IdCard, Wallet, Receipt, ArrowDownCircle, ArrowUpCircle, CreditCard, BookOpen, FilePlus2, FileMinus2, ArrowLeftRight, WalletCards, KanbanSquare, PackageCheck, GitMerge, Activity, Grid3x3, Megaphone, Wrench, ClipboardCheck, CheckCircle2, Clock3, CalendarDays, Settings2, BriefcaseBusiness, Store, UtensilsCrossed, LayoutGrid, Search, X, PanelRightClose, PanelRightOpen, PanelTop, PanelRight, LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Check, Container, Medal, Hammer, Route, Smartphone, Gift, UsersRound, BedDouble, Pill, Siren, CalendarClock, Baby, Waves, Accessibility, ListOrdered, ShieldCheck, ShieldAlert, FileHeart, SmilePlus, Cable, ShieldPlus, Building2, GraduationCap, Tags, BedSingle, Award, HelpCircle, Boxes, Handshake, UserPlus, CalendarCheck } from "lucide-react"
 import { useMenuTheme, isDarkColor } from "@/contexts/menu-theme-context"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { useSavingLock } from "@/lib/saving-lock"
@@ -1191,7 +1121,7 @@ export function Sidebar({
       >
         {/* الهوية */}
         <div className={cn("flex shrink-0 items-center gap-3 border-b border-slate-100 dark:border-white/10", isOpen ? "px-4 py-4" : "flex-col px-2 py-4")}>
-          <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 shadow-md shadow-emerald-600/20">
+          <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-emerald-600">
             {companyLogo ? (
               <img src={companyLogo} alt={companyName} className="h-full w-full bg-white object-contain p-1" />
             ) : (
@@ -1494,7 +1424,7 @@ export function HorizontalMenu({ activeSection, onSectionChange }: HorizontalMen
         title={savingLocked ? tr("جارٍ حفظ السند، يرجى الانتظار") : undefined}
       >
         <div className="flex shrink-0 items-center gap-2 pe-2" title={companyName}>
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-emerald-600">
             {companyLogo ? <img src={companyLogo} alt={companyName} className="h-full w-full bg-white object-contain p-0.5" /> : <NoonMark className="h-full w-full" />}
           </div>
         </div>

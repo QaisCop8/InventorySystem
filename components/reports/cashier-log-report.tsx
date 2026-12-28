@@ -144,7 +144,7 @@ export function CashierLogReport({ reportType = "followup", enableInvoiceLinks =
           <RefreshCcw className="me-2 h-4 w-4" />
           {tr("مسح الفلاتر")}
         </Button>
-        <Button data-report-apply onClick={() => void load()} disabled={loading} className="min-w-36 rounded-xl bg-gradient-to-l from-teal-600 to-emerald-600 text-white shadow-lg shadow-teal-600/20 hover:from-teal-700 hover:to-emerald-700">
+        <Button data-report-apply onClick={() => void load()} disabled={loading} className="min-w-36 rounded-xl">
           <Search className="me-2 h-4 w-4" />
           {tr("عرض النتائج")}
         </Button>

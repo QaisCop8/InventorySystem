@@ -71,17 +71,17 @@ const FILE_ACTIONS: { key: FileAction; label: string; tone: string }[] = [
   { key: "delete", label: FILE_ACTION_LABELS.delete, tone: "rose" },
 ]
 const toneClasses: Record<string, { on: string; soft: string; text: string }> = {
-  sky: { on: "bg-sky-100 border-sky-300 text-sky-700 dark:bg-sky-500/20 dark:border-sky-500/40 dark:text-sky-200", soft: "bg-sky-50", text: "text-sky-700" },
+  sky: { on: "bg-slate-200 border-slate-400 text-slate-800 dark:bg-slate-600/40 dark:border-slate-500 dark:text-slate-100", soft: "bg-slate-50", text: "text-slate-700" },
   emerald: { on: "bg-emerald-100 border-emerald-300 text-emerald-700 dark:bg-emerald-500/20 dark:border-emerald-500/40 dark:text-emerald-200", soft: "bg-emerald-50", text: "text-emerald-700" },
   amber: { on: "bg-amber-100 border-amber-300 text-amber-700 dark:bg-amber-500/20 dark:border-amber-500/40 dark:text-amber-200", soft: "bg-amber-50", text: "text-amber-700" },
   rose: { on: "bg-rose-100 border-rose-300 text-rose-700 dark:bg-rose-500/20 dark:border-rose-500/40 dark:text-rose-200", soft: "bg-rose-50", text: "text-rose-700" },
-  violet: { on: "bg-violet-100 border-violet-300 text-violet-700 dark:bg-violet-500/20 dark:border-violet-500/40 dark:text-violet-200", soft: "bg-violet-50", text: "text-violet-700" },
+  violet: { on: "bg-emerald-200 border-emerald-500 text-emerald-900 dark:bg-emerald-500/30 dark:border-emerald-500/60 dark:text-emerald-100", soft: "bg-emerald-50", text: "text-emerald-800" },
   teal: { on: "bg-teal-100 border-teal-300 text-teal-700 dark:bg-teal-500/20 dark:border-teal-500/40 dark:text-teal-200", soft: "bg-teal-50", text: "text-teal-700" },
 }
 
-const VOUCHER_SECTIONS: { title: string; icon: any; gradient: string; vouchers: { name: string; icon: any }[] }[] = [
+const VOUCHER_SECTIONS: { title: string; icon: any; vouchers: { name: string; icon: any }[] }[] = [
   {
-    title: tr("المبيعات"), icon: ShoppingCart, gradient: "from-emerald-600 to-teal-600",
+    title: tr("المبيعات"), icon: ShoppingCart,
     vouchers: [
       { name: "طلبية مبيعات", icon: FileText },
       { name: "فاتورة مبيعات", icon: Receipt },
@@ -94,7 +94,7 @@ const VOUCHER_SECTIONS: { title: string; icon: any; gradient: string; vouchers: 
     ],
   },
   {
-    title: tr("المشتريات"), icon: ShoppingBag, gradient: "from-sky-600 to-indigo-600",
+    title: tr("المشتريات"), icon: ShoppingBag,
     vouchers: [
       { name: "طلبية مشتريات", icon: FileText },
       { name: "فاتورة مشتريات", icon: Receipt },
@@ -103,7 +103,7 @@ const VOUCHER_SECTIONS: { title: string; icon: any; gradient: string; vouchers: 
     ],
   },
   {
-    title: tr("المخزون"), icon: Boxes, gradient: "from-amber-600 to-orange-600",
+    title: tr("المخزون"), icon: Boxes,
     vouchers: [
       { name: "سند إدخال بضاعة", icon: PackagePlus },
       { name: "سند إخراج بضاعة", icon: PackageMinus },
@@ -113,7 +113,7 @@ const VOUCHER_SECTIONS: { title: string; icon: any; gradient: string; vouchers: 
     ],
   },
   {
-    title: tr("المالية والمحاسبة"), icon: Wallet, gradient: "from-violet-600 to-fuchsia-600",
+    title: tr("المالية والمحاسبة"), icon: Wallet,
     vouchers: [
       { name: "سند قبض", icon: Wallet },
       { name: "سند صرف", icon: Wallet },
@@ -125,9 +125,9 @@ const VOUCHER_SECTIONS: { title: string; icon: any; gradient: string; vouchers: 
   },
 ]
 
-const FILE_SECTIONS: { title: string; icon: any; gradient: string; families: { family: FileFamily; icon: any }[] }[] = [
+const FILE_SECTIONS: { title: string; icon: any; families: { family: FileFamily; icon: any }[] }[] = [
   {
-    title: tr("الأشخاص والجهات"), icon: Users, gradient: "from-emerald-600 to-teal-600",
+    title: tr("الأشخاص والجهات"), icon: Users,
     families: [
       { family: "customers", icon: Users },
       { family: "suppliers", icon: Truck },
@@ -136,15 +136,15 @@ const FILE_SECTIONS: { title: string; icon: any; gradient: string; families: { f
     ],
   },
   {
-    title: tr("الأصناف والخدمات"), icon: Boxes, gradient: "from-amber-600 to-orange-600",
+    title: tr("الأصناف والخدمات"), icon: Boxes,
     families: [{ family: "items", icon: Boxes }, { family: "services", icon: FileText }],
   },
   {
-    title: tr("المركبات والسائقون"), icon: Car, gradient: "from-sky-600 to-indigo-600",
+    title: tr("المركبات والسائقون"), icon: Car,
     families: [{ family: "cars", icon: Car }, { family: "drivers", icon: Users }],
   },
   {
-    title: tr("المالية والفروع"), icon: Landmark, gradient: "from-violet-600 to-fuchsia-600",
+    title: tr("المالية والفروع"), icon: Landmark,
     families: [
       { family: "accounts", icon: BookOpen },
       { family: "banks", icon: Landmark },

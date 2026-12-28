@@ -47,9 +47,9 @@ export function InventoryAnalytics() {
   return (
     <div className="space-y-6" dir={appDir()}>
       {/* Header */}
-      <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg p-6 text-white">
+      <div>
         <h1 className="text-2xl font-bold mb-2">{tr("تحليلات المخزون")}</h1>
-        <p className="text-blue-100">{tr("تحليل شامل لحالة المخزون والمبيعات")}</p>
+        <p className="text-sm text-muted-foreground">{tr("تحليل شامل لحالة المخزون والمبيعات")}</p>
       </div>
 
       {/* Key Metrics */}

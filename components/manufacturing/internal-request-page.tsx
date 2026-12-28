@@ -286,14 +286,13 @@ export default function InternalRequestPage() {
     <ConfirmDialogYesNo visible={deleteRequestId !== null} message={tr("هل أنت متأكد من حذف الطلب؟")} onConfirm={() => { const requestId = deleteRequestId; setDeleteRequestId(null); if (requestId !== null) void performDeleteRequest(requestId) }} onCancel={() => setDeleteRequestId(null)} />
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent dir={appDir()} className="txn-labels flex max-h-[min(calc(100%-1.5rem),94dvh)] w-[calc(100vw-1rem)] max-w-5xl flex-col gap-0 overflow-hidden p-0" onPointerDownOutside={(event) => event.preventDefault()} onInteractOutside={(event) => event.preventDefault()}>
-        <div className="bg-gradient-to-l from-emerald-600 to-teal-600 px-5 py-4 text-white">
+        <div className="px-5 py-4 border-b bg-card text-card-foreground">
           <div className="flex items-center gap-3">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/15 ring-1 ring-white/25"><ClipboardCheck className="h-5 w-5" /></span>
             <div className="min-w-0 flex-1 text-start">
-              <DialogTitle className="truncate text-lg font-bold text-white">{selectedRequest ? tr("مشاهدة طلب البضاعة") : editingRequest ? tr("تعديل طلب داخلي") : tr("إضافة طلب داخلي")}</DialogTitle>
-              <DialogDescription className="text-xs text-emerald-50/90">{selectedRequest ? tr("عرض بيانات الطلب وأصنافه") : tr("حدد المستودعات ثم أضف الأصناف بالبحث أو بالباركود")}</DialogDescription>
+              <DialogTitle className="truncate text-lg font-bold">{selectedRequest ? tr("مشاهدة طلب البضاعة") : editingRequest ? tr("تعديل طلب داخلي") : tr("إضافة طلب داخلي")}</DialogTitle>
+              <DialogDescription className="text-xs text-muted-foreground">{selectedRequest ? tr("عرض بيانات الطلب وأصنافه") : tr("حدد المستودعات ثم أضف الأصناف بالبحث أو بالباركود")}</DialogDescription>
             </div>
-            {(selectedRequest || editingRequest) && <span className="me-8 shrink-0 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold ring-1 ring-white/25">{(selectedRequest || editingRequest)?.vch_code}</span>}
+            {(selectedRequest || editingRequest) && <span className="me-8 shrink-0 rounded-full bg-muted px-3 py-1 text-xs font-semibold ring-1 ring-border">{(selectedRequest || editingRequest)?.vch_code}</span>}
           </div>
         </div>
 

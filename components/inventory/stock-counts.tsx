@@ -4,11 +4,11 @@ import { amountFractionOptions } from "@/lib/decimals"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
-  ArrowRight, Barcode, Building2, CheckCircle2, ClipboardCheck, ClipboardList, Download, EyeOff, FileSpreadsheet,
-  Hash, Layers, Lock, Plus, RefreshCw, Ruler, Save, ScanLine, Search, Send, Trash2, Upload, Users, Warehouse, XCircle,
+  ArrowRight, Barcode, CheckCircle2, ClipboardCheck, Download, EyeOff, FileSpreadsheet, Hash, Layers, Lock,
+  Plus, RefreshCw, Ruler, Save, ScanLine, Search, Trash2, Upload, XCircle,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { VoucherListHero } from "@/components/common/voucher-list-shell"
+import { VoucherListHero, VoucherStats } from "@/components/common/voucher-list-shell"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -60,16 +60,16 @@ export type { CountLine, CountSummary }
 type LineEdit = { counted_qty: number | null; counted_pieces: number | null; note: string; text?: string }
 
 export const SESSION_STATUS: Record<number, { label: string; className: string }> = {
-  1: { label: tr("مفتوحة"), className: "bg-sky-100 text-sky-800" },
-  2: { label: tr("منتهية"), className: "bg-emerald-100 text-emerald-800" },
-  3: { label: tr("ملغاة"), className: "bg-slate-200 text-slate-600" },
+  1: { label: tr("مفتوحة"), className: "is-wait" },
+  2: { label: tr("منتهية"), className: "" },
+  3: { label: tr("ملغاة"), className: "is-muted" },
 }
 
 export const STATUS: Record<number, { label: string; className: string }> = {
-  1: { label: tr("قيد الجرد"), className: "bg-sky-100 text-sky-800" },
-  2: { label: tr("منتهي — مراجعة"), className: "bg-amber-100 text-amber-800" },
-  3: { label: tr("معتمد"), className: "bg-emerald-100 text-emerald-800" },
-  4: { label: tr("ملغى"), className: "bg-slate-200 text-slate-600" },
+  1: { label: tr("قيد الجرد"), className: "is-muted" },
+  2: { label: tr("منتهي — مراجعة"), className: "is-wait" },
+  3: { label: tr("معتمد"), className: "" },
+  4: { label: tr("ملغى"), className: "is-late" },
 }
 const today = () => new Date().toISOString().slice(0, 10)
 export const dateOnly = (value?: string | null) => (value ? String(value).slice(0, 10) : "-")
@@ -130,7 +130,6 @@ function StockCountList({ onOpen }: { onOpen: (id: number) => void }) {
 
   return (
     <div className="space-y-5" dir={appDir()}>
-      {/* ترويسة موحّدة مع شاشات النظام (VoucherListHero): العنوان أبيض صراحةً — كان يرث لون العناوين العام فيظهر داكناً */}
       <VoucherListHero
         title={tr("جرد المخازن")}
         subtitle={tr("عدّ فعلي لكل فرع ومستودع بتاريخ قطع — بالدفعات والمقاسات والأرقام التسلسلية — ثم ترحيل الفروقات بسندات تسوية")}
@@ -138,69 +137,62 @@ function StockCountList({ onOpen }: { onOpen: (id: number) => void }) {
         icon={ClipboardCheck}
         addLabel={tr("جرد جديد")}
         onNew={() => setCreating(true)}
-        actions={<button type="button" onClick={() => void load()} disabled={loading} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white transition hover:bg-white/20 focus:outline-none focus:ring-4 focus:ring-white/30 disabled:cursor-not-allowed disabled:opacity-60"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</button>}
+        actions={<button type="button" onClick={() => void load()} disabled={loading}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</button>}
       />
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        {[
-          ["قيد الجرد", totals.open, ClipboardList, "text-sky-600"],
-          ["بانتظار المراجعة والترحيل", totals.review, ClipboardCheck, "text-amber-600"],
-          ["معتمدة", totals.posted, CheckCircle2, "text-emerald-600"],
-        ].map(([label, value, Icon, color]: any) => (
-          <div key={label} className="flex items-center justify-between rounded-2xl border bg-white p-5 shadow-sm">
-            <div><p className="text-sm text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-bold">{value}</p></div>
-            <Icon className={`h-7 w-7 ${color}`} />
-          </div>
-        ))}
-      </div>
+      <VoucherStats stats={[
+        { label: tr("قيد الجرد"), value: totals.open },
+        { label: tr("بانتظار المراجعة والترحيل"), value: totals.review },
+        { label: tr("معتمدة"), value: totals.posted },
+      ]} />
 
       <div className="flex flex-wrap items-center gap-2">
         {[[0, "الكل"], [1, "قيد الجرد"], [2, "منتهي"], [3, "معتمد"], [4, "ملغى"]].map(([value, label]) => (
           <button key={value} type="button" onClick={() => setStatus(Number(value))}
-            className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${status === value ? "bg-emerald-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>
+            className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${status === value ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground ring-1 ring-border hover:text-primary"}`}>
             {label}
           </button>
         ))}
       </div>
 
-      <div className="overflow-hidden rounded-2xl border bg-white shadow-sm">
+      <div className="overflow-hidden rounded-2xl border bg-card">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1080px] text-sm">
-            <thead className="bg-emerald-100 text-emerald-950">
+          <table className="file-table w-full min-w-[1080px] text-sm">
+            <thead>
               <tr>
                 {["رقم الجرد", "الفرع", "المستودع", "تاريخ القطع", "الحالة", "الجلسات", "الأسطر", "المجرود", "أسطر بفروقات", "سندات التسوية", ""].map((header) => (
-                  <th key={header} className="p-3 text-start">{header}</th>
+                  <th key={header}>{header}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.id} className="cursor-pointer border-t hover:bg-emerald-50/40" onDoubleClick={() => onOpen(row.id)}>
-                  <td className="p-3 font-mono font-bold text-emerald-700">{row.count_no}{row.blind && <EyeOff className="ms-1 inline h-3.5 w-3.5 text-slate-400" aria-label={tr("جرد أعمى")} />}</td>
-                  <td className="p-3">{row.branch_name || "—"}</td>
-                  <td className="p-3 font-semibold">{row.warehouse_name}</td>
-                  <td className="p-3 font-mono" dir="ltr">{dateOnly(row.count_date)}</td>
-                  <td className="p-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${STATUS[row.status]?.className}`}>{STATUS[row.status]?.label}</span></td>
-                  <td className="p-3 text-xs">
+                <tr key={row.id} className="cursor-pointer" onDoubleClick={() => onOpen(row.id)}>
+                  <td className="tabular-nums font-bold text-primary">{row.count_no}{row.blind && <EyeOff className="ms-1 inline h-3.5 w-3.5 text-muted-foreground" aria-label={tr("جرد أعمى")} />}</td>
+                  <td>{row.branch_name || "—"}</td>
+                  <td className="font-semibold">{row.warehouse_name}</td>
+                  <td className="whitespace-nowrap tabular-nums"><span dir="ltr">{dateOnly(row.count_date)}</span></td>
+                  <td><span className={`file-state ${STATUS[row.status]?.className}`}>{STATUS[row.status]?.label}</span></td>
+                  <td className="text-xs">
                     {row.sessions}
-                    {row.open_sessions > 0 && <span className="ms-1 rounded-full bg-sky-100 px-2 py-0.5 font-bold text-sky-800">{tr("مفتوحة: ")}{row.open_session_nos}</span>}
+                    {row.open_sessions > 0 && <span className="file-state is-wait ms-1">{tr("مفتوحة: ")}{row.open_session_nos}</span>}
                   </td>
-                  <td className="p-3">{row.lines.toLocaleString("en-US")}</td>
-                  <td className="p-3">
+                  <td>{row.lines.toLocaleString("en-US")}</td>
+                  <td>
                     <div className="flex items-center gap-2">
-                      <div className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-emerald-500" style={{ width: `${row.lines ? Math.round((row.counted / row.lines) * 100) : 0}%` }} /></div>
-                      <span className="text-xs text-slate-500">{row.counted}/{row.lines}</span>
+                      <div className="h-1.5 w-20 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{ width: `${row.lines ? Math.round((row.counted / row.lines) * 100) : 0}%` }} /></div>
+                      <span className="text-xs text-muted-foreground">{row.counted}/{row.lines}</span>
                     </div>
                   </td>
-                  <td className="p-3">{row.with_difference > 0 ? <span className="font-bold text-amber-700">{row.with_difference}</span> : "0"}</td>
-                  <td className="p-3 text-xs">
+                  <td>{row.with_difference > 0 ? <span className="font-bold text-[#8a5a00] dark:text-[#e3b04b]">{row.with_difference}</span> : "0"}</td>
+                  <td className="text-xs">
                     <div className="flex flex-wrap gap-1">
-                      {row.out_voucher_id && <button type="button" className="rounded bg-rose-50 px-2 py-0.5 font-mono text-rose-700 hover:underline" onClick={(event) => { event.stopPropagation(); openVoucher(row.out_voucher_id, 9) }}>{row.out_voucher_code}</button>}
-                      {row.in_voucher_id && <button type="button" className="rounded bg-emerald-50 px-2 py-0.5 font-mono text-emerald-700 hover:underline" onClick={(event) => { event.stopPropagation(); openVoucher(row.in_voucher_id, 8) }}>{row.in_voucher_code}</button>}
-                      {!row.out_voucher_id && !row.in_voucher_id && <span className="text-slate-400">—</span>}
+                      {row.out_voucher_id && <button type="button" className="file-state is-late hover:underline" onClick={(event) => { event.stopPropagation(); openVoucher(row.out_voucher_id, 9) }}>{row.out_voucher_code}</button>}
+                      {row.in_voucher_id && <button type="button" className="file-state hover:underline" onClick={(event) => { event.stopPropagation(); openVoucher(row.in_voucher_id, 8) }}>{row.in_voucher_code}</button>}
+                      {!row.out_voucher_id && !row.in_voucher_id && <span className="text-muted-foreground">—</span>}
                     </div>
                   </td>
-                  <td className="p-3 text-end"><Button size="sm" variant="outline" className="rounded-lg" onClick={() => onOpen(row.id)}>{tr("فتح")}</Button></td>
+                  <td className="text-end"><Button size="sm" variant="outline" className="rounded-lg" onClick={() => onOpen(row.id)}>{tr("فتح")}</Button></td>
                 </tr>
               ))}
             </tbody>
@@ -258,7 +250,7 @@ function NewCountDialog({ open, onOpenChange, onCreated }: { open: boolean; onOp
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent dir={appDir()} className="txn-labels max-w-lg">
-        <DialogHeader><DialogTitle className="flex items-center gap-2"><Warehouse className="h-5 w-5 text-emerald-600" />{tr("جرد مخزن جديد")}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle className="text-lg font-bold">{tr("جرد مخزن جديد")}</DialogTitle></DialogHeader>
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
@@ -283,11 +275,11 @@ function NewCountDialog({ open, onOpenChange, onCreated }: { open: boolean; onOp
             <p className="mt-1 text-xs text-muted-foreground">{tr("الكمية الدفترية = الرصيد بنهاية هذا اليوم؛ الحركات بعده لا تؤثر على الفروقات.")}</p>
           </div>
           <label className="flex cursor-pointer items-start gap-3 rounded-xl border p-3">
-            <input type="checkbox" className="mt-1 h-4 w-4 accent-emerald-600" checked={form.blind} onChange={(event) => setForm({ ...form, blind: event.target.checked })} />
+            <input type="checkbox" className="mt-1 h-4 w-4 accent-primary" checked={form.blind} onChange={(event) => setForm({ ...form, blind: event.target.checked })} />
             <span><b className="block text-sm">{tr("جرد أعمى")}</b><span className="text-xs text-muted-foreground">{tr("إخفاء الكميات والسيريالات الدفترية عن العدّادين أثناء الجرد، وإظهارها عند المراجعة فقط")}</span></span>
           </label>
           <label className="flex cursor-pointer items-start gap-3 rounded-xl border p-3">
-            <input type="checkbox" className="mt-1 h-4 w-4 accent-emerald-600" checked={form.include_zero} onChange={(event) => setForm({ ...form, include_zero: event.target.checked })} />
+            <input type="checkbox" className="mt-1 h-4 w-4 accent-primary" checked={form.include_zero} onChange={(event) => setForm({ ...form, include_zero: event.target.checked })} />
             <span><b className="block text-sm">{tr("تضمين الأصناف ذات الرصيد صفر")}</b><span className="text-xs text-muted-foreground">{tr("وإلا تُضاف عند مسحها بالباركود إن وُجدت فعلياً")}</span></span>
           </label>
           <div>
@@ -296,7 +288,7 @@ function NewCountDialog({ open, onOpenChange, onCreated }: { open: boolean; onOp
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>{tr("إلغاء")}</Button>
-            <Button onClick={() => void create()} disabled={saving} className="bg-emerald-600 hover:bg-emerald-700">{saving ? tr("جاري الإنشاء...") : tr("إنشاء وبدء الجرد")}</Button>
+            <Button onClick={() => void create()} disabled={saving}>{saving ? tr("جاري الإنشاء...") : tr("إنشاء وبدء الجرد")}</Button>
           </div>
         </div>
       </DialogContent>
@@ -587,7 +579,6 @@ function StockCountEditor({ countId, onBack }: { countId: number; onBack: () => 
 
   const RENDER_LIMIT = 400
   const rendered = visible.slice(0, RENDER_LIMIT)
-  const status = STATUS[count.status]
   const serialLine = count.lines.find((line) => line.id === serialLineId) || null
 
   const moveNext = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -600,28 +591,12 @@ function StockCountEditor({ countId, onBack }: { countId: number; onBack: () => 
   return (
     <div className="space-y-4" dir={appDir()}>
       {/* الرأس */}
-      <div className="horizon-flat rounded-2xl bg-gradient-to-l from-emerald-700 via-emerald-600 to-teal-600 px-5 py-4 text-white shadow-lg">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-3">
-            <button type="button" onClick={() => (dirty ? setConfirm({ message: tr("توجد كميات غير محفوظة، هل تريد الخروج دون حفظ؟"), run: onBack }) : onBack())}
-              className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25 hover:bg-white/25" aria-label={tr("رجوع")}>
-              <ArrowRight className="h-5 w-5" />
-            </button>
-            <div>
-              <h1 className="flex flex-wrap items-center gap-2 text-lg font-extrabold">
-                {tr("جرد رقم ")}<span className="font-mono">{count.count_no}</span>
-                <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs ring-1 ring-white/25">{status?.label}</span>
-                {count.blind && <span className="flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-xs ring-1 ring-white/25"><EyeOff className="h-3 w-3" />{tr("جرد أعمى")}</span>}
-              </h1>
-              <p className="flex flex-wrap items-center gap-x-2 text-xs text-emerald-50/90">
-                {count.branch_name && <span className="inline-flex items-center gap-1"><Building2 className="h-3 w-3" />{count.branch_name}</span>}
-                <span className="inline-flex items-center gap-1"><Warehouse className="h-3 w-3" />{count.warehouse_name}</span>
-                <span>{tr("تاريخ القطع ")}{dateOnly(count.count_date)}</span>
-                {count.notes && <span>— {count.notes}</span>}
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
+      <CountHead
+        title={tr("جرد رقم ")}
+        count={count}
+        note={count.notes}
+        onBack={() => (dirty ? setConfirm({ message: tr("توجد كميات غير محفوظة، هل تريد الخروج دون حفظ؟"), run: onBack }) : onBack())}
+      >
             {counting && (
               <>
                 <HeaderButton icon={Save} label={dirty ? tr("حفظ*") : tr("حفظ")} onClick={() => void saveEdits()} disabled={busy || !dirty} />
@@ -658,21 +633,19 @@ function StockCountEditor({ countId, onBack }: { countId: number; onBack: () => 
                 },
               })} disabled={busy} />
             )}
-          </div>
-        </div>
-      </div>
+      </CountHead>
       <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void importExcel(file) }} />
 
       {/* جلسات الجرد */}
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border bg-white px-3 py-2 text-xs shadow-sm">
-        <span className="flex items-center gap-1 font-bold text-slate-700"><Users className="h-4 w-4 text-emerald-600" />{tr("جلسات الجرد:")}</span>
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border bg-card px-3 py-2 text-xs">
+        <span className="text-sm font-bold">{tr("جلسات الجرد:")}</span>
         {counting && (
           count.my_session
-            ? <span className="rounded-full bg-emerald-600 px-2.5 py-1 font-bold text-white">{tr("جلستي رقم - ")}{count.my_session.session_no}{tr(" (مفتوحة)")}</span>
-            : <span className="rounded-full bg-amber-50 px-2.5 py-1 font-bold text-amber-800 ring-1 ring-amber-200">{tr("لا توجد لك جلسة مفتوحة — تبدأ جلسة جديدة مع أول كمية تحفظها")}</span>
+            ? <span className="file-state">{tr("جلستي رقم - ")}{count.my_session.session_no}{tr(" (مفتوحة)")}</span>
+            : <span className="file-state is-wait">{tr("لا توجد لك جلسة مفتوحة — تبدأ جلسة جديدة مع أول كمية تحفظها")}</span>
         )}
         {count.sessions.filter((session) => session.status !== 3).map((session) => (
-          <span key={session.id} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold ${SESSION_STATUS[session.status]?.className}`}>
+          <span key={session.id} className={`file-state ${SESSION_STATUS[session.status]?.className}`}>
             {session.session_no} — {session.user_name || tr("مستخدم")} · {SESSION_STATUS[session.status]?.label}
             {counting && session.status === 2 && !count.my_session && session.user_id === count.me && (
               <button type="button" className="ms-1 underline" disabled={busy}
@@ -680,39 +653,39 @@ function StockCountEditor({ countId, onBack }: { countId: number; onBack: () => 
             )}
           </span>
         ))}
-        {!count.sessions.length && <span className="text-slate-400">{tr("لا توجد جلسات بعد")}</span>}
-        {count.status === 2 && <span className="ms-auto font-bold text-amber-700">{tr("بانتظار الاعتماد وترحيل الفروقات من شاشة «اعتماد الجرد»")}</span>}
+        {!count.sessions.length && <span className="text-muted-foreground">{tr("لا توجد جلسات بعد")}</span>}
+        {count.status === 2 && <span className="ms-auto font-bold text-[#8a5a00] dark:text-[#e3b04b]">{tr("بانتظار الاعتماد وترحيل الفروقات من شاشة «اعتماد الجرد»")}</span>}
       </div>
 
       {/* شريط المسح + الملخص */}
       <div className="grid gap-3 lg:grid-cols-[1fr_auto]">
         {counting ? (
-          <div className="flex flex-wrap items-end gap-2 rounded-2xl border bg-white p-3 shadow-sm">
+          <div className="flex flex-wrap items-end gap-2 rounded-2xl border bg-card p-3">
             <div className="min-w-[220px] flex-1">
-              <Label className="text-xs text-slate-500">{tr("باركود / رقم الصنف / رقم تسلسلي (Enter للإضافة)")}</Label>
+              <Label className="text-xs text-muted-foreground">{tr("باركود / رقم الصنف / رقم تسلسلي (Enter للإضافة)")}</Label>
               <div className="relative mt-1">
-                <Barcode className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-600" />
-                <Input ref={scanRef} autoFocus value={scanCode} onChange={(event) => setScanCode(event.target.value)} className="h-10 ps-9 font-mono"
+                <Barcode className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" />
+                <Input ref={scanRef} autoFocus value={scanCode} onChange={(event) => setScanCode(event.target.value)} className="h-10 ps-9 tabular-nums"
                   placeholder={tr("امسح الباركود أو الرقم التسلسلي أو اكتب رقم الصنف")}
                   onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void handleScan() } }} />
               </div>
             </div>
             <div className="w-24">
-              <Label className="text-xs text-slate-500">{tr("الكمية / القطع")}</Label>
+              <Label className="text-xs text-muted-foreground">{tr("الكمية / القطع")}</Label>
               <Input value={scanQty} onChange={(event) => setScanQty(event.target.value)} inputMode="decimal" className="mt-1 h-10 text-center"
                 onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void handleScan() } }} />
             </div>
-            <Button onClick={() => void handleScan()} className="h-10 bg-emerald-600 hover:bg-emerald-700"><Plus className="me-1 h-4 w-4" />{tr("إضافة")}</Button>
+            <Button onClick={() => void handleScan()} className="h-10"><Plus className="me-1 h-4 w-4" />{tr("إضافة")}</Button>
           </div>
         ) : <div />}
-        <div className="grid grid-cols-3 gap-2 rounded-2xl border bg-white p-3 text-center shadow-sm">
-          <div className="px-2"><p className="text-[11px] text-slate-500">{tr("المجرود")}</p><p className="text-lg font-extrabold">{summary.counted}<span className="text-xs font-normal text-slate-400">/{summary.total}</span></p></div>
+        <div className="grid grid-cols-3 gap-2 rounded-2xl border bg-card p-3 text-center">
+          <div className="px-2"><p className="text-[11px] text-muted-foreground">{tr("المجرود")}</p><p className="text-lg font-bold">{summary.counted}<span className="text-xs font-normal text-muted-foreground">/{summary.total}</span></p></div>
           {hidden ? (
-            <div className="col-span-2 flex items-center justify-center gap-2 text-xs text-slate-500"><EyeOff className="h-4 w-4" />{tr("الفروقات تظهر بعد إنهاء الجرد")}</div>
+            <div className="col-span-2 flex items-center justify-center gap-2 text-xs text-muted-foreground"><EyeOff className="h-4 w-4" />{tr("الفروقات تظهر بعد إنهاء الجرد")}</div>
           ) : (
             <>
-              <div className="px-2"><p className="text-[11px] text-emerald-700">{tr("زيادة (")}{summary.surplusLines})</p><p className="text-lg font-extrabold text-emerald-700">{money(summary.surplusValue)}</p></div>
-              <div className="px-2"><p className="text-[11px] text-rose-700">{tr("عجز (")}{summary.shortageLines})</p><p className="text-lg font-extrabold text-rose-700">{money(summary.shortageValue)}</p></div>
+              <div className="px-2"><p className="text-[11px] text-primary">{tr("زيادة (")}{summary.surplusLines})</p><p className="text-lg font-bold text-primary">{money(summary.surplusValue)}</p></div>
+              <div className="px-2"><p className="text-[11px] text-[#b42318] dark:text-[#f08a7e]">{tr("عجز (")}{summary.shortageLines})</p><p className="text-lg font-bold text-[#b42318] dark:text-[#f08a7e]">{money(summary.shortageValue)}</p></div>
             </>
           )}
         </div>
@@ -721,34 +694,34 @@ function StockCountEditor({ countId, onBack }: { countId: number; onBack: () => 
       {/* الفلاتر */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[240px] flex-1">
-          <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={search} onChange={(event) => setSearch(event.target.value)} className="h-9 ps-9" placeholder={tr("بحث برقم أو اسم أو باركود الصنف، الدفعة، أو رقم تسلسلي")} />
         </div>
         {([["all", "الكل"], ["uncounted", "غير مجرود"], ["tracked", "دفعات / مقاسات / سيريال"], ...(hidden ? [] : [["difference", "بفروقات"]])] as [typeof filter, string][]).map(([value, label]) => (
           <button key={value} type="button" onClick={() => setFilter(value)}
-            className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${filter === value ? "bg-emerald-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>
+            className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${filter === value ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground ring-1 ring-border hover:text-primary"}`}>
             {label}
           </button>
         ))}
       </div>
 
       {/* الأسطر */}
-      <div className="overflow-hidden rounded-2xl border bg-white shadow-sm">
+      <div className="overflow-hidden rounded-2xl border bg-card">
         <div className="max-h-[62vh] overflow-auto">
-          <table className="w-full min-w-[1080px] text-sm">
-            <thead className="sticky top-0 z-[1] bg-emerald-100 text-emerald-950">
+          <table className="file-table w-full min-w-[1080px] text-sm">
+            <thead className="sticky top-0 z-[1]">
               <tr>
-                <th className="p-3 text-start">#</th>
-                <th className="p-3 text-start">{tr("رقم الصنف")}</th>
-                <th className="p-3 text-start">{tr("اسم الصنف / الدفعة")}</th>
-                <th className="p-3 text-start">{tr("الوحدة")}</th>
-                {!hidden && <th className="p-3 text-center">{tr("الدفترية")}</th>}
-                <th className="p-3 text-center">{counting ? tr("كميتي{0}", mySessionNo ? ` (جلسة ${mySessionNo})` : "") : tr("المجرودة")}</th>
-                {counting && <th className="p-3 text-center">{tr("إجمالي الجلسات")}</th>}
-                {!hidden && <th className="p-3 text-center">{tr("الفرق")}</th>}
-                {!hidden && <th className="p-3 text-center">{tr("قيمة الفرق")}</th>}
-                <th className="p-3 text-start">{tr("ملاحظة")}</th>
-                {counting && <th className="p-3" />}
+                <th>#</th>
+                <th>{tr("رقم الصنف")}</th>
+                <th>{tr("اسم الصنف / الدفعة")}</th>
+                <th>{tr("الوحدة")}</th>
+                {!hidden && <th className="!text-center">{tr("الدفترية")}</th>}
+                <th className="!text-center">{counting ? tr("كميتي{0}", mySessionNo ? ` (جلسة ${mySessionNo})` : "") : tr("المجرودة")}</th>
+                {counting && <th className="!text-center">{tr("إجمالي الجلسات")}</th>}
+                {!hidden && <th className="!text-center">{tr("الفرق")}</th>}
+                {!hidden && <th className="!text-center">{tr("قيمة الفرق")}</th>}
+                <th>{tr("ملاحظة")}</th>
+                {counting && <th />}
               </tr>
             </thead>
             <tbody>
@@ -756,37 +729,37 @@ function StockCountEditor({ countId, onBack }: { countId: number; onBack: () => 
                 const value = lineValue(line)
                 const total = totalValue(line)
                 const diff = total == null || hidden ? null : Number(total) - Number(line.system_qty || 0)
-                const diffClass = diff == null || Math.abs(diff) < 0.000001 ? "text-slate-400" : diff > 0 ? "font-bold text-emerald-700" : "font-bold text-rose-700"
+                const diffClass = diff == null || Math.abs(diff) < 0.000001 ? "text-muted-foreground" : diff > 0 ? "font-bold text-primary" : "font-bold text-[#b42318] dark:text-[#f08a7e]"
                 const measured = isMeasured(line)
                 const label = lotLabel(line)
                 return (
                   <tr key={line.id} id={`count-line-${line.id}`}
-                    className={`border-t align-top ${highlight === line.id ? "bg-emerald-50" : total == null ? "" : "bg-slate-50/40"} ${edits[line.id] ? "shadow-[inset_-3px_0_0_0_rgb(245_158_11)]" : ""}`}>
-                    <td className="p-3 text-xs text-slate-400">{index + 1}</td>
-                    <td className="p-3 font-mono text-xs text-slate-600">{line.product_code}</td>
-                    <td className="p-3">
+                    className={`align-top ${highlight === line.id ? "bg-primary/12" : total == null ? "" : "bg-muted/40"} ${edits[line.id] ? "shadow-[inset_-3px_0_0_0_#8a5a00] dark:shadow-[inset_-3px_0_0_0_#e3b04b]" : ""}`}>
+                    <td className="text-xs text-muted-foreground">{index + 1}</td>
+                    <td className="tabular-nums text-xs">{line.product_code}</td>
+                    <td>
                       <div className="font-semibold">{line.product_name}</div>
                       <div className="mt-1 flex flex-wrap items-center gap-1">
-                        {line.has_serial && <Tag icon={Hash} tone="violet">{tr("سيريال")}</Tag>}
-                        {line.variant_label && <Tag icon={Layers} tone="sky">{line.variant_label}</Tag>}
-                        {line.expiry_date && <Tag tone="amber">{tr("صلاحية ")}{line.expiry_date}</Tag>}
-                        {line.batch_no && <Tag tone="amber">{tr("دفعة ")}{line.batch_no}</Tag>}
-                        {measured && <Tag icon={Ruler} tone="teal">{dimensionsLabel(line) ? tr("مقاس {0}", dimensionsLabel(line)) : tr("بلا أبعاد")}</Tag>}
-                        {isLotProduct(line) && !label && <Tag tone="slate">{tr("بلا دفعة")}</Tag>}
-                        {line.manual && <Tag tone="emerald">{tr("أُضيف أثناء الجرد")}</Tag>}
+                        {line.has_serial && <Tag icon={Hash}>{tr("سيريال")}</Tag>}
+                        {line.variant_label && <Tag icon={Layers}>{line.variant_label}</Tag>}
+                        {line.expiry_date && <Tag>{tr("صلاحية ")}{line.expiry_date}</Tag>}
+                        {line.batch_no && <Tag>{tr("دفعة ")}{line.batch_no}</Tag>}
+                        {measured && <Tag icon={Ruler}>{dimensionsLabel(line) ? tr("مقاس {0}", dimensionsLabel(line)) : tr("بلا أبعاد")}</Tag>}
+                        {isLotProduct(line) && !label && <Tag>{tr("بلا دفعة")}</Tag>}
+                        {line.manual && <Tag strong>{tr("أُضيف أثناء الجرد")}</Tag>}
                       </div>
                     </td>
-                    <td className="p-3 text-slate-600">{line.unit_name}</td>
+                    <td>{line.unit_name}</td>
                     {!hidden && (
-                      <td className="p-3 text-center tabular-nums">
+                      <td className="text-center tabular-nums">
                         {qty(line.system_qty)}
-                        {measured && line.system_pieces != null && <div className="text-[11px] text-slate-400">{qty(line.system_pieces)}{tr(" قطعة")}</div>}
+                        {measured && line.system_pieces != null && <div className="text-[11px] text-muted-foreground">{qty(line.system_pieces)}{tr(" قطعة")}</div>}
                       </td>
                     )}
-                    <td className="p-2 text-center">
+                    <td className="text-center">
                       {line.has_serial ? (
                         <button type="button" onClick={() => setSerialLineId(line.id)}
-                          className="mx-auto flex items-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-bold text-violet-700 hover:bg-violet-100">
+                          className="mx-auto flex items-center gap-1.5 rounded-lg border bg-card px-3 py-1.5 text-xs font-bold text-primary hover:border-primary">
                           <ScanLine className="h-3.5 w-3.5" />{total == null ? tr("مسح الأرقام") : tr("{0} رقم", qty(total))}
                         </button>
                       ) : measured ? (
@@ -799,10 +772,10 @@ function StockCountEditor({ countId, onBack }: { countId: number; onBack: () => 
                                 setPieces(line, raw === "" || !Number.isFinite(parsed) ? null : parsed, event.target.value)
                               }}
                               onKeyDown={moveNext} data-count-input />
-                            <span className="text-[11px] text-slate-500">{value == null ? tr("عدد القطع") : `= ${qty(value)} ${line.unit_name}`}</span>
+                            <span className="text-[11px] text-muted-foreground">{value == null ? tr("عدد القطع") : `= ${qty(value)} ${line.unit_name}`}</span>
                           </div>
                         ) : (
-                          <span className="tabular-nums">{qty(total)}{totalPieces(line) != null && <div className="text-[11px] text-slate-400">{qty(totalPieces(line))}{tr(" قطعة")}</div>}</span>
+                          <span className="tabular-nums">{qty(total)}{totalPieces(line) != null && <div className="text-[11px] text-muted-foreground">{qty(totalPieces(line))}{tr(" قطعة")}</div>}</span>
                         )
                       ) : counting ? (
                         <Input value={edits[line.id]?.text ?? (value ?? "")} inputMode="decimal" className="mx-auto h-8 w-24 text-center tabular-nums"
@@ -815,27 +788,27 @@ function StockCountEditor({ countId, onBack }: { countId: number; onBack: () => 
                       ) : <span className="tabular-nums">{qty(total)}</span>}
                     </td>
                     {counting && (
-                      <td className="p-3 text-center tabular-nums" title={line.parts.length ? partsLabel(line.parts) : undefined}>
+                      <td className="text-center tabular-nums" title={line.parts.length ? partsLabel(line.parts) : undefined}>
                         <span className="font-bold">{qty(total)}</span>
-                        {measured && totalPieces(line) != null && <div className="text-[11px] text-slate-400">{qty(totalPieces(line))}{tr(" قطعة")}</div>}
-                        {othersParts(line).length > 0 && <div className="text-[10px] text-slate-400">{partsLabel(othersParts(line))}</div>}
+                        {measured && totalPieces(line) != null && <div className="text-[11px] text-muted-foreground">{qty(totalPieces(line))}{tr(" قطعة")}</div>}
+                        {othersParts(line).length > 0 && <div className="text-[10px] text-muted-foreground">{partsLabel(othersParts(line))}</div>}
                       </td>
                     )}
-                    {!hidden && <td className={`p-3 text-center tabular-nums ${diffClass}`}>{diff == null ? "—" : `${diff > 0 ? "+" : ""}${qty(diff)}`}</td>}
-                    {!hidden && <td className={`p-3 text-center tabular-nums ${diffClass}`}>{diff == null ? "—" : money(diff * Number(line.unit_cost || 0))}</td>}
-                    <td className="p-2">
+                    {!hidden && <td className="text-center tabular-nums"><bdi dir="ltr" className={diffClass}>{diff == null ? "—" : `${diff > 0 ? "+" : ""}${qty(diff)}`}</bdi></td>}
+                    {!hidden && <td className="text-center tabular-nums"><bdi dir="ltr" className={diffClass}>{diff == null ? "—" : money(diff * Number(line.unit_cost || 0))}</bdi></td>}
+                    <td>
                       {counting
                         ? <Input value={lineNote(line)} onChange={(event) => setLine(line, { note: event.target.value })} className="h-8 min-w-[140px]" />
-                        : <span className="text-xs text-slate-500">{line.note || ""}</span>}
+                        : <span className="text-xs text-muted-foreground">{line.note || ""}</span>}
                     </td>
                     {counting && (
-                      <td className="whitespace-nowrap p-2 text-end">
+                      <td className="whitespace-nowrap text-end">
                         {isLotProduct(line) && (
                           <button type="button" title={tr("إضافة دفعة / مقاس / متغير لهذا الصنف")} onClick={() => setLotItemId(line.item_id)}
-                            className="rounded-lg p-1.5 text-emerald-700 hover:bg-emerald-50"><Plus className="h-4 w-4" /></button>
+                            className="rounded-lg p-1.5 text-primary hover:bg-muted"><Plus className="h-4 w-4" /></button>
                         )}
                         {line.manual && !Number(line.system_qty || 0) && (
-                          <button type="button" title={tr("حذف السطر المضاف")} className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50"
+                          <button type="button" title={tr("حذف السطر المضاف")} className="rounded-lg p-1.5 text-[#b42318] dark:text-[#f08a7e] hover:bg-muted"
                             onClick={() => setConfirm({ message: tr("حذف هذا السطر المضاف أثناء الجرد؟"), run: () => void runAction("remove_line", { line_id: line.id }) })}>
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -848,7 +821,7 @@ function StockCountEditor({ countId, onBack }: { countId: number; onBack: () => 
             </tbody>
           </table>
           {!visible.length && <div className="py-12 text-center text-muted-foreground">{tr("لا توجد أصناف مطابقة")}</div>}
-          {visible.length > RENDER_LIMIT && <div className="border-t bg-amber-50 py-2 text-center text-xs text-amber-800">{tr("يُعرض أول ")}{RENDER_LIMIT}{tr(" من ")}{visible.length}{tr(" — استخدم البحث أو الباركود للوصول لصنف")}</div>}
+          {visible.length > RENDER_LIMIT && <div className="border-t py-2 text-center text-xs text-[#8a5a00] dark:text-[#e3b04b]">{tr("يُعرض أول ")}{RENDER_LIMIT}{tr(" من ")}{visible.length}{tr(" — استخدم البحث أو الباركود للوصول لصنف")}</div>}
         </div>
       </div>
 
@@ -880,28 +853,48 @@ function StockCountEditor({ countId, onBack }: { countId: number; onBack: () => 
   )
 }
 
-const TAG_TONES: Record<string, string> = {
-  violet: "bg-violet-50 text-violet-700",
-  sky: "bg-sky-50 text-sky-700",
-  amber: "bg-amber-50 text-amber-800",
-  teal: "bg-teal-50 text-teal-700",
-  slate: "bg-slate-100 text-slate-500",
-  emerald: "bg-emerald-50 text-emerald-700",
-}
-function Tag({ icon: Icon, tone, children }: { icon?: any; tone: keyof typeof TAG_TONES; children: React.ReactNode }) {
+function Tag({ icon: Icon, strong, children }: { icon?: any; strong?: boolean; children: React.ReactNode }) {
   return (
-    <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold ${TAG_TONES[tone]}`}>
+    <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold ${strong ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
       {Icon && <Icon className="h-3 w-3" />}{children}
     </span>
   )
 }
 
-function HeaderButton({ icon: Icon, label, onClick, disabled, primary }: { icon: any; label: string; onClick: () => void; disabled?: boolean; primary?: boolean }) {
+/** رأس وثيقة الجرد (العدّ ومطابقة الجرد): رجوع + الرقم والحالة + الفرع والمستودع وتاريخ القطع، والأزرار (HeaderButton) */
+export function CountHead({ title, count, note, onBack, children }: { title: React.ReactNode; count: CountDetail; note?: string; onBack: () => void; children: React.ReactNode }) {
+  const status = STATUS[count.status]
   return (
-    <Button type="button" onClick={onClick} disabled={disabled}
-      className={primary ? "h-9 rounded-xl bg-white font-bold text-emerald-700 hover:bg-emerald-50" : "h-9 rounded-xl border border-white/30 bg-white/10 text-white hover:bg-white/20"}>
-      <Icon className="me-1.5 h-4 w-4" />{label}
-    </Button>
+    <header className="horizon-hero">
+      <div className="horizon-heading flex items-start gap-3">
+        <button type="button" onClick={onBack} aria-label={tr("رجوع")} title={tr("رجوع")}
+          className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border bg-card text-muted-foreground transition-colors hover:border-primary hover:text-primary">
+          <ArrowRight className="h-4 w-4 ltr:rotate-180" />
+        </button>
+        <div className="min-w-0">
+          <h1 className="horizon-title flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>{title}<span className="tabular-nums text-primary">{count.count_no}</span></span>
+            <span className={`file-state ${status?.className}`}>{status?.label}</span>
+            {count.blind && <span className="file-state is-muted">{tr("جرد أعمى")}</span>}
+          </h1>
+          <div className="horizon-sub">
+            {count.branch_name && <span>{count.branch_name}</span>}
+            <span>{count.warehouse_name}</span>
+            <span>{tr("تاريخ القطع ")}<b dir="ltr" className="inline-block font-semibold">{dateOnly(count.count_date)}</b></span>
+            {note && <span>{note}</span>}
+          </div>
+        </div>
+      </div>
+      <div className="horizon-actions">{children}</div>
+    </header>
+  )
+}
+
+export function HeaderButton({ icon: Icon, label, onClick, disabled, primary }: { icon: any; label: string; onClick: () => void; disabled?: boolean; primary?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} className={primary ? "horizon-add" : undefined}>
+      <Icon className="h-4 w-4" />{label}
+    </button>
   )
 }
 
@@ -944,36 +937,36 @@ function SerialDialog({ line, countId, editable, hidden, onClose, onChanged }: {
     <Dialog open={!!line} onOpenChange={(open) => !open && onClose()}>
       <DialogContent dir={appDir()} className="txn-labels max-w-2xl">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><ScanLine className="h-5 w-5 text-violet-600" />{tr("الأرقام التسلسلية — ")}{line?.product_name}</DialogTitle>
+          <DialogTitle className="text-lg font-bold">{tr("الأرقام التسلسلية — ")}{line?.product_name}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
-          <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-center text-sm">
-            <div><p className="text-[11px] text-slate-500">{tr("المجرودة")}</p><p className="text-lg font-extrabold text-violet-700">{countedCount}</p></div>
-            <div><p className="text-[11px] text-slate-500">{tr("الدفترية")}</p><p className="text-lg font-extrabold">{hidden ? "—" : systemCount}</p></div>
-            <div><p className="text-[11px] text-slate-500">{tr("زائدة (غير دفترية)")}</p><p className="text-lg font-extrabold text-emerald-700">{hidden ? "—" : (line?.serials || []).filter((s) => s.counted && !s.in_system).length}</p></div>
+          <div className="grid grid-cols-3 gap-2 rounded-xl bg-muted/40 p-3 text-center text-sm">
+            <div><p className="text-[11px] text-muted-foreground">{tr("المجرودة")}</p><p className="text-lg font-bold text-primary">{countedCount}</p></div>
+            <div><p className="text-[11px] text-muted-foreground">{tr("الدفترية")}</p><p className="text-lg font-bold">{hidden ? "—" : systemCount}</p></div>
+            <div><p className="text-[11px] text-muted-foreground">{tr("زائدة (غير دفترية)")}</p><p className="text-lg font-bold text-primary">{hidden ? "—" : (line?.serials || []).filter((s) => s.counted && !s.in_system).length}</p></div>
           </div>
           {editable && (
             <div className="flex gap-2">
               <div className="relative flex-1">
-                <Barcode className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-violet-600" />
-                <Input ref={inputRef} value={code} onChange={(event) => setCode(event.target.value)} disabled={busy} className="h-10 ps-9 font-mono" placeholder={tr("امسح الرقم التسلسلي ثم Enter")}
+                <Barcode className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" />
+                <Input ref={inputRef} value={code} onChange={(event) => setCode(event.target.value)} disabled={busy} className="h-10 ps-9 tabular-nums" placeholder={tr("امسح الرقم التسلسلي ثم Enter")}
                   onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void scan() } }} />
               </div>
-              <Button onClick={() => void scan()} disabled={busy || !code.trim()} className="h-10 bg-violet-600 hover:bg-violet-700"><Plus className="me-1 h-4 w-4" />{tr("جرد")}</Button>
+              <Button onClick={() => void scan()} disabled={busy || !code.trim()} className="h-10"><Plus className="me-1 h-4 w-4" />{tr("جرد")}</Button>
             </div>
           )}
           <Input value={term} onChange={(event) => setTerm(event.target.value)} className="h-9" placeholder={tr("بحث في الأرقام")} />
           <div className="max-h-[45vh] overflow-auto rounded-xl border">
             {serials.length ? serials.map((s) => (
-              <label key={s.serial} className={`flex items-center justify-between gap-2 border-b px-3 py-2 text-sm last:border-b-0 ${s.counted ? "bg-violet-50/50" : ""}`}>
+              <label key={s.serial} className={`flex items-center justify-between gap-2 border-b px-3 py-2 text-sm last:border-b-0 ${s.counted ? "bg-primary/5" : ""}`}>
                 <span className="flex items-center gap-2">
-                  <input type="checkbox" className="h-4 w-4 accent-violet-600" checked={s.counted} disabled={!editable || busy} onChange={(event) => void toggle(s.serial, event.target.checked)} />
-                  <span className="font-mono">{s.serial}</span>
+                  <input type="checkbox" className="h-4 w-4 accent-primary" checked={s.counted} disabled={!editable || busy} onChange={(event) => void toggle(s.serial, event.target.checked)} />
+                  <span className="tabular-nums">{s.serial}</span>
                 </span>
                 {!hidden && (
                   s.in_system
-                    ? (s.counted ? <span className="text-[11px] font-bold text-emerald-700">{tr("موجود")}</span> : <span className="text-[11px] font-bold text-rose-600">{tr("مفقود")}</span>)
-                    : <span className="text-[11px] font-bold text-amber-700">{tr("زائد — غير دفتري")}</span>
+                    ? (s.counted ? <span className="text-[11px] font-bold text-primary">{tr("موجود")}</span> : <span className="text-[11px] font-bold text-[#b42318] dark:text-[#f08a7e]">{tr("مفقود")}</span>)
+                    : <span className="text-[11px] font-bold text-[#8a5a00] dark:text-[#e3b04b]">{tr("زائد — غير دفتري")}</span>
                 )}
               </label>
             )) : <div className="py-8 text-center text-sm text-muted-foreground">{hidden ? tr("لم يُمسح أي رقم بعد") : tr("لا توجد أرقام")}</div>}
@@ -1039,10 +1032,10 @@ function AddLotDialog({ countId, itemId, onClose, onAdded, beforeAdd }: {
   return (
     <Dialog open={!!itemId} onOpenChange={(open) => !open && onClose()}>
       <DialogContent dir={appDir()} className="txn-labels max-w-lg">
-        <DialogHeader><DialogTitle className="flex items-center gap-2"><Layers className="h-5 w-5 text-emerald-600" />{tr("إضافة دفعة / مقاس للجرد")}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle className="text-lg font-bold">{tr("إضافة دفعة / مقاس للجرد")}</DialogTitle></DialogHeader>
         {!product ? <div className="py-10 text-center text-sm text-muted-foreground">{tr("جاري التحميل...")}</div> : (
           <div className="space-y-4">
-            <div className="rounded-xl bg-slate-50 p-3 text-sm"><span className="font-mono text-slate-500">{product.product_code}</span> — <b>{product.product_name}</b></div>
+            <div className="rounded-xl bg-muted/40 p-3 text-sm"><span className="tabular-nums text-muted-foreground">{product.product_code}</span> — <b>{product.product_name}</b></div>
             {options!.attributes.map((attribute) => (
               <div key={attribute.id}>
                 <Label>{attribute.name} *</Label>
@@ -1068,7 +1061,7 @@ function AddLotDialog({ countId, itemId, onClose, onAdded, beforeAdd }: {
             )}
             <div className="flex justify-end gap-2 pt-1">
               <Button variant="outline" onClick={onClose}>{tr("إلغاء")}</Button>
-              <Button onClick={() => void add()} disabled={saving} className="bg-emerald-600 hover:bg-emerald-700">{saving ? tr("جاري الإضافة...") : tr("إضافة للجرد")}</Button>
+              <Button onClick={() => void add()} disabled={saving}>{saving ? tr("جاري الإضافة...") : tr("إضافة للجرد")}</Button>
             </div>
           </div>
         )}
@@ -1102,11 +1095,11 @@ export function PostDialog({ open, onOpenChange, summary, onPost }: {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent dir={appDir()} className="txn-labels max-w-lg">
-        <DialogHeader><DialogTitle className="flex items-center gap-2"><Send className="h-5 w-5 text-emerald-600" />{tr("ترحيل فروقات الجرد")}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle className="text-lg font-bold">{tr("ترحيل فروقات الجرد")}</DialogTitle></DialogHeader>
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3 text-sm">
-            <div>{tr("زيادة: ")}<b className="text-emerald-700">{summary.surplusLines}{tr(" سطر — ")}{money(summary.surplusValue)}</b></div>
-            <div>{tr("عجز: ")}<b className="text-rose-700">{summary.shortageLines}{tr(" سطر — ")}{money(summary.shortageValue)}</b></div>
+          <div className="grid grid-cols-2 gap-3 rounded-xl bg-muted/40 p-3 text-sm">
+            <div>{tr("زيادة: ")}<b className="text-primary">{summary.surplusLines}{tr(" سطر — ")}{money(summary.surplusValue)}</b></div>
+            <div>{tr("عجز: ")}<b className="text-[#b42318] dark:text-[#f08a7e]">{summary.shortageLines}{tr(" سطر — ")}{money(summary.shortageValue)}</b></div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -1123,16 +1116,16 @@ export function PostDialog({ open, onOpenChange, summary, onPost }: {
             </div>
           </div>
           {uncountedLines > 0 && (
-            <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm">
-              <p className="font-bold text-amber-900">{uncountedLines}{tr(" سطراً لم يُجرد — كيف يُعامَل؟")}</p>
-              <label className="flex cursor-pointer items-center gap-2"><input type="radio" className="accent-emerald-600" checked={uncounted === "skip"} onChange={() => setUncounted("skip")} />{tr("تجاهلها (تبقى أرصدتها كما هي)")}</label>
-              <label className="flex cursor-pointer items-center gap-2"><input type="radio" className="accent-emerald-600" checked={uncounted === "zero"} onChange={() => setUncounted("zero")} />{tr("اعتبار كميتها صفراً (تُخرَج كعجز)")}</label>
+            <div className="space-y-2 rounded-xl border p-3 text-sm">
+              <p className="font-bold text-[#8a5a00] dark:text-[#e3b04b]">{uncountedLines}{tr(" سطراً لم يُجرد — كيف يُعامَل؟")}</p>
+              <label className="flex cursor-pointer items-center gap-2"><input type="radio" className="accent-primary" checked={uncounted === "skip"} onChange={() => setUncounted("skip")} />{tr("تجاهلها (تبقى أرصدتها كما هي)")}</label>
+              <label className="flex cursor-pointer items-center gap-2"><input type="radio" className="accent-primary" checked={uncounted === "zero"} onChange={() => setUncounted("zero")} />{tr("اعتبار كميتها صفراً (تُخرَج كعجز)")}</label>
             </div>
           )}
           <p className="text-xs text-muted-foreground">{tr("يُنشأ سند اخراج بضاعة للعجز وسند ادخال بضاعة للزيادة على فرع الجرد وبتاريخ القطع ومرحّلين، بتكلفة متوسط الصنف بذلك التاريخ — كل سطر بدفعته (صلاحية/رقم تشغيلي/متغير) ومقاسه وعدد قطعه وأرقامه التسلسلية.")}</p>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>{tr("إلغاء")}</Button>
-            <Button disabled={saving} className="bg-emerald-600 hover:bg-emerald-700"
+            <Button disabled={saving}
               onClick={async () => {
                 setSaving(true)
                 try { await onPost({ in_book_id: Number(inBook) || null, out_book_id: Number(outBook) || null, uncounted }) }

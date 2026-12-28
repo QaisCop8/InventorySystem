@@ -211,7 +211,7 @@ export default function GeneralSettings() {
         <TabsList className="grid w-full grid-cols-4 bg-gray-100">
           <TabsTrigger
             value="regional"
-            className="flex items-center gap-2 data-[state=active]:bg-blue-600 data-[state=active]:text-white"
+            className="flex items-center gap-2 data-[state=active]:bg-emerald-600 data-[state=active]:text-white"
           >
             <Globe className="h-4 w-4" />
             {tr("الإعدادات الإقليمية")}
@@ -225,7 +225,7 @@ export default function GeneralSettings() {
           </TabsTrigger>
           <TabsTrigger
             value="backup"
-            className="flex items-center gap-2 data-[state=active]:bg-purple-600 data-[state=active]:text-white"
+            className="flex items-center gap-2 data-[state=active]:bg-emerald-600 data-[state=active]:text-white"
           >
             <Shield className="h-4 w-4" />
             {tr("النسخ الاحتياطي")}
@@ -241,16 +241,16 @@ export default function GeneralSettings() {
 
         <TabsContent value="regional">
           <Card className="erp-card shadow-sm" dir={appDir()}>
-            <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-t-lg">
-              <CardTitle className="flex items-center text-blue-800 text-start">
+            <CardHeader className="rounded-t-lg border-b bg-card text-card-foreground">
+              <CardTitle className="flex items-center text-emerald-800 text-start">
                 <Globe className="h-5 w-5 ms-2" />
                 {tr("الإعدادات الإقليمية")}
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-6">
               <form className="space-y-6" dir={appDir()}>
-                <div className="space-y-4 p-4 border border-blue-200 rounded-lg bg-blue-50">
-                  <h3 className="font-semibold text-blue-800 text-start">{tr("معلومات الشركة")}</h3>
+                <div className="space-y-4 p-4 border border-emerald-200 rounded-lg bg-emerald-50">
+                  <h3 className="font-semibold text-emerald-800 text-start">{tr("معلومات الشركة")}</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label className="text-gray-700 font-medium text-start">{tr("اسم الشركة")}</Label>
@@ -314,7 +314,7 @@ export default function GeneralSettings() {
                       value={state.selectedCountry}
                       onValueChange={(value) => setState((prev) => ({ ...prev, selectedCountry: value }))}
                     >
-                      <SelectTrigger className="focus:ring-2 focus:ring-blue-500">
+                      <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -383,12 +383,12 @@ export default function GeneralSettings() {
                   </div>
                 </div>
 
-                <div className="bg-blue-50 p-4 rounded-lg">
+                <div className="bg-emerald-50 p-4 rounded-lg">
                   <div className="flex items-center gap-2 mb-2">
-                    <CheckCircle className="h-5 w-5 text-blue-600" />
-                    <span className="font-medium text-blue-800">{tr("معاينة الإعدادات")}</span>
+                    <CheckCircle className="h-5 w-5 text-emerald-600" />
+                    <span className="font-medium text-emerald-800">{tr("معاينة الإعدادات")}</span>
                   </div>
-                  <div className="text-sm text-blue-700">
+                  <div className="text-sm text-emerald-700">
                     <p>
                       {tr("الدولة المختارة: ")}{currentCountrySettings?.flag} {state.selectedCountry}
                     </p>
@@ -401,7 +401,6 @@ export default function GeneralSettings() {
                   <Button
                     onClick={handleRegionalSave}
                     disabled={loading}
-                    className="bg-blue-600 hover:bg-blue-700 text-white"
                   >
                     {loading ? <Loader2 className="h-4 w-4 ms-2 animate-spin" /> : <Save className="h-4 w-4 ms-2" />}
                     {tr("حفظ الإعدادات الإقليمية")}
@@ -410,7 +409,7 @@ export default function GeneralSettings() {
                     onClick={handleCompanyInfoSave}
                     disabled={loading}
                     variant="outline"
-                    className="border-blue-300 text-blue-700 hover:bg-blue-50 bg-transparent"
+                    className="border-emerald-300 text-emerald-700 hover:bg-emerald-50 bg-transparent"
                   >
                     {loading ? <Loader2 className="h-4 w-4 ms-2 animate-spin" /> : <Save className="h-4 w-4 ms-2" />}
                     {tr("حفظ معلومات الشركة")}
@@ -424,7 +423,7 @@ export default function GeneralSettings() {
         <TabsContent value="communications">
           <div className="space-y-6">
             <Card className="erp-card shadow-sm">
-              <CardHeader className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-t-lg">
+              <CardHeader className="rounded-t-lg border-b bg-card text-card-foreground">
                 <CardTitle className="flex items-center text-green-800">
                   <MessageCircle className="h-5 w-5 me-2" />
                   {tr("إعدادات الواتس آب")}
@@ -453,7 +452,7 @@ export default function GeneralSettings() {
                           <Label className="text-gray-700 font-medium">{tr("رقم الواتس آب للإرسال")}</Label>
                           <Input
                             type="tel"
-                            placeholder={tr("مثال: +970599123456")}
+                            dir="ltr"
                             className="focus:ring-2 focus:ring-green-500"
                           />
                         </div>
@@ -498,8 +497,8 @@ export default function GeneralSettings() {
             </Card>
 
             <Card className="erp-card shadow-sm">
-              <CardHeader className="bg-gradient-to-r from-blue-50 to-cyan-50 rounded-t-lg">
-                <CardTitle className="flex items-center text-blue-800">
+              <CardHeader className="rounded-t-lg border-b bg-card text-card-foreground">
+                <CardTitle className="flex items-center text-emerald-800">
                   <Mail className="h-5 w-5 me-2" />
                   {tr("إعدادات الإيميل")}
                 </CardTitle>
@@ -508,7 +507,7 @@ export default function GeneralSettings() {
                 <form className="space-y-4">
                   <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
                     <div className="flex items-center space-x-3 space-x-reverse">
-                      <Mail className="h-5 w-5 text-blue-600" />
+                      <Mail className="h-5 w-5 text-emerald-600" />
                       <div>
                         <Label className="font-medium">{tr("تفعيل إرسال الإيميلات")}</Label>
                         <p className="text-sm text-gray-600">{tr("إرسال الفواتير والتقارير بالإيميل")}</p>
@@ -521,16 +520,16 @@ export default function GeneralSettings() {
                   </div>
 
                   {state.emailEnabled && (
-                    <div className="space-y-4 p-4 border border-blue-200 rounded-lg bg-blue-50">
+                    <div className="space-y-4 p-4 border border-emerald-200 rounded-lg bg-emerald-50">
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         <div className="space-y-2">
                           <Label className="text-gray-700 font-medium">{tr("خادم SMTP")}</Label>
-                          <Input placeholder={tr("مثال: smtp.gmail.com")} className="focus:ring-2 focus:ring-blue-500" />
+                          <Input />
                         </div>
                         <div className="space-y-2">
                           <Label className="text-gray-700 font-medium">{tr("المنفذ (Port)")}</Label>
                           <Select>
-                            <SelectTrigger className="focus:ring-2 focus:ring-blue-500">
+                            <SelectTrigger>
                               <SelectValue placeholder={tr("اختر المنفذ")} />
                             </SelectTrigger>
                             <SelectContent>
@@ -545,7 +544,6 @@ export default function GeneralSettings() {
                           <Input
                             type="email"
                             placeholder="company@example.com"
-                            className="focus:ring-2 focus:ring-blue-500"
                           />
                         </div>
                         <div className="space-y-2">
@@ -553,12 +551,11 @@ export default function GeneralSettings() {
                           <Input
                             type="password"
                             placeholder={tr("كلمة مرور الإيميل")}
-                            className="focus:ring-2 focus:ring-blue-500"
                           />
                         </div>
                         <div className="space-y-2">
                           <Label className="text-gray-700 font-medium">{tr("اسم المرسل")}</Label>
-                          <Input placeholder={tr("اسم الشركة")} className="focus:ring-2 focus:ring-blue-500" />
+                          <Input placeholder={tr("اسم الشركة")} />
                         </div>
                       </div>
 
@@ -567,21 +564,20 @@ export default function GeneralSettings() {
                         <Textarea
                           rows={4}
                           placeholder={tr("عزيزي {اسم_العميل}، نرفق لك فاتورتك رقم {رقم_الفاتورة}. مع تحيات فريق العمل.")}
-                          className="focus:ring-2 focus:ring-blue-500"
                         />
                       </div>
                     </div>
                   )}
 
                   <div className="flex justify-end gap-2">
-                    <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+                    <Button>
                       <Save className="h-4 w-4 me-2" />
                       {tr("حفظ إعدادات الإيميل")}
                     </Button>
                     {state.emailEnabled && (
                       <Button
                         variant="outline"
-                        className="border-blue-300 text-blue-700 hover:bg-blue-50 bg-transparent"
+                        className="border-emerald-300 text-emerald-700 hover:bg-emerald-50 bg-transparent"
                       >
                         <TestTube className="h-4 w-4 me-2" />
                         {tr("اختبار الإعدادات")}
@@ -596,8 +592,8 @@ export default function GeneralSettings() {
 
         <TabsContent value="backup">
           <Card className="erp-card shadow-sm">
-            <CardHeader className="bg-gradient-to-r from-purple-50 to-indigo-50 rounded-t-lg">
-              <CardTitle className="flex items-center text-purple-800">
+            <CardHeader className="rounded-t-lg border-b bg-card text-card-foreground">
+              <CardTitle className="flex items-center text-emerald-800">
                 <Shield className="h-5 w-5 me-2" />
                 {tr("إعدادات النسخ الاحتياطي")}
               </CardTitle>
@@ -606,7 +602,7 @@ export default function GeneralSettings() {
               <form className="space-y-6">
                 <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
                   <div className="flex items-center space-x-3 space-x-reverse">
-                    <Shield className="h-5 w-5 text-purple-600" />
+                    <Shield className="h-5 w-5 text-emerald-600" />
                     <div>
                       <Label className="font-medium">{tr("تفعيل النسخ الاحتياطي التلقائي")}</Label>
                       <p className="text-sm text-gray-600">{tr("حماية البيانات بنسخ احتياطية منتظمة")}</p>
@@ -619,12 +615,12 @@ export default function GeneralSettings() {
                 </div>
 
                 {state.autoBackupEnabled && (
-                  <div className="space-y-4 p-4 border border-purple-200 rounded-lg bg-purple-50">
+                  <div className="space-y-4 p-4 border border-emerald-200 rounded-lg bg-emerald-50">
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                       <div className="space-y-2">
                         <Label className="text-gray-700 font-medium">{tr("تكرار النسخ الاحتياطي")}</Label>
                         <Select>
-                          <SelectTrigger className="focus:ring-2 focus:ring-purple-500">
+                          <SelectTrigger>
                             <SelectValue placeholder={tr("اختر التكرار")} />
                           </SelectTrigger>
                           <SelectContent>
@@ -641,13 +637,13 @@ export default function GeneralSettings() {
                         <Input
                           type="time"
                           defaultValue="02:00"
-                          className="focus:ring-2 focus:ring-purple-500 font-mono"
+                          className="font-mono"
                         />
                       </div>
                       <div className="space-y-2">
                         <Label className="text-gray-700 font-medium">{tr("عدد النسخ المحفوظة")}</Label>
                         <Select>
-                          <SelectTrigger className="focus:ring-2 focus:ring-purple-500">
+                          <SelectTrigger>
                             <SelectValue placeholder={tr("اختر العدد")} />
                           </SelectTrigger>
                           <SelectContent>
@@ -670,7 +666,7 @@ export default function GeneralSettings() {
                           className="bg-gray-100 font-mono"
                           value="C:\ERP_Backups\"
                         />
-                        <Button type="button" variant="outline" className="hover:bg-purple-50 bg-transparent">
+                        <Button type="button" variant="outline" className="hover:bg-emerald-50 bg-transparent">
                           <FolderOpen className="h-4 w-4 me-2" />
                           {tr("تغيير المجلد")}
                         </Button>
@@ -703,7 +699,7 @@ export default function GeneralSettings() {
                 )}
 
                 <div className="flex justify-end gap-2">
-                  <Button className="bg-purple-600 hover:bg-purple-700 text-white">
+                  <Button>
                     <Save className="h-4 w-4 me-2" />
                     {tr("حفظ إعدادات النسخ الاحتياطي")}
                   </Button>
@@ -722,7 +718,7 @@ export default function GeneralSettings() {
 
         <TabsContent value="labels">
           <Card className="erp-card shadow-sm">
-            <CardHeader className="bg-gradient-to-r from-orange-50 to-red-50 rounded-t-lg">
+            <CardHeader className="rounded-t-lg border-b bg-card text-card-foreground">
               <CardTitle className="flex items-center text-orange-800">
                 <Settings className="h-5 w-5 me-2" />
                 {tr("تخصيص مسميات النظام")}

@@ -104,7 +104,7 @@ export function LoyaltyMemberDialog({ open, onOpenChange, member, onSelect, conf
           </div>
         )}
         {shown && (
-          <div className="space-y-2 rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-4">
+          <div className="space-y-2 rounded-xl border bg-muted/40 p-4">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="truncate text-base font-extrabold">{shown.name || shown.phone}</p>
@@ -113,8 +113,8 @@ export function LoyaltyMemberDialog({ open, onOpenChange, member, onSelect, conf
               {shown.tier && <span className="rounded-full bg-amber-500 px-3 py-1 text-xs font-bold text-white">{shown.tier}</span>}
             </div>
             <div className="grid grid-cols-2 gap-2 text-center">
-              <div className="rounded-xl bg-white p-2 ring-1 ring-amber-100"><p className="text-[11px] text-slate-500">{tr("النقاط")}</p><p className="text-xl font-black tabular-nums">{shown.points_balance}</p></div>
-              <div className="rounded-xl bg-white p-2 ring-1 ring-amber-100"><p className="text-[11px] text-slate-500">{tr("قيمتها")}</p><p className="text-xl font-black tabular-nums text-emerald-700">{shown.value.toFixed(2)}</p></div>
+              <div className="rounded-lg border bg-card p-2"><p className="text-[11px] text-slate-500">{tr("النقاط")}</p><p className="text-xl font-black tabular-nums">{shown.points_balance}</p></div>
+              <div className="rounded-lg border bg-card p-2"><p className="text-[11px] text-slate-500">{tr("قيمتها")}</p><p className="text-xl font-black tabular-nums text-emerald-700">{shown.value.toFixed(2)}</p></div>
             </div>
             {shown.expiring_soon && <p className="text-xs text-amber-700">{tr("{0} نقطة تنتهي بتاريخ {1}", shown.expiring_soon.points, shown.expiring_soon.first_date)}</p>}
             {shown.next_tier && <p className="text-xs text-slate-500">{tr("باقي {0} مشتريات للمستوى {1}", shown.next_tier.remaining, shown.next_tier.name)}</p>}
@@ -124,7 +124,7 @@ export function LoyaltyMemberDialog({ open, onOpenChange, member, onSelect, conf
               <Button type="button" variant="outline" onClick={() => setShareFor(shareFor === shown.id ? 0 : shown.id)} className="gap-1" title={tr("البطاقة الرقمية")}><CreditCard className="h-4 w-4" />{tr("البطاقة")}</Button>
               {member && member.id === shown.id && <Button type="button" variant="outline" onClick={() => choose(null)} className="gap-1 text-rose-700"><X className="h-4 w-4" />{tr("إزالة من الفاتورة")}</Button>}
             </div>
-            {shareFor === shown.id && <div className="border-t border-amber-200 pt-3"><LoyaltyCardShare memberId={shown.id} /></div>}
+            {shareFor === shown.id && <div className="border-t pt-3"><LoyaltyCardShare memberId={shown.id} /></div>}
           </div>
         )}
       </DialogContent>

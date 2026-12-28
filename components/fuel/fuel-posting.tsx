@@ -129,7 +129,7 @@ export default function FuelPosting() {
             <span>{tr("الذمم")}: <b>{num(openTotals.credit, "money")}</b></span>
           </>}
         </div>
-        {canPost && <Button onClick={() => void postAll()} disabled={busy || !openRows.length} className="bg-gradient-to-l from-teal-600 to-emerald-600">
+        {canPost && <Button onClick={() => void postAll()} disabled={busy || !openRows.length}>
           {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <FileCheck2 className="me-2 h-4 w-4" />}{tr("ترحيل وإصدار الفواتير")}{openRows.length ? ` (${openRows.length})` : ""}</Button>}
       </div>
       {message && <p role="alert" className={`rounded-xl px-4 py-3 text-sm font-semibold ${message.type === "error" ? "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-200" : "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"}`}>{message.text}</p>}

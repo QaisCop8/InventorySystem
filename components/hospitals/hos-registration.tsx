@@ -3,10 +3,7 @@
 import { cn } from "@/lib/utils"
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import {
-  AlertTriangle, Building2, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, IdCard, Info, ListChecks, Loader2, MinusCircle, Pencil, PlusCircle, Printer, Search, Tags,
-  UserPlus, Users, Wallet, X,
-} from "lucide-react"
+import { AlertTriangle, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, IdCard, Info, ListChecks, Loader2, MinusCircle, Pencil, PlusCircle, Printer, Search, Tags, UserPlus, Users, Wallet, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
@@ -34,11 +31,9 @@ function Item({ on, onClick, onDoubleClick, title, children }: { on?: boolean; o
     </button>
   )
 }
-const AVATAR_TONES = ["from-teal-500 to-emerald-600", "from-sky-500 to-indigo-600", "from-violet-500 to-fuchsia-600", "from-amber-500 to-orange-600", "from-rose-500 to-pink-600"]
 function Avatar({ name, size }: { name: unknown; size: "sm" | "lg" }) {
   const text = String(name || "?").trim()
-  const tone = AVATAR_TONES[[...text].reduce((s, c) => s + c.charCodeAt(0), 0) % AVATAR_TONES.length]
-  return <span className={cn("flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-bold text-white shadow-sm", tone, size === "lg" ? "h-12 w-12 text-lg" : "h-8 w-8 text-sm")}>{text.charAt(0)}</span>
+  return <span className={cn("flex shrink-0 items-center justify-center rounded-full bg-primary/12 font-bold text-primary", size === "lg" ? "h-12 w-12 text-lg" : "h-8 w-8 text-sm")}>{text.charAt(0)}</span>
 }
 function Chip({ children, tone = "slate" }: { children: ReactNode; tone?: "slate" | "sky" }) {
   return <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5", tone === "sky" ? "bg-sky-50 text-sky-800 ring-1 ring-sky-200 dark:bg-sky-950/40 dark:text-sky-200 dark:ring-sky-900" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300")}>{children}</span>
@@ -413,7 +408,7 @@ export function CheckoutDialog({ open, patient, visits, onlyMine = false, onClos
         </div>
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onClose}>{tr("إغلاق")}</Button>
-          <Button className="min-w-40 bg-teal-600 hover:bg-teal-700" disabled={busy} onClick={() => void pay()}>
+          <Button className="min-w-40" disabled={busy} onClick={() => void pay()}>
             {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Wallet className="me-2 h-4 w-4" />}{tr("فوترة وقبض وطباعة")}</Button>
         </div>
       </DialogContent>
@@ -468,8 +463,7 @@ function ReceiptsDialog({ open, date, onClose }: { open: boolean; date: string; 
   return (
     <Dialog open={open} onOpenChange={(value) => { if (!value) onClose() }}>
       <DialogContent blockParent className={cn(HOS_MID_DIALOG_CLASS, "w-[min(1100px,calc(100%-1.5rem))] max-w-none")} dir={appDir()} onInteractOutside={(e) => e.preventDefault()}>
-        <div className="flex items-center gap-3 border-b bg-gradient-to-l from-teal-50 to-white px-4 py-3 dark:from-teal-950/40 dark:to-slate-950">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm"><ClipboardList className="h-5 w-5" /></span>
+        <div className="flex items-center gap-3 px-4 py-3 border-b bg-card text-card-foreground">
           <DialogTitle className="text-base font-bold">{tr("كشف المقبوضات")}</DialogTitle>
           <span className="grow" />
         </div>
@@ -647,23 +641,21 @@ export default function HosRegistration() {
   const insured = anyCov || Number(patient?.coverage) > 0
   const dueTotal = day.patients.reduce((s, p) => s + Number(p.due || 0), 0)
   const stat = (label: string, value: ReactNode, tone = "") => (
-    <div className="min-w-[7.5rem] rounded-xl bg-white/12 px-3 py-1.5 ring-1 ring-white/15 backdrop-blur"><div className="text-[11px] text-teal-50/80">{label}</div><div className={cn("text-lg font-bold tabular-nums text-white", tone)} dir="ltr">{value}</div></div>
+    <div className="min-w-[7.5rem] border-s ps-3"><div className="text-xs text-muted-foreground">{label}</div><div className={cn("text-lg font-bold tabular-nums", tone)} dir="ltr">{value}</div></div>
   )
 
   return (
     <div dir={appDir()} className="flex h-full min-h-[calc(100dvh-5rem)] flex-col gap-3 bg-slate-50/60 p-2 md:p-3 dark:bg-transparent">
       {/* الرأس: العنوان والتاريخ والمؤشرات والإجراءات */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-l from-teal-600 via-teal-700 to-emerald-800 p-3 text-white shadow-lg shadow-teal-900/10 md:p-4">
-        <div className="pointer-events-none absolute -top-16 end-10 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
+      <div className="rounded-xl border bg-card p-3 md:p-4">
         <div className="relative flex flex-wrap items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25"><IdCard className="h-6 w-6" /></span>
-          <div><h1 className="text-lg font-bold leading-tight">{tr("التسجيل والاستقبال")}</h1><p className="text-xs text-teal-50/80">{fmtDate(date)}{!isToday && <span className="ms-2 rounded-full bg-amber-400/90 px-2 text-[11px] font-bold text-amber-950">{date < todayIso() ? tr("يوم سابق") : tr("يوم لاحق")}</span>}</p></div>
+          <div><h1 className="text-lg font-bold leading-tight">{tr("التسجيل والاستقبال")}</h1><p className="text-xs text-muted-foreground">{fmtDate(date)}{!isToday && <span className="ms-2 rounded-full bg-amber-400/90 px-2 text-[11px] font-bold text-amber-950">{date < todayIso() ? tr("يوم سابق") : tr("يوم لاحق")}</span>}</p></div>
           <span className="grow" />
-          <div className="flex items-center gap-1 rounded-xl bg-white/12 p-1 ring-1 ring-white/20">
-            <button type="button" className="rounded-lg p-1.5 hover:bg-white/15" title={tr("اليوم السابق")} onClick={() => setDate(shiftDay(date, -1))}><ChevronRight className="h-4 w-4 ltr:rotate-180" /></button>
-            <span className="flex items-center gap-1.5 rounded-lg bg-white px-2 py-1 text-sm font-bold text-slate-800"><CalendarDays className="h-4 w-4 text-teal-600" />
+          <div className="flex items-center gap-1 rounded-lg border p-1">
+            <button type="button" className="rounded-lg p-1.5 hover:bg-muted" title={tr("اليوم السابق")} onClick={() => setDate(shiftDay(date, -1))}><ChevronRight className="h-4 w-4 ltr:rotate-180" /></button>
+            <span className="flex items-center gap-1.5 px-2 py-1 text-sm font-bold"><CalendarDays className="h-4 w-4 text-teal-600" />
               <input type="date" className="bg-transparent outline-none" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></span>
-            <button type="button" className="rounded-lg p-1.5 hover:bg-white/15" title={tr("اليوم التالي")} onClick={() => setDate(shiftDay(date, 1))}><ChevronLeft className="h-4 w-4 ltr:rotate-180" /></button>
+            <button type="button" className="rounded-lg p-1.5 hover:bg-muted" title={tr("اليوم التالي")} onClick={() => setDate(shiftDay(date, 1))}><ChevronLeft className="h-4 w-4 ltr:rotate-180" /></button>
             {!isToday && <button type="button" className="rounded-lg bg-amber-400 px-3 py-1 text-sm font-bold text-amber-950" onClick={() => setDate(todayIso())}>{tr("اليوم")}</button>}
           </div>
         </div>
@@ -671,13 +663,13 @@ export default function HosRegistration() {
           {stat(tr("مرضى اليوم"), day.patients.length)}
           {stat(tr("حركات اليوم"), day.lines.length)}
           {stat(tr("المقبوض"), money(dayCash))}
-          {stat(tr("مستحق"), money(dueTotal), dueTotal > 0 ? "text-amber-200" : "")}
+          {stat(tr("مستحق"), money(dueTotal), dueTotal > 0 ? "text-[#8a5a00] dark:text-[#e3b04b]" : "")}
           <span className="grow" />
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => openReg(null, true)} className="flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-bold text-teal-800 shadow-sm transition hover:bg-teal-50"><UserPlus className="h-4 w-4" />{tr("تسجيل مريض جديد")}</button>
-            <button type="button" onClick={() => { if (!patientId) { setError(tr("اختر المريض")); return } if (needToday()) setDialog("pay") }} className="flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-amber-950 shadow-sm transition hover:bg-amber-300"><Wallet className="h-4 w-4" />{tr("القبض")}</button>
-            <button type="button" onClick={() => setDialog("receipts")} className="flex items-center gap-2 rounded-xl bg-white/12 px-3 py-2 text-sm font-semibold ring-1 ring-white/25 transition hover:bg-white/20"><ClipboardList className="h-4 w-4" />{tr("كشف المقبوضات")}</button>
-            <button type="button" onClick={printDay} title={tr("طباعة")} className="flex items-center rounded-xl bg-white/12 px-3 py-2 ring-1 ring-white/25 transition hover:bg-white/20"><Printer className="h-4 w-4" /></button>
+            <button type="button" onClick={() => openReg(null, true)} className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground transition hover:bg-primary/90"><UserPlus className="h-4 w-4" />{tr("تسجيل مريض جديد")}</button>
+            <button type="button" onClick={() => { if (!patientId) { setError(tr("اختر المريض")); return } if (needToday()) setDialog("pay") }} className="flex items-center gap-2 rounded-lg border border-primary/40 px-4 py-2 text-sm font-bold text-primary transition hover:bg-primary/5"><Wallet className="h-4 w-4" />{tr("القبض")}</button>
+            <button type="button" onClick={() => setDialog("receipts")} className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition hover:bg-muted"><ClipboardList className="h-4 w-4" />{tr("كشف المقبوضات")}</button>
+            <button type="button" onClick={printDay} title={tr("طباعة")} className="flex items-center rounded-lg border px-3 py-2 transition hover:bg-muted"><Printer className="h-4 w-4" /></button>
           </div>
         </div>
       </div>
@@ -719,10 +711,10 @@ export default function HosRegistration() {
         <section className="flex min-w-0 flex-col gap-3 lg:min-h-0">
           {!patient ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-950">
-              <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-50 to-emerald-100 text-teal-600 dark:from-teal-950 dark:to-emerald-950"><IdCard className="h-8 w-8" /></span>
+              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-muted text-muted-foreground"><IdCard className="h-8 w-8" /></span>
               <b className="text-base">{tr("اختر مريضاً من القائمة أو ابحث في كل الملفات")}</b>
               <span className="text-sm text-slate-500">{tr("ثم اختر الطبيب والخدمة وأضفها")}</span>
-              <Button className="mt-1 bg-teal-600 hover:bg-teal-700" onClick={() => openReg(null, true)}><UserPlus className="me-1.5 h-4 w-4" />{tr("تسجيل مريض جديد")}</Button>
+              <Button className="mt-1" onClick={() => openReg(null, true)}><UserPlus className="me-1.5 h-4 w-4" />{tr("تسجيل مريض جديد")}</Button>
             </div>
           ) : <>
             <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-slate-800 dark:bg-slate-950">
@@ -747,7 +739,7 @@ export default function HosRegistration() {
                 {pd.visits.map((v) => (
                   <button key={v.id} type="button" title={tr("نقرتان لفتح نموذج التسجيل")} onClick={() => setDoctor(v.doctor_id)} onDoubleClick={() => openReg(v.id)}
                     className={cn("flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition", doctor === v.doctor_id ? "border-teal-500 bg-teal-50 text-teal-800 ring-2 ring-teal-500/15 dark:bg-teal-950 dark:text-teal-200" : "bg-white hover:border-teal-300 dark:bg-slate-950")}>
-                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-gradient-to-br from-teal-600 to-emerald-700 px-1 text-[11px] text-white">{v.queue_no ?? "—"}</span>{v.doctor_name}
+                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] text-primary-foreground">{v.queue_no ?? "—"}</span>{v.doctor_name}
                     {v.is_followup && <Badge value={tr("مراجعة")} tone="bg-violet-100 text-violet-700" />}
                     {v.insurance_set && <Badge value={v.insurer_name || tr("نقدي")} tone="bg-sky-100 text-sky-800" />}
                     {Number(v.due) > 0 && <Badge value={money(v.due)} tone="bg-rose-100 text-rose-700" />}
@@ -787,7 +779,7 @@ export default function HosRegistration() {
               <div className="rounded-xl bg-slate-50 px-3 py-1.5 dark:bg-slate-900"><div className="text-[11px] text-slate-500">{tr("غير مفوتر")}</div><b className="tabular-nums" dir="ltr">{money(unbilled.reduce((sum, l) => sum + share(l), 0))}</b></div>
               {pd.visits.some((v) => Number(v.due) > 0) && <div className="rounded-xl bg-rose-50 px-3 py-1.5 dark:bg-rose-950/40"><div className="text-[11px] text-rose-600">{tr("مستحق")}</div><b className="tabular-nums text-rose-700" dir="ltr">{money(pd.visits.reduce((sum, v) => sum + Number(v.due || 0), 0))}</b></div>}
               <span className="grow" />
-              <Button className="h-11 rounded-xl bg-gradient-to-l from-teal-600 to-emerald-700 px-6 text-base shadow-md shadow-teal-900/10 hover:from-teal-700 hover:to-emerald-800" onClick={() => { if (needToday()) setDialog("pay") }}><Wallet className="me-2 h-5 w-5" />{tr("القبض")}</Button>
+              <Button className="h-11 rounded-xl px-6 text-base" onClick={() => { if (needToday()) setDialog("pay") }}><Wallet className="me-2 h-5 w-5" />{tr("القبض")}</Button>
             </div>
           </>}
         </section>
@@ -814,7 +806,7 @@ export default function HosRegistration() {
               <input className="h-8 w-10 bg-transparent text-center text-sm font-bold tabular-nums outline-none" type="number" dir="ltr" min={1} value={qty} onChange={(e) => setQty(e.target.value)} aria-label={tr("الكمية")} />
               <button type="button" className="px-2.5 py-1.5 text-lg leading-none text-slate-500 hover:text-teal-700" onClick={() => setQty(String((Number(qty) || 0) + 1))} aria-label={tr("زيادة")}>+</button>
             </div>
-            <Button className="h-10 grow rounded-xl bg-teal-600 hover:bg-teal-700" onClick={() => void addService()}><PlusCircle className="me-1.5 h-4 w-4" />{tr("إضافة الخدمة")}</Button>
+            <Button className="h-10 grow rounded-xl" onClick={() => void addService()}><PlusCircle className="me-1.5 h-4 w-4" />{tr("إضافة الخدمة")}</Button>
           </div>
         </section>
       </div>

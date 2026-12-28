@@ -150,16 +150,13 @@ export const transactionLabel = (type: string) => (TRANSACTION_TYPES as Record<s
 
 export function Stat({ label, value, hint, tone = "slate", icon }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "slate" | "teal" | "amber" | "rose" | "sky" | "violet"; icon?: ReactNode }) {
   const tones = {
-    slate: "from-slate-50 to-white text-slate-700",
-    teal: "from-teal-50 to-white text-teal-700",
-    amber: "from-amber-50 to-white text-amber-700",
-    rose: "from-rose-50 to-white text-rose-700",
-    sky: "from-sky-50 to-white text-sky-700",
-    violet: "from-violet-50 to-white text-violet-700",
+    slate: "", teal: "", sky: "", violet: "",
+    amber: "text-[#8a5a00] dark:text-[#e3b04b]",
+    rose: "text-[#b42318] dark:text-[#f08a7e]",
   }
-  return <div className={cn("rounded-2xl border border-slate-200 bg-gradient-to-br p-4 shadow-sm dark:border-slate-800 dark:from-slate-900 dark:to-slate-900", tones[tone])}>
+  return <div className={cn("rounded-xl border bg-card p-4", tones[tone])}>
     <div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-slate-500">{label}</span>{icon}</div>
-    <div className="mt-2 text-2xl font-black tabular-nums" dir="ltr">{value}</div>
+    <div className="mt-2 text-2xl font-bold tabular-nums" dir="ltr">{value}</div>
     {hint && <div className="mt-1 text-[11px] text-slate-500">{hint}</div>}
   </div>
 }

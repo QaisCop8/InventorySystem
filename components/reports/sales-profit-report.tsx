@@ -240,8 +240,8 @@ export function SalesProfitReport({ mode = "items" }: { mode?: Mode }) {
         <div className="flex gap-2">
           {mode === "pricing" && <Button variant="outline" onClick={() => void loadReport()} disabled={loading || pricing || loadingMeta} className="rounded-xl"><Search className="me-2 h-4 w-4" />{tr("معاينة بدون حفظ")}</Button>}
           {mode === "pricing"
-            ? <Button data-report-apply onClick={() => void savePricing()} disabled={loading || pricing || loadingMeta} className="min-w-44 rounded-xl bg-gradient-to-l from-indigo-600 to-violet-600 text-white shadow-lg">{pricing ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Calculator className="me-2 h-4 w-4" />}{tr("تنفيذ تسعير الإخراجات")}</Button>
-            : <Button data-report-apply onClick={() => void loadReport()} disabled={loading || loadingMeta} className="min-w-36 rounded-xl bg-gradient-to-l from-indigo-600 to-violet-600 text-white shadow-lg">{loading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Search className="me-2 h-4 w-4" />}{tr("عرض التقرير")}</Button>}
+            ? <Button data-report-apply onClick={() => void savePricing()} disabled={loading || pricing || loadingMeta} className="min-w-44 rounded-xl">{pricing ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Calculator className="me-2 h-4 w-4" />}{tr("تنفيذ تسعير الإخراجات")}</Button>
+            : <Button data-report-apply onClick={() => void loadReport()} disabled={loading || loadingMeta} className="min-w-36 rounded-xl">{loading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Search className="me-2 h-4 w-4" />}{tr("عرض التقرير")}</Button>}
         </div>
       </div>
     </ReportFilters>

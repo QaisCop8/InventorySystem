@@ -2,9 +2,7 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
-import {
-  Anchor, Calculator, Check, Container, Download, FileText, Globe2, Landmark, Link2, Loader2, Paperclip, Plus, RefreshCw, Save, Search, Ship, ShieldCheck, StickyNote, Trash2, Unlink,
-} from "lucide-react"
+import { Anchor, Calculator, Check, Container, Download, FileText, Globe2, Landmark, Link2, Loader2, Paperclip, Plus, RefreshCw, Search, Ship, ShieldCheck, StickyNote, Trash2, Unlink } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -312,13 +310,12 @@ export default function ImportFiles() {
                   isLastRecord={currentIndex < 0 || currentIndex === filtered.length - 1}
                 />
               {/* الرأس */}
-              <div className="border-b bg-gradient-to-l from-emerald-50 via-sky-50/40 to-transparent px-5 pb-3 pt-3 dark:from-emerald-950/30 dark:via-sky-950/10">
+              <div className="px-5 pb-3 pt-3 border-b bg-card text-card-foreground">
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-emerald-600 text-white shadow"><Ship className="h-5 w-5" /></span>
                   <div className="min-w-0">
-                    <DialogTitle className="flex items-center gap-2 text-lg font-black">
+                    <DialogTitle className="flex items-center gap-2 text-lg font-bold">
                       {file.id ? tr("ملف استيراد") : tr("ملف استيراد جديد")}
-                      {file.id > 0 && <span className="rounded-lg bg-white/80 px-2 py-0.5 font-mono text-sm shadow-sm dark:bg-slate-900/60">{file.code}</span>}
+                      {file.id > 0 && <span className="rounded-lg bg-muted px-2 py-0.5 font-mono text-sm shadow-sm dark:bg-slate-900/60">{file.code}</span>}
                     </DialogTitle>
                     <DialogDescription className="text-xs">{[file.supplier_name || form.origin_country, form.bl_no && `B/L ${form.bl_no}`, form.vessel].filter(Boolean).join(" · ") || tr("أدخل بيانات الشحنة ثم احفظ لتفعيل الربط والمرفقات والتكلفة")}</DialogDescription>
                   </div>

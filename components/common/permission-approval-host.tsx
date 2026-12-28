@@ -2,7 +2,7 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import { useEffect, useRef, useState } from "react"
-import { ArrowRight, KeyRound, Loader2, Lock, Mail, MailCheck, RotateCw, ShieldCheck, X } from "lucide-react"
+import { ArrowRight, KeyRound, Loader2, Mail, MailCheck, RotateCw, ShieldCheck, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -140,16 +140,14 @@ export function PermissionApprovalHost() {
         className="z-[3000] w-[calc(100vw-1.5rem)] max-w-lg gap-0 overflow-hidden rounded-3xl border-0 p-0 shadow-2xl ring-0"
       >
         {/* الرأس: القفل + اسم الصلاحية المطلوبة */}
-        <div className="relative overflow-hidden bg-gradient-to-l from-amber-500 via-orange-500 to-rose-500 px-5 pb-5 pt-4 text-white">
-          <div className="pointer-events-none absolute -end-10 -top-12 h-36 w-36 rounded-full bg-white/10" />
+        <div className="px-5 pb-5 pt-4 border-b bg-card text-card-foreground">
           <div className="relative flex items-start gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20 ring-1 ring-white/30"><Lock className="h-6 w-6" /></div>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold text-white/80">{tr("لا يوجد لديك صلاحية")}</p>
-              <DialogTitle className="mt-0.5 text-lg font-black leading-snug">{request?.name}</DialogTitle>
-              <p className="mt-1 text-xs text-white/85">{tr("تحتاج موافقة لمرة واحدة من مدير النظام أو المسؤول على ")}{placeLabel}</p>
+              <p className="text-xs font-semibold text-muted-foreground">{tr("لا يوجد لديك صلاحية")}</p>
+              <DialogTitle className="mt-0.5 text-lg font-bold leading-snug">{request?.name}</DialogTitle>
+              <p className="mt-1 text-xs text-muted-foreground">{tr("تحتاج موافقة لمرة واحدة من مدير النظام أو المسؤول على ")}{placeLabel}</p>
             </div>
-            <button type="button" onClick={() => close(false)} disabled={busy} aria-label={tr("إلغاء")} className="rounded-full p-1.5 text-white/80 transition hover:bg-white/20 hover:text-white disabled:opacity-50"><X className="h-5 w-5" /></button>
+            <button type="button" onClick={() => close(false)} disabled={busy} aria-label={tr("إلغاء")} className="rounded-full p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-50"><X className="h-5 w-5" /></button>
           </div>
         </div>
 
@@ -159,28 +157,28 @@ export function PermissionApprovalHost() {
 
           {mode === "choose" && (
             <div className="grid gap-3 sm:grid-cols-2">
-              <button type="button" onClick={openPin} disabled={busy} className="group flex flex-col items-start gap-2 rounded-2xl border-2 border-sky-200 bg-sky-50 p-4 text-start transition hover:-translate-y-0.5 hover:border-sky-400 hover:shadow-lg disabled:opacity-50">
+              <button type="button" onClick={openPin} disabled={busy} className="group flex flex-col items-start gap-2 rounded-2xl border bg-card p-4 text-start transition hover:border-primary hover:bg-primary/5 disabled:opacity-50">
                 <div className="flex w-full items-center justify-between">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-600 text-white shadow-md shadow-sky-600/30"><ShieldCheck className="h-5 w-5" /></span>
+                  <span className="text-primary"><ShieldCheck className="h-5 w-5" /></span>
                   <Kbd>F6</Kbd>
                 </div>
-                <b className="text-base text-sky-900">{tr("رمز المدير (PIN)")}</b>
-                <span className="text-xs leading-5 text-sky-800/80">{tr("يكتب المدير أو المسؤول رمزه الشخصي على هذه الشاشة الآن")}</span>
+                <b className="text-base">{tr("رمز المدير (PIN)")}</b>
+                <span className="text-xs leading-5 text-muted-foreground">{tr("يكتب المدير أو المسؤول رمزه الشخصي على هذه الشاشة الآن")}</span>
               </button>
-              <button type="button" onClick={() => void sendCode()} disabled={busy} className="group flex flex-col items-start gap-2 rounded-2xl border-2 border-amber-200 bg-amber-50 p-4 text-start transition hover:-translate-y-0.5 hover:border-amber-400 hover:shadow-lg disabled:opacity-50">
+              <button type="button" onClick={() => void sendCode()} disabled={busy} className="group flex flex-col items-start gap-2 rounded-2xl border bg-card p-4 text-start transition hover:border-primary hover:bg-primary/5 disabled:opacity-50">
                 <div className="flex w-full items-center justify-between">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500 text-white shadow-md shadow-amber-500/30"><Mail className="h-5 w-5" /></span>
+                  <span className="text-primary"><Mail className="h-5 w-5" /></span>
                   <Kbd>F5</Kbd>
                 </div>
-                <b className="text-base text-amber-900">{tr("رمز تفعيل بالبريد")}</b>
-                <span className="text-xs leading-5 text-amber-800/80">{tr("إرسال رمز للمدير ومسؤول النظام ثم إدخاله هنا")}</span>
+                <b className="text-base">{tr("رمز تفعيل بالبريد")}</b>
+                <span className="text-xs leading-5 text-muted-foreground">{tr("إرسال رمز للمدير ومسؤول النظام ثم إدخاله هنا")}</span>
               </button>
             </div>
           )}
 
           {mode === "pin" && (
-            <div className="space-y-2 rounded-2xl border-2 border-sky-200 bg-sky-50/60 p-4">
-              <label className="flex items-center gap-2 text-sm font-bold text-sky-900"><ShieldCheck className="h-4 w-4" />{tr("رمز المدير (PIN)")}</label>
+            <div className="space-y-2 rounded-2xl border bg-muted/40 p-4">
+              <label className="flex items-center gap-2 text-sm font-bold"><ShieldCheck className="h-4 w-4" />{tr("رمز المدير (PIN)")}</label>
               <div className="relative">
                 <KeyRound className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <Input
@@ -197,12 +195,12 @@ export function PermissionApprovalHost() {
                   className="h-12 bg-white ps-9 text-center text-xl font-bold tracking-[0.5em]"
                 />
               </div>
-              <p className="text-xs text-sky-800/80">{tr("يكتبه مدير النظام أو المسؤول المعرّف على ")}{placeLabel}{tr(" ثم Enter")}</p>
+              <p className="text-xs text-muted-foreground">{tr("يكتبه مدير النظام أو المسؤول المعرّف على ")}{placeLabel}{tr(" ثم Enter")}</p>
             </div>
           )}
 
           {mode === "email" && (approvalId ? (
-            <div className="space-y-2 rounded-2xl border-2 border-emerald-200 bg-emerald-50/60 p-4">
+            <div className="space-y-2 rounded-2xl border bg-muted/40 p-4">
               <p className="flex items-start gap-2 text-emerald-800">
                 <MailCheck className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{tr("تم إرسال رمز التفعيل إلى: ")}<span dir="ltr" className="font-semibold">{sentTo.join("، ")}</span></span>
@@ -233,7 +231,7 @@ export function PermissionApprovalHost() {
         <div className="flex flex-wrap items-center justify-center gap-2 border-t bg-slate-50 px-4 py-3">
           {mode === "pin" && (
             <>
-              <Button onClick={() => void verifyPin()} disabled={busy || pin.length < 4} className="h-10 gap-1.5 rounded-xl bg-emerald-600 px-5 text-white hover:bg-emerald-700">
+              <Button onClick={() => void verifyPin()} disabled={busy || pin.length < 4} className="h-10 gap-1.5 rounded-xl px-5">
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}{tr("موافقة ومتابعة ")}<Kbd light>Enter</Kbd>
               </Button>
               <Button variant="outline" onClick={() => void sendCode()} disabled={busy} className="h-10 gap-1.5 rounded-xl"><Mail className="h-4 w-4" />{tr("بالبريد ")}<Kbd>F5</Kbd></Button>
@@ -241,7 +239,7 @@ export function PermissionApprovalHost() {
           )}
           {mode === "email" && approvalId && (
             <>
-              <Button onClick={() => void verifyCode()} disabled={busy || code.length !== 6} className="h-10 gap-1.5 rounded-xl bg-emerald-600 px-5 text-white hover:bg-emerald-700">
+              <Button onClick={() => void verifyCode()} disabled={busy || code.length !== 6} className="h-10 gap-1.5 rounded-xl px-5">
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}{tr("تحقق ومتابعة ")}<Kbd light>Enter</Kbd>
               </Button>
               <Button variant="outline" onClick={() => void sendCode()} disabled={busy} className="h-10 gap-1.5 rounded-xl"><RotateCw className="h-4 w-4" />{tr("إعادة الإرسال ")}<Kbd>F5</Kbd></Button>

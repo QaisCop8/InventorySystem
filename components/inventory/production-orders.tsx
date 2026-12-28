@@ -3,16 +3,18 @@ import { tr, appDir } from "@/lib/i18n"
 import { amountFractionOptions } from "@/lib/decimals"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { AlertTriangle, CheckCircle2, ClipboardList, Download, Eye, Factory, Loader2, Lock, Play, Plus, RotateCcw, Save, ShoppingCart, Trash2, XCircle } from "lucide-react"
+import { CheckCircle2, ClipboardList, Download, Eye, Loader2, Lock, Play, Plus, RotateCcw, Save, ShoppingCart, Trash2, XCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogFooter, DialogTitle } from "@/components/ui/dialog"
 import { confirmYesNo } from "@/components/ui/confirm-host"
 import { useAuth } from "@/components/auth/auth-context"
 import { useNavigationGuard } from "@/lib/navigation-guard"
 import { openSectionWith } from "@/lib/section-intents"
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
+import { VoucherPaperHead } from "@/components/common/voucher-paper"
+import { SearchDialogHeader, searchInputClassName } from "@/components/common/search-dialog-kit"
 import { VoucherSearchButton, searchOnEnter } from "@/components/common/voucher-list-table"
 import ProductSearchPopup from "@/components/products/ProductSearchPopup"
 import TransactionBranchField from "@/components/common/transaction-branch-field"
@@ -42,8 +44,7 @@ const money = (value: number) => Number(value || 0).toLocaleString("en-US", amou
 const qty = (value: number) => Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: 3 })
 const STATUS_LABEL: Record<number, string> = { 1: tr("مخطط"), 2: tr("قيد التنفيذ"), 3: tr("منتهي"), 4: tr("ملغى") }
 const STATUS_TONE: Record<number, string> = {
-  1: "bg-sky-50 text-sky-700 ring-sky-200", 2: "bg-amber-50 text-amber-700 ring-amber-200",
-  3: "bg-emerald-50 text-emerald-700 ring-emerald-200", 4: "bg-rose-50 text-rose-700 ring-rose-200",
+  1: "is-muted", 2: "is-wait", 3: "", 4: "is-late",
 }
 const VOUCHER_STATUS: Record<number, string> = { 1: tr("غير معتمد"), 2: tr("معتمد"), 4: tr("قيد الإلغاء"), 5: tr("قيد الحفظ") }
 
@@ -288,37 +289,37 @@ export default function ProductionOrders() {
     filters.status === "open" ? row.status === 1 || row.status === 2
       : filters.status === "late" ? row.late
         : filters.status === "0" ? true : row.status === Number(filters.status)), [rows, filters.status])
-  const TABS: { key: string; label: string; tone: string }[] = [
-    { key: "open", label: tr("المفتوحة"), tone: "emerald" }, { key: "1", label: tr("مخطط"), tone: "sky" }, { key: "2", label: tr("قيد التنفيذ"), tone: "amber" },
-    { key: "late", label: tr("متأخرة"), tone: "rose" }, { key: "3", label: tr("منتهية"), tone: "emerald" }, { key: "4", label: tr("ملغاة"), tone: "slate" }, { key: "0", label: tr("الكل"), tone: "slate" },
+  const TABS: { key: string; label: string }[] = [
+    { key: "open", label: tr("المفتوحة") }, { key: "1", label: tr("مخطط") }, { key: "2", label: tr("قيد التنفيذ") },
+    { key: "late", label: tr("متأخرة") }, { key: "3", label: tr("منتهية") }, { key: "4", label: tr("ملغاة") }, { key: "0", label: tr("الكل") },
   ]
   const isLate = editable && form.due_date && form.due_date < today()
   const plannedTotal = form.items.reduce((sum, line) => sum + num(line.quantity), 0)
   const producedTotal = form.items.reduce((sum, line) => sum + line.produced, 0)
   const progress = plannedTotal > 0 ? Math.min(100, Math.round((producedTotal / plannedTotal) * 100)) : 0
   const daysLeft = form.due_date ? Math.round((new Date(`${form.due_date}T12:00:00`).getTime() - new Date(`${today()}T12:00:00`).getTime()) / 86400000) : null
-  const fieldClass = "h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm shadow-sm outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:bg-slate-50 disabled:text-slate-500 dark:border-slate-700 dark:bg-slate-900"
+  const fieldClass = "h-10 w-full rounded-lg border bg-background px-3 text-sm"
 
   return (
     <div className="space-y-5 p-4" dir={appDir()}>
       <VoucherListHero icon={ClipboardList} title={tr("أوامر الانتاج")} subtitle={tr("خطط ما ستنتجه، افحص توفر المواد الخام، ثم نفّذ الأمر بسند انتاج")} addLabel={tr("أمر انتاج جديد")} onNew={openNew} addDisabled={busy} />
 
       {/* شريط الحالات + البحث */}
-      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-950">
+      <section className="rounded-2xl border bg-card p-3">
         <div className="flex flex-wrap items-center gap-2">
           {TABS.map((tab) => {
             const active = filters.status === tab.key
             return (
               <button key={tab.key} type="button" onClick={() => setFilters({ ...filters, status: tab.key })}
-                className={`flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition ${active ? "border-emerald-600 bg-emerald-600 text-white shadow" : "border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"}`}>
+                className={`flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition ${active ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:border-primary hover:text-primary"}`}>
                 {tab.label}
-                <span className={`min-w-6 rounded-full px-1.5 text-center text-xs tabular-nums ${active ? "bg-white/25" : tab.key === "late" && counts.late ? "bg-rose-100 text-rose-700" : "bg-slate-100 text-slate-500 dark:bg-slate-800"}`}>{counts[tab.key] ?? 0}</span>
+                <span className={`text-xs tabular-nums ${!active && tab.key === "late" && counts.late ? "text-[#b42318] dark:text-[#f08a7e]" : "opacity-75"}`}>{counts[tab.key] ?? 0}</span>
               </button>
             )
           })}
           <div className="ms-auto flex min-w-[240px] flex-1 items-center gap-2 sm:max-w-md">
-            <Input className="h-10 rounded-xl" placeholder={tr("ابحث برقم الأمر، الصنف، رقم الطلبية")} value={filters.q} onChange={(event) => setFilters({ ...filters, q: event.target.value })} onKeyDown={searchOnEnter(() => void loadList())} />
-            <VoucherSearchButton onClick={() => void loadList()} loading={loading} className="h-10 rounded-xl px-4" />
+            <Input placeholder={tr("ابحث برقم الأمر، الصنف، رقم الطلبية")} value={filters.q} onChange={(event) => setFilters({ ...filters, q: event.target.value })} onKeyDown={searchOnEnter(() => void loadList())} />
+            <VoucherSearchButton onClick={() => void loadList()} loading={loading} className="px-4" />
           </div>
         </div>
       </section>
@@ -327,13 +328,12 @@ export default function ProductionOrders() {
 
       {/* بطاقات الأوامر */}
       {loading && !rows.length ? (
-        <div className="grid h-48 place-items-center"><Loader2 className="h-6 w-6 animate-spin text-emerald-600" /></div>
+        <div className="grid h-48 place-items-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
       ) : !visibleRows.length ? (
-        <div className="grid place-items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-white py-14 text-center dark:border-slate-700 dark:bg-slate-950">
-          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-600"><ClipboardList className="h-7 w-7" /></span>
-          <p className="font-semibold text-slate-700 dark:text-slate-200">{tr("لا توجد أوامر انتاج هنا")}</p>
-          <p className="text-sm text-slate-500">{tr("أنشئ أمراً جديداً أو غيّر الحالة المختارة في الأعلى")}</p>
-          <Button onClick={openNew} className="gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700"><Plus className="h-4 w-4" />{tr("أمر انتاج جديد")}</Button>
+        <div className="grid place-items-center gap-3 rounded-2xl border border-dashed bg-card py-14 text-center">
+          <p className="font-semibold">{tr("لا توجد أوامر انتاج هنا")}</p>
+          <p className="text-sm text-muted-foreground">{tr("أنشئ أمراً جديداً أو غيّر الحالة المختارة في الأعلى")}</p>
+          <Button onClick={openNew} className="gap-1.5"><Plus className="h-4 w-4" />{tr("أمر انتاج جديد")}</Button>
         </div>
       ) : (
         <div className={`grid gap-3 sm:grid-cols-2 xl:grid-cols-3 ${loading ? "opacity-60" : ""}`}>
@@ -341,35 +341,34 @@ export default function ProductionOrders() {
             const open = row.status === 1 || row.status === 2
             return (
               <article key={row.id} onDoubleClick={() => void openRow(row.id)}
-                className={`group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:bg-slate-950 ${row.late ? "border-rose-200 dark:border-rose-900/50" : "border-slate-200 dark:border-slate-800"}`}>
-                <span className={`absolute inset-y-0 start-0 w-1 ${row.late ? "bg-rose-500" : row.status === 2 ? "bg-amber-400" : row.status === 3 ? "bg-emerald-500" : row.status === 4 ? "bg-slate-300" : "bg-sky-400"}`} />
+                className="flex cursor-pointer flex-col overflow-hidden rounded-2xl border bg-card transition-colors hover:border-primary/50">
                 <div className="flex items-start justify-between gap-2 px-4 pt-3.5">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-sm font-bold text-slate-800 dark:text-slate-100">{row.code}</span>
-                      {row.priority === 2 && <span className="rounded-md bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">{tr("عاجل")}</span>}
+                      <span className="font-bold tabular-nums text-primary">{row.code}</span>
+                      {row.priority === 2 && <span className="text-xs font-bold text-[#b42318] dark:text-[#f08a7e]">{tr("عاجل")}</span>}
                     </div>
-                    <p className="mt-1 line-clamp-2 text-sm font-semibold text-slate-700 dark:text-slate-200">{row.product_names || "—"}</p>
+                    <p className="mt-1 line-clamp-2 text-sm font-semibold">{row.product_names || "—"}</p>
                   </div>
-                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ${STATUS_TONE[row.status] || ""}`}>{STATUS_LABEL[row.status]}</span>
+                  <span className={`file-state shrink-0 ${STATUS_TONE[row.status] || ""}`}>{STATUS_LABEL[row.status]}</span>
                 </div>
                 <div className="space-y-1.5 px-4 pt-3">
-                  <div className="flex items-center justify-between text-xs text-slate-500">
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span>{tr("الإنجاز")}</span>
                     <span className="font-mono tabular-nums" dir="ltr">{qty(row.produced)} / {qty(row.planned)}</span>
                   </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                    <div className={`h-full rounded-full transition-all ${row.progress >= 100 ? "bg-emerald-500" : "bg-gradient-to-l from-emerald-500 to-teal-400"}`} style={{ width: `${row.progress}%` }} />
+                  <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div className="h-full rounded-full bg-primary" style={{ width: `${row.progress}%` }} />
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pb-3 pt-2.5 text-xs text-slate-500">
-                  <span>{tr("التاريخ")} <b className="font-mono font-medium text-slate-600 dark:text-slate-300">{row.order_date}</b></span>
-                  <span className={row.late ? "font-bold text-rose-600" : ""}>{tr("التسليم")} <b className="font-mono font-medium">{row.due_date || "—"}</b>{row.late ? ` · ${tr("متأخر")}` : ""}</span>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pb-3 pt-2.5 text-xs text-muted-foreground">
+                  <span>{tr("التاريخ")} <b dir="ltr" className="inline-block font-medium tabular-nums text-foreground">{row.order_date}</b></span>
+                  <span className={row.late ? "font-bold text-[#b42318] dark:text-[#f08a7e]" : ""}>{tr("التسليم")} <b dir="ltr" className="inline-block font-medium tabular-nums">{row.due_date || "—"}</b>{row.late ? ` · ${tr("متأخر")}` : ""}</span>
                   {row.sales_orders && <span className="flex items-center gap-1"><ShoppingCart className="h-3 w-3" /><b className="font-mono font-medium">{row.sales_orders}</b></span>}
                 </div>
-                <div className="mt-auto flex items-center gap-2 border-t border-slate-100 bg-slate-50/60 px-3 py-2 dark:border-slate-800 dark:bg-slate-900/40">
-                  <Button size="sm" variant="ghost" className="h-8 flex-1 gap-1.5 rounded-lg text-slate-700" onClick={() => void openRow(row.id)}><Eye className="h-4 w-4" />{tr("فتح وتعديل")}</Button>
-                  {open && <Button size="sm" disabled={busy} className="h-8 flex-1 gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700" onClick={(event) => { event.stopPropagation(); void executeRow(row.id) }}><Play className="h-4 w-4" />{tr("تنفيذ")}</Button>}
+                <div className="mt-auto flex items-center gap-2 border-t px-3 py-2">
+                  <Button size="sm" variant="ghost" className="h-8 flex-1 gap-1.5 rounded-lg" onClick={() => void openRow(row.id)}><Eye className="h-4 w-4" />{tr("فتح وتعديل")}</Button>
+                  {open && <Button size="sm" disabled={busy} className="h-8 flex-1 gap-1.5 rounded-lg" onClick={(event) => { event.stopPropagation(); void executeRow(row.id) }}><Play className="h-4 w-4" />{tr("تنفيذ")}</Button>}
                 </div>
               </article>
             )
@@ -380,53 +379,47 @@ export default function ProductionOrders() {
       <Dialog open={open} onOpenChange={(value) => { if (!value) void close() }}>
         <DialogContent
           dir={appDir()}
-          className="txn-labels flex max-h-[calc(100%-1.5rem)] w-[calc(100vw-1.5rem)] max-w-6xl flex-col gap-0 overflow-hidden rounded-2xl p-0"
+          className="voucher-paper txn-labels flex max-h-[calc(100%-1.5rem)] w-[calc(100vw-1.5rem)] max-w-6xl flex-col gap-0 overflow-hidden rounded-2xl p-0"
           onPointerDownOutside={(event) => event.preventDefault()}
           onInteractOutside={(event) => event.preventDefault()}
           onFocusOutside={(event) => event.preventDefault()}
           onEscapeKeyDown={(event) => { if (searchOpen || salesOpen || busy) event.preventDefault() }}
         >
           {/* رأس: الرقم والحالة والإنجاز */}
-          <DialogHeader className="space-y-0 bg-gradient-to-l from-emerald-700 via-emerald-600 to-teal-600 px-5 pb-4 pt-4 text-start text-white">
-            <div className="flex flex-wrap items-center gap-3 pe-8">
-              <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/15"><ClipboardList className="h-6 w-6" /></span>
-              <div className="min-w-0">
-                <DialogTitle className="flex flex-wrap items-center gap-2 text-lg font-bold">
-                  {form.id ? tr("أمر انتاج") : tr("أمر انتاج جديد")}
-                  <span className="rounded-lg bg-white/15 px-2 py-0.5 font-mono text-sm">{form.code || "—"}</span>
-                </DialogTitle>
-                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
-                  <span className="rounded-full bg-white px-2.5 py-0.5 font-bold text-emerald-800">{STATUS_LABEL[form.status]}</span>
-                  {form.priority === 2 && <span className="rounded-full bg-rose-500 px-2.5 py-0.5 font-bold">{tr("عاجل")}</span>}
-                  {isLate && <span className="rounded-full bg-rose-500 px-2.5 py-0.5 font-bold">{tr("متأخر")}</span>}
-                  {daysLeft !== null && !isLate && editable && <span className="rounded-full bg-white/15 px-2.5 py-0.5">{daysLeft === 0 ? tr("التسليم اليوم") : tr("باقي {0} يوم للتسليم", daysLeft)}</span>}
-                </div>
-              </div>
-              {form.items.length > 0 && (
-                <div className="ms-auto w-full min-w-[180px] sm:w-56">
-                  <div className="mb-1 flex justify-between text-xs text-white/80"><span>{tr("الإنجاز")}</span><b className="font-mono" dir="ltr">{progress}%</b></div>
-                  <div className="h-2 overflow-hidden rounded-full bg-white/20"><div className="h-full rounded-full bg-white" style={{ width: `${progress}%` }} /></div>
-                </div>
-              )}
-            </div>
-          </DialogHeader>
+          <div className="shrink-0 px-3 pe-14 pt-1 sm:px-6 sm:pe-16">
+            <VoucherPaperHead
+              title={form.id ? tr("أمر انتاج") : tr("أمر انتاج جديد")}
+              id={form.id ?? 0}
+              code={form.code}
+              badges={[
+                { text: STATUS_LABEL[form.status], tone: form.status === 4 ? "void" : form.status === 3 ? "done" : "wait" },
+                ...(form.priority === 2 ? [{ text: tr("عاجل"), tone: "wait" as const }] : []),
+                ...(daysLeft !== null && !isLate && editable ? [{ text: daysLeft === 0 ? tr("التسليم اليوم") : tr("باقي {0} يوم للتسليم", daysLeft), tone: "done" as const }] : []),
+              ]}
+              totals={[
+                ...(isLate ? [{ label: tr("التسليم"), value: tr("متأخر"), over: true }] : []),
+                { label: tr("الكمية المخططة"), value: qty(plannedTotal) },
+                { label: tr("الإنجاز"), value: `${progress}%` },
+              ]}
+            />
+          </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50/70 dark:bg-slate-950">
-            {formError && <p role="alert" className="mx-4 mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-700">{formError}</p>}
-            <div className="grid gap-4 p-4 lg:grid-cols-[300px_minmax(0,1fr)]">
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6 sm:px-6">
+            {formError && <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-700">{formError}</p>}
+            <div className="grid gap-x-9 gap-y-5 lg:grid-cols-[270px_minmax(0,1fr)]">
               {/* تفاصيل الأمر */}
-              <aside className="space-y-4 self-start rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:sticky lg:top-0">
-                <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">{tr("تفاصيل الأمر")}</h3>
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
-                  <div className="space-y-1"><Label className="text-xs text-slate-500">{tr("تاريخ الأمر")}</Label><Input type="date" dir="ltr" disabled={!editable} className="h-10 rounded-xl" value={form.order_date} onChange={(event) => setForm({ ...form, order_date: event.target.value })} /></div>
-                  <div className="space-y-1"><Label className="text-xs text-slate-500">{tr("تاريخ التسليم المطلوب")}</Label><Input type="date" dir="ltr" disabled={!editable} className="h-10 rounded-xl" value={form.due_date} onChange={(event) => setForm({ ...form, due_date: event.target.value })} /></div>
+              <aside className="space-y-3 self-start lg:sticky lg:top-0">
+                <h3 className="vp-heading">{tr("تفاصيل الأمر")}</h3>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                  <div className="space-y-1"><Label>{tr("تاريخ الأمر")}</Label><Input type="date" dir="ltr" disabled={!editable} value={form.order_date} onChange={(event) => setForm({ ...form, order_date: event.target.value })} /></div>
+                  <div className="space-y-1"><Label>{tr("تاريخ التسليم المطلوب")}</Label><Input type="date" dir="ltr" disabled={!editable} value={form.due_date} onChange={(event) => setForm({ ...form, due_date: event.target.value })} /></div>
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs text-slate-500">{tr("الأولوية")}</Label>
-                  <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+                  <Label>{tr("الأولوية")}</Label>
+                  <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
                     {[{ value: 1, label: tr("عادي") }, { value: 2, label: tr("عاجل") }].map((option) => (
                       <button key={option.value} type="button" disabled={!editable} onClick={() => setForm({ ...form, priority: option.value })}
-                        className={`rounded-lg py-1.5 text-sm font-semibold transition disabled:cursor-not-allowed ${form.priority === option.value ? option.value === 2 ? "bg-rose-600 text-white shadow" : "bg-white text-emerald-700 shadow dark:bg-slate-700 dark:text-emerald-300" : "text-slate-500"}`}>
+                        className={`rounded-md py-1 text-sm font-semibold transition disabled:cursor-not-allowed ${form.priority === option.value ? option.value === 2 ? "bg-[#b42318] text-white" : "bg-card text-primary" : "text-muted-foreground"}`}>
                         {option.label}
                       </button>
                     ))}
@@ -435,42 +428,38 @@ export default function ProductionOrders() {
                 <TransactionBranchField family="production" action={form.id ? "update" : "create"} value={form.branch_id} disabled={!editable || Boolean(form.vouchers.length)}
                   onChange={(id) => setForm((value) => ({ ...value, branch_id: id, code: value.id ? value.code : "" }))} />
                 <div className="space-y-1">
-                  <Label className="text-xs text-slate-500">{tr("مستودع المواد الجاهزة")}</Label>
+                  <Label>{tr("مستودع المواد الجاهزة")}</Label>
                   <select disabled={!editable} className={fieldClass} value={form.finished_store_id} onChange={(event) => setForm({ ...form, finished_store_id: event.target.value })}>
                     <option value="">{tr("— اختر —")}</option>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs text-slate-500">{tr("مستودع المواد الخام")}</Label>
+                  <Label>{tr("مستودع المواد الخام")}</Label>
                   <select disabled={!editable} className={fieldClass} value={form.raw_store_id} onChange={(event) => { setForm({ ...form, raw_store_id: event.target.value }); setRequirements(null) }}>
                     <option value="">{tr("— اختر —")}</option>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
                   </select>
                 </div>
-                <div className="space-y-1"><Label className="text-xs text-slate-500">{tr("ملاحظات")}</Label><textarea disabled={!editable} rows={2} className={`${fieldClass} h-auto py-2`} value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} /></div>
+                <div className="space-y-1"><Label>{tr("ملاحظات")}</Label><textarea disabled={!editable} rows={2} className={`${fieldClass} h-auto py-2`} value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} /></div>
               </aside>
 
-              <div className="min-w-0 space-y-4">
+              <div className="min-w-0 space-y-5">
                 {/* الأصناف */}
-                <section className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
-                    <h3 className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100">
-                      <span className="grid h-8 w-8 place-items-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10"><Factory className="h-4 w-4" /></span>
-                      {tr("المطلوب انتاجه")}
-                      <span className="rounded-full bg-slate-100 px-2 text-xs font-semibold text-slate-500 dark:bg-slate-800">{form.items.length}</span>
-                    </h3>
+                <section>
+                  <div className="vp-heading flex flex-wrap items-center justify-between gap-2">
+                    <h3>{tr("المطلوب انتاجه")} <span className="text-sm tabular-nums text-primary">{form.items.length}</span></h3>
                     {editable && (
                       <div className="flex flex-wrap gap-2">
                         <Button size="sm" variant="outline" className="gap-1.5 rounded-lg" onClick={() => setSalesOpen(true)}><ShoppingCart className="h-4 w-4" />{tr("من طلبيات المبيعات")}</Button>
-                        <Button size="sm" className="gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700" onClick={() => setSearchOpen(true)}><Plus className="h-4 w-4" />{tr("إضافة صنف")}</Button>
+                        <Button size="sm" className="gap-1.5 rounded-lg" onClick={() => setSearchOpen(true)}><Plus className="h-4 w-4" />{tr("إضافة صنف")}</Button>
                       </div>
                     )}
                   </div>
                   {!form.items.length ? (
-                    <button type="button" disabled={!editable} onClick={() => setSearchOpen(true)} className="m-4 grid w-[calc(100%-2rem)] place-items-center gap-2 rounded-xl border-2 border-dashed border-slate-200 py-10 text-sm text-slate-500 transition hover:border-emerald-300 hover:text-emerald-700 dark:border-slate-700">
+                    <button type="button" disabled={!editable} onClick={() => setSearchOpen(true)} className="mt-3 grid w-full place-items-center gap-2 rounded-xl border border-dashed px-3 py-10 text-sm text-muted-foreground transition-colors hover:border-primary hover:text-primary">
                       <Plus className="h-6 w-6" />{tr("أضف الأصناف المطلوب انتاجها أو اسحبها من طلبيات المبيعات المفتوحة")}
                     </button>
                   ) : (
-                    <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                    <ul className="divide-y">
                       {form.items.map((line) => {
                         const planned = num(line.quantity)
                         const done = line.produced + line.pending
@@ -478,29 +467,29 @@ export default function ProductionOrders() {
                         const percent = planned > 0 ? Math.min(100, (line.produced / planned) * 100) : 0
                         const pendingPercent = planned > 0 ? Math.min(100 - percent, (line.pending / planned) * 100) : 0
                         return (
-                          <li key={line.key} className="grid gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_130px_auto] sm:items-center">
+                          <li key={line.key} className="grid gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_130px_auto] sm:items-center">
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="truncate font-semibold text-slate-800 dark:text-slate-100">{line.product_name}</span>
-                                {line.sales_order_number && <span className="flex items-center gap-1 rounded-md bg-sky-50 px-1.5 py-0.5 font-mono text-[11px] text-sky-700"><ShoppingCart className="h-3 w-3" />{line.sales_order_number}</span>}
+                                <span className="truncate font-semibold">{line.product_name}</span>
+                                {line.sales_order_number && <span className="flex items-center gap-1 text-xs font-semibold tabular-nums text-primary"><ShoppingCart className="h-3 w-3" />{line.sales_order_number}</span>}
                               </div>
-                              <div className="font-mono text-[11px] text-slate-400">{line.product_code}{line.unit_name ? ` · ${line.unit_name}` : ""}</div>
-                              <div className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                                <div className="h-full bg-emerald-500" style={{ width: `${percent}%` }} />
-                                <div className="h-full bg-amber-400" style={{ width: `${pendingPercent}%` }} />
+                              <div className="text-xs tabular-nums text-muted-foreground">{line.product_code}{line.unit_name ? ` · ${line.unit_name}` : ""}</div>
+                              <div className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-muted">
+                                <div className="h-full bg-primary" style={{ width: `${percent}%` }} />
+                                <div className="h-full bg-[#8a5a00] dark:bg-[#e3b04b]" style={{ width: `${pendingPercent}%` }} />
                               </div>
-                              <div className="mt-1 flex flex-wrap gap-x-3 text-[11px] text-slate-500">
-                                <span><span className="me-1 inline-block h-2 w-2 rounded-full bg-emerald-500" />{tr("منتَج")} <b className="font-mono">{qty(line.produced)}</b></span>
-                                {line.pending > 0 && <span><span className="me-1 inline-block h-2 w-2 rounded-full bg-amber-400" />{tr("بسندات غير معتمدة")} <b className="font-mono">{qty(line.pending)}</b></span>}
-                                <span>{tr("المتبقي")} <b className="font-mono text-slate-700 dark:text-slate-200">{qty(remaining)}</b></span>
+                              <div className="mt-1 flex flex-wrap gap-x-3 text-[11px] text-muted-foreground">
+                                <span><span className="me-1 inline-block h-2 w-2 rounded-full bg-primary" />{tr("منتَج")} <b className="font-mono">{qty(line.produced)}</b></span>
+                                {line.pending > 0 && <span><span className="me-1 inline-block h-2 w-2 rounded-full bg-[#8a5a00] dark:bg-[#e3b04b]" />{tr("بسندات غير معتمدة")} <b className="font-mono">{qty(line.pending)}</b></span>}
+                                <span>{tr("المتبقي")} <b className="font-mono text-foreground">{qty(remaining)}</b></span>
                               </div>
                             </div>
                             <div className="space-y-1">
-                              <Label className="text-[11px] text-slate-500">{tr("الكمية المخططة")}</Label>
-                              <Input type="number" min={0} step="any" dir="ltr" className="h-10 rounded-xl text-center font-mono text-base font-semibold" disabled={!editable} value={line.quantity} onChange={(event) => patchItem(line.key, { quantity: event.target.value })} />
+                              <Label className="text-[11px] text-muted-foreground">{tr("الكمية المخططة")}</Label>
+                              <Input type="number" min={0} step="any" dir="ltr" className="text-center text-base tabular-nums font-semibold" disabled={!editable} value={line.quantity} onChange={(event) => patchItem(line.key, { quantity: event.target.value })} />
                             </div>
                             <div className="flex justify-end">
-                              {editable && done <= 0 && <Button size="sm" variant="ghost" className="h-9 w-9 rounded-lg p-0 text-rose-600 hover:bg-rose-50" onClick={() => setForm((value) => ({ ...value, items: value.items.filter((row) => row.key !== line.key) }))} aria-label={tr("حذف")}><Trash2 className="h-4 w-4" /></Button>}
+                              {editable && done <= 0 && <Button size="sm" variant="ghost" className="h-9 w-9 rounded-lg p-0 text-[#b42318] dark:text-[#f08a7e]" onClick={() => setForm((value) => ({ ...value, items: value.items.filter((row) => row.key !== line.key) }))} aria-label={tr("حذف")}><Trash2 className="h-4 w-4" /></Button>}
                             </div>
                           </li>
                         )
@@ -510,32 +499,29 @@ export default function ProductionOrders() {
                 </section>
 
                 {/* توفر المواد */}
-                <section className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
-                    <h3 className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100">
-                      <span className="grid h-8 w-8 place-items-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-500/10"><AlertTriangle className="h-4 w-4" /></span>
-                      {tr("توفر المواد الخام")}
-                    </h3>
+                <section>
+                  <div className="vp-heading flex flex-wrap items-center justify-between gap-2">
+                    <h3>{tr("توفر المواد الخام")}</h3>
                     <div className="flex gap-2">
                       {requirements && requirements.rows.length > 0 && <Button size="sm" variant="outline" className="gap-1.5 rounded-lg" onClick={() => void exportShortages()}><Download className="h-4 w-4" />{tr("Excel")}</Button>}
-                      <Button size="sm" variant="outline" className="gap-1.5 rounded-lg border-amber-300 text-amber-700 hover:bg-amber-50" disabled={requirementsLoading || !form.items.length} onClick={() => void checkMaterials()}>
+                      <Button size="sm" variant="outline" className="gap-1.5 rounded-lg" disabled={requirementsLoading || !form.items.length} onClick={() => void checkMaterials()}>
                         {requirementsLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}{requirements ? tr("إعادة الفحص") : tr("فحص توفر المواد")}
                       </Button>
                     </div>
                   </div>
-                  {requirements ? <RequirementsTable data={requirements} /> : <p className="px-4 py-6 text-center text-sm text-slate-500">{tr("يحسب المواد الخام اللازمة للكميات المتبقية (مع نسبة الهدر) ويقارنها برصيد مستودع المواد الخام")}</p>}
+                  {requirements ? <RequirementsTable data={requirements} /> : <p className="py-6 text-center text-sm text-muted-foreground">{tr("يحسب المواد الخام اللازمة للكميات المتبقية (مع نسبة الهدر) ويقارنها برصيد مستودع المواد الخام")}</p>}
                 </section>
 
                 {form.vouchers.length > 0 && (
-                  <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                    <h3 className="mb-3 text-sm font-bold text-slate-800 dark:text-slate-100">{tr("سندات الانتاج المنفذة")}</h3>
+                  <section>
+                    <h3 className="vp-heading mb-3">{tr("سندات الانتاج المنفذة")}</h3>
                     <div className="grid gap-2 sm:grid-cols-2">
                       {form.vouchers.map((voucher) => (
-                        <div key={voucher.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-800/50">
-                          <div><b className="font-mono text-sm text-slate-700 dark:text-slate-200">{voucher.code}</b><div className="text-slate-500">{voucher.vch_date}</div></div>
+                        <div key={voucher.id} className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs">
+                          <div><b className="text-sm tabular-nums text-primary">{voucher.code}</b><div className="text-muted-foreground">{voucher.vch_date}</div></div>
                           <div className="text-end">
-                            <span className={`rounded-full px-2 py-0.5 font-bold ${voucher.status === 2 ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{VOUCHER_STATUS[voucher.status] || ""}</span>
-                            <div className="mt-0.5 font-mono text-slate-600" dir="ltr">{money(voucher.value)}</div>
+                            <span className={`file-state ${voucher.status === 2 ? "" : "is-wait"}`}>{VOUCHER_STATUS[voucher.status] || ""}</span>
+                            <div className="mt-0.5 tabular-nums" dir="ltr">{money(voucher.value)}</div>
                           </div>
                         </div>
                       ))}
@@ -546,17 +532,17 @@ export default function ProductionOrders() {
             </div>
           </div>
 
-          <DialogFooter className="flex flex-wrap items-center gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:justify-between dark:border-slate-800 dark:bg-slate-900">
+          <DialogFooter className="flex flex-wrap items-center gap-2 border-t bg-card px-3 py-3 sm:justify-between sm:px-6">
             <div className="flex flex-wrap gap-2">
-              {editable && <Button disabled={busy || !form.items.length} onClick={() => void execute()} className="h-10 gap-1.5 rounded-xl bg-emerald-600 px-5 hover:bg-emerald-700"><Play className="h-4 w-4" />{tr("تنفيذ (سند انتاج)")}</Button>}
-              {editable && <Button variant="outline" disabled={busy} onClick={() => void save()} className="h-10 gap-1.5 rounded-xl">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{tr("حفظ")}{dirty && <span className="h-2 w-2 rounded-full bg-amber-500" />}</Button>}
+              {editable && <Button disabled={busy || !form.items.length} onClick={() => void execute()} className="h-10 gap-1.5 rounded-lg px-5"><Play className="h-4 w-4" />{tr("تنفيذ (سند انتاج)")}</Button>}
+              {editable && <Button variant="outline" disabled={busy} onClick={() => void save()} className="h-9 gap-1.5 rounded-lg">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{tr("حفظ")}{dirty && <span className="h-2 w-2 rounded-full bg-[#8a5a00] dark:bg-[#e3b04b]" />}</Button>}
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {form.id && editable && <Button variant="ghost" disabled={busy} className="h-10 gap-1.5 rounded-xl text-slate-600" onClick={() => void act("close", tr("إغلاق أمر الانتاج {0} كمنتهٍ؟ لن تُضاف له سندات جديدة.", form.code))}><Lock className="h-4 w-4" />{tr("إغلاق الأمر")}</Button>}
-              {form.id && editable && !form.vouchers.length && <Button variant="ghost" disabled={busy} className="h-10 gap-1.5 rounded-xl text-rose-600 hover:bg-rose-50" onClick={() => void act("cancel", tr("إلغاء أمر الانتاج {0}؟", form.code))}><XCircle className="h-4 w-4" />{tr("إلغاء الأمر")}</Button>}
-              {form.id && !editable && <Button variant="outline" disabled={busy} className="h-10 gap-1.5 rounded-xl" onClick={() => void act("reopen", tr("إعادة فتح أمر الانتاج {0}؟", form.code))}><RotateCcw className="h-4 w-4" />{tr("إعادة فتح")}</Button>}
-              {form.id && !form.vouchers.length && <Button variant="ghost" disabled={busy} className="h-10 gap-1.5 rounded-xl text-rose-600 hover:bg-rose-50" onClick={() => void remove()}><Trash2 className="h-4 w-4" />{tr("حذف")}</Button>}
-              <Button variant="outline" disabled={busy} className="h-10 rounded-xl" onClick={() => void close()}>{tr("إغلاق")}</Button>
+              {form.id && editable && <Button variant="ghost" disabled={busy} className="h-9 gap-1.5 rounded-lg" onClick={() => void act("close", tr("إغلاق أمر الانتاج {0} كمنتهٍ؟ لن تُضاف له سندات جديدة.", form.code))}><Lock className="h-4 w-4" />{tr("إغلاق الأمر")}</Button>}
+              {form.id && editable && !form.vouchers.length && <Button variant="ghost" disabled={busy} className="h-9 gap-1.5 rounded-lg text-[#b42318] dark:text-[#f08a7e]" onClick={() => void act("cancel", tr("إلغاء أمر الانتاج {0}؟", form.code))}><XCircle className="h-4 w-4" />{tr("إلغاء الأمر")}</Button>}
+              {form.id && !editable && <Button variant="outline" disabled={busy} className="h-9 gap-1.5 rounded-lg" onClick={() => void act("reopen", tr("إعادة فتح أمر الانتاج {0}؟", form.code))}><RotateCcw className="h-4 w-4" />{tr("إعادة فتح")}</Button>}
+              {form.id && !form.vouchers.length && <Button variant="ghost" disabled={busy} className="h-9 gap-1.5 rounded-lg text-[#b42318] dark:text-[#f08a7e]" onClick={() => void remove()}><Trash2 className="h-4 w-4" />{tr("حذف")}</Button>}
+              <Button variant="outline" disabled={busy} className="h-9 rounded-lg" onClick={() => void close()}>{tr("إغلاق")}</Button>
             </div>
           </DialogFooter>
         </DialogContent>
@@ -592,30 +578,30 @@ export default function ProductionOrders() {
 
 function RequirementsTable({ data }: { data: Requirement }) {
   return (
-    <div className="space-y-2 p-3">
-      <div className="flex flex-wrap gap-2 text-xs">
-        <span className="rounded-full bg-slate-100 px-2.5 py-1">{tr("كلفة المواد المطلوبة")}: <b dir="ltr">{money(data.total_cost)}</b></span>
+    <div className="space-y-2 pt-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        <span>{tr("كلفة المواد المطلوبة")}: <b dir="ltr">{money(data.total_cost)}</b></span>
         {data.shortage_count > 0
-          ? <span className="rounded-full bg-rose-100 px-2.5 py-1 font-semibold text-rose-700">{tr("نواقص")}: {data.shortage_count} · {tr("قيمتها")} <b dir="ltr">{money(data.shortage_value)}</b></span>
-          : data.store_checked && data.rows.length > 0 && <span className="rounded-full bg-emerald-100 px-2.5 py-1 font-semibold text-emerald-700">{tr("كل المواد متوفرة")}</span>}
-        {!data.store_checked && <span className="rounded-full bg-amber-100 px-2.5 py-1 text-amber-800">{tr("اختر مستودع المواد الخام لمقارنة الرصيد")}</span>}
+          ? <span className="font-semibold text-[#b42318] dark:text-[#f08a7e]">{tr("نواقص")}: {data.shortage_count} · {tr("قيمتها")} <b dir="ltr">{money(data.shortage_value)}</b></span>
+          : data.store_checked && data.rows.length > 0 && <span className="font-semibold text-primary">{tr("كل المواد متوفرة")}</span>}
+        {!data.store_checked && <span className="text-[#8a5a00] dark:text-[#e3b04b]">{tr("اختر مستودع المواد الخام لمقارنة الرصيد")}</span>}
       </div>
-      {data.no_recipe.length > 0 && <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800">{tr("أصناف بلا مكونات تصنيع (لا يمكن حساب احتياجها)")}: {data.no_recipe.join("، ")}</p>}
+      {data.no_recipe.length > 0 && <p className="border-s-2 border-current ps-2 text-xs text-[#8a5a00] dark:text-[#e3b04b]">{tr("أصناف بلا مكونات تصنيع (لا يمكن حساب احتياجها)")}: {data.no_recipe.join("، ")}</p>}
       {data.rows.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border">
-          <table className="w-full min-w-[640px] text-sm">
-            <thead className="bg-slate-50 text-xs text-slate-500">
-              <tr><th className="p-2 text-start">{tr("المادة الخام")}</th><th className="p-2 text-start">{tr("المطلوب")}</th><th className="p-2 text-start">{tr("المتوفر")}</th><th className="p-2 text-start">{tr("النقص")}</th><th className="p-2 text-start">{tr("قيمة النقص")}</th><th className="p-2 text-start">{tr("يدخل في")}</th></tr>
+        <div className="overflow-x-auto">
+          <table className="vp-table w-full min-w-[500px] text-sm">
+            <thead>
+              <tr><th>{tr("المادة الخام")}</th><th>{tr("المطلوب")}</th><th>{tr("المتوفر")}</th><th>{tr("النقص")}</th><th>{tr("قيمة النقص")}</th><th>{tr("يدخل في")}</th></tr>
             </thead>
             <tbody>
               {data.rows.map((row) => (
-                <tr key={row.item_id} className={`border-t ${row.shortage > 0 ? "bg-rose-50/60" : ""}`}>
-                  <td className="p-2"><div className="font-medium">{row.product_name}</div><div className="font-mono text-[11px] text-slate-400">{row.product_code} · {row.unit_name}</div></td>
-                  <td className="p-2 font-mono">{qty(row.required)}</td>
-                  <td className="p-2 font-mono">{data.store_checked ? qty(row.available) : "—"}</td>
-                  <td className={`p-2 font-mono font-bold ${row.shortage > 0 ? "text-rose-700" : "text-emerald-700"}`} dir="ltr">{row.shortage > 0 ? qty(row.shortage) : "✓"}</td>
-                  <td className="p-2 font-mono">{row.shortage > 0 ? money(row.shortage_value) : "—"}</td>
-                  <td className="max-w-[200px] truncate p-2 text-xs text-slate-500">{row.used_by.join("، ")}</td>
+                <tr key={row.item_id} className={row.shortage > 0 ? "bg-[#b42318]/5" : ""}>
+                  <td><div className="font-medium">{row.product_name}</div><div className="text-xs tabular-nums text-muted-foreground">{row.product_code} · {row.unit_name}</div></td>
+                  <td className="tabular-nums">{qty(row.required)}</td>
+                  <td className="tabular-nums">{data.store_checked ? qty(row.available) : "—"}</td>
+                  <td><span className={`font-bold tabular-nums ${row.shortage > 0 ? "text-[#b42318] dark:text-[#f08a7e]" : "text-primary"}`}>{row.shortage > 0 ? qty(row.shortage) : "✓"}</span></td>
+                  <td className="tabular-nums">{row.shortage > 0 ? money(row.shortage_value) : "—"}</td>
+                  <td className="max-w-[200px] truncate text-xs text-muted-foreground">{row.used_by.join("، ")}</td>
                 </tr>
               ))}
             </tbody>
@@ -647,29 +633,30 @@ function SalesOrderLinesDialog({ onClose, onPick }: { onClose: () => void; onPic
   useEffect(() => { void run("") }, [run])
   return (
     <Dialog open onOpenChange={(value) => { if (!value) onClose() }}>
-      <DialogContent dir={appDir()} className="txn-labels max-h-[calc(100%-1.5rem)] w-[calc(100vw-1.5rem)] max-w-4xl overflow-hidden" onPointerDownOutside={(event) => event.preventDefault()}>
-        <DialogHeader className="text-start"><DialogTitle className="flex items-center gap-2"><ShoppingCart className="h-5 w-5 text-emerald-600" />{tr("طلبيات المبيعات المفتوحة")}</DialogTitle></DialogHeader>
-        <div className="flex gap-2">
-          <Input autoFocus value={q} onChange={(event) => setQ(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void run(q) } }} placeholder={tr("رقم الطلبية، العميل، الصنف")} />
-          <Button onClick={() => void run(q)} disabled={loading}>{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : tr("بحث")}</Button>
+      <DialogContent data-search-popup="" hideCloseButton dir={appDir()} className="flex h-[min(640px,calc(100%-1.5rem))] w-[calc(100vw-1.5rem)] max-w-4xl flex-col gap-0 overflow-hidden rounded-2xl border border-border bg-card p-0" onPointerDownOutside={(event) => event.preventDefault()}>
+        <DialogTitle className="sr-only">{tr("طلبيات المبيعات المفتوحة")}</DialogTitle>
+        <SearchDialogHeader title={tr("طلبيات المبيعات المفتوحة")} count={rows.length} onClose={onClose} />
+        <div className="flex shrink-0 gap-2 border-b px-4 py-3">
+          <Input autoFocus className={searchInputClassName} value={q} onChange={(event) => setQ(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void run(q) } }} placeholder={tr("رقم الطلبية، العميل، الصنف")} />
+          <Button className="h-9 shrink-0" onClick={() => void run(q)} disabled={loading}>{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : tr("بحث")}</Button>
         </div>
-        <div className="max-h-[55vh] overflow-auto rounded-xl border">
-          <table className="w-full min-w-[680px] text-sm">
-            <thead className="sticky top-0 bg-slate-50 text-xs text-slate-500">
-              <tr><th className="w-8 p-2" /><th className="p-2 text-start">{tr("الطلبية")}</th><th className="p-2 text-start">{tr("العميل")}</th><th className="p-2 text-start">{tr("الصنف")}</th><th className="p-2 text-start">{tr("المتبقي")}</th><th className="p-2 text-start">{tr("مخطط سابقاً")}</th><th className="p-2 text-start">{tr("التسليم")}</th></tr>
+        <div className="min-h-0 flex-1 overflow-auto">
+          <table className="file-table w-full min-w-[600px] text-sm">
+            <thead>
+              <tr><th className="w-8" /><th>{tr("الطلبية")}</th><th>{tr("العميل")}</th><th>{tr("الصنف")}</th><th>{tr("المتبقي")}</th><th>{tr("مخطط سابقاً")}</th><th>{tr("التسليم")}</th></tr>
             </thead>
             <tbody>
               {rows.map((row) => {
                 const key = keyFor(row)
                 return (
-                  <tr key={key} className={`cursor-pointer border-t hover:bg-emerald-50 ${row.to_plan <= 0 ? "opacity-50" : ""}`} onClick={() => setPicked((current) => { const next = new Set(current); if (next.has(key)) next.delete(key); else next.add(key); return next })}>
-                    <td className="p-2"><input type="checkbox" readOnly checked={picked.has(key)} className="h-4 w-4 accent-emerald-600" /></td>
-                    <td className="p-2 font-mono text-xs">{row.order_number}<div className="text-[11px] text-slate-400">{row.order_date}</div></td>
-                    <td className="max-w-[160px] truncate p-2">{row.customer_name || "—"}</td>
-                    <td className="p-2">{row.product_name}</td>
-                    <td className="p-2 font-mono">{qty(row.remaining)}</td>
-                    <td className="p-2 font-mono text-slate-500">{row.planned ? qty(row.planned) : "—"}</td>
-                    <td className="p-2 text-xs">{row.delivery_date || "—"}</td>
+                  <tr key={key} className={`cursor-pointer ${row.to_plan <= 0 ? "opacity-50" : ""}`} onClick={() => setPicked((current) => { const next = new Set(current); if (next.has(key)) next.delete(key); else next.add(key); return next })}>
+                    <td><input type="checkbox" readOnly checked={picked.has(key)} className="h-4 w-4 accent-primary" /></td>
+                    <td className="font-bold text-primary">{row.order_number}<div className="text-xs font-normal text-muted-foreground">{row.order_date}</div></td>
+                    <td className="max-w-[160px] truncate">{row.customer_name || "—"}</td>
+                    <td>{row.product_name}</td>
+                    <td className="tabular-nums">{qty(row.remaining)}</td>
+                    <td className="tabular-nums text-muted-foreground">{row.planned ? qty(row.planned) : "—"}</td>
+                    <td>{row.delivery_date || "—"}</td>
                   </tr>
                 )
               })}
@@ -677,7 +664,7 @@ function SalesOrderLinesDialog({ onClose, onPick }: { onClose: () => void; onPic
           </table>
           {!loading && !rows.length && <p className="p-6 text-center text-muted-foreground">{tr("لا توجد طلبيات مفتوحة لأصناف لها مكونات تصنيع")}</p>}
         </div>
-        <DialogFooter className="gap-2">
+        <DialogFooter className="shrink-0 gap-2 border-t px-4 py-3">
           <Button disabled={!picked.size} onClick={() => onPick(rows.filter((row) => picked.has(keyFor(row))))} className="gap-1"><Plus className="h-4 w-4" />{tr("إضافة المختار ({0})", picked.size)}</Button>
           <Button variant="outline" onClick={onClose}>{tr("إلغاء")}</Button>
         </DialogFooter>

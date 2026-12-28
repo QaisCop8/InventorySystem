@@ -122,8 +122,8 @@ export default function YearEndClosing() {
       {/* شريط الخطوات */}
       <div className="grid grid-cols-4 gap-2">
         {STEPS.map((label, index) => (
-          <div key={label} className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm ${index === step ? "border-indigo-300 bg-indigo-50 font-bold text-indigo-700" : index < step ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "bg-white text-slate-400"}`}>
-            <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs ${index < step ? "bg-emerald-500 text-white" : index === step ? "bg-indigo-600 text-white" : "bg-slate-200"}`}>{index < step ? "✓" : index + 1}</span>
+          <div key={label} className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm ${index === step ? "border-emerald-700 bg-emerald-100 font-bold text-emerald-900 ring-1 ring-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-100" : index < step ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "bg-white text-slate-400"}`}>
+            <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs ${index < step ? "bg-emerald-500 text-white" : index === step ? "bg-emerald-600 text-white" : "bg-slate-200"}`}>{index < step ? "✓" : index + 1}</span>
             <span className="truncate">{label}</span>
           </div>
         ))}
@@ -170,7 +170,7 @@ export default function YearEndClosing() {
             </div>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {preview.branches.map((branch) => (
-                <div key={branch.branch_id} className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3">
+                <div key={branch.branch_id} className="rounded-xl border border-emerald-100 bg-emerald-50/50 p-3">
                   <div className="mb-2 font-bold">{branch.branch_name}</div>
                   <div className="grid grid-cols-3 gap-2 text-xs">
                     <div><span className="block text-muted-foreground">{tr("الإيرادات")}</span><b className="font-mono">{money(branch.revenue)}</b></div>
@@ -218,12 +218,12 @@ export default function YearEndClosing() {
                       {bucket.lines.map((line) => (
                         <tr key={line.key} className="border-t">
                           <td className="p-2"><span className="font-mono text-xs text-muted-foreground">{line.code}</span> {line.name}</td>
-                          <td className="p-2 text-xs">{line.cost_center_names.length ? line.cost_center_names.map((name) => <span key={name} className="me-1 inline-block rounded bg-sky-50 px-1.5 py-0.5 text-sky-800 dark:bg-sky-950/40 dark:text-sky-300">{name}</span>) : <span className="text-muted-foreground">—</span>}</td>
+                          <td className="p-2 text-xs">{line.cost_center_names.length ? line.cost_center_names.map((name) => <span key={name} className="me-1 inline-block rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">{name}</span>) : <span className="text-muted-foreground">—</span>}</td>
                           <td className="p-2 text-end font-mono">{line.balance < 0 ? money(-line.balance) : ""}</td>
                           <td className="p-2 text-end font-mono">{line.balance > 0 ? money(line.balance) : ""}</td>
                         </tr>
                       ))}
-                      <tr className="border-t bg-indigo-50/60 font-semibold">
+                      <tr className="border-t bg-emerald-50/60 font-semibold">
                         <td className="p-2">{tr("الأرباح المدورة")}</td>
                         <td className="p-2 text-end font-mono">{bucket.net > 0 ? money(bucket.net) : ""}</td>
                         <td className="p-2 text-end font-mono">{bucket.net < 0 ? money(-bucket.net) : ""}</td>
@@ -235,7 +235,7 @@ export default function YearEndClosing() {
             ))}
             <div className="flex justify-between">
               <Button variant="outline" onClick={() => setStep(1)}><ArrowRight className="me-2 h-4 w-4" />{tr("رجوع")}</Button>
-              <Button onClick={() => void execute()} disabled={running} className="bg-indigo-600 hover:bg-indigo-700">
+              <Button onClick={() => void execute()} disabled={running}>
                 {running ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Lock className="me-2 h-4 w-4" />}{tr("إقفال السنة ")}{year}
               </Button>
             </div>
@@ -274,7 +274,7 @@ export default function YearEndClosing() {
                         <td className="p-3 font-mono text-xs">{row.journal_codes || "—"}</td>
                         <td className="p-3 text-xs">{row.created_by || "—"}<div className="text-muted-foreground">{String(row.created_at || "").slice(0, 10)}</div></td>
                         <td className="p-3 text-center">{active
-                          ? <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-bold text-indigo-700">{tr("مقفلة")}</span>
+                          ? <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">{tr("مقفلة")}</span>
                           : <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-bold text-slate-600">{tr("تم التراجع")}</span>}</td>
                         <td className="p-3 text-end">{active && <Button size="sm" variant="outline" className="text-rose-600" onClick={() => void reverse(row)}><Undo2 className="me-1 h-3.5 w-3.5" />{tr("تراجع")}</Button>}</td>
                       </tr>
@@ -291,6 +291,6 @@ export default function YearEndClosing() {
 }
 
 function Stat({ label, value, tone }: { label: string; value: string; tone: "emerald" | "rose" | "indigo" | "amber" }) {
-  const tones = { emerald: "bg-emerald-50 text-emerald-700", rose: "bg-rose-50 text-rose-700", indigo: "bg-indigo-50 text-indigo-700", amber: "bg-amber-50 text-amber-700" }
+  const tones = { emerald: "bg-emerald-50 text-emerald-700", rose: "bg-rose-50 text-rose-700", indigo: "bg-emerald-50 text-emerald-700", amber: "bg-amber-50 text-amber-700" }
   return <div className={`rounded-xl px-4 py-3 ${tones[tone]}`}><div className="text-xs">{label}</div><div className="font-mono text-xl font-bold">{value}</div></div>
 }

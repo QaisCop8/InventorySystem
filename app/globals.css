@@ -64,9 +64,10 @@ html { font-size: calc(16px * var(--ui-scale)); }
 
 /* PrimeReact keeps its modal mask mounted while a dialog is leaving. Under
    slower/public-network renders that mask can outlive the dialog and leave the
-   whole workspace dimmed and unable to receive clicks. Only a mask explicitly
-   marked visible may paint or intercept pointer events. */
-.p-dialog-mask:not(.p-dialog-visible) {
+   whole workspace dimmed and unable to receive clicks. Hide only a mask
+   that no longer holds a dialog: PrimeReact 10.9 never adds p-dialog-visible, so
+   testing that class alone also hid open dialogs. */
+.p-dialog-mask:not(.p-dialog-visible):not(:has(.p-dialog)) {
   background: transparent !important;
   opacity: 0 !important;
   pointer-events: none !important;
@@ -1539,13 +1540,12 @@ td {
   }
 
   .date-time-control:hover:not(.date-time-control-disabled) {
-    border-color: #3b82f6;
-    box-shadow: 0 4px 10px rgba(59, 130, 246, 0.1);
+    border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
   }
 
   .date-time-control:focus-within {
-    border-color: #2563eb;
-    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14), 0 10px 22px rgba(15, 23, 42, 0.08);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 15%, transparent);
     background: #ffffff;
   }
 
@@ -3278,7 +3278,7 @@ td {
 }
 
 /* ReportGrid (components/reports/report-grid.tsx): صفوف خاصة بشبكات التقارير */
-.report-grid .wj-cell.report-row-opening { background: #eef2ff !important; color: #312e81 !important; font-weight: 700; }
+.report-grid .wj-cell.report-row-opening { background: var(--color-emerald-50) !important; color: var(--color-emerald-800) !important; font-weight: 700; }
 .report-grid .wj-cell.report-row-subtotal { background: #f1f5f9 !important; font-weight: 700; }
 .report-grid .wj-cell.report-row-total { background: var(--color-emerald-50) !important; color: var(--color-emerald-800) !important; font-weight: 800; }
 .report-grid .wj-cell.report-row-muted { color: #94a3b8 !important; }
@@ -3419,7 +3419,7 @@ html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header, .repor
 html.dark .report-header .report-heading-icon { background: var(--color-emerald-950) !important; color: var(--color-emerald-300) !important; border-color: var(--color-emerald-800) !important; --tw-ring-color: var(--color-emerald-800) !important; }
 html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(span, div)[class*="bg-white/"] :is(span, small, svg, svg[class]),
 html.dark .report-header .report-heading-icon :is(svg, svg[class]) { color: var(--color-emerald-300) !important; }
-html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(button, a[href]):not([role="tab"]):not([role="group"] *):not([data-hotkey-new]):not([class~="bg-white"]) { border-color: #1e3a34 !important; background: rgba(15, 23, 42, .7) !important; color: var(--color-emerald-100) !important; }
+html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(button, a[href]):not([role="tab"]):not([role="group"] *):not([data-hotkey-new]):not([class~="bg-white"]) { border-color: var(--border) !important; background: var(--card) !important; color: var(--foreground) !important; }
 html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header) [role="tablist"] { background: var(--dk-field) !important; border-color: var(--dk-raise) !important; }
 html.dark :is(header.page-hero, .horizon-flat, header.cheque-page-header) [role="tab"]:not([data-state="active"]):not([aria-selected="true"]) { color: #94a3b8 !important; }
 

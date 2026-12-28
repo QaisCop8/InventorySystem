@@ -2,7 +2,7 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import { useEffect, useState } from "react"
-import { MapPin, Truck } from "lucide-react"
+import { MapPin } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -102,11 +102,10 @@ export function ShippingAddressDialog({ open, onOpenChange, value, onSave, readO
     <WorkspaceDialogProvider container={null} confined={false}>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="z-[3001] w-[min(640px,calc(100vw-1.5rem))] max-w-none gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()}>
-          <div className="flex items-center gap-3 bg-gradient-to-l from-sky-600 to-indigo-600 px-5 py-3 text-white">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15"><Truck className="h-5 w-5" /></span>
+          <div className="flex items-center gap-3 px-5 py-3 border-b bg-card text-card-foreground">
             <div className="text-start">
               <DialogTitle className="text-base font-bold">{tr("عنوان الشحن")}</DialogTitle>
-              <DialogDescription className="text-xs text-sky-50">{tr("بيانات التوصيل والمرسل إليه لهذا السند")}</DialogDescription>
+              <DialogDescription className="text-xs text-muted-foreground">{tr("بيانات التوصيل والمرسل إليه لهذا السند")}</DialogDescription>
             </div>
           </div>
           <fieldset disabled={readOnly} className="grid gap-3 p-5 sm:grid-cols-2">

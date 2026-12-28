@@ -199,7 +199,7 @@ export function ProductionReport({ view }: { view: View }) {
           <div className="space-y-2"><Label>{tr("الصنف أو رقم السند")}</Label><Input value={filters.q} onChange={(event) => setFilters({ ...filters, q: event.target.value })} className="rounded-xl" placeholder={tr("بحث")} /></div>
         </div>
         <div className="mt-4 flex justify-end">
-          <Button data-report-apply onClick={() => void run()} disabled={loading} className="min-w-36 rounded-xl bg-gradient-to-l from-teal-600 to-emerald-600"><Search className="me-2 h-4 w-4" />{tr("عرض النتائج")}</Button>
+          <Button data-report-apply onClick={() => void run()} disabled={loading} className="min-w-36 rounded-xl"><Search className="me-2 h-4 w-4" />{tr("عرض النتائج")}</Button>
         </div>
       </ReportFilters>
 

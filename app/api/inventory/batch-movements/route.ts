@@ -59,6 +59,7 @@ export async function GET(request: NextRequest) {
           ELSE 'damaged'
         END AS status,
         p.product_name,
+        p.product_code,
         o.order_number,
         o.order_date,
         o.customer_name,

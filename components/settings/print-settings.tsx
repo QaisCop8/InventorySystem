@@ -250,7 +250,7 @@ export default function PrintSettings() {
       {!reportMode && <div className="flex flex-wrap gap-2">
         {isOverride && <Button variant="outline" className="border-white/25 bg-white/10 text-white hover:bg-white/20" onClick={() => void resetToGeneral()} disabled={saving}><RotateCcw className="me-2 h-4 w-4" />{tr("استخدام الإعدادات العامة")}</Button>}
         <Button variant="outline" className="border-white/25 bg-white/10 text-white hover:bg-white/20" onClick={() => void testPrint()} disabled={testing}>{testing ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Printer className="me-2 h-4 w-4" />}{tr("طباعة تجريبية")}</Button>
-        <Button className="bg-teal-500 font-bold text-white hover:bg-teal-400" onClick={() => void save()} disabled={saving || !dirty}>{saving ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Save className="me-2 h-4 w-4" />}{tr("حفظ")}</Button>
+        <Button className="bg-white font-bold" onClick={() => void save()} disabled={saving || !dirty}>{saving ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Save className="me-2 h-4 w-4" />}{tr("حفظ")}</Button>
       </div>}
     </header>
 

@@ -1,6 +1,7 @@
 "use client"
 
 import { tr, appDir, currentLanguage } from "@/lib/i18n"
+import { VoucherStats } from "@/components/common/voucher-list-shell"
 import { currencyCatalog, findCatalogCurrency } from "@/lib/currency-catalog"
 import LiveRatesDialog from "@/components/data/live-rates-dialog"
 import type React from "react"
@@ -13,20 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Label } from "@/components/ui/label"
 import * as XLSX from "xlsx"
 import { saveAs } from "file-saver"
-import {
-  Plus,
-  Search,
-  Download,
-  Printer,
-  Edit,
-  DollarSign,
-  TrendingUp,
-  TrendingDown,
-  Calendar,
-  Save,
-  AlertCircle,
-  Pencil,
-} from "lucide-react"
+import { Plus, Search, Download, Printer, Edit, TrendingUp, TrendingDown, Save, AlertCircle, Pencil } from "lucide-react"
 import { useExchangeRates } from "@/hooks/use-swr-data"
 import { LoadingCard, LoadingSpinner } from "@/components/ui/loading-spinner"
 import { ErrorBoundary } from "@/components/error-boundary"
@@ -251,16 +239,10 @@ function ExchangeRatesContent() {
     {
       title: tr("العملات المتاحة"),
       value: exchangeRates.length.toString(),
-      icon: DollarSign,
-      color: "text-blue-600",
-      bgColor: "bg-gradient-to-br from-blue-50 to-blue-100",
     },
     {
       title: tr("آخر تحديث"),
       value: "اليوم",
-      icon: Calendar,
-      color: "text-green-600",
-      bgColor: "bg-gradient-to-br from-green-50 to-green-100",
     },
     {
       title: tr("أعلى سعر صرف"),
@@ -280,9 +262,6 @@ function ExchangeRatesContent() {
               : "0 شيكل"
           })()
           : "0 شيكل",
-      icon: TrendingUp,
-      color: "text-purple-600",
-      bgColor: "bg-gradient-to-br from-purple-50 to-purple-100",
     },
     {
       title: tr("أقل سعر صرف"),
@@ -303,9 +282,6 @@ function ExchangeRatesContent() {
           })()
           : "0 شيكل"
       ,
-      icon: TrendingDown,
-      color: "text-red-600",
-      bgColor: "bg-gradient-to-br from-red-50 to-red-100",
     },
   ]
 
@@ -462,21 +438,7 @@ function ExchangeRatesContent() {
     <div className="flex min-h-0 flex-col gap-4 overflow-x-hidden lg:h-[calc(100vh-7rem)] lg:overflow-y-hidden" dir={appDir()}>
       <Messages innerRef={messagesRef} />
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {exchangeRatesSummary.map((item, index) => (
-          <Card key={index} className={`${item.bgColor} border-0 shadow-sm hover:shadow-md transition-shadow`}>
-            <CardHeader className="pb-2">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-medium text-gray-600 text-start">{item.title}</CardTitle>
-                <item.icon className={`h-6 w-6 ${item.color}`} />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className={`text-2xl font-bold text-start ${item.color}`}>{item.value}</div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      <VoucherStats stats={exchangeRatesSummary.map((item) => ({ label: item.title, value: <bdi>{item.value}</bdi> }))} />
 
       {/* Action Bar */}
       <Card className="shadow-sm">
@@ -486,7 +448,7 @@ function ExchangeRatesContent() {
               {/* «تحديث الأسعار»: جلب أسعار الصرف الحية من الإنترنت للمراجعة ثم حفظها كسعر اليوم (LiveRatesDialog) */}
               <Button
                 onClick={() => setLiveRatesOpen(true)}
-                className="bg-blue-600 hover:bg-blue-700 text-white"
+
                 disabled={!rateAccess.add || exchangeRates.length < 2}
                 title={!rateAccess.add ? tr("لا يوجد لديك صلاحية اضافة سعر الصرف") : exchangeRates.length < 2 ? tr("أضف عملة غير عملة الأساس أولاً") : tr("جلب أسعار الصرف الحالية من الإنترنت مقابل عملة الأساس")}
               >
@@ -567,7 +529,7 @@ function ExchangeRatesContent() {
                     <td className="font-mono text-start p-3">{rate.currency_code || tr("غير محدد")}</td>
                     <td className="text-start p-3">{Number(rate.buy_rate || 0).toFixed(3)}{tr(" شيكل")}</td>
                     <td className="text-start p-3">{Number(rate.sell_rate || 0).toFixed(3)}{tr(" شيكل")}</td>
-                    <td className="font-medium text-blue-600 text-start p-3">
+                    <td className="font-semibold text-primary text-start p-3">
                       {Number(rate.exchange_rate || 0).toFixed(3)}{tr(" شيكل")}
                     </td>
                     <td className="text-start p-3">
@@ -704,7 +666,7 @@ function ExchangeRatesContent() {
                   type="button"
                   data-dialog-save
                   onClick={handleSaveRateChanges}
-                  className="bg-blue-600 hover:bg-blue-700 text-white"
+
                   disabled={isSubmitting}
                 >
                   <Save className="h-4 w-4 ms-2" />
@@ -777,7 +739,7 @@ function ExchangeRatesContent() {
                 <Button type="button" variant="outline" onClick={() => setCurrencyEdit(null)} disabled={isSubmitting}>
                   {tr("إلغاء")}
                 </Button>
-                <Button type="submit" data-dialog-save className="bg-blue-600 hover:bg-blue-700 text-white" disabled={isSubmitting}>
+                <Button type="submit" data-dialog-save disabled={isSubmitting}>
                   <Save className="h-4 w-4 ms-2" />
                   {isSubmitting ? tr("جاري الحفظ...") : tr("حفظ التغييرات")}
                 </Button>
@@ -951,7 +913,7 @@ function ExchangeRatesContent() {
               >
                 {tr("إلغاء")}
               </Button>
-              <Button type="submit" data-dialog-save className="bg-blue-600 hover:bg-blue-700 text-white" disabled={isSubmitting}>
+              <Button type="submit" data-dialog-save disabled={isSubmitting}>
                 {isSubmitting ? (
                   <>
                     <LoadingSpinner size="sm" />

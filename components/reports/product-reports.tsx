@@ -1,466 +1,351 @@
 "use client"
 import { tr } from "@/lib/i18n"
 import { printReportFrom } from "@/lib/voucher-print/report-print"
+import { exportToExcel } from "@/lib/export-excel"
+import { openSectionInNewTab } from "@/lib/new-tab-handoff"
 
-import { ReportPage, ReportHeader } from "@/components/reports/report-page"
-
+import { useEffect, useMemo, useRef, useState } from "react"
+import { ClipboardList, Download, Loader2, Package, Printer, RotateCcw, Search } from "lucide-react"
+import { useReportAccess } from "@/components/auth/use-report-access"
+import { ReportMultiChoice, type ReportOption } from "@/components/reports/account-statement-report"
 import { ReportFilters } from "@/components/reports/report-filters"
-
-import { useState, useMemo, useCallback } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { ReportGrid, type ReportGridColumn } from "@/components/reports/report-grid"
+import { ReportHeader, ReportPage } from "@/components/reports/report-page"
+import { ReportSummaryCard } from "@/components/reports/report-summary-card"
+import { VoucherLink } from "@/components/reports/voucher-link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Badge } from "@/components/ui/badge"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Label } from "@/components/ui/label"
-import {
-  Download,
-  FileText,
-  Printer,
-  Search,
-  RotateCcw,
-  Package,
-  AlertTriangle,
-  CheckCircle,
-  Clock,
-  TrendingUp,
-  DollarSign,
-  Archive,
-  BarChart3,
-} from "lucide-react"
-import { ReportGrid, type ReportGridColumn } from "@/components/reports/report-grid"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
-const inventorySummary = [
-  {
-    title: tr("إجمالي الأصناف"),
-    value: "450",
-    change: "+15",
-    icon: Package,
-    color: "text-blue-600",
-    bgColor: "bg-blue-50",
-  },
-  {
-    title: tr("قيمة المخزون"),
-    value: "892,450 شيكل",
-    change: "+8.5%",
-    icon: DollarSign,
-    color: "text-green-600",
-    bgColor: "bg-green-50",
-  },
-  {
-    title: tr("أصناف تحت الحد الأدنى"),
-    value: "12",
-    change: "-3",
-    icon: AlertTriangle,
-    color: "text-orange-600",
-    bgColor: "bg-orange-50",
-  },
-  {
-    title: tr("أصناف نفدت"),
-    value: "3",
-    change: "-1",
-    icon: Archive,
-    color: "text-red-600",
-    bgColor: "bg-red-50",
-  },
-]
+// تقارير الأصناف والمخزون: شاشة واحدة بنفس الفلاتر لأرصدة الأصناف وحركة صنف والدفعات والصلاحيات.
+// الأرصدة والدفعات من /api/reports/products-overview، والحركة من /api/reports/item-card (نفس بطاقة الصنف).
 
-const productMovement = [
-  {
-    date: "2024/01/01",
-    type: "رصيد افتتاحي",
-    document: "-",
-    warehouse: "المستودع الرئيسي",
-    inQty: "50",
-    outQty: "-",
-    balance: "50",
-    price: "2,500",
-    total: "125,000",
-    notes: "-",
-  },
-  {
-    date: "2024/01/05",
-    type: "فاتورة مبيعات",
-    document: "INV-2024-001",
-    warehouse: "المستودع الرئيسي",
-    inQty: "-",
-    outQty: "5",
-    balance: "45",
-    price: "3,200",
-    total: "16,000",
-    notes: "عميل: أحمد علي",
-  },
-]
+type Tab = "balance" | "movement" | "batch" | "expiry"
+type Row = Record<string, any>
+type Result = { key: string; rows: Row[]; info?: Row }
 
-const productBalance = [
-  {
-    id: "P001",
-    barcode: "1234567890123",
-    name: "لابتوب ديل",
-    category: "إلكترونيات",
-    warehouse: "المستودع الرئيسي",
-    available: 25,
-    reserved: 5,
-    actual: 20,
-    minLevel: 10,
-    maxLevel: 100,
-    avgCost: 2500,
-    value: 62500,
-    status: "متوفر",
-  },
-  {
-    id: "P002",
-    barcode: "9876543210987",
-    name: "طابعة HP",
-    category: "إلكترونيات",
-    warehouse: "المستودع الرئيسي",
-    available: 3,
-    reserved: 1,
-    actual: 2,
-    minLevel: 5,
-    maxLevel: 50,
-    avgCost: 800,
-    value: 2400,
-    status: "تحت الحد الأدنى",
-  },
-]
+// التقرير المستقل المقابل لكل تبويب — صلاحياته (تصدير/طباعة) تسري هنا
+const SECTIONS: Record<Tab, string> = {
+  balance: "item-balances-report", movement: "item-card-report", batch: "expiry-balances-report", expiry: "expiry-balances-report",
+}
+const TITLES: Record<Tab, string> = {
+  balance: tr("أرصدة الأصناف"), movement: tr("حركة الصنف"), batch: tr("الكميات حسب الباتش"), expiry: tr("تواريخ الصلاحية"),
+}
+const STOCK_STATUS: Record<string, { label: string; tone: string }> = {
+  ok: { label: tr("متوفر"), tone: "" },
+  low: { label: tr("تحت الحد الأدنى"), tone: "is-wait" },
+  out: { label: tr("نافد"), tone: "is-late" },
+  negative: { label: tr("رصيد سالب"), tone: "is-late" },
+}
+const EXPIRY_STATUS: Record<string, { label: string; tone: string }> = {
+  valid: { label: tr("ساري"), tone: "" },
+  near: { label: tr("قريب الانتهاء"), tone: "is-wait" },
+  expired: { label: tr("منتهي"), tone: "is-late" },
+  none: { label: tr("بلا صلاحية"), tone: "is-muted" },
+}
+
+const today = () => new Date().toISOString().slice(0, 10)
+const yearStart = () => `${new Date().getFullYear()}-01-01`
+const amount = (value: unknown, digits = 3) => Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: digits })
+const badge = (status: { label: string; tone: string } | undefined) => status ? <span className={`file-state ${status.tone}`}>{status.label}</span> : null
+
+const openingRowClass = (row: Row) => row.__opening ? "report-row-opening" : undefined
+
+async function getJson(url: string, signal?: AbortSignal) {
+  const response = await fetch(url, { cache: "no-store", signal })
+  const data = await response.json().catch(() => ({ error: tr("تعذر قراءة استجابة الخادم ({0})", response.status) }))
+  if (!response.ok) throw new Error(data.error || tr("تعذر تحميل التقرير"))
+  return data
+}
 
 export function ProductReports() {
-  const [state, setState] = useState({
-    activeTab: "movement",
-    filters: {
-      product: "",
-      category: "",
-      warehouse: "",
-      fromDate: new Date(new Date().getFullYear(), 0, 1).toISOString().split("T")[0],
-      toDate: new Date().toISOString().split("T")[0],
+  const canUse = useReportAccess()
+  const requestRef = useRef(0)
+  const [tab, setTab] = useState<Tab>("balance")
+  const [meta, setMeta] = useState<{ products: Row[]; warehouses: ReportOption[]; groups: ReportOption[] }>({ products: [], warehouses: [], groups: [] })
+  const [productIds, setProductIds] = useState<number[]>([])
+  const [groupIds, setGroupIds] = useState<number[]>([])
+  const [warehouseIds, setWarehouseIds] = useState<number[]>([])
+  const [fromDate, setFromDate] = useState(yearStart())
+  const [toDate, setToDate] = useState(today())
+  const [results, setResults] = useState<Partial<Record<"balance" | "movement" | "lots", Result>>>({})
+  const [loadingMeta, setLoadingMeta] = useState(true)
+  const [loading, setLoading] = useState(false)
+  const [metaError, setMetaError] = useState("")
+  const [error, setError] = useState("")
+
+  useEffect(() => {
+    const controller = new AbortController()
+    getJson("/api/reports/products-overview?view=meta", controller.signal)
+      .then((data) => setMeta({
+        products: data.products || [],
+        warehouses: (data.warehouses || []).map((row: Row) => ({ ...row, id: Number(row.id) })),
+        groups: (data.groups || []).map((row: Row) => ({ ...row, id: Number(row.id) })),
+      }))
+      .catch((cause) => { if (!controller.signal.aborted) setMetaError(cause instanceof Error ? cause.message : tr("تعذر تحميل الفلاتر")) })
+      .finally(() => { if (!controller.signal.aborted) setLoadingMeta(false) })
+    return () => { controller.abort(); requestRef.current += 1 }
+  }, [])
+
+  const productOptions = useMemo<ReportOption[]>(() => {
+    const groups = new Set(groupIds)
+    return meta.products
+      .filter((row) => !groups.size || groups.has(Number(row.category_id)) || groups.has(Number(row.main_stock_id)))
+      .map((row) => ({ id: Number(row.id), code: row.product_code, name: row.product_name }))
+  }, [meta.products, groupIds])
+
+  const changeGroups = (ids: number[]) => {
+    setGroupIds(ids)
+    if (!ids.length) return
+    const groups = new Set(ids)
+    const allowed = new Set(meta.products.filter((row) => groups.has(Number(row.category_id)) || groups.has(Number(row.main_stock_id))).map((row) => Number(row.id)))
+    setProductIds((current) => current.filter((id) => allowed.has(id)))
+  }
+
+  // «الكل» يُرسل بلا فلتر، وأكثر من النصف يُرسل غير المختار فقط — آلاف المعرّفات تتجاوز طول الرابط (مثل inventory-filters)
+  const stockQuery = () => {
+    const params = new URLSearchParams({ to_date: toDate })
+    if (productIds.length && productIds.length < productOptions.length) {
+      if (productIds.length > productOptions.length / 2) {
+        const chosen = new Set(productIds)
+        params.set("product_ids_exclude", productOptions.filter((row) => !chosen.has(Number(row.id))).map((row) => row.id).join(","))
+      } else params.set("product_ids", productIds.join(","))
+    }
+    if (groupIds.length) params.set("group_ids", groupIds.join(","))
+    if (warehouseIds.length && warehouseIds.length < meta.warehouses.length) params.set("warehouse_ids", warehouseIds.join(","))
+    return params
+  }
+
+  const source = (target: Tab) => target === "batch" || target === "expiry" ? "lots" as const : target
+
+  const load = async (target: Tab, onlyIfChanged = false, movementProduct?: number) => {
+    const slot = source(target)
+    let url: string
+    if (slot === "movement") {
+      const productId = movementProduct ?? (productIds.length === 1 ? productIds[0] : 0)
+      if (!productId) {
+        requestRef.current += 1
+        setLoading(false)
+        setResults((current) => ({ ...current, movement: undefined }))
+        setError(onlyIfChanged ? "" : tr("اختر صنفاً واحداً لعرض حركته"))
+        return
+      }
+      const params = new URLSearchParams({ product_id: String(productId), from_date: fromDate, to_date: toDate })
+      if (warehouseIds.length && warehouseIds.length < meta.warehouses.length) params.set("warehouse_ids", warehouseIds.join(","))
+      url = `/api/reports/item-card?${params}`
+    } else {
+      const params = stockQuery()
+      params.set("view", slot)
+      url = `/api/reports/products-overview?${params}`
+    }
+    setError("")
+    const request = ++requestRef.current
+    if (onlyIfChanged && results[slot]?.key === url) { setLoading(false); return }
+    setLoading(true)
+    try {
+      const data = await getJson(url)
+      if (request !== requestRef.current) return
+      setResults((current) => ({ ...current, [slot]: { key: url, rows: slot === "movement" ? movementRows(data) : data.rows || [], info: data } }))
+    } catch (cause) {
+      if (request !== requestRef.current) return
+      setResults((current) => ({ ...current, [slot]: undefined }))
+      setError(cause instanceof Error ? cause.message : tr("تعذر تحميل التقرير"))
+    } finally {
+      if (request === requestRef.current) setLoading(false)
+    }
+  }
+
+  const hasRun = Boolean(results.balance || results.movement || results.lots)
+  const changeTab = (next: Tab) => {
+    setTab(next)
+    setError("")
+    // بعد أول عرض: التبويب الجديد يُحمَّل بنفس الفلاتر دون ضغط الزر مرة أخرى
+    if (hasRun) void load(next, true)
+  }
+
+  const openMovement = (row: Row) => {
+    const id = Number(row.id || row.product_id)
+    setProductIds([id])
+    setTab("movement")
+    void load("movement", false, id)
+  }
+
+  const reset = () => {
+    requestRef.current += 1
+    setProductIds([]); setGroupIds([]); setWarehouseIds([]); setFromDate(yearStart()); setToDate(today())
+    setResults({}); setError(""); setLoading(false)
+  }
+
+  const result = results[source(tab)]
+  const rows = useMemo(() => {
+    const all = result?.rows || []
+    return tab === "batch" ? all.filter((row) => row.batch_no) : tab === "expiry" ? all.filter((row) => row.expiry_date) : all
+  }, [result, tab])
+  const showCost = tab === "balance" && Boolean(result?.info?.show_cost)
+
+  const daysText = (row: Row) => row.days_left == null ? "" : row.days_left < 0 ? tr("منتهي منذ {0} يوم", Math.abs(row.days_left)) : row.days_left === 0 ? tr("ينتهي اليوم") : tr("{0} يوم", row.days_left)
+
+  const columns = useMemo<ReportGridColumn[]>(() => {
+    if (tab === "movement") return [
+      { key: "movement_date", label: tr("التاريخ"), width: 110 },
+      { key: "voucher_type_name", label: tr("نوع الحركة"), width: 150, value: (row) => tr(row.voucher_type_name) },
+      { key: "vch_code", label: tr("رقم السند"), width: 140, render: (row) => row.voucher_id ? <VoucherLink id={row.voucher_id} type={row.vch_type} code={row.vch_code} /> : null },
+      { key: "store_name", label: tr("المستودع"), width: 140 },
+      { key: "in", label: tr("الكمية الداخلة"), type: "number", decimals: 3, width: 120, total: true },
+      { key: "out", label: tr("الكمية الخارجة"), type: "number", decimals: 3, width: 120, total: true },
+      { key: "balance", label: tr("الرصيد"), type: "number", decimals: 3, width: 120 },
+      { key: "unit_price", label: tr("السعر"), type: "number", width: 110 },
+      { key: "amount", label: tr("الإجمالي"), type: "number", width: 120 },
+      { key: "currency_code", label: tr("العملة"), width: 80 },
+      { key: "customer_name", label: tr("الحساب"), width: 180 },
+      { key: "notes", label: tr("الملاحظات"), width: "*", minWidth: 160 },
+    ]
+    if (tab === "balance") return [
+      { key: "product_code", label: tr("رقم الصنف"), width: 140, link: { kind: "item", id: (row) => row.id } },
+      { key: "product_name", label: tr("اسم الصنف"), width: "*", minWidth: 200 },
+      { key: "barcode", label: tr("الباركود"), width: 130 },
+      { key: "category", label: tr("المجموعة"), width: 130 },
+      { key: "balance", label: tr("الرصيد"), type: "number", decimals: 3, width: 110, total: true },
+      { key: "main_unit", label: tr("الوحدة"), width: 80 },
+      { key: "status", label: tr("الحالة"), width: 130, value: (row) => STOCK_STATUS[row.status]?.label, render: (row) => badge(STOCK_STATUS[row.status]) },
+      { key: "min_quantity", label: tr("الحد الأدنى"), type: "number", decimals: 3, width: 100 },
+      { key: "max_quantity", label: tr("الحد الأقصى"), type: "number", decimals: 3, width: 100 },
+      ...(showCost ? [
+        { key: "average_cost", label: tr("متوسط التكلفة"), type: "number", width: 115 },
+        { key: "stock_value", label: tr("القيمة"), type: "number", width: 125 },
+        { key: "currency_code", label: tr("العملة"), width: 75 },
+      ] as ReportGridColumn[] : []),
+      { key: "last_movement", label: tr("آخر حركة"), width: 110 },
+    ]
+    const lot: ReportGridColumn[] = [
+      { key: "batch_no", label: tr("الرقم التشغيلي"), width: 140 },
+      { key: "expiry_date", label: tr("تاريخ الصلاحية"), width: 120 },
+    ]
+    return [
+      { key: "product_code", label: tr("رقم الصنف"), width: 140 },
+      { key: "product_name", label: tr("اسم الصنف"), width: "*", minWidth: 200 },
+      { key: "warehouse_name", label: tr("المستودع"), width: 140 },
+      ...(tab === "batch" ? lot : [...lot].reverse()),
+      { key: "quantity", label: tr("الرصيد"), type: "number", decimals: 3, width: 120, total: true },
+      { key: "main_unit", label: tr("الوحدة"), width: 80 },
+      { key: "days_left", label: tr("المتبقي"), width: 130, value: daysText },
+      { key: "status", label: tr("الحالة"), width: 120, value: (row) => EXPIRY_STATUS[row.status]?.label, render: (row) => badge(EXPIRY_STATUS[row.status]) },
+      { key: "category", label: tr("المجموعة"), width: 130 },
+    ]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, showCost])
+
+  const cards = useMemo<{ label: string; value: React.ReactNode }[]>(() => {
+    const count = (test: (row: Row) => boolean) => rows.filter(test).length.toLocaleString("en-US")
+    if (tab === "movement") {
+      const info = result?.info || {}
+      return [
+        { label: tr("الرصيد الافتتاحي"), value: amount(info.opening_balance) },
+        { label: tr("إجمالي الوارد"), value: amount(info.received_quantity) },
+        { label: tr("إجمالي الصادر"), value: amount(info.issued_quantity) },
+        { label: tr("الرصيد الختامي"), value: amount(info.closing_balance) },
+      ]
+    }
+    if (tab === "balance") {
+      // لا تُجمع قيم عملات مختلفة معاً
+      const values = new Map<string, number>()
+      for (const row of rows) if (row.stock_value) values.set(row.currency_code, (values.get(row.currency_code) || 0) + Number(row.stock_value))
+      return [
+        { label: tr("إجمالي الأصناف"), value: rows.length.toLocaleString("en-US") },
+        ...(showCost ? [{ label: tr("قيمة المخزون"), value: values.size ? [...values].map(([code, value]) => <span key={code} className="block">{amount(value, 2)} {code}</span>) : "0" }] : []),
+        { label: tr("أصناف تحت الحد الأدنى"), value: count((row) => row.status === "low") },
+        { label: tr("أصناف نفدت"), value: count((row) => row.status === "out") },
+        { label: tr("أصناف رصيدها سالب"), value: count((row) => row.status === "negative") },
+      ]
+    }
+    return [
+      { label: tr("عدد الدفعات"), value: rows.length.toLocaleString("en-US") },
+      { label: tr("منتهي"), value: count((row) => row.status === "expired") },
+      { label: tr("قريب الانتهاء"), value: count((row) => row.status === "near") },
+      { label: tr("ساري"), value: count((row) => row.status === "valid") },
+    ]
+  }, [rows, tab, result, showCost])
+
+  const movementProduct = tab === "movement" ? result?.info?.product : null
+  const fileName = `${TITLES[tab]}${movementProduct ? ` ${movementProduct.product_code}` : ""} ${toDate}`
+  const exportRows = () => exportToExcel(fileName, columns.map((column) => ({
+    label: column.label,
+    width: column.key === "product_name" || column.key === "notes" ? 34 : 16,
+    value: (row: Row) => {
+      const value = column.value ? column.value(row) : row[column.key]
+      return column.type === "number" && value != null && value !== "" ? Number(value) : value
     },
-  })
+  })), rows)
 
-  const handleFilterChange = useCallback((key: string, value: string) => {
-    setState((prev) => ({
-      ...prev,
-      filters: { ...prev.filters, [key]: value },
-    }))
-  }, [])
-
-  const applyFilters = useCallback(() => {
-    console.log("تطبيق فلاتر الأصناف:", state.filters)
-  }, [state.filters])
-
-  const resetFilters = useCallback(() => {
-    setState((prev) => ({
-      ...prev,
-      filters: {
-        product: "",
-        category: "",
-        warehouse: "",
-        fromDate: new Date(new Date().getFullYear(), 0, 1).toISOString().split("T")[0],
-        toDate: new Date().toISOString().split("T")[0],
-      },
-    }))
-  }, [])
-
-  const exportReport = useCallback((format: string) => {
-    console.log(`تصدير تقرير المنتجات بصيغة ${format}`)
-  }, [])
-
-  const summaryCards = useMemo(() => {
-    return inventorySummary.map((item, index) => (
-      <Card
-        key={index}
-        className="erp-card hover:shadow-lg transition-all duration-200 border-e-4"
-        style={{ borderLeftColor: item.color.replace("text-", "#") }}
-      >
-        <CardHeader className="pb-2">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-sm font-medium text-muted-foreground">{item.title}</CardTitle>
-            <div className={`p-2 rounded-lg ${item.bgColor}`}>
-              <item.icon className={`h-5 w-5 ${item.color}`} />
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold mb-1">{item.value}</div>
-          <p className={`text-xs flex items-center ${item.change.startsWith("+") ? "text-green-600" : "text-red-600"}`}>
-            <TrendingUp className="h-3 w-3 me-1" />
-            {item.change}{tr(" من الشهر الماضي")}
-          </p>
-        </CardContent>
-      </Card>
-    ))
-  }, [])
+  const emptyText = loading ? undefined
+    : !result ? tab === "movement" ? tr("اختر صنفاً واحداً ثم اضغط عرض النتائج") : tr("اختر الفلاتر ثم اضغط عرض النتائج")
+    : tr("لا توجد نتائج لعرضها")
 
   return (
-    <ReportPage>
-<ReportHeader title={tr("تقارير الأصناف والمخزون")} />
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">{summaryCards}</div>
+    <ReportPage loading={loading || loadingMeta}>
+      <ReportHeader
+        icon={Package}
+        category={tr("تقارير الأصناف")}
+        title={tr("تقارير الأصناف والمخزون")}
+        description={tr("الأرصدة والحركة والدفعات والصلاحيات من السندات المرحّلة")}
+        actions={<>
+          <Button variant="outline" onClick={() => openSectionInNewTab("stock-counts")}><ClipboardList className="me-2 h-4 w-4" />{tr("جرد المخزون")}</Button>
+          {canUse(SECTIONS[tab], "export") && <Button variant="outline" onClick={() => void exportRows()} disabled={!rows.length || loading}><Download className="me-2 h-4 w-4" />{tr("تصدير Excel")}</Button>}
+          {canUse(SECTIONS[tab], "print") && <Button onClick={(event) => void printReportFrom(event.currentTarget)} disabled={!rows.length || loading}><Printer className="me-2 h-4 w-4" />{tr("طباعة")}</Button>}
+        </>}
+      />
 
       <ReportFilters>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-4">
-            <div>
-              <Label className="text-sm font-medium mb-2 block text-gray-700">{tr("الصنف:")}</Label>
-              <Input
-                placeholder={tr("بحث برقم أو اسم الصنف")}
-                value={state.filters.product}
-                onChange={(e) => handleFilterChange("product", e.target.value)}
-                className="focus:ring-2 focus:ring-purple-500"
-              />
-            </div>
-            <div>
-              <Label className="text-sm font-medium mb-2 block text-gray-700">{tr("المجموعة:")}</Label>
-              <Select value={state.filters.category} onValueChange={(value) => handleFilterChange("category", value)}>
-                <SelectTrigger className="focus:ring-2 focus:ring-purple-500">
-                  <SelectValue placeholder={tr("جميع المجموعات")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{tr("جميع المجموعات")}</SelectItem>
-                  <SelectItem value="electronics">{tr("إلكترونيات")}</SelectItem>
-                  <SelectItem value="home">{tr("أدوات منزلية")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label className="text-sm font-medium mb-2 block text-gray-700">{tr("المستودع:")}</Label>
-              <Select value={state.filters.warehouse} onValueChange={(value) => handleFilterChange("warehouse", value)}>
-                <SelectTrigger className="focus:ring-2 focus:ring-purple-500">
-                  <SelectValue placeholder={tr("جميع المستودعات")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{tr("جميع المستودعات")}</SelectItem>
-                  <SelectItem value="main">{tr("المستودع الرئيسي")}</SelectItem>
-                  <SelectItem value="branch">{tr("مستودع الفرع")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label className="text-sm font-medium mb-2 block text-gray-700">{tr("من تاريخ:")}</Label>
-              <Input
-                type="date"
-                value={state.filters.fromDate}
-                onChange={(e) => handleFilterChange("fromDate", e.target.value)}
-                className="focus:ring-2 focus:ring-purple-500"
-              />
-            </div>
-            <div>
-              <Label className="text-sm font-medium mb-2 block text-gray-700">{tr("إلى تاريخ:")}</Label>
-              <Input
-                type="date"
-                value={state.filters.toDate}
-                onChange={(e) => handleFilterChange("toDate", e.target.value)}
-                className="focus:ring-2 focus:ring-purple-500"
-              />
-            </div>
-          </div>
-          <div className="flex gap-2 flex-wrap">
-            <Button data-report-apply onClick={applyFilters} className="bg-purple-600 hover:bg-purple-700 text-white">
-              <Search className="h-4 w-4 me-2" />
-              {tr("تطبيق الفلتر")}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={resetFilters}
-              className="border-gray-300 hover:bg-gray-50 bg-transparent"
-            >
-              <RotateCcw className="h-4 w-4 me-2" />
-              {tr("إعادة تعيين")}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => exportReport("excel")}
-              className="border-green-300 text-green-700 hover:bg-green-50"
-            >
-              <Download className="h-4 w-4 me-2" />
-              {tr("تصدير Excel")}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => exportReport("pdf")}
-              className="border-red-300 text-red-700 hover:bg-red-50"
-            >
-              <FileText className="h-4 w-4 me-2" />
-              {tr("تصدير PDF")}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={event => void printReportFrom(event.currentTarget)}
-              className="border-purple-300 text-purple-700 hover:bg-purple-50"
-            >
-              <Printer className="h-4 w-4 me-2" />
-              {tr("طباعة")}
-            </Button>
-          </div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <ReportMultiChoice label={tr("الصنف")} options={productOptions} selected={productIds} onChange={setProductIds} placeholder={tr("جميع الأصناف")} />
+          <ReportMultiChoice label={tr("المجموعة")} options={meta.groups} selected={groupIds} onChange={changeGroups} placeholder={tr("جميع المجموعات")} />
+          <ReportMultiChoice label={tr("المستودع")} options={meta.warehouses} selected={warehouseIds} onChange={setWarehouseIds} placeholder={tr("جميع المستودعات")} />
+          <div title={tr("يُستخدم في حركة الصنف فقط")}><Label>{tr("من تاريخ")}</Label><Input type="date" lang="en" dir="ltr" value={fromDate} onChange={(event) => setFromDate(event.target.value)} /></div>
+          <div><Label>{tr("إلى تاريخ")}</Label><Input type="date" lang="en" dir="ltr" value={toDate} onChange={(event) => setToDate(event.target.value)} /></div>
+        </div>
+        <div className="report-filter-actions flex flex-wrap justify-end gap-2">
+          <Button type="button" variant="outline" onClick={reset}><RotateCcw className="me-2 h-4 w-4" />{tr("مسح الفلاتر")}</Button>
+          <Button data-report-apply onClick={() => void load(tab)} disabled={loading || loadingMeta || !!metaError}>
+            {loading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Search className="me-2 h-4 w-4" />}{tr("عرض النتائج")}
+          </Button>
+        </div>
       </ReportFilters>
 
-      <Tabs value={state.activeTab} onValueChange={(value) => setState((prev) => ({ ...prev, activeTab: value }))}>
-        <TabsList className="grid w-full grid-cols-5 bg-gray-100">
-          <TabsTrigger value="movement" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">
-            {tr("حركة الصنف")}
-          </TabsTrigger>
-          <TabsTrigger value="balance" className="data-[state=active]:bg-blue-600 data-[state=active]:text-white">
-            {tr("أرصدة الأصناف")}
-          </TabsTrigger>
-          <TabsTrigger value="batch" className="data-[state=active]:bg-green-600 data-[state=active]:text-white">
-            {tr("الكميات حسب الباتش")}
-          </TabsTrigger>
-          <TabsTrigger value="expiry" className="data-[state=active]:bg-orange-600 data-[state=active]:text-white">
-            {tr("تواريخ الصلاحية")}
-          </TabsTrigger>
-          <TabsTrigger value="inventory" className="data-[state=active]:bg-indigo-600 data-[state=active]:text-white">
-            {tr("جرد المخزون")}
-          </TabsTrigger>
+      {(error || metaError) && <p role="alert" className="rounded-xl border border-[#b42318]/30 bg-[#b42318]/5 px-4 py-3 text-sm font-semibold text-[#b42318] dark:text-[#f08a7e]">{error || metaError}</p>}
+
+      <Tabs value={tab} onValueChange={(value) => changeTab(value as Tab)} className="shrink-0 print:hidden">
+        <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-4">
+          {(Object.keys(TITLES) as Tab[]).map((key) => <TabsTrigger key={key} value={key}>{TITLES[key]}</TabsTrigger>)}
         </TabsList>
-
-        <TabsContent value="movement" className="space-y-4">
-          <Card className="erp-card">
-            <CardHeader className="bg-purple-50 rounded-t-lg">
-              <CardTitle className="text-purple-800 flex items-center">
-                <BarChart3 className="h-5 w-5 me-2" />
-                {tr("معلومات الصنف")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-6">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm bg-gray-50 p-4 rounded-lg">
-                <div className="flex flex-col">
-                  <span className="font-medium text-gray-600">{tr("الصنف:")}</span>
-                  <span className="font-semibold text-gray-800">{tr("P001 - لابتوب ديل")}</span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="font-medium text-gray-600">{tr("المجموعة:")}</span>
-                  <span className="font-semibold text-gray-800">{tr("إلكترونيات")}</span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="font-medium text-gray-600">{tr("الرصيد الحالي:")}</span>
-                  <span className="font-semibold text-green-600">{tr("25 قطعة")}</span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="font-medium text-gray-600">{tr("متوسط السعر:")}</span>
-                  <span className="font-semibold text-blue-600">{tr("2,500 شيكل")}</span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="erp-card">
-            <CardHeader className="bg-indigo-50 rounded-t-lg">
-              <CardTitle className="text-indigo-800 flex items-center">
-                <Clock className="h-5 w-5 me-2" />
-                {tr("حركة الصنف")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-0">
-              <ReportGrid rows={productMovement} exportFileName={tr("حركة الصنف")}
-                  columns={[
-                    { key: "date", label: tr("التاريخ"), width: 110 }, { key: "type", label: tr("نوع الحركة"), width: 130 },
-                    { key: "document", label: tr("رقم السند"), width: 130 }, { key: "warehouse", label: tr("المستودع"), width: 130 },
-                    { key: "inQty", label: tr("الكمية الداخلة"), type: "number", width: 120, total: true },
-                    { key: "outQty", label: tr("الكمية الخارجة"), type: "number", width: 120, total: true },
-                    { key: "balance", label: tr("الرصيد"), type: "number", width: 120 },
-                    { key: "price", label: tr("السعر"), type: "number", width: 110 },
-                    { key: "total", label: tr("الإجمالي"), type: "number", width: 130, total: true },
-                    { key: "notes", label: tr("الملاحظات"), width: "*", minWidth: 160 },
-                  ]}/>
-            </CardContent>
-          </Card>
-
-        </TabsContent>
-
-        <TabsContent value="balance" className="space-y-4">
-          <Card className="erp-card">
-            <CardHeader className="bg-blue-50 rounded-t-lg">
-              <CardTitle className="text-blue-800 flex items-center">
-                <Package className="h-5 w-5 me-2" />
-                {tr("أرصدة الأصناف")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-0">
-              <ReportGrid rows={productBalance} exportFileName={tr("أرصدة الأصناف")}
-                  columns={[
-                    { key: "id", label: tr("رقم الصنف"), width: 110 }, { key: "barcode", label: tr("الباركود"), width: 130 },
-                    { key: "name", label: tr("اسم الصنف"), width: "*", minWidth: 180 }, { key: "category", label: tr("المجموعة"), width: 130 },
-                    { key: "warehouse", label: tr("المستودع"), width: 130 },
-                    { key: "available", label: tr("الكمية المتاحة"), type: "number", width: 120, total: true },
-                    { key: "reserved", label: tr("الكمية المحجوزة"), type: "number", width: 120, total: true },
-                    { key: "actual", label: tr("الرصيد الفعلي"), type: "number", width: 120, total: true },
-                    { key: "minLevel", label: tr("الحد الأدنى"), type: "number", width: 100 }, { key: "maxLevel", label: tr("الحد الأقصى"), type: "number", width: 100 },
-                    { key: "avgCost", label: tr("متوسط التكلفة"), type: "number", width: 120 },
-                    { key: "value", label: tr("القيمة"), type: "number", width: 130, total: true },
-                    { key: "status", label: tr("الحالة"), width: 100 },
-                  ]}/>
-            </CardContent>
-          </Card>
-
-        </TabsContent>
-
-        <TabsContent value="batch" className="space-y-4">
-          <Card className="erp-card">
-            <CardHeader className="bg-green-50 rounded-t-lg">
-              <CardTitle className="text-green-800 flex items-center">
-                <Archive className="h-5 w-5 me-2" />
-                {tr("الكميات حسب الباتش")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-8 text-muted-foreground">
-                <Package className="h-12 w-12 mx-auto mb-4 text-green-300" />
-                <p className="text-lg font-medium">{tr("لا توجد أصناف بباتش نمبر")}</p>
-                <p className="text-sm text-gray-500 mt-2">{tr("سيتم عرض البيانات هنا عند توفر أصناف بباتش")}</p>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="expiry" className="space-y-4">
-          <Card className="erp-card">
-            <CardHeader className="bg-orange-50 rounded-t-lg">
-              <CardTitle className="text-orange-800 flex items-center">
-                <Clock className="h-5 w-5 me-2" />
-                {tr("تواريخ الصلاحية")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-8 text-muted-foreground">
-                <Clock className="h-12 w-12 mx-auto mb-4 text-orange-300" />
-                <p className="text-lg font-medium">{tr("لا توجد أصناف بتاريخ صلاحية")}</p>
-                <p className="text-sm text-gray-500 mt-2">{tr("سيتم عرض البيانات هنا عند توفر أصناف بتاريخ صلاحية")}</p>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="inventory" className="space-y-4">
-          <Card className="erp-card">
-            <CardHeader className="bg-indigo-50 rounded-t-lg">
-              <CardTitle className="text-indigo-800 flex items-center">
-                <CheckCircle className="h-5 w-5 me-2" />
-                {tr("جرد المخزون")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-6">
-              <div className="flex gap-2 mb-6 flex-wrap">
-                <Button className="bg-indigo-600 hover:bg-indigo-700 text-white">
-                  <CheckCircle className="h-4 w-4 me-2" />
-                  {tr("بدء جرد جديد")}
-                </Button>
-                <Button variant="outline" className="border-green-300 text-green-700 hover:bg-green-50 bg-transparent">
-                  <Download className="h-4 w-4 me-2" />
-                  {tr("تحميل نموذج الجرد")}
-                </Button>
-                <Button variant="outline" className="border-blue-300 text-blue-700 hover:bg-blue-50 bg-transparent">
-                  <FileText className="h-4 w-4 me-2" />
-                  {tr("استيراد نتائج الجرد")}
-                </Button>
-              </div>
-              <div className="text-center py-8 text-muted-foreground">
-                <CheckCircle className="h-12 w-12 mx-auto mb-4 text-indigo-300" />
-                <p className="text-lg font-medium">{tr("لم يتم بدء عملية جرد بعد")}</p>
-                <p className="text-sm text-gray-500 mt-2">{tr("اضغط على \"بدء جرد جديد\" لبدء عملية الجرد")}</p>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
       </Tabs>
+
+      <section className={`grid shrink-0 grid-cols-2 gap-[10px] ${cards.length === 5 ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
+        {cards.map((card) => <ReportSummaryCard key={card.label} label={card.label}>{result ? card.value : "—"}</ReportSummaryCard>)}
+      </section>
+
+      <section className="report-results">
+        <div className="border-b p-4">
+          <h2 className="font-bold">{movementProduct ? <><bdi>{movementProduct.product_code}</bdi> - {movementProduct.product_name}</> : TITLES[tab]}</h2>
+          <p className="text-xs text-muted-foreground">
+            {tab === "movement"
+              ? movementProduct ? `${tr("الوحدة الرئيسية: ")}${movementProduct.main_unit || "—"}` : tr("حركة صنف واحد خلال الفترة")
+              : tab === "balance" ? tr("انقر الصنف مرتين لعرض حركته") : tr("الأصناف التي لها رقم تشغيلي أو تاريخ صلاحية")}
+          </p>
+        </div>
+        <ReportGrid key={tab} rows={rows} columns={columns} exportFileName={fileName} emptyText={emptyText}
+          rowClassName={openingRowClass}
+          onRowDoubleClick={tab === "movement" ? undefined : openMovement} />
+      </section>
     </ReportPage>
   )
+}
+
+/** أسطر بطاقة الصنف بالوحدة الرئيسية، يسبقها سطر الرصيد الافتتاحي. */
+function movementRows(data: Row): Row[] {
+  const rows = (data.rows || []).map((row: Row) => {
+    const factor = Number(row.unit_factor) || 1
+    return { ...row, in: Number(row.quantity_in || 0) * factor, out: Number(row.quantity_out || 0) * factor, unit_price: Number(row.price || 0) / factor }
+  })
+  return Number(data.opening_balance) ? [{ __opening: true, movement_date: data.from_date, voucher_type_name: "رصيد افتتاحي", balance: Number(data.opening_balance) }, ...rows] : rows
 }

@@ -671,7 +671,7 @@ export function UserSettings() {
                 onClose={() => setShowUserDialog(false)}
               />
 
-              <div className="user-dialog-body min-h-0 flex-1 space-y-4 overflow-y-auto bg-gradient-to-b from-emerald-50/40 via-slate-50/70 to-slate-50/70 p-3 pb-8 sm:p-5 sm:pb-10 dark:from-slate-950/40 dark:via-slate-950/40 dark:to-slate-950/40">
+              <div className="user-dialog-body min-h-0 flex-1 space-y-4 overflow-y-auto bg-muted/30 p-3 pb-8 sm:p-5 sm:pb-10 ">
                 <Messages innerRef={editMessages} />
 
                 <FormSection icon={Key} title={tr("معلومات الدخول")} description={tr("الدخول بالبريد الإلكتروني، أو برمز الشركة واسم المستخدم")} tone="sky">
@@ -838,7 +838,7 @@ export function UserSettings() {
               onClose={() => setShowNewUserDialog(false)}
             />
 
-            <div className="user-dialog-body min-h-0 flex-1 space-y-4 overflow-y-auto bg-gradient-to-b from-emerald-50/40 via-slate-50/70 to-slate-50/70 p-3 pb-8 sm:p-5 sm:pb-10 dark:from-slate-950/40 dark:via-slate-950/40 dark:to-slate-950/40">
+            <div className="user-dialog-body min-h-0 flex-1 space-y-4 overflow-y-auto bg-muted/30 p-3 pb-8 sm:p-5 sm:pb-10 ">
               <Messages innerRef={newMessages} />
 
               <FormSection icon={Key} title={tr("معلومات الدخول")} description={tr("الدخول بالبريد الإلكتروني، أو برمز الشركة واسم المستخدم")} tone="sky">
@@ -939,9 +939,9 @@ const USER_DIALOG_CLASS =
 const FIELD_CLASS = "h-10 rounded-xl text-right"
 
 const SECTION_TONES = {
-  sky: "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300",
-  emerald: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
-  violet: "bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300",
+  sky: "bg-primary/12 text-primary",
+  emerald: "bg-primary/12 text-primary",
+  violet: "bg-primary/12 text-primary",
 } as const
 
 function initialsOf(name?: string | null) {
@@ -1006,8 +1006,7 @@ function FormSection({ icon: Icon, title, description, tone, children }: {
   children: React.ReactNode
 }) {
   return (
-    <section className="relative rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_14px_30px_-24px_rgba(15,23,42,0.45)] sm:p-5 dark:border-slate-800 dark:bg-slate-900">
-      <span className="pointer-events-none absolute inset-x-5 top-0 h-[3px] rounded-b-full bg-gradient-to-l from-emerald-400 via-teal-400 to-sky-400 opacity-70" />
+    <section className="relative rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900">
       <div className="mb-4 flex items-center gap-3">
         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${SECTION_TONES[tone]}`}>
           <Icon className="h-[18px] w-[18px]" />
@@ -1058,7 +1057,7 @@ function UserDialogFooter({ submitLabel, onCancel }: { submitLabel: string; onCa
       <Button type="button" variant="outline" className="h-11 flex-1 rounded-xl sm:h-10 sm:w-32 sm:flex-none" onClick={onCancel}>
         {tr("إلغاء")}
       </Button>
-      <Button type="submit" className="h-11 flex-1 rounded-xl bg-gradient-to-l from-emerald-600 to-teal-600 px-6 font-bold shadow-md shadow-emerald-600/20 hover:from-emerald-700 hover:to-teal-700 sm:h-10 sm:w-44 sm:flex-none">
+      <Button type="submit" className="h-11 flex-1 rounded-xl px-6 font-bold sm:h-10 sm:w-44 sm:flex-none">
         <Save className="me-1.5 h-4 w-4" />
         {submitLabel}
       </Button>

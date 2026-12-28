@@ -85,7 +85,7 @@ export function GuestProfilesPanel() {
     void load()
   }
 
-  const box = "h-8 rounded-md border border-slate-200 bg-slate-50 px-2 text-sm outline-none focus:border-sky-500 focus:bg-white"
+  const box = "h-8 rounded-md border border-slate-200 bg-slate-50 px-2 text-sm outline-none focus:border-emerald-500 focus:bg-white"
   return (
     <div dir={appDir()} className="flex flex-col gap-3 p-3 md:p-4">
       <VoucherListHero title={tr("بيانات زبائن QR")} category={tr("التسويق")} icon={UsersRound}
@@ -124,7 +124,7 @@ export function GuestProfilesPanel() {
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="rounded-full bg-slate-100 px-3 py-1 font-semibold text-slate-700">{tr("عدد الزبائن")}: {visible.length}</span>
         {birthdaysToday > 0 && (
-          <button type="button" onClick={() => setFilters({ ...filters, birthday: "today" })} className="flex items-center gap-1 rounded-full bg-pink-50 px-3 py-1 font-semibold text-pink-700 ring-1 ring-pink-200">
+          <button type="button" onClick={() => setFilters({ ...filters, birthday: "today" })} className="flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 font-semibold text-emerald-700 ring-1 ring-emerald-200">
             <Cake className="h-4 w-4" />{tr("أعياد ميلاد اليوم")}: {birthdaysToday}
           </button>
         )}
@@ -132,7 +132,7 @@ export function GuestProfilesPanel() {
         <button type="button" onClick={() => setCompose({ channel: "whatsapp", ids: selectedIds })} disabled={!selectedIds.length}
           className="flex h-8 items-center gap-1.5 rounded-md bg-emerald-600 px-3 font-semibold text-white disabled:opacity-40"><MessageCircle className="h-4 w-4" />{tr("واتساب للمحددين")}</button>
         <button type="button" onClick={() => setCompose({ channel: "sms", ids: selectedIds })} disabled={!selectedIds.length}
-          className="flex h-8 items-center gap-1.5 rounded-md bg-sky-600 px-3 font-semibold text-white disabled:opacity-40"><MessageSquareText className="h-4 w-4" />{tr("SMS للمحددين")}</button>
+          className="flex h-8 items-center gap-1.5 rounded-md bg-emerald-600 px-3 font-semibold text-white disabled:opacity-40"><MessageSquareText className="h-4 w-4" />{tr("SMS للمحددين")}</button>
       </div>
 
       {error && <div className="rounded-md bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{error}</div>}
@@ -151,10 +151,10 @@ export function GuestProfilesPanel() {
             {visible.map((row) => {
               const isBirthday = row.birth_date && day(row.birth_date).slice(5) === todayKey
               return (
-                <tr key={row.id} className={`border-b border-slate-100 hover:bg-sky-50/50 ${selected.has(row.id) ? "bg-sky-50" : ""}`}>
+                <tr key={row.id} className={`border-b border-slate-100 hover:bg-emerald-50/50 ${selected.has(row.id) ? "bg-emerald-50" : ""}`}>
                   <td className="px-2 py-1.5"><input type="checkbox" checked={selected.has(row.id)} onChange={() => toggle(row.id)} /></td>
                   <td className="px-2 py-1.5 font-semibold text-slate-800">
-                    {row.name}{isBirthday && <Cake className="ms-1 inline h-4 w-4 text-pink-600" />}
+                    {row.name}{isBirthday && <Cake className="ms-1 inline h-4 w-4 text-emerald-600" />}
                     {!row.consent_sms && !row.consent_whatsapp && <span className="ms-1 rounded bg-slate-100 px-1 text-[11px] font-normal text-slate-500">{tr("لا يقبل الرسائل")}</span>}
                   </td>
                   <td className="px-2 py-1.5 tabular-nums" dir="ltr" style={{ textAlign: appDir() === "rtl" ? "right" : "left" }}>{row.phone}</td>
@@ -162,7 +162,7 @@ export function GuestProfilesPanel() {
                   <td className="px-2 py-1.5">
                     <span className="line-clamp-1">{[row.city, row.address].filter(Boolean).join(" — ")}</span>
                     {row.latitude != null && row.longitude != null && (
-                      <a href={`https://www.google.com/maps?q=${row.latitude},${row.longitude}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-xs text-sky-700 hover:underline"><MapPin className="h-3 w-3" />{tr("الخريطة")}</a>
+                      <a href={`https://www.google.com/maps?q=${row.latitude},${row.longitude}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-xs text-emerald-700 hover:underline"><MapPin className="h-3 w-3" />{tr("الخريطة")}</a>
                     )}
                   </td>
                   <td className="max-w-[16rem] px-2 py-1.5"><span className="line-clamp-2 text-xs text-slate-600">{(row.favourite_names || []).join("، ")}</span></td>
@@ -172,7 +172,7 @@ export function GuestProfilesPanel() {
                   <td className="px-2 py-1.5">
                     <div className="flex justify-end gap-1">
                       <button type="button" title={tr("واتساب")} onClick={() => setCompose({ channel: "whatsapp", ids: [row.id] })} className="grid h-7 w-7 place-items-center rounded-md text-emerald-700 hover:bg-emerald-50"><MessageCircle className="h-4 w-4" /></button>
-                      <button type="button" title={tr("SMS")} onClick={() => setCompose({ channel: "sms", ids: [row.id] })} className="grid h-7 w-7 place-items-center rounded-md text-sky-700 hover:bg-sky-50"><MessageSquareText className="h-4 w-4" /></button>
+                      <button type="button" title={tr("SMS")} onClick={() => setCompose({ channel: "sms", ids: [row.id] })} className="grid h-7 w-7 place-items-center rounded-md text-emerald-700 hover:bg-emerald-50"><MessageSquareText className="h-4 w-4" /></button>
                       <button type="button" title={tr("تعديل")} onClick={() => setEditing(row)} className="grid h-7 w-7 place-items-center rounded-md text-slate-600 hover:bg-slate-100"><Pencil className="h-4 w-4" /></button>
                       <button type="button" title={tr("حذف")} onClick={() => setDeleting(row)} className="grid h-7 w-7 place-items-center rounded-md text-rose-600 hover:bg-rose-50"><Trash2 className="h-4 w-4" /></button>
                     </div>
@@ -232,7 +232,7 @@ function ComposeDialog({ channel, profiles, countryCode, smsReady, onClose, onSe
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent dir={appDir()} className="max-w-xl">
         <DialogTitle className="flex items-center gap-2">
-          {channel === "sms" ? <MessageSquareText className="h-5 w-5 text-sky-600" /> : <MessageCircle className="h-5 w-5 text-emerald-600" />}
+          {channel === "sms" ? <MessageSquareText className="h-5 w-5 text-emerald-600" /> : <MessageCircle className="h-5 w-5 text-emerald-600" />}
           {channel === "sms" ? tr("إرسال SMS") : tr("إرسال واتساب")} — {allowed.length} {tr("زبون")}
         </DialogTitle>
         {allowed.length < profiles.length && <p className="text-xs text-amber-700">{profiles.length - allowed.length} {tr("زبون لم يوافق على هذا النوع من الرسائل ولن يُرسل له")}</p>}
@@ -241,7 +241,7 @@ function ComposeDialog({ channel, profiles, countryCode, smsReady, onClose, onSe
             <button key={template.label} type="button" onClick={() => setMessage(template.text)} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-200">{template.label}</button>
           ))}
         </div>
-        <textarea className="min-h-28 w-full rounded-md border border-slate-200 p-2 text-sm outline-none focus:border-sky-500" value={message} onChange={(event) => setMessage(event.target.value)} />
+        <textarea className="min-h-28 w-full rounded-md border border-slate-200 p-2 text-sm outline-none focus:border-emerald-500" value={message} onChange={(event) => setMessage(event.target.value)} />
         <p className="text-xs text-slate-500">{tr("يُستبدل {اسم} باسم الزبون و {الاسم_الأول} باسمه الأول")}</p>
         {error && <p className="rounded-md bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{error}</p>}
         {channel === "sms" ? (
@@ -249,7 +249,7 @@ function ComposeDialog({ channel, profiles, countryCode, smsReady, onClose, onSe
             {!smsReady && <p className="text-xs text-amber-700">{tr("إرسال الرسائل غير مفعّل — راجع إعدادات الرسائل SMS")}</p>}
             <div className="flex justify-end gap-2">
               <button type="button" onClick={onClose} className="h-9 rounded-md bg-slate-100 px-4 text-sm font-semibold">{tr("إلغاء")}</button>
-              <button type="button" onClick={() => void sendSms()} disabled={sending || !allowed.length} className="flex h-9 items-center gap-1.5 rounded-md bg-sky-600 px-4 text-sm font-semibold text-white disabled:opacity-50">
+              <button type="button" onClick={() => void sendSms()} disabled={sending || !allowed.length} className="flex h-9 items-center gap-1.5 rounded-md bg-emerald-600 px-4 text-sm font-semibold text-white disabled:opacity-50">
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{tr("إرسال")}
               </button>
             </div>
@@ -301,7 +301,7 @@ function EditDialog({ profile, onClose, onSaved }: { profile: Profile; onClose: 
         {error && <p className="rounded-md bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{error}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="h-9 rounded-md bg-slate-100 px-4 text-sm font-semibold">{tr("إلغاء")}</button>
-          <button type="button" onClick={() => void save()} disabled={saving} className="h-9 rounded-md bg-sky-600 px-4 text-sm font-semibold text-white">{tr("حفظ")}</button>
+          <button type="button" onClick={() => void save()} disabled={saving} className="h-9 rounded-md bg-emerald-600 px-4 text-sm font-semibold text-white">{tr("حفظ")}</button>
         </div>
       </DialogContent>
     </Dialog>

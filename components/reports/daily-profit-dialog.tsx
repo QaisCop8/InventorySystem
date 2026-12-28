@@ -90,34 +90,34 @@ export function DailyProfitDialog({ open, onOpenChange }: { open: boolean; onOpe
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] w-[calc(100vw-32px)] max-w-2xl overflow-y-auto p-0" dir="rtl">
-        <div className={`rounded-t-lg bg-gradient-to-l px-5 pb-5 pt-4 text-white ${positive ? "from-emerald-600 to-teal-700" : "from-rose-600 to-rose-800"}`}>
+        <div className="rounded-t-lg border-b bg-card px-5 pb-5 pt-4">
           <div className="flex items-center justify-between gap-2 pe-8">
             <div>
               <DialogTitle className="text-base font-bold">{isToday ? tr("ربحك اليوم") : tr("ربح يوم")} </DialogTitle>
-              <DialogDescription className="text-xs text-white/75">{tr("صافي الربح = مجمل ربح المبيعات + إيرادات أخرى − المصاريف")}</DialogDescription>
+              <DialogDescription className="text-xs text-muted-foreground">{tr("صافي الربح = مجمل ربح المبيعات + إيرادات أخرى − المصاريف")}</DialogDescription>
             </div>
             <div className="flex items-center gap-1">
-              <button type="button" onClick={() => setDay((value) => shiftDay(value, -1))} className="rounded-full p-1.5 hover:bg-white/15" aria-label={tr("اليوم السابق")}><ChevronRight className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setDay((value) => shiftDay(value, -1))} className="rounded-full p-1.5 hover:bg-muted" aria-label={tr("اليوم السابق")}><ChevronRight className="h-4 w-4" /></button>
               <input
                 type="date"
                 value={day}
                 max={today}
                 onChange={(event) => event.target.value && setDay(event.target.value)}
-                className="rounded-md bg-white/15 px-2 py-1 text-xs text-white outline-none [color-scheme:dark]"
+                className="rounded-md bg-muted px-2 py-1 text-xs outline-none"
               />
-              <button type="button" disabled={isToday} onClick={() => setDay((value) => shiftDay(value, 1))} className="rounded-full p-1.5 hover:bg-white/15 disabled:opacity-40" aria-label={tr("اليوم التالي")}><ChevronLeft className="h-4 w-4" /></button>
-              <button type="button" onClick={() => load(day)} className="rounded-full p-1.5 hover:bg-white/15" aria-label={tr("تحديث")}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /></button>
+              <button type="button" disabled={isToday} onClick={() => setDay((value) => shiftDay(value, 1))} className="rounded-full p-1.5 hover:bg-muted disabled:opacity-40" aria-label={tr("اليوم التالي")}><ChevronLeft className="h-4 w-4" /></button>
+              <button type="button" onClick={() => load(day)} className="rounded-full p-1.5 hover:bg-muted" aria-label={tr("تحديث")}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /></button>
             </div>
           </div>
           <div className="mt-4 flex items-end justify-between gap-3">
             <div>
-              <div className="text-xs text-white/75">{tr("صافي الربح")}</div>
-              <div className="text-3xl font-extrabold tabular-nums sm:text-4xl" dir="ltr">
-                {loading && !data ? <Loader2 className="h-8 w-8 animate-spin" /> : <>{money(data?.net_profit ?? 0)} <span className="text-sm font-medium text-white/75">{data?.currency}</span></>}
+              <div className="text-xs text-muted-foreground">{tr("صافي الربح")}</div>
+              <div className={`text-3xl font-bold tabular-nums sm:text-4xl ${positive ? "text-primary" : "text-[#b42318] dark:text-[#f08a7e]"}`} dir="ltr">
+                {loading && !data ? <Loader2 className="h-8 w-8 animate-spin" /> : <>{money(data?.net_profit ?? 0)} <span className="text-sm font-medium text-muted-foreground">{data?.currency}</span></>}
               </div>
             </div>
             {data && (
-              <div className="text-end text-xs text-white/85">
+              <div className="text-end text-xs text-muted-foreground">
                 <div>{tr("هامش الربح")}: <b dir="ltr">{data.margin.toFixed(1)}%</b></div>
                 <div>{tr("عدد الفواتير")}: <b>{data.invoices}</b></div>
                 {previous && <div>{tr("الأمس")}: <b dir="ltr">{money(previous.net_profit)}</b></div>}
@@ -131,10 +131,10 @@ export function DailyProfitDialog({ open, onOpenChange }: { open: boolean; onOpe
           {data && previous && (
             <>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <Stat icon={ShoppingCart} label={tr("صافي المبيعات")} value={data.net_sales} before={previous.net_sales} currency={data.currency} tone="bg-sky-50 text-sky-600 dark:bg-sky-400/10 dark:text-sky-300" />
-                <Stat icon={Package} label={tr("كلفة البضاعة")} value={data.cost} before={previous.cost} currency={data.currency} tone="bg-amber-50 text-amber-600 dark:bg-amber-400/10 dark:text-amber-300" invert />
-                <Stat icon={TrendingUp} label={tr("مجمل الربح")} value={data.gross_profit} before={previous.gross_profit} currency={data.currency} tone="bg-emerald-50 text-emerald-600 dark:bg-emerald-400/10 dark:text-emerald-300" />
-                <Stat icon={Receipt} label={tr("المصاريف")} value={data.expenses} before={previous.expenses} currency={data.currency} tone="bg-rose-50 text-rose-600 dark:bg-rose-400/10 dark:text-rose-300" invert />
+                <Stat icon={ShoppingCart} label={tr("صافي المبيعات")} value={data.net_sales} before={previous.net_sales} currency={data.currency} tone="bg-muted text-muted-foreground" />
+                <Stat icon={Package} label={tr("كلفة البضاعة")} value={data.cost} before={previous.cost} currency={data.currency} tone="bg-muted text-muted-foreground" invert />
+                <Stat icon={TrendingUp} label={tr("مجمل الربح")} value={data.gross_profit} before={previous.gross_profit} currency={data.currency} tone="bg-muted text-muted-foreground" />
+                <Stat icon={Receipt} label={tr("المصاريف")} value={data.expenses} before={previous.expenses} currency={data.currency} tone="bg-muted text-muted-foreground" invert />
               </div>
 
               <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">

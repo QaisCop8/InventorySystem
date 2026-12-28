@@ -89,13 +89,12 @@ export function PinpadSettingsDialog({ machineId, onClose, onSaved }: { machineI
   return (
     <div className="fixed inset-0 z-[3100] grid place-items-center bg-slate-950/45 p-3" dir={appDir()}>
       <div role="dialog" aria-modal="true" aria-label={tr("إعدادات جهاز الدفع")} className="w-[min(440px,100%)] overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-slate-900">
-        <div className="flex items-center gap-3 bg-gradient-to-l from-sky-600 to-indigo-600 px-5 py-3 text-white">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-white/15"><Settings2 className="h-5 w-5" /></span>
+        <div className="flex items-center gap-3 px-5 py-3 border-b bg-card text-card-foreground">
           <div className="flex-1">
             <h2 className="text-base font-bold">{tr("إعدادات جهاز الدفع")}</h2>
-            <p className="text-xs text-white/85">{pinpadMachineName(machineId)}{tr(" — تُحفظ على هذا الجهاز فقط")}</p>
+            <p className="text-xs text-muted-foreground">{pinpadMachineName(machineId)}{tr(" — تُحفظ على هذا الجهاز فقط")}</p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-1 hover:bg-white/15" aria-label={tr("إغلاق")}><X className="h-5 w-5" /></button>
+          <button type="button" onClick={onClose} className="rounded-lg p-1 hover:bg-muted" aria-label={tr("إغلاق")}><X className="h-5 w-5" /></button>
         </div>
         <div className="grid gap-3 p-5 sm:grid-cols-2">
           {machineId === 2 ? (

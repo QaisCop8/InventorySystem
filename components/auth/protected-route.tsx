@@ -35,7 +35,7 @@ export function ProtectedRoute({ children, requiredPermission }: ProtectedRouteP
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-blue-50 to-emerald-100 flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center space-y-4">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600 mx-auto"></div>
           <p className="text-gray-600 text-lg">{tr("جاري تحميل النظام...")}</p>

@@ -54,10 +54,9 @@ type StatusFilter = "all" | "active" | "stopped"
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <section className="rounded-xl border bg-card p-4">
       <div className="mb-3 flex items-center gap-2">
-        <span className="h-2 w-2 rounded-full bg-emerald-500 ring-4 ring-emerald-100 dark:ring-emerald-950" />
-        <h3 className="text-sm font-black text-slate-800 dark:text-slate-100">{title}</h3>
+        <h3 className="text-sm font-bold">{title}</h3>
       </div>
       {hint && <p className="-mt-1 mb-3 text-xs text-muted-foreground">{hint}</p>}
       {children}
@@ -203,16 +202,14 @@ export default function Warehouses() {
               const active = warehouse.status === 1
               return (
                 <div key={warehouse.id} role="button" tabIndex={0} onClick={() => openEditDialog(warehouse)} onKeyDown={(event) => { if (event.key === "Enter") openEditDialog(warehouse) }}
-                  className={`group relative flex cursor-pointer flex-col gap-3 overflow-hidden rounded-2xl border bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 dark:bg-slate-900 ${active ? "border-slate-200 dark:border-slate-800" : "border-slate-200 opacity-75 dark:border-slate-800"}`}>
-                  <span className={`absolute inset-x-0 top-0 h-1 ${active ? "bg-gradient-to-l from-emerald-500 to-teal-500" : "bg-slate-300"}`} />
+                  className={`group relative flex cursor-pointer flex-col gap-3 overflow-hidden rounded-xl border bg-card p-4 transition hover:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${active ? "" : "opacity-75"}`}>
                   <div className="flex items-start gap-3">
-                    <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${active ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950" : "bg-slate-100 text-slate-400 dark:bg-slate-800"}`}><WarehouseIcon className="h-6 w-6" /></span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <span className="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{warehouse.warehouse_code}</span>
                         <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${active ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-600"}`}>{active ? tr("نشط") : tr("متوقف")}</span>
                       </div>
-                      <div className="mt-1 truncate text-base font-black text-slate-900 dark:text-white" title={warehouse.warehouse_name}>{warehouse.warehouse_name}</div>
+                      <div className="mt-1 truncate text-base font-bold" title={warehouse.warehouse_name}>{warehouse.warehouse_name}</div>
                       {warehouse.warehouse_name_en && <div className="truncate text-xs text-muted-foreground" dir="ltr">{warehouse.warehouse_name_en}</div>}
                     </div>
                     <Pencil className="h-4 w-4 shrink-0 text-slate-300 transition group-hover:text-emerald-600" />
@@ -235,15 +232,14 @@ export default function Warehouses() {
       {/* نافذة «صلاحيات المستخدمين» فوقها تُعدّ نقراً خارجها فكانت تُغلقها — لا إغلاق ما دامت مفتوحة */}
       <Dialog open={dialogOpen} onOpenChange={(open) => { if (!isSaving && (open || !usersFor)) setDialogOpen(open) }}>
         <DialogContent dir={appDir()} onPointerDownOutside={(event) => event.preventDefault()} onInteractOutside={(event) => event.preventDefault()} className="flex max-h-[92vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
-          <div className="flex shrink-0 items-center gap-3 bg-gradient-to-l from-emerald-600 to-teal-600 px-5 py-4 text-white">
-            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/25"><WarehouseIcon className="h-5 w-5" /></span>
+          <div className="flex shrink-0 items-center gap-3 px-5 py-4 border-b bg-card text-card-foreground">
             <div className="min-w-0">
-              <DialogTitle className="text-lg font-black text-white">{form.id > 0 ? tr("تعديل مستودع") : tr("إضافة مستودع")}</DialogTitle>
-              <p className="truncate text-xs text-emerald-50/90">{form.id > 0 ? `${form.warehouse_code} · ${form.warehouse_name}` : tr("يتم توليد رمز المستودع تلقائياً")}</p>
+              <DialogTitle className="text-lg font-bold">{form.id > 0 ? tr("تعديل مستودع") : tr("إضافة مستودع")}</DialogTitle>
+              <p className="truncate text-xs text-muted-foreground">{form.id > 0 ? `${form.warehouse_code} · ${form.warehouse_name}` : tr("يتم توليد رمز المستودع تلقائياً")}</p>
             </div>
           </div>
 
-          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4 dark:bg-slate-950">
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 p-4">
             {errorMessage && <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{errorMessage}</div>}
 
             <Section title={tr("البيانات الأساسية")}>
@@ -305,7 +301,7 @@ export default function Warehouses() {
             ) : <span />}
             <div className="flex gap-2">
               <Button variant="outline" disabled={isSaving} onClick={() => setDialogOpen(false)}>{tr("إلغاء")}</Button>
-              <Button className="min-w-24 bg-emerald-600 hover:bg-emerald-700" onClick={() => void saveWarehouse()} disabled={isSaving}>{isSaving ? tr("جاري الحفظ...") : tr("حفظ")}</Button>
+              <Button className="min-w-24" onClick={() => void saveWarehouse()} disabled={isSaving}>{isSaving ? tr("جاري الحفظ...") : tr("حفظ")}</Button>
             </div>
           </div>
         </DialogContent>

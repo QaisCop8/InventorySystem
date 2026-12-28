@@ -232,7 +232,7 @@ export function AttendanceProcessingPage() {
           <label className="flex cursor-pointer items-center gap-2 text-sm"><Checkbox checked={filters.overwrite} onCheckedChange={(v) => setFilters({ ...filters, overwrite: v === true })} />{tr("إعادة معالجة السجلات المعدّلة يدوياً أيضاً")}</label>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => void load()}><RefreshCw className="me-2 h-4 w-4" />{tr("تحديث العرض")}</Button>
-            <Button onClick={() => void process()} disabled={busy} className="bg-gradient-to-l from-teal-600 to-emerald-600">{busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Play className="me-2 h-4 w-4" />}{tr("معالجة الحركات")}</Button>
+            <Button onClick={() => void process()} disabled={busy}>{busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Play className="me-2 h-4 w-4" />}{tr("معالجة الحركات")}</Button>
           </div>
         </div>
       </div>

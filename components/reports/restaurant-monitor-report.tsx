@@ -101,7 +101,7 @@ export default function RestaurantMonitorReport() {
         </div>
         <div className="mt-4 flex justify-end gap-2 border-t border-slate-100 pt-3">
           <Button type="button" variant="outline" onClick={() => setFilters(emptyFilters())} disabled={loading} className="min-w-32 rounded-xl"><RefreshCcw className="me-2 h-4 w-4" />{tr("مسح الفلاتر")}</Button>
-          <Button data-report-apply onClick={() => void run()} disabled={loading} className="min-w-36 rounded-xl bg-gradient-to-l from-teal-600 to-emerald-600"><Search className="me-2 h-4 w-4" />{tr("عرض النتائج")}</Button>
+          <Button data-report-apply onClick={() => void run()} disabled={loading} className="min-w-36 rounded-xl"><Search className="me-2 h-4 w-4" />{tr("عرض النتائج")}</Button>
         </div>
       </ReportFilters>
 

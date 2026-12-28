@@ -34,7 +34,7 @@ function CreateDialog({ open, onClose, onDone }: { open: boolean; onClose: () =>
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose() }}>
       <DialogContent className={HOS_SMALL_DIALOG_CLASS} dir={appDir()} onInteractOutside={(e) => e.preventDefault()}>
-        <DialogTitle className="flex items-center gap-2 font-bold"><Accessibility className="h-5 w-5 text-violet-600" />{tr("خطة تأهيل جديدة")}</DialogTitle>
+        <DialogTitle className="flex items-center gap-2 font-bold"><Accessibility className="h-5 w-5 text-emerald-600" />{tr("خطة تأهيل جديدة")}</DialogTitle>
         <FormErrorMessages error={error} />
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={tr("المريض")} wide required><PatientPicker value={patient} onChange={setPatient} /></Field>
@@ -60,7 +60,7 @@ function CreateDialog({ open, onClose, onDone }: { open: boolean; onClose: () =>
             <Field label={tr("الوظيفة الأولية 0–100")}><input type="number" dir="ltr" min={0} max={100} className={INPUT_CLASS} value={form.initial_function ?? ""} onChange={(e) => setForm({ ...form, initial_function: e.target.value })} /></Field>
           </div>
         </div>
-        <div className="flex justify-end gap-2"><Button variant="outline" onClick={onClose}>{tr("إلغاء")}</Button><Button className="bg-violet-600 hover:bg-violet-700" onClick={() => void save()}>{tr("إنشاء الخطة")}</Button></div>
+        <div className="flex justify-end gap-2"><Button variant="outline" onClick={onClose}>{tr("إلغاء")}</Button><Button onClick={() => void save()}>{tr("إنشاء الخطة")}</Button></div>
       </DialogContent>
     </Dialog>
   )
@@ -87,8 +87,8 @@ function PlanView({ id, onClose, onChanged }: { id: number; onClose: () => void;
         <DialogTitle className="sr-only">{tr("خطة التأهيل")}</DialogTitle>
         {!p ? <div className="p-6"><FormErrorMessages error={error} /></div> : (
           <>
-            <div className="flex flex-wrap items-center gap-3 border-b bg-violet-50/70 px-4 py-3 dark:bg-violet-950/30">
-              <Accessibility className="h-7 w-7 text-violet-600" />
+            <div className="flex flex-wrap items-center gap-3 border-b bg-emerald-50/70 px-4 py-3 dark:bg-emerald-950/30">
+              <Accessibility className="h-7 w-7 text-emerald-600" />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2"><b className="text-lg">{p.full_name}</b><span className="text-xs text-slate-500">{p.mrn} · {p.plan_no} · {tr(DISCIPLINE[p.discipline])}</span>
                   <Badge value={p.status} labels={PLAN_STATUS} /></div>
@@ -96,7 +96,7 @@ function PlanView({ id, onClose, onChanged }: { id: number; onClose: () => void;
                 <div className="text-xs text-slate-700 dark:text-slate-300">{p.goals}</div>
               </div>
               <span className="grow" />
-              <div className="text-center"><div className="text-xs text-slate-500">{tr("الجلسات")}</div><b className="text-2xl text-violet-700">{attended}<span className="text-sm">/{p.planned_sessions}</span></b></div>
+              <div className="text-center"><div className="text-xs text-slate-500">{tr("الجلسات")}</div><b className="text-2xl text-emerald-700">{attended}<span className="text-sm">/{p.planned_sessions}</span></b></div>
               {p.status === "active" && <Button size="sm" variant="outline" onClick={() => setClosing({ outcome: "goals_met" })}>{tr("إغلاق الخطة")}</Button>}
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
@@ -108,12 +108,12 @@ function PlanView({ id, onClose, onChanged }: { id: number; onClose: () => void;
                   <div className="col-span-2"><Field label={tr("ملاحظات")}><input className={INPUT_CLASS} value={session.notes || ""} onChange={(e) => setSession({ ...session, notes: e.target.value })} /></Field></div>
                   <div className="col-span-2 flex gap-2 sm:col-span-6 sm:justify-end">
                     <Button variant="outline" onClick={() => void run({ action: "rehab_session", id, session_date: session.session_date, attended: false, notes: session.notes }, tr("سُجّل الغياب"), () => setSession({ session_date: todayIso() }))}><UserX className="me-1 h-4 w-4" />{tr("غياب")}</Button>
-                    <Button className="bg-violet-600 hover:bg-violet-700" onClick={() => void run({ action: "rehab_session", id, ...session, attended: true }, tr("سُجّلت الجلسة"), () => setSession({ session_date: todayIso() }))}><CheckCircle2 className="me-1 h-4 w-4" />{tr("تسجيل جلسة")}</Button>
+                    <Button onClick={() => void run({ action: "rehab_session", id, ...session, attended: true }, tr("سُجّلت الجلسة"), () => setSession({ session_date: todayIso() }))}><CheckCircle2 className="me-1 h-4 w-4" />{tr("تسجيل جلسة")}</Button>
                   </div>
                 </div>
               )}
               {closing && (
-                <div className="mb-3 grid grid-cols-2 items-end gap-2 rounded-xl border-2 border-violet-300 bg-white p-3 sm:grid-cols-4 dark:bg-slate-950">
+                <div className="mb-3 grid grid-cols-2 items-end gap-2 rounded-xl border-2 border-emerald-300 bg-white p-3 sm:grid-cols-4 dark:bg-slate-950">
                   <Field label={tr("النتيجة")} required>
                     <select className={SELECT_CLASS} value={closing.outcome} onChange={(e) => setClosing({ ...closing, outcome: e.target.value })}>{Object.entries(OUTCOME).map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}</select>
                   </Field>
@@ -122,7 +122,7 @@ function PlanView({ id, onClose, onChanged }: { id: number; onClose: () => void;
                   <Field label={tr("ملاحظة الإغلاق")} required={closing.outcome === "cancelled"}><input className={INPUT_CLASS} value={closing.close_note || ""} onChange={(e) => setClosing({ ...closing, close_note: e.target.value })} /></Field>
                   <div className="col-span-2 flex justify-end gap-2 sm:col-span-4">
                     <Button variant="outline" onClick={() => setClosing(null)}>{tr("رجوع")}</Button>
-                    <Button className="bg-violet-600 hover:bg-violet-700" onClick={() => void run({ action: "rehab_close", id, ...closing }, tr("أُغلقت الخطة"), () => setClosing(null))}>{tr("إغلاق الخطة")}</Button>
+                    <Button onClick={() => void run({ action: "rehab_close", id, ...closing }, tr("أُغلقت الخطة"), () => setClosing(null))}>{tr("إغلاق الخطة")}</Button>
                   </div>
                 </div>
               )}
@@ -166,14 +166,14 @@ export function HosRehab() {
   return (
     <div dir={appDir()} className="flex h-full min-h-[calc(100dvh-5rem)] flex-col gap-2 p-2 md:p-3">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-white p-2 dark:bg-slate-950">
-        <Accessibility className="h-5 w-5 text-violet-600" /><b>{tr("التأهيل والعلاج الطبيعي")}</b>
+        <Accessibility className="h-5 w-5 text-emerald-600" /><b>{tr("التأهيل والعلاج الطبيعي")}</b>
         <select className={cn(SELECT_CLASS, `w-32`)} value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">{tr("الكل")}</option>{Object.entries(PLAN_STATUS).map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}
         </select>
         <input className={cn(INPUT_CLASS, `w-52`)} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("بحث بالاسم أو الملف أو رقم الخطة")} />
         <span className="grow" />
         <Button variant="outline" size="icon" title={tr("تحديث")} data-report-apply onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>
-        <Button className="bg-violet-600 hover:bg-violet-700" onClick={() => setCreating(true)}><Plus className="me-1.5 h-4 w-4" />{tr("خطة تأهيل")}</Button>
+        <Button onClick={() => setCreating(true)}><Plus className="me-1.5 h-4 w-4" />{tr("خطة تأهيل")}</Button>
       </div>
       <FormErrorMessages error={error} />
       {kpis && (

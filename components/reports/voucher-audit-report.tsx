@@ -41,11 +41,11 @@ const ACTION_LABELS: Record<string, string> = {
   clone: tr("نسخ السند"), whatsapp: tr("إرسال واتساب"), pdf: tr("حفظ PDF"),
 }
 const ACTION_TONES: Record<string, string> = {
-  create: "bg-emerald-100 text-emerald-800", update: "bg-amber-100 text-amber-800", post: "bg-blue-100 text-blue-800",
-  cancel: "bg-orange-100 text-orange-800", delete: "bg-red-100 text-red-800", clone: "bg-violet-100 text-violet-800",
+  create: "bg-emerald-100 text-emerald-800", update: "bg-amber-100 text-amber-800", post: "bg-emerald-200 text-emerald-900",
+  cancel: "bg-orange-100 text-orange-800", delete: "bg-red-100 text-red-800", clone: "bg-slate-200 text-slate-800",
   whatsapp: "bg-green-100 text-green-800", pdf: "bg-slate-100 text-slate-800",
 }
-const toneFor = (action: string) => ACTION_TONES[action] || (action.startsWith("print") ? "bg-sky-100 text-sky-800" : "bg-slate-100 text-slate-700")
+const toneFor = (action: string) => ACTION_TONES[action] || (action.startsWith("print") ? "bg-slate-100 text-slate-700" : "bg-slate-100 text-slate-700")
 
 // أسماء أعمدة رأس السند/الطلبية الأكثر أهمية — بقية الحقول تُعرض باسمها التقني
 const HEADER_LABELS: Record<string, string> = {
@@ -151,7 +151,7 @@ export default function VoucherAuditReport() {
 
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {([["إجمالي العمليات", totals.all, Archive], ["تعديلات", totals.changes, FilePen], ["حذف وإلغاء", totals.deletes, Trash2], ["طباعة", totals.prints, Printer]] as const).map(([label, value, Icon]) =>
-        <Card key={label} className="report-summary-card"><CardContent className="flex items-center justify-between p-5"><div><p className="report-summary-label text-sm text-muted-foreground">{label}</p><p className="report-summary-value mt-1 text-2xl font-bold">{value}</p></div><Icon className="h-7 w-7 text-indigo-600" /></CardContent></Card>)}
+        <Card key={label} className="report-summary-card"><CardContent className="flex items-center justify-between p-5"><div><p className="report-summary-label text-sm text-muted-foreground">{label}</p><p className="report-summary-value mt-1 text-2xl font-bold">{value}</p></div><Icon className="h-7 w-7 text-emerald-600" /></CardContent></Card>)}
     </div>
 
     <ReportFilters>
@@ -240,7 +240,7 @@ function AuditDetails({ row }: { row: AuditRow }) {
   const after = detail.after_data
   // @container: الأعمدة تتبع عرض النافذة نفسها لا عرض الشاشة (النافذة داخل مساحة عمل قد تكون أضيق بكثير)
   return <div className="@container min-w-0 space-y-6">
-    <div className="grid gap-3 rounded-2xl bg-indigo-50 p-4 text-sm @md:grid-cols-2 @3xl:grid-cols-4">
+    <div className="grid gap-3 rounded-2xl bg-emerald-50 p-4 text-sm @md:grid-cols-2 @3xl:grid-cols-4">
       <div>{tr("المستخدم: ")}<b>{detail.user_name || detail.user_id || "-"}</b></div>
       <div>{tr("الوقت: ")}<b dir="ltr">{dateTime(detail.created_at)}</b></div>
       <div>{tr("نوع السند: ")}<b>{detail.vch_type_name || "-"}</b></div>
@@ -259,8 +259,8 @@ function AuditDetails({ row }: { row: AuditRow }) {
 
     {timeline.length > 0 && <div>
       <h3 className="mb-3 font-bold">{tr("سجل السند الكامل")}</h3>
-      <ol className="relative space-y-2 border-s-2 border-indigo-100 ps-4">
-        {timeline.map(event => <li key={event.id} className={`rounded-xl border p-3 text-sm ${event.id === detail.id ? "border-indigo-400 bg-indigo-50" : "bg-white"}`}>
+      <ol className="relative space-y-2 border-s-2 border-emerald-100 ps-4">
+        {timeline.map(event => <li key={event.id} className={`rounded-xl border p-3 text-sm ${event.id === detail.id ? "border-emerald-400 bg-emerald-50" : "bg-white"}`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${toneFor(event.action)}`}>{ACTION_LABELS[event.action] || event.action}</span>
             <span className="font-mono text-xs text-muted-foreground" dir="ltr">{dateTime(event.created_at)}</span>

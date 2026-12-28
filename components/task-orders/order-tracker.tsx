@@ -181,7 +181,7 @@ export function OrderTracker() {
                 onClick={() => setStatusFilter(f.value)}
                 className={cn(
                   "h-8 flex-1 rounded-md text-xs font-semibold transition",
-                  statusFilter === f.value ? "bg-white text-blue-700 shadow-sm dark:bg-slate-900" : "text-slate-600 dark:text-slate-300",
+                  statusFilter === f.value ? "bg-white text-emerald-700 shadow-sm dark:bg-slate-900" : "text-slate-600 dark:text-slate-300",
                 )}
               >
                 {tr(f.label)}
@@ -206,8 +206,8 @@ export function OrderTracker() {
                     type="button"
                     onClick={() => setSelectedId(row.id)}
                     className={cn(
-                      "flex flex-col gap-1.5 rounded-xl border p-3 text-start transition hover:border-blue-300",
-                      selectedId === row.id && "border-blue-400 bg-blue-50/60 dark:bg-blue-950/30",
+                      "flex flex-col gap-1.5 rounded-xl border p-3 text-start transition hover:border-emerald-300",
+                      selectedId === row.id && "border-emerald-400 bg-emerald-50/60 dark:bg-emerald-950/30",
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -216,7 +216,7 @@ export function OrderTracker() {
                     </div>
                     <span className="truncate text-xs text-slate-600 dark:text-slate-300">{row.customer_name || "—"}</span>
                     <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800">
-                      <div className={cn("h-1.5 rounded-full", pct === 100 ? "bg-emerald-600" : "bg-blue-600")} style={{ width: `${pct}%` }} />
+                      <div className={cn("h-1.5 rounded-full", pct === 100 ? "bg-emerald-600" : "bg-emerald-400")} style={{ width: `${pct}%` }} />
                     </div>
                     <div className="flex flex-wrap items-center gap-1 text-[11px]">
                       <span className="text-slate-500">{tr("{0} من {1} أصناف", row.completed_item_count, row.item_count)}</span>
@@ -284,14 +284,14 @@ export function OrderTrackingDetail({ orderId, reloadKey = 0 }: { orderId: numbe
             ? "bg-emerald-600"
             : l.action === "stop"
               ? "bg-amber-500"
-              : "bg-blue-600",
+              : "bg-emerald-400",
       })),
       ...detail.transfers.map((t) => ({
         key: `t-${t.id}`,
         at: t.at,
         title: tr("تحويل إداري"),
         detail: [t.admin_name, t.item_title, [t.from_section_name, t.to_section_name].filter(Boolean).join(" ← "), t.to_user_name, t.reason].filter(Boolean).join(" · "),
-        tone: "bg-violet-600",
+        tone: "bg-slate-500",
       })),
     ]
     return events.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
@@ -324,13 +324,13 @@ export function OrderTrackingDetail({ orderId, reloadKey = 0 }: { orderId: numbe
             <div
               className={cn(
                 "h-1.5 rounded-full",
-                stage.state === "done" ? "bg-emerald-600" : stage.state === "current" ? "bg-blue-600" : "bg-slate-200 dark:bg-slate-700",
+                stage.state === "done" ? "bg-emerald-600" : stage.state === "current" ? "bg-amber-500" : "bg-slate-200 dark:bg-slate-700",
               )}
             />
             <span
               className={cn(
                 "text-sm font-bold",
-                stage.state === "done" ? "text-emerald-700" : stage.state === "current" ? "text-blue-700" : "text-slate-500",
+                stage.state === "done" ? "text-emerald-700" : stage.state === "current" ? "text-[#8a5a00] dark:text-[#e3b04b]" : "text-slate-500",
               )}
             >
               {tr(STAGE_LABELS[stage.key] || stage.key)}
@@ -401,7 +401,7 @@ export function OrderTrackingDetail({ orderId, reloadKey = 0 }: { orderId: numbe
                                     : t.status === "paused"
                                       ? "bg-amber-50 text-amber-800"
                                       : t.status === "in_progress"
-                                        ? "bg-blue-50 text-blue-800"
+                                        ? "bg-emerald-50 text-emerald-800"
                                         : "bg-slate-100 text-slate-700",
                                 )}
                               >
@@ -417,7 +417,7 @@ export function OrderTrackingDetail({ orderId, reloadKey = 0 }: { orderId: numbe
                     <td className="px-3 py-2.5">
                       <div className="flex items-center gap-2">
                         <div className="h-1.5 w-24 rounded-full bg-slate-100 dark:bg-slate-800">
-                          <div className={cn("h-1.5 rounded-full", item.progress === 100 ? "bg-emerald-600" : "bg-blue-600")} style={{ width: `${item.progress}%` }} />
+                          <div className={cn("h-1.5 rounded-full", item.progress === 100 ? "bg-emerald-600" : "bg-emerald-400")} style={{ width: `${item.progress}%` }} />
                         </div>
                         <span className="text-xs text-slate-500">{item.progress}%</span>
                       </div>

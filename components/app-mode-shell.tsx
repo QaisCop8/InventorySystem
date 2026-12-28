@@ -173,7 +173,7 @@ function OfflineUnlock({ user, onUnlock, onSwitchUser }: { user: { fullName?: st
   }
 
   return (
-    <div className="flex h-dvh items-center justify-center bg-gradient-to-br from-emerald-800 to-emerald-950 p-4" dir={appDir()}>
+    <div className="flex h-dvh items-center justify-center bg-emerald-900 p-4" dir={appDir()}>
       <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-900">
         <div className="mb-4 flex flex-col items-center gap-2 text-center">
           <div className="grid h-14 w-14 place-items-center rounded-full bg-emerald-100 text-emerald-700"><Lock className="h-7 w-7" /></div>

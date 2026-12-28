@@ -31,19 +31,7 @@ import * as wjcCore from '@grapecity/wijmo';
 import { Toast } from 'primereact/toast';
 import { VoucherLinesImportDialog } from "@/components/import/voucher-lines-import";
 import { FlexGrid } from '@grapecity/wijmo.react.grid';
-import {
-  Plus,
-  Trash2,
-  Search,
-  Calculator,
-  User,
-  Package,
-  FileText,
-  Percent,
-  MessageSquare,
-  TrendingUp,
-  Currency,
-} from "lucide-react"
+import { Search, Calculator, User, Package, FileText, Percent, MessageSquare, TrendingUp, Currency } from "lucide-react"
 import { useDocumentSettings } from "@/hooks/use-document-settings"
 import { LotSelector } from "@/components/inventory/lot-selector"
 import PrimeDropdown from "@/components/common/FocusDropdown"
@@ -2824,7 +2812,7 @@ function UnifiedSaleInvoices({
           summary: boundaryText,
           detail: boundaryHint,
           life: 2600,
-          className: "!border-0 !shadow-xl !rounded-xl !bg-gradient-to-l !from-amber-50 !to-orange-50",
+          className: "!rounded-xl",
         })
 
         setLoading(false)
@@ -3390,7 +3378,7 @@ function UnifiedSaleInvoices({
                 gridRef.current?.select(selectedIndex, 'qnty');
               }}
             />
-            <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20 sticky top-0 z-40 shadow-md">
+            <Card className="bg-[color-mix(in_srgb,var(--primary)_7%,var(--card))] border-primary/20 sticky top-0 z-40 shadow-none">
               <CardContent className="py-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-2">
@@ -4167,7 +4155,7 @@ function UnifiedSaleInvoices({
                 </CardContent>
               </Card>
 
-              <Card className="voucher-summary-bar bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
+              <Card className="voucher-summary-bar bg-primary/5 border-primary/20">
                 <CardHeader className="pb-4">
                   <CardTitle className="text-lg flex items-center gap-2">
                     <Calculator className="h-5 w-5 text-primary" />

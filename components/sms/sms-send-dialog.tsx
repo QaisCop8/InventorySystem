@@ -2,7 +2,7 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import { useEffect, useState } from "react"
-import { Loader2, MessageSquareText, Send } from "lucide-react"
+import { Loader2, Send } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -68,11 +68,10 @@ export function SmsSendDialog({ open, onOpenChange, docKey, documentId }: { open
     <WorkspaceDialogProvider container={null} confined={false}>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent dir={appDir()} className="z-[3001] w-[min(560px,calc(100vw-1.5rem))] max-w-none gap-0 overflow-hidden rounded-2xl p-0">
-          <div className="flex items-center gap-3 bg-gradient-to-l from-sky-600 to-cyan-600 px-5 py-3 text-white">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15"><MessageSquareText className="h-5 w-5" /></span>
+          <div className="flex items-center gap-3 px-5 py-3 border-b bg-card text-card-foreground">
             <div className="text-start">
               <DialogTitle className="text-base font-bold">{tr("رسالة SMS للعميل")}</DialogTitle>
-              <DialogDescription className="text-xs text-sky-50">{preview ? `${preview.party_name || "—"} · ${preview.code}` : tr("جاري التحميل…")}</DialogDescription>
+              <DialogDescription className="text-xs text-muted-foreground">{preview ? `${preview.party_name || "—"} · ${preview.code}` : tr("جاري التحميل…")}</DialogDescription>
             </div>
           </div>
           <div className="space-y-3 p-5">

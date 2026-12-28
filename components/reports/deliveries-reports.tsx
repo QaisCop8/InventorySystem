@@ -149,7 +149,7 @@ export function DeliveriesReport({ kind }: { kind: Kind }) {
   })()
 
   const empty = <div className="px-4 py-16 text-center text-muted-foreground"><FileBarChart className="mx-auto mb-3 h-10 w-10 text-slate-300" />{result ? tr("لا توجد سندات مطابقة") : kind === "consignment-invoices" ? tr("اختر الإرسالية ثم اضغط عرض النتائج") : tr("اختر الفلاتر ثم اضغط عرض النتائج")}</div>
-  const head = (labels: string[]) => <thead className="sticky top-0 z-10 bg-gradient-to-l from-teal-700 via-cyan-700 to-sky-700 text-white"><tr>{labels.map((label, i) => <th key={`${label}-${i}`} className={th}>{label}</th>)}</tr></thead>
+  const head = (labels: string[]) => <thead className="sticky top-0 z-10 bg-muted text-foreground"><tr>{labels.map((label, i) => <th key={`${label}-${i}`} className={th}>{label}</th>)}</tr></thead>
 
   const renderDeliveries = () => (
     <ReportGrid rows={rows} exportFileName={tr("تقرير الإرساليات")} onRowDoubleClick={(row: any) => openVoucher(row)} columns={[
@@ -287,7 +287,7 @@ export function DeliveriesReport({ kind }: { kind: Kind }) {
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={reset}><RefreshCcw className="me-2 h-4 w-4" />{tr("مسح الفلاتر")}</Button>
-            <Button data-report-apply onClick={() => void run()} disabled={running || loading} className="min-w-36 rounded-xl bg-gradient-to-l from-teal-600 to-emerald-600">
+            <Button data-report-apply onClick={() => void run()} disabled={running || loading} className="min-w-36 rounded-xl">
               {running ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Search className="me-2 h-4 w-4" />}{tr("عرض النتائج")}
             </Button>
           </div>

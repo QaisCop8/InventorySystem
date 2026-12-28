@@ -240,11 +240,11 @@ export default function UnifiedProductGroups({
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-4 pt-2 sm:px-5 lg:flex-row lg:overflow-hidden">
           <main className="flex min-w-0 flex-col lg:min-h-0 lg:flex-1">
             <DialogHeader className="shrink-0 space-y-0">
-              <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-gradient-to-l from-emerald-600 via-emerald-600 to-teal-600 px-5 py-3 text-white shadow-lg">
+              <div className="flex flex-wrap items-center gap-2 rounded-2xl px-5 py-3 border-b bg-card text-card-foreground">
                 <Layers className="h-5 w-5" />
-                <DialogTitle className="text-lg font-extrabold tracking-tight text-white sm:text-xl">{form.id > 0 ? tr("تعديل مجموعة الأصناف") : tr("إضافة مجموعة جديدة")}</DialogTitle>
-                <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-mono text-xs font-semibold ring-1 ring-white/30" dir="ltr">{form.group_code || "—"}</span>
-                {form.id > 0 && form.group_name && <span className="truncate text-sm font-semibold text-emerald-50">{form.group_name}</span>}
+                <DialogTitle className="text-lg font-bold tracking-tight sm:text-xl">{form.id > 0 ? tr("تعديل مجموعة الأصناف") : tr("إضافة مجموعة جديدة")}</DialogTitle>
+                <span className="rounded-full bg-muted px-2.5 py-0.5 font-mono text-xs font-semibold ring-1 ring-border" dir="ltr">{form.group_code || "—"}</span>
+                {form.id > 0 && form.group_name && <span className="truncate text-sm font-semibold text-muted-foreground">{form.group_name}</span>}
                 {form.status !== "نشط" && <span className="rounded-full bg-amber-400/90 px-2 py-0.5 text-xs font-bold text-amber-950">{tr("مجمّد")}</span>}
               </div>
             </DialogHeader>

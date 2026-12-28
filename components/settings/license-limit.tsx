@@ -2,7 +2,7 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useRef, useState } from "react"
-import { AlertTriangle, Building2, CheckCircle2, Clock, CreditCard, Loader2, Monitor, Send, Users, UtensilsCrossed } from "lucide-react"
+import { Building2, CheckCircle2, Clock, CreditCard, Loader2, Monitor, Send, Users, UtensilsCrossed } from "lucide-react"
 import { openLahzaPopup } from "@/lib/lahza-popup"
 import { ONLINE_COMPANY_PAYMENT_VISIBLE } from "@/lib/company-pricing"
 import { Button } from "@/components/ui/button"
@@ -140,11 +140,10 @@ export function useLicenseRequestDialog(onSent?: () => void) {
     <WorkspaceDialogProvider container={null} confined={false}>
       <Dialog open={!!state && !popupOpen} onOpenChange={(value) => { if (!value && !busy) setState(null) }}>
         <DialogContent className="z-[3001] flex w-[min(540px,calc(100vw-2rem))] max-w-none flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()}>
-          <div className="flex items-center gap-3 bg-gradient-to-l from-amber-500 to-orange-500 px-5 py-4 text-white">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20"><AlertTriangle className="h-5 w-5" /></span>
+          <div className="flex items-center gap-3 px-5 py-4 border-b bg-card text-card-foreground">
             <div className="text-start">
               <DialogTitle className="text-base font-bold">{tr("زيادة عدد ")}{label.plural}{tr(" المرخّص")}</DialogTitle>
-              <DialogDescription className="text-xs text-amber-50">{canPay ? tr("ادفع إلكترونياً لتُضاف فوراً، أو أرسل طلباً لإدارة النظام") : salesCard ? tr("أرسل بطاقة لفريق المبيعات — نتواصل معك لإتمام الاشتراك وتُضاف فور الاعتماد") : tr("يُرسل الطلب لإدارة النظام للاعتماد أو الرفض")}</DialogDescription>
+              <DialogDescription className="text-xs text-muted-foreground">{canPay ? tr("ادفع إلكترونياً لتُضاف فوراً، أو أرسل طلباً لإدارة النظام") : salesCard ? tr("أرسل بطاقة لفريق المبيعات — نتواصل معك لإتمام الاشتراك وتُضاف فور الاعتماد") : tr("يُرسل الطلب لإدارة النظام للاعتماد أو الرفض")}</DialogDescription>
             </div>
           </div>
           <div className="min-w-0 space-y-3 p-5 text-sm">

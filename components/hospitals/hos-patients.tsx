@@ -113,8 +113,7 @@ export function PatientDialog({ open, patientId, ids = [], onClose, onSaved }: {
           onNew={() => { load(null); focusFirst() }} onSave={() => void save()} onPrint={print}
           isSaving={saving} canSave={!saving}
           labels={{ new: tr("جديد"), save: tr("حفظ"), previous: tr("السابق"), next: tr("التالي"), first: tr("الأول"), last: tr("الأخير"), delete: tr("حذف"), report: tr("استعلام"), exportExcel: tr("تصدير"), print: tr("طباعة"), clone: tr("نسخ") }} />
-        <div className="flex items-center gap-3 border-b bg-gradient-to-l from-teal-50 to-white px-4 py-2 dark:from-teal-950/40 dark:to-slate-950">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm"><UserRound className="h-5 w-5" /></span>
+        <div className="flex items-center gap-3 px-4 py-2 border-b bg-card text-card-foreground">
           <div className="min-w-0">
             <DialogTitle className="truncate text-base font-bold">{form.id ? (fullName || tr("ملف المريض")) : tr("ملف مريض جديد")}</DialogTitle>
             <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px]">

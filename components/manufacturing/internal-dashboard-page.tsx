@@ -90,13 +90,13 @@ export default function InternalDashboardPage() {
             return <button key={step.key} type="button" disabled={!canOpen} onClick={() => openInternalSection(step.section)} className="grid w-full grid-cols-[150px_1fr_auto] items-center gap-3 rounded-lg p-1.5 text-start transition enabled:hover:bg-slate-50 disabled:cursor-default dark:enabled:hover:bg-slate-900">
               <span className="flex items-center gap-2 text-sm font-semibold"><step.icon className="h-4 w-4 text-emerald-600" />{step.short}</span>
               <span className="flex h-6 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                <span className="h-full bg-sky-500" style={{ width: `${(value.outgoing / maxStage) * 100}%` }} title={tr("صادرة: {0}", value.outgoing)} />
-                <span className="h-full bg-violet-500" style={{ width: `${(value.incoming / maxStage) * 100}%` }} title={tr("واردة: {0}", value.incoming)} />
+                <span className="h-full bg-emerald-500" style={{ width: `${(value.outgoing / maxStage) * 100}%` }} title={tr("صادرة: {0}", value.outgoing)} />
+                <span className="h-full bg-slate-500" style={{ width: `${(value.incoming / maxStage) * 100}%` }} title={tr("واردة: {0}", value.incoming)} />
               </span>
               <span className="min-w-[110px] text-end text-xs text-muted-foreground"><b className={`text-base ${acting ? "text-amber-700" : "text-slate-400"}`}>{acting}</b>{tr(" بانتظار فرعك")}</span>
             </button>
           })}
-          <div className="flex gap-4 pt-1 text-xs text-muted-foreground"><span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-sky-500" />{tr("صادرة من فرعك")}</span><span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-violet-500" />{tr("واردة إلى فرعك")}</span></div>
+          <div className="flex gap-4 pt-1 text-xs text-muted-foreground"><span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />{tr("صادرة من فرعك")}</span><span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-slate-500" />{tr("واردة إلى فرعك")}</span></div>
         </div>
       </Panel>
       <Panel className="xl:col-span-2" title={tr("الحركة خلال 14 يوماً")} icon={History}>
@@ -148,7 +148,7 @@ export default function InternalDashboardPage() {
       <Panel title={tr("آخر الحركات")} icon={History}>
         {!data?.recent.length ? <Empty text={tr("لا توجد حركات بعد")} /> : <ol className="relative space-y-3 border-s-2 border-slate-100 ps-4">
           {data.recent.map((event) => <li key={event.id} className="relative text-sm">
-            <span className={`absolute -start-[21px] top-1.5 h-2.5 w-2.5 rounded-full ${event.action === "delete" ? "bg-red-500" : Number(event.to_status) === 8 ? "bg-emerald-500" : "bg-sky-500"}`} />
+            <span className={`absolute -start-[21px] top-1.5 h-2.5 w-2.5 rounded-full ${event.action === "delete" ? "bg-red-500" : Number(event.to_status) === 8 ? "bg-emerald-500" : "bg-slate-400"}`} />
             <div className="flex items-center justify-between gap-2"><span className="font-semibold">{INTERNAL_ACTION_LABELS[event.action] || event.action} <span className="font-mono text-xs text-muted-foreground">{event.vch_code}</span></span><span className="shrink-0 text-[11px] text-muted-foreground">{ageLabel(event.created_at)}</span></div>
             <div className="text-xs text-muted-foreground">{event.user_name || "-"}</div>
           </li>)}
@@ -160,7 +160,7 @@ export default function InternalDashboardPage() {
       {!data?.partners.length ? <Empty text={tr("لا يوجد تعامل مع فروع أخرى خلال آخر 90 يوماً")} /> : <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {data.partners.map((partner) => <div key={partner.branch_id} className="flex items-center justify-between rounded-lg border p-3 text-sm">
           <span className="flex items-center gap-2 font-semibold"><Building2 className="h-4 w-4 text-slate-400" />{workflow.branchName(partner.branch_id)}</span>
-          <span className="flex gap-2 text-xs"><span className="rounded-full bg-sky-50 px-2 py-0.5 text-sky-700">{tr("طلبنا منه ")}{partner.outgoing}</span><span className="rounded-full bg-violet-50 px-2 py-0.5 text-violet-700">{tr("طلب منا ")}{partner.incoming}</span></span>
+          <span className="flex gap-2 text-xs"><span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700">{tr("طلبنا منه ")}{partner.outgoing}</span><span className="rounded-full bg-slate-50 px-2 py-0.5 text-slate-700">{tr("طلب منا ")}{partner.incoming}</span></span>
         </div>)}
       </div>}
     </Panel>
@@ -169,7 +169,7 @@ export default function InternalDashboardPage() {
 }
 
 const TONES: Record<string, string> = {
-  sky: "bg-sky-50 text-sky-700 ring-sky-100", violet: "bg-violet-50 text-violet-700 ring-violet-100", amber: "bg-amber-50 text-amber-700 ring-amber-100",
+  sky: "bg-emerald-50 text-emerald-700 ring-emerald-100", violet: "bg-slate-50 text-slate-700 ring-slate-100", amber: "bg-amber-50 text-amber-700 ring-amber-100",
   emerald: "bg-emerald-50 text-emerald-700 ring-emerald-100", slate: "bg-slate-100 text-slate-700 ring-slate-200", teal: "bg-teal-50 text-teal-700 ring-teal-100",
 }
 

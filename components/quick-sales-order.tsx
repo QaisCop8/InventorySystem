@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { CalendarDays, PackageOpen, Plus, Save, ShoppingCart, SlidersHorizontal, StickyNote, Trash2, UserSearch } from "lucide-react"
+import { CalendarDays, PackageOpen, Plus, Save, SlidersHorizontal, StickyNote, Trash2, UserSearch } from "lucide-react"
 import { requestProductVariant } from "@/components/products/product-variant-service"
 import { baseVariantName, normalizeVariantSelection, variantAddDelta, variantPriceChange } from "@/lib/variant-pricing"
 import { Toast } from "primereact/toast"
@@ -424,16 +424,15 @@ export function QuickSalesOrder({ open, onOpenChange, onOrderSaved }: QuickSales
         <Toast ref={toast} position="top-left" className="erp-toast-host" style={{ top: 100, whiteSpace: "pre-line" }} />
 
         {/* 2026-11-24: تصميم جديد — ترويسة بتدرّج النظام، بطاقة العميل، جدول أصناف مضغوط، وشريط إجمالي ثابت */}
-        <DialogHeader className="relative shrink-0 overflow-hidden bg-gradient-to-l from-[#137a68] via-[#16917a] to-[#1fae8e] px-6 pb-5 pt-5 text-white">
+        <DialogHeader className="shrink-0 px-6 pb-5 pt-5 border-b bg-card text-card-foreground">
           <div className="flex flex-wrap items-center gap-3 pe-10">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/25"><ShoppingCart className="h-5 w-5" /></span>
             <div className="min-w-0 flex-1">
-              <DialogTitle className="text-start text-xl font-black text-white">{tr("طلبية مبيعات سريعة")}</DialogTitle>
-              <p className="mt-0.5 text-xs text-emerald-50/80">{tr("اختر الحساب وأضف الأصناف ثم احفظ")}</p>
+              <DialogTitle className="text-start text-xl font-bold">{tr("طلبية مبيعات سريعة")}</DialogTitle>
+              <p className="mt-0.5 text-xs text-muted-foreground">{tr("اختر الحساب وأضف الأصناف ثم احفظ")}</p>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="rounded-full border border-white/25 bg-white/10 px-2.5 py-1 text-[11px] font-bold">{tr("F2: بحث عميل")}</span>
-              <span className="rounded-full border border-white/25 bg-white/10 px-2.5 py-1 text-[11px] font-bold">{tr("F3: بحث صنف")}</span>
+              <span className="rounded-full border border-border bg-muted px-2.5 py-1 text-[11px] font-bold">{tr("F2: بحث عميل")}</span>
+              <span className="rounded-full border border-border bg-muted px-2.5 py-1 text-[11px] font-bold">{tr("F3: بحث صنف")}</span>
             </div>
           </div>
         </DialogHeader>

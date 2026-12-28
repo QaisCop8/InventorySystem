@@ -339,7 +339,7 @@ export default function FuelSales() {
             <div className="flex items-center gap-2 text-sm"><ReceiptText className="h-4 w-4 text-emerald-600" />{isShift ? tr("كوبونات الشفت") : tr("كوبونات القراءة")}: <b>{sales.length}</b>
               {!open && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">{isShift ? tr("الشفت مغلق — لا يمكن إضافة أو تعديل كوبوناته") : tr("القراءة مرحّلة — لا يمكن تعديل مبيعاتها")}</span>}
               {open && isShift && <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-800 dark:bg-sky-950/40 dark:text-sky-200">{tr("شفت مفتوح — كوبون الذمم/النقدي يُفوتر فوراً عند الحفظ")}</span>}</div>
-            {open && canCreate && <Button onClick={openNewCoupon} className="bg-gradient-to-l from-teal-600 to-emerald-600"><Plus className="me-2 h-4 w-4" />{tr("إضافة كوبون")}</Button>}
+            {open && canCreate && <Button onClick={openNewCoupon}><Plus className="me-2 h-4 w-4" />{tr("إضافة كوبون")}</Button>}
           </div>
           <Dialog open={couponOpen} onOpenChange={(value) => { if (!value) closeCoupon() }}>
             {/* تصميم 2026-12-08: أعرض وأقصر — شريط الأدوات الموحّد بدل الرأس وأزرار الحفظ/الإغلاق (F3 حفظ، F4/F5/F6 نوع البيع) */}

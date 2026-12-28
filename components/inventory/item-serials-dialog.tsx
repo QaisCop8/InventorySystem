@@ -2,7 +2,7 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { AlertTriangle, CheckCircle2, Hash, ListPlus, Loader2, Search, Trash2, X } from "lucide-react"
+import { AlertTriangle, CheckCircle2, ListPlus, Loader2, Search, Trash2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
@@ -166,18 +166,17 @@ export function ItemSerialsDialog({ open, onOpenChange, vchType, voucherId, prod
     <WorkspaceDialogProvider container={null} confined={false}>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="z-[3001] flex max-h-[90vh] w-[min(980px,calc(100vw-1rem))] max-w-none flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()} onPointerDownOutside={(event) => event.preventDefault()}>
-          <div className="shrink-0 bg-gradient-to-l from-indigo-700 to-sky-600 px-5 py-4 text-white">
+          <div className="shrink-0 px-5 py-4 border-b bg-card text-card-foreground">
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15"><Hash className="h-5 w-5" /></span>
               <div className="min-w-0 flex-1 text-start">
                 <DialogTitle className="truncate text-base font-bold">{tr("الأرقام التسلسلية — ")}{productName}</DialogTitle>
-                <DialogDescription className="text-xs text-sky-50">
+                <DialogDescription className="text-xs text-muted-foreground">
                   {direction === "in" ? tr("سند دخول: أدخل أرقام القطع المستلمة") : direction === "transfer" ? tr("ارسالية داخلية: اختر الأرقام المنقولة") : tr("سند خروج: اختر الأرقام الموجودة في المستودع")}
                   {storeName ? tr(" — المستودع: {0}", storeName) : ""}
                 </DialogDescription>
               </div>
-              <div className={`me-12 rounded-xl px-3 py-1.5 text-center ${countOk ? "bg-emerald-500/90" : "bg-amber-500/90"}`}>
-                <div className="text-lg font-black leading-none">{count} / {required}</div>
+              <div className={`me-12 rounded-xl px-3 py-1.5 text-center ${countOk ? "bg-primary/12 text-primary" : "bg-[#8a5a00]/10 text-[#8a5a00] dark:text-[#e3b04b]"}`}>
+                <div className="text-lg font-bold leading-none">{count} / {required}</div>
                 <div className="text-[10px]">{tr("المُدخل / المطلوب")}</div>
               </div>
             </div>
@@ -201,11 +200,11 @@ export function ItemSerialsDialog({ open, onOpenChange, vchType, voucherId, prod
                       placeholder={tr("امسح أو اكتب الرقم ثم Enter — يمكن لصق عدة أرقام")}
                       className="h-10"
                     />
-                    <Button type="button" onClick={addFromInput} disabled={!input.trim()} className="h-10 bg-indigo-600 hover:bg-indigo-700"><ListPlus className="me-1 h-4 w-4" />{tr("إضافة")}</Button>
+                    <Button type="button" onClick={addFromInput} disabled={!input.trim()} className="h-10"><ListPlus className="me-1 h-4 w-4" />{tr("إضافة")}</Button>
                   </div>
                   {direction === "in" && (
-                    <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed bg-slate-50 p-2 text-xs">
-                      <span className="font-semibold text-slate-600">{tr("توليد متسلسل:")}</span>
+                    <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed bg-muted/40 p-2 text-xs">
+                      <span className="font-semibold text-foreground">{tr("توليد متسلسل:")}</span>
                       <Input value={range.prefix} onChange={(event) => setRange({ ...range, prefix: event.target.value })} placeholder={tr("بادئة")} className="h-8 w-20" />
                       <Input value={range.from} onChange={(event) => setRange({ ...range, from: event.target.value.replace(/\D/g, "") })} placeholder={tr("من")} className="h-8 w-20" />
                       <Input value={range.to} onChange={(event) => setRange({ ...range, to: event.target.value.replace(/\D/g, "") })} placeholder={tr("إلى")} className="h-8 w-20" />
@@ -213,21 +212,21 @@ export function ItemSerialsDialog({ open, onOpenChange, vchType, voucherId, prod
                       <Button type="button" size="sm" variant="outline" onClick={addRange} className="h-8">{tr("توليد")}</Button>
                     </div>
                   )}
-                  {notice && <div className="text-xs text-slate-500">{notice}</div>}
+                  {notice && <div className="text-xs text-muted-foreground">{notice}</div>}
                 </div>
               )}
 
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-slate-700">{tr("الأرقام المُدخلة (")}{count})</span>
+                <span className="font-bold text-foreground">{tr("الأرقام المُدخلة (")}{count})</span>
                 <span className="flex items-center gap-2">
-                  {checking && <span className="flex items-center gap-1 text-slate-500"><Loader2 className="h-3 w-3 animate-spin" />{tr("جارٍ الفحص")}</span>}
+                  {checking && <span className="flex items-center gap-1 text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" />{tr("جارٍ الفحص")}</span>}
                   {errorCount > 0 && <span className="font-semibold text-rose-600">{errorCount}{tr(" بها مشكلة")}</span>}
                   {!readOnly && count > 0 && <button type="button" onClick={() => setSerials([])} className="text-rose-600 hover:underline">{tr("حذف الكل")}</button>}
                 </span>
               </div>
               <div className="min-h-[180px] flex-1 overflow-auto rounded-xl border">
                 {count === 0 ? (
-                  <div className="flex h-full min-h-[180px] items-center justify-center p-4 text-center text-sm text-slate-400">{tr("لا توجد أرقام بعد")}</div>
+                  <div className="flex h-full min-h-[180px] items-center justify-center p-4 text-center text-sm text-muted-foreground">{tr("لا توجد أرقام بعد")}</div>
                 ) : (
                   <table className="w-full text-sm">
                     <tbody>
@@ -235,12 +234,12 @@ export function ItemSerialsDialog({ open, onOpenChange, vchType, voucherId, prod
                         const issue = issues.get(serial)
                         return (
                           <tr key={serial} className={`border-b last:border-0 ${issue ? "bg-rose-50" : ""}`}>
-                            <td className="w-10 px-2 py-1.5 text-center text-xs text-slate-400">{index + 1}</td>
+                            <td className="w-10 px-2 py-1.5 text-center text-xs text-muted-foreground">{index + 1}</td>
                             <td className="px-2 py-1.5">
-                              <div className="flex items-center gap-1.5 font-mono font-semibold">{issue ? <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-rose-600" /> : <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />}{serial}</div>
+                              <div className="flex items-center gap-1.5 tabular-nums font-semibold">{issue ? <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-rose-600" /> : <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />}{serial}</div>
                               {issue && <div className="mt-0.5 text-[11px] leading-snug text-rose-700">{issue}</div>}
                             </td>
-                            <td className="w-10 px-1 text-center">{!readOnly && <button type="button" title={tr("حذف")} onClick={() => setSerials((current) => current.filter((item) => item !== serial))} className="rounded p-1 text-slate-400 hover:bg-rose-100 hover:text-rose-600"><Trash2 className="h-3.5 w-3.5" /></button>}</td>
+                            <td className="w-10 px-1 text-center">{!readOnly && <button type="button" title={tr("حذف")} onClick={() => setSerials((current) => current.filter((item) => item !== serial))} className="rounded p-1 text-muted-foreground hover:bg-rose-100 hover:text-rose-600"><Trash2 className="h-3.5 w-3.5" /></button>}</td>
                           </tr>
                         )
                       })}
@@ -252,30 +251,30 @@ export function ItemSerialsDialog({ open, onOpenChange, vchType, voucherId, prod
 
             {/* المتاح في المستودع (خروج/نقل) */}
             {isOut && (
-              <div className="flex min-h-0 flex-col gap-3 overflow-hidden border-t bg-slate-50/60 p-4 md:border-s md:border-t-0">
+              <div className="flex min-h-0 flex-col gap-3 overflow-hidden border-t bg-muted/30 p-4 md:border-s md:border-t-0">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-700">{tr("المتاح في ")}{storeName || tr("المستودع")} ({available.length})</span>
+                  <span className="text-xs font-bold text-foreground">{tr("المتاح في ")}{storeName || tr("المستودع")} ({available.length})</span>
                   {!readOnly && count < required && available.length > 0 && <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={fillFromAvailable}>{tr("اختيار تلقائي (")}{Math.min(required - count, available.filter((item) => !selected.has(item.serial.toLowerCase())).length)})</Button>}
                 </div>
                 <div className="relative">
-                  <Search className="pointer-events-none absolute start-2.5 top-2.5 h-4 w-4 text-slate-400" />
+                  <Search className="pointer-events-none absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input value={availableSearch} onChange={(event) => setAvailableSearch(event.target.value)} placeholder={tr("بحث في الأرقام المتاحة")} className="h-9 ps-8" />
                 </div>
-                <div className="min-h-[180px] flex-1 overflow-auto rounded-xl border bg-white">
+                <div className="min-h-[180px] flex-1 overflow-auto rounded-xl border bg-card">
                   {loadingAvailable ? (
-                    <div className="flex h-full min-h-[180px] items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-slate-400" /></div>
+                    <div className="flex h-full min-h-[180px] items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
                   ) : available.length === 0 ? (
-                    <div className="flex h-full min-h-[180px] items-center justify-center p-4 text-center text-sm text-slate-400">{tr("لا توجد أرقام متاحة لهذا الصنف في هذا المستودع")}</div>
+                    <div className="flex h-full min-h-[180px] items-center justify-center p-4 text-center text-sm text-muted-foreground">{tr("لا توجد أرقام متاحة لهذا الصنف في هذا المستودع")}</div>
                   ) : (
                     <ul className="divide-y text-sm">
                       {available.map((item) => {
                         const checked = selected.has(item.serial.toLowerCase())
                         return (
                           <li key={item.id}>
-                            <label className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 hover:bg-sky-50 ${checked ? "bg-sky-50" : ""}`}>
-                              <input type="checkbox" disabled={readOnly} checked={checked} onChange={() => toggleAvailable(item.serial)} className="h-4 w-4 accent-indigo-600" />
-                              <span className="font-mono font-semibold">{item.serial}</span>
-                              {item.vch_code && <span className="ms-auto text-[11px] text-slate-400">{item.vch_code}</span>}
+                            <label className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 hover:bg-muted ${checked ? "bg-primary/5" : ""}`}>
+                              <input type="checkbox" disabled={readOnly} checked={checked} onChange={() => toggleAvailable(item.serial)} className="h-4 w-4 accent-primary" />
+                              <span className="tabular-nums font-semibold">{item.serial}</span>
+                              {item.vch_code && <span className="ms-auto text-[11px] text-muted-foreground">{item.vch_code}</span>}
                             </label>
                           </li>
                         )
@@ -287,13 +286,13 @@ export function ItemSerialsDialog({ open, onOpenChange, vchType, voucherId, prod
             )}
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t bg-slate-50 px-4 py-3">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t bg-muted/30 px-4 py-3">
             <div className={`text-xs font-semibold ${countOk ? "text-emerald-700" : "text-amber-700"}`}>
               {countOk ? tr("عدد الأرقام مطابق للكمية + البونص") : tr("عدد الأرقام يجب أن يساوي الكمية + البونص ({0}) — لن يُحفظ السند قبل ذلك", required)}
             </div>
             <div className="flex gap-2">
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}><X className="me-1 h-4 w-4" />{readOnly ? tr("إغلاق") : tr("إلغاء")}</Button>
-              {!readOnly && <Button type="button" onClick={() => { onSave(serials); onOpenChange(false) }} className="bg-indigo-600 hover:bg-indigo-700">{tr("حفظ الأرقام")}</Button>}
+              {!readOnly && <Button type="button" onClick={() => { onSave(serials); onOpenChange(false) }}>{tr("حفظ الأرقام")}</Button>}
             </div>
           </div>
         </DialogContent>

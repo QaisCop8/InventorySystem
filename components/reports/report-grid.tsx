@@ -247,7 +247,7 @@ export function ReportGrid<T extends Record<string, any>>({
         style={{ height: "100%", minHeight: 0 }}
       />
       {!rows.length && emptyText && (
-        <div className="pointer-events-none absolute inset-x-0 top-24 text-center text-sm text-muted-foreground">{emptyText}</div>
+        <div className="pointer-events-none absolute inset-x-0 top-32 px-4 text-center text-sm text-muted-foreground">{emptyText}</div>
       )}
     </div>
   )

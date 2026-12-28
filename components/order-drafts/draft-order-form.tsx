@@ -1400,17 +1400,17 @@ function SpecificationsDialog({
           </div>
         ) : state?.data ? (
           <div className="space-y-5">
-            <div className="flex items-center gap-3 rounded-2xl bg-gradient-to-l from-slate-900 to-emerald-950 p-4 text-white">
+            <div className="flex items-center gap-3 rounded-xl border bg-muted/40 p-4">
               {state.data.product_image && (
                 <img
                   src={state.data.product_image}
                   alt=""
-                  className="h-16 w-16 rounded-xl border border-white/20 object-cover"
+                  className="h-16 w-16 rounded-xl border object-cover"
                 />
               )}
               <div>
                 <h3 className="text-lg font-bold">{state.data.product_name}</h3>
-                <p className="font-mono text-sm text-slate-300">
+                <p className="text-sm tabular-nums text-muted-foreground">
                   {state.data.product_code}
                 </p>
               </div>

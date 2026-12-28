@@ -250,7 +250,7 @@ export function TaxReport({ kind }: { kind: TaxReportKind }) {
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={reset}><RefreshCcw className="me-2 h-4 w-4" />{tr("مسح الفلاتر")}</Button>
-            <Button data-report-apply onClick={() => void run()} disabled={running || loading} className="min-w-36 rounded-xl bg-gradient-to-l from-teal-600 to-emerald-600">
+            <Button data-report-apply onClick={() => void run()} disabled={running || loading} className="min-w-36 rounded-xl">
               {running ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Search className="me-2 h-4 w-4" />}{tr("عرض النتائج")}
             </Button>
           </div>

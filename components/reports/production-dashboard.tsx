@@ -78,7 +78,7 @@ export function ProductionDashboard() {
         <div className="space-y-1.5"><Label>{tr("من تاريخ")}</Label><Input type="date" dir="ltr" value={filters.from} onChange={(event) => setFilters({ ...filters, from: event.target.value })} className="w-44 max-w-full rounded-xl" /></div>
         <div className="space-y-1.5"><Label>{tr("إلى تاريخ")}</Label><Input type="date" dir="ltr" value={filters.to} onChange={(event) => setFilters({ ...filters, to: event.target.value })} className="w-44 max-w-full rounded-xl" /></div>
         <div className="w-64 max-w-full"><ReportMultiChoice label={tr("الفروع")} options={branches} selected={filters.branchIds} onChange={(branchIds) => setFilters({ ...filters, branchIds })} placeholder={tr("جميع الفروع")} /></div>
-        <Button data-report-apply onClick={() => void load()} disabled={loading} className="rounded-xl bg-gradient-to-l from-teal-600 to-emerald-600">
+        <Button data-report-apply onClick={() => void load()} disabled={loading} className="rounded-xl">
           {loading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <RefreshCw className="me-2 h-4 w-4" />}{tr("تحديث")}
         </Button>
       </div>

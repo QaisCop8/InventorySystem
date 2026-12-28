@@ -740,7 +740,7 @@ export function SaleInvoices({ isPurchase }: OrdersProps) {
                 {tr("لم يتم العثور على أي طلبات تطابق معايير البحث")}
               </p>
               <Button
-                className="bg-gradient-to-r from-blue-600 to-purple-600"
+
                 onClick={() =>
                   setState((prev) => ({
                     ...prev,

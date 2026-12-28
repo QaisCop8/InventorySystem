@@ -42,7 +42,7 @@ export default function DatePickerDialog({ open, onOpenChange, value, title = "Ø
         dir={appDir()}
       >
         <div className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-2 rounded-xl bg-gradient-to-r from-slate-50 via-white to-indigo-50/60 px-3 py-2">
+          <div className="flex items-center justify-between gap-2 border-b px-1 pb-2">
             <h2 className="text-base font-extrabold tracking-tight text-slate-900">{title}</h2>
             <Button
               variant="ghost"

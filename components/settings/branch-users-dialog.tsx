@@ -2,7 +2,7 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import { useEffect, useMemo, useState } from "react"
-import { Loader2, Search, ShieldCheck, Users, X } from "lucide-react"
+import { Loader2, Search, Users, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 // صلاحيات مستخدمي الفرع (زر في بطاقة الفرع بشاشة التعريفات): تحديد/إلغاء المستخدمين الذين يعملون بالفرع
@@ -63,13 +63,12 @@ export function BranchUsersDialog({ branch, onClose }: { branch: { id: number; b
   return (
     <div className="fixed inset-0 z-[3000] grid place-items-center bg-slate-950/45 p-3" dir={appDir()} onKeyDown={(event) => { if (event.key === "Escape" && !saving) onClose() }}>
       <div role="dialog" aria-modal="true" aria-label={tr("صلاحيات المستخدمين")} className="flex max-h-[88dvh] w-[min(560px,100%)] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-slate-900">
-        <div className="flex items-center gap-3 bg-gradient-to-l from-emerald-600 via-emerald-600 to-teal-600 px-5 py-4 text-white">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/15 ring-1 ring-white/25"><ShieldCheck className="h-6 w-6" /></span>
+        <div className="flex items-center gap-3 px-5 py-4 border-b bg-card text-card-foreground">
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-bold">{tr("صلاحيات المستخدمين")}</h2>
-            <p className="truncate text-xs text-white/85">{tr("المستخدمون الذين يعملون في فرع «")}{branch.branch_name}»</p>
+            <p className="truncate text-xs text-muted-foreground">{tr("المستخدمون الذين يعملون في فرع «")}{branch.branch_name}»</p>
           </div>
-          <button type="button" onClick={onClose} disabled={saving} aria-label={tr("إغلاق")} className="grid h-9 w-9 place-items-center rounded-xl bg-white/15 ring-1 ring-white/25 hover:bg-white/25"><X className="h-4 w-4" /></button>
+          <button type="button" onClick={onClose} disabled={saving} aria-label={tr("إغلاق")} className="grid h-9 w-9 place-items-center rounded-xl bg-muted ring-1 ring-border hover:bg-muted"><X className="h-4 w-4" /></button>
         </div>
 
         <div className="space-y-3 border-b bg-slate-50 px-4 py-3 dark:bg-slate-800/60">
@@ -96,7 +95,7 @@ export function BranchUsersDialog({ branch, onClose }: { branch: { id: number; b
                   return (
                     <label key={user.user_id} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 transition ${checked ? "border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/30" : "border-slate-200 hover:border-emerald-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"}`}>
                       <input type="checkbox" className="h-4 w-4 accent-emerald-600" checked={checked} onChange={() => toggle(user.user_id)} />
-                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-sm font-bold text-white">{(user.full_name || "?").trim().charAt(0)}</span>
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/12 text-sm font-bold text-primary">{(user.full_name || "?").trim().charAt(0)}</span>
                       <span className="min-w-0 flex-1">
                         <b className="block truncate text-sm text-slate-900 dark:text-slate-100">{user.full_name}</b>
                         <small className="text-xs text-slate-500">{user.username}</small>
@@ -113,7 +112,7 @@ export function BranchUsersDialog({ branch, onClose }: { branch: { id: number; b
         </div>
 
         <div className="flex items-center justify-center gap-2 border-t bg-white px-4 py-3 dark:bg-slate-900">
-          <Button onClick={() => void save()} disabled={saving || loading || !changed} className="h-10 w-36 rounded-xl bg-emerald-600 font-bold hover:bg-emerald-700">
+          <Button onClick={() => void save()} disabled={saving || loading || !changed} className="h-10 w-36 rounded-xl font-bold">
             {saving && <Loader2 className="me-2 h-4 w-4 animate-spin" />}{tr("حفظ")}
           </Button>
           <Button variant="outline" onClick={onClose} disabled={saving} className="h-10 w-28 rounded-xl">{tr("إغلاق")}</Button>

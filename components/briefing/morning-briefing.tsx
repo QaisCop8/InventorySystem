@@ -107,27 +107,27 @@ export default function MorningBriefing() {
         <div className="grid h-64 place-items-center text-slate-400"><RefreshCw className="h-6 w-6 animate-spin" /></div>
       ) : data && totals ? (
         <>
-          <section className="rounded-2xl border border-violet-200 bg-gradient-to-l from-violet-50 to-white p-4 dark:border-violet-900 dark:from-violet-950/40 dark:to-slate-900">
-            <h2 className="mb-2 flex items-center gap-2 text-sm font-extrabold text-violet-800 dark:text-violet-200"><Sparkles className="h-4 w-4" />{tr("قراءة المساعد الذكي")}</h2>
+          <section className="rounded-xl border bg-card p-4">
+            <h2 className="mb-2 flex items-center gap-2 text-sm font-bold text-primary"><Sparkles className="h-4 w-4" />{tr("قراءة المساعد الذكي")}</h2>
             {aiLoading && !data.summary?.text ? (
-              <div className="space-y-2"><div className="h-3 w-11/12 animate-pulse rounded bg-violet-100 dark:bg-violet-900/50" /><div className="h-3 w-9/12 animate-pulse rounded bg-violet-100 dark:bg-violet-900/50" /><div className="h-3 w-10/12 animate-pulse rounded bg-violet-100 dark:bg-violet-900/50" /></div>
+              <div className="space-y-2"><div className="h-3 w-11/12 animate-pulse rounded bg-muted" /><div className="h-3 w-9/12 animate-pulse rounded bg-muted" /><div className="h-3 w-10/12 animate-pulse rounded bg-muted" /></div>
             ) : data.summary?.text ? (
               <p className="whitespace-pre-line text-sm leading-7 text-slate-700 dark:text-slate-200">{data.summary.text}</p>
             ) : (
-              <p className="text-xs text-slate-500">{data.summary?.error || tr("لا يتوفر تحليل حالياً.")} <button type="button" className="font-bold text-violet-700 hover:underline" onClick={() => void load(true)}>{tr("إعادة المحاولة")}</button></p>
+              <p className="text-xs text-slate-500">{data.summary?.error || tr("لا يتوفر تحليل حالياً.")} <button type="button" className="font-bold text-primary hover:underline" onClick={() => void load(true)}>{tr("إعادة المحاولة")}</button></p>
             )}
           </section>
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Kpi label={tr("صافي المبيعات ({0})", currency)} value={money(totals.net)} icon={<TrendingUp className="h-4 w-4" />} tone="bg-emerald-50 text-emerald-600 dark:bg-emerald-400/10"
+            <Kpi label={tr("صافي المبيعات ({0})", currency)} value={money(totals.net)} icon={<TrendingUp className="h-4 w-4" />} tone="bg-muted text-muted-foreground"
               hint={change === null || change === undefined ? <span className="text-slate-400">{tr("لا مبيعات في نفس اليوم من الأسبوع الماضي")}</span> : <span className={`inline-flex items-center gap-1 font-bold ${change > 0 ? "text-emerald-600" : change < 0 ? "text-rose-600" : "text-slate-500"}`}>{change > 0 ? <ArrowUpRight className="h-3.5 w-3.5" /> : change < 0 ? <ArrowDownRight className="h-3.5 w-3.5" /> : <Minus className="h-3.5 w-3.5" />}{Math.abs(change)}{tr("% عن الأسبوع الماضي (")}{money(totals.lastWeekNet)})</span>} />
-            <Kpi label={tr("عدد الفواتير")} value={String(totals.invoices)} icon={<Receipt className="h-4 w-4" />} tone="bg-sky-50 text-sky-600 dark:bg-sky-400/10" hint={totals.returns > 0 ? <span className="text-amber-600">{tr("مردودات ")}{money(totals.returns)}</span> : <span className="text-slate-400">{tr("بلا مردودات")}</span>} />
-            <Kpi label={tr("المقبوضات ({0})", currency)} value={money(totals.receipts)} icon={<Banknote className="h-4 w-4" />} tone="bg-teal-50 text-teal-600 dark:bg-teal-400/10" hint={<span className="text-slate-400">{totals.receiptCount}{tr(" سند قبض")}</span>} />
-            <Kpi label={tr("الهامش التقريبي")} value={totals.marginPercent === null ? "—" : `${totals.marginPercent}%`} icon={<Percent className="h-4 w-4" />} tone="bg-amber-50 text-amber-600 dark:bg-amber-400/10" hint={<span className="text-slate-400">{tr("للأسطر المعروفة تكلفتها")}</span>} />
+            <Kpi label={tr("عدد الفواتير")} value={String(totals.invoices)} icon={<Receipt className="h-4 w-4" />} tone="bg-muted text-muted-foreground" hint={totals.returns > 0 ? <span className="text-amber-600">{tr("مردودات ")}{money(totals.returns)}</span> : <span className="text-slate-400">{tr("بلا مردودات")}</span>} />
+            <Kpi label={tr("المقبوضات ({0})", currency)} value={money(totals.receipts)} icon={<Banknote className="h-4 w-4" />} tone="bg-muted text-muted-foreground" hint={<span className="text-slate-400">{totals.receiptCount}{tr(" سند قبض")}</span>} />
+            <Kpi label={tr("الهامش التقريبي")} value={totals.marginPercent === null ? "—" : `${totals.marginPercent}%`} icon={<Percent className="h-4 w-4" />} tone="bg-muted text-muted-foreground" hint={<span className="text-slate-400">{tr("للأسطر المعروفة تكلفتها")}</span>} />
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <Card title={tr("المبيعات حسب الفرع")} icon={<Landmark className="h-4 w-4" />} tone="bg-emerald-50 text-emerald-600 dark:bg-emerald-400/10">
+            <Card title={tr("المبيعات حسب الفرع")} icon={<Landmark className="h-4 w-4" />} tone="bg-muted text-muted-foreground">
               {data.sales.current.length ? (
                 <table className="w-full text-sm">
                   <thead><tr className="text-xs text-slate-500"><th className="pb-2 text-start font-semibold">{tr("الفرع")}</th><th className="pb-2 text-end font-semibold">{tr("الصافي")}</th><th className="pb-2 text-end font-semibold">{tr("الأسبوع الماضي")}</th></tr></thead>
@@ -140,7 +140,7 @@ export default function MorningBriefing() {
               ) : <Empty text={tr("لا توجد مبيعات في هذا اليوم")} />}
             </Card>
 
-            <Card title={tr("تنبيهات تستحق المراجعة")} icon={<AlertTriangle className="h-4 w-4" />} tone="bg-rose-50 text-rose-600 dark:bg-rose-400/10" badge={alerts ? <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-700">{alerts}</span> : null}>
+            <Card title={tr("تنبيهات تستحق المراجعة")} icon={<AlertTriangle className="h-4 w-4" />} tone="bg-muted text-muted-foreground" badge={alerts ? <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-700">{alerts}</span> : null}>
               {alerts ? (
                 <ul className="space-y-2 text-sm">
                   {data.cashier.map((row, index) => <li key={`c${index}`} className="flex items-center justify-between gap-2 rounded-xl bg-rose-50/60 px-3 py-2 dark:bg-rose-500/10"><span>{tr("فرق صندوق: ")}{row.point_name} — {row.user_name}</span><b className={`tabular-nums ${row.difference < 0 ? "text-rose-600" : "text-amber-600"}`} dir="ltr">{row.difference > 0 ? "+" : ""}{money(row.difference)}</b></li>)}
@@ -153,13 +153,13 @@ export default function MorningBriefing() {
               ) : <Empty text={tr("لا توجد ملاحظات — يوم هادئ")} />}
             </Card>
 
-            <Card title={tr("شيكات تستحق خلال أسبوع")} icon={<CalendarClock className="h-4 w-4" />} tone="bg-indigo-50 text-indigo-600 dark:bg-indigo-400/10" badge={data.cheques.dueCount ? <span className="text-xs font-bold text-indigo-700 tabular-nums">{data.cheques.dueCount}{tr(" شيك · ")}{money(data.cheques.dueAmount)} {currency}</span> : null}>
+            <Card title={tr("شيكات تستحق خلال أسبوع")} icon={<CalendarClock className="h-4 w-4" />} tone="bg-muted text-muted-foreground" badge={data.cheques.dueCount ? <span className="text-xs font-bold text-indigo-700 tabular-nums">{data.cheques.dueCount}{tr(" شيك · ")}{money(data.cheques.dueAmount)} {currency}</span> : null}>
               {data.cheques.items.length ? (
                 <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">{data.cheques.items.map((row, index) => <li key={index} className="flex items-center justify-between gap-2 py-2"><span><b className="me-2 tabular-nums" dir="ltr">{row.due_date}</b>{row.owner} <span className="text-xs text-slate-400">#{row.cheq_num}</span></span><b className="tabular-nums" dir="ltr">{money(row.amount)} {row.currency_code}</b></li>)}</ul>
               ) : <Empty text={tr("لا شيكات واردة تستحق هذا الأسبوع")} />}
             </Card>
 
-            <Card title={tr("الذمم المدينة")} icon={<Users className="h-4 w-4" />} tone="bg-orange-50 text-orange-600 dark:bg-orange-400/10" badge={<span className="text-xs font-bold tabular-nums text-orange-700" dir="ltr">{money(data.receivables.total)} {currency}</span>}>
+            <Card title={tr("الذمم المدينة")} icon={<Users className="h-4 w-4" />} tone="bg-muted text-muted-foreground" badge={<span className="text-xs font-bold tabular-nums text-orange-700" dir="ltr">{money(data.receivables.total)} {currency}</span>}>
               <p className="mb-2 text-xs text-slate-500">{data.receivables.customers}{tr(" عميل برصيد مدين")}{data.receivables.overLimit ? <b className="ms-1 text-rose-600">· {data.receivables.overLimit}{tr(" تجاوزوا السقف")}</b> : null}</p>
               {data.receivables.top.length ? (
                 <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">{data.receivables.top.map((row) => <li key={row.id} className="flex items-center justify-between gap-2 py-2"><span>{row.name} <span className="text-xs text-slate-400">{row.code}</span></span><b className={`tabular-nums ${row.limit > 0 && row.balance > row.limit ? "text-rose-600" : ""}`} dir="ltr">{money(row.balance)}</b></li>)}</ul>
@@ -172,7 +172,7 @@ export default function MorningBriefing() {
               ) : <Empty text={tr("لا أصناف مهددة بالنفاد خلال أسبوع")} />}
             </Card>
 
-            <Card title={tr("صافي اليوم")} icon={<Wallet className="h-4 w-4" />} tone="bg-teal-50 text-teal-600 dark:bg-teal-400/10">
+            <Card title={tr("صافي اليوم")} icon={<Wallet className="h-4 w-4" />} tone="bg-muted text-muted-foreground">
               <dl className="grid grid-cols-2 gap-2 text-sm">
                 <dt className="text-slate-500">{tr("المبيعات")}</dt><dd className="text-end font-bold tabular-nums" dir="ltr">{money(totals.sales)}</dd>
                 <dt className="text-slate-500">{tr("المردودات")}</dt><dd className="text-end font-bold tabular-nums text-amber-600" dir="ltr">{money(totals.returns)}</dd>

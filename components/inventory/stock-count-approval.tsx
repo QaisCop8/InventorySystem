@@ -3,14 +3,15 @@
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import {
-  AlertTriangle, ArrowRight, Building2, CheckCircle2, EyeOff, Lock, RefreshCw, RotateCcw, Search, Send, Users, Warehouse, XCircle,
+  AlertTriangle, CheckCircle2, EyeOff, Lock, RefreshCw, RotateCcw, Search, Send, XCircle,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
+import { VoucherListHero, VoucherStats } from "@/components/common/voucher-list-shell"
 import { useToast } from "@/hooks/use-toast"
 import {
-  PostDialog, SESSION_STATUS, STATUS, api, dateOnly, lotLabel, money, openVoucher, partsLabel, qty,
+  CountHead, HeaderButton, PostDialog, SESSION_STATUS, STATUS, api, dateOnly, lotLabel, money, openVoucher, partsLabel, qty,
   type CountDetail, type CountSummary,
 } from "@/components/inventory/stock-counts"
 
@@ -48,78 +49,60 @@ function ApprovalList({ onOpen }: { onOpen: (id: number) => void }) {
 
   return (
     <div className="space-y-5" dir={appDir()}>
-      <div className="horizon-flat rounded-2xl bg-gradient-to-l from-emerald-700 via-emerald-600 to-teal-600 px-5 py-5 text-white shadow-lg">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25"><CheckCircle2 className="h-6 w-6" /></span>
-            <div>
-              <h1 className="text-xl font-extrabold sm:text-2xl">{tr("مطابقة الجرد")}</h1>
-              <p className="text-xs text-emerald-50/90 sm:text-sm">{tr("مراجعة جلسات الجرد وتجميع كمياتها ثم ترحيل الفروقات — بعد إنهاء كل الجلسات")}</p>
-            </div>
-          </div>
-          <Button variant="outline" onClick={() => void load()} disabled={loading} className="h-10 rounded-xl border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white">
-            <RefreshCw className={`me-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}
-          </Button>
-        </div>
-      </div>
+      <VoucherListHero title={tr("مطابقة الجرد")} category={tr("ادارة الاصناف")}
+        subtitle={tr("مراجعة جلسات الجرد وتجميع كمياتها ثم ترحيل الفروقات — بعد إنهاء كل الجلسات")}
+        actions={<button type="button" onClick={() => void load()} disabled={loading}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{tr("تحديث")}</button>} />
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        {[
-          ["جاهزة للاعتماد", ready, CheckCircle2, "text-emerald-600"],
-          ["بجلسات مفتوحة", blocked, AlertTriangle, "text-amber-600"],
-          ["معتمدة", rows.filter((row) => row.status === 3).length, Lock, "text-teal-600"],
-        ].map(([label, value, Icon, color]: any) => (
-          <div key={label} className="flex items-center justify-between rounded-2xl border bg-white p-5 shadow-sm">
-            <div><p className="text-sm text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-bold">{value}</p></div>
-            <Icon className={`h-7 w-7 ${color}`} />
-          </div>
-        ))}
-      </div>
+      <VoucherStats stats={[
+        { label: tr("جاهزة للاعتماد"), value: ready },
+        { label: tr("بجلسات مفتوحة"), value: blocked },
+        { label: tr("معتمدة"), value: rows.filter((row) => row.status === 3).length },
+      ]} />
 
       <div className="flex gap-2">
         {([["pending", "بانتظار الاعتماد"], ["posted", "معتمدة"]] as const).map(([value, label]) => (
           <button key={value} type="button" onClick={() => setTab(value)}
-            className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${tab === value ? "bg-emerald-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>
+            className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${tab === value ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground ring-1 ring-border hover:text-primary"}`}>
             {label}
           </button>
         ))}
       </div>
 
-      <div className="overflow-hidden rounded-2xl border bg-white shadow-sm">
+      <div className="overflow-hidden rounded-2xl border bg-card">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[980px] text-sm">
-            <thead className="bg-emerald-100 text-emerald-950">
+          <table className="file-table w-full min-w-[980px] text-sm">
+            <thead>
               <tr>
                 {["رقم الجرد", "الفرع", "المستودع", "تاريخ القطع", "الحالة", "الجلسات", "المجرود", "أسطر بفروقات", tab === "posted" ? "سندات التسوية" : "الاعتماد", ""].map((header) => (
-                  <th key={header} className="p-3 text-start">{header}</th>
+                  <th key={header}>{header}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {visible.map((row) => (
-                <tr key={row.id} className="cursor-pointer border-t hover:bg-emerald-50/40" onDoubleClick={() => onOpen(row.id)}>
-                  <td className="p-3 font-mono font-bold text-emerald-700">{row.count_no}{row.blind && <EyeOff className="ms-1 inline h-3.5 w-3.5 text-slate-400" aria-label={tr("جرد أعمى")} />}</td>
-                  <td className="p-3">{row.branch_name || "—"}</td>
-                  <td className="p-3 font-semibold">{row.warehouse_name}</td>
-                  <td className="p-3 font-mono" dir="ltr">{dateOnly(row.count_date)}</td>
-                  <td className="p-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${STATUS[row.status]?.className}`}>{STATUS[row.status]?.label}</span></td>
-                  <td className="p-3">{row.sessions}</td>
-                  <td className="p-3 text-xs text-slate-600">{row.counted}/{row.lines}</td>
-                  <td className="p-3">{row.with_difference > 0 ? <span className="font-bold text-amber-700">{row.with_difference}</span> : "0"}</td>
-                  <td className="p-3 text-xs">
+                <tr key={row.id} className="cursor-pointer" onDoubleClick={() => onOpen(row.id)}>
+                  <td className="tabular-nums font-bold text-primary">{row.count_no}{row.blind && <EyeOff className="ms-1 inline h-3.5 w-3.5 text-muted-foreground" aria-label={tr("جرد أعمى")} />}</td>
+                  <td>{row.branch_name || "—"}</td>
+                  <td className="font-semibold">{row.warehouse_name}</td>
+                  <td className="whitespace-nowrap tabular-nums"><span dir="ltr">{dateOnly(row.count_date)}</span></td>
+                  <td><span className={`file-state ${STATUS[row.status]?.className}`}>{STATUS[row.status]?.label}</span></td>
+                  <td>{row.sessions}</td>
+                  <td className="text-xs">{row.counted}/{row.lines}</td>
+                  <td>{row.with_difference > 0 ? <span className="font-bold text-[#8a5a00] dark:text-[#e3b04b]">{row.with_difference}</span> : "0"}</td>
+                  <td className="text-xs">
                     {tab === "posted" ? (
                       <div className="flex flex-wrap gap-1">
-                        {row.out_voucher_id && <button type="button" className="rounded bg-rose-50 px-2 py-0.5 font-mono text-rose-700 hover:underline" onClick={(event) => { event.stopPropagation(); openVoucher(row.out_voucher_id, 9) }}>{row.out_voucher_code}</button>}
-                        {row.in_voucher_id && <button type="button" className="rounded bg-emerald-50 px-2 py-0.5 font-mono text-emerald-700 hover:underline" onClick={(event) => { event.stopPropagation(); openVoucher(row.in_voucher_id, 8) }}>{row.in_voucher_code}</button>}
-                        {!row.out_voucher_id && !row.in_voucher_id && <span className="text-slate-400">—</span>}
+                        {row.out_voucher_id && <button type="button" className="file-state is-late hover:underline" onClick={(event) => { event.stopPropagation(); openVoucher(row.out_voucher_id, 9) }}>{row.out_voucher_code}</button>}
+                        {row.in_voucher_id && <button type="button" className="file-state hover:underline" onClick={(event) => { event.stopPropagation(); openVoucher(row.in_voucher_id, 8) }}>{row.in_voucher_code}</button>}
+                        {!row.out_voucher_id && !row.in_voucher_id && <span className="text-muted-foreground">—</span>}
                       </div>
                     ) : row.open_sessions > 0 ? (
-                      <span className="font-bold text-amber-700">{tr("يجب انهاء الجرد للجلسة رقم - ")}{row.open_session_nos}</span>
+                      <span className="font-bold text-[#8a5a00] dark:text-[#e3b04b]">{tr("يجب انهاء الجرد للجلسة رقم - ")}{row.open_session_nos}</span>
                     ) : row.sessions > 0 ? (
-                      <span className="font-bold text-emerald-700">{tr("جاهز للاعتماد")}</span>
-                    ) : <span className="text-slate-400">{tr("لا توجد جلسات")}</span>}
+                      <span className="font-bold text-primary">{tr("جاهز للاعتماد")}</span>
+                    ) : <span className="text-muted-foreground">{tr("لا توجد جلسات")}</span>}
                   </td>
-                  <td className="p-3 text-end"><Button size="sm" variant="outline" className="rounded-lg" onClick={() => onOpen(row.id)}>{tr("فتح")}</Button></td>
+                  <td className="text-end"><Button size="sm" variant="outline" className="rounded-lg" onClick={() => onOpen(row.id)}>{tr("فتح")}</Button></td>
                 </tr>
               ))}
             </tbody>
@@ -206,25 +189,7 @@ function ApprovalDetail({ countId, onBack }: { countId: number; onBack: () => vo
   const RENDER_LIMIT = 500
   return (
     <div className="space-y-4" dir={appDir()}>
-      <div className="horizon-flat rounded-2xl bg-gradient-to-l from-emerald-700 via-emerald-600 to-teal-600 px-5 py-4 text-white shadow-lg">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-3">
-            <button type="button" onClick={onBack} className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25 hover:bg-white/25" aria-label={tr("رجوع")}>
-              <ArrowRight className="h-5 w-5" />
-            </button>
-            <div>
-              <h1 className="flex flex-wrap items-center gap-2 text-lg font-extrabold">
-                {tr("مطابقة جرد رقم ")}<span className="font-mono">{count.count_no}</span>
-                <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs ring-1 ring-white/25">{STATUS[count.status]?.label}</span>
-              </h1>
-              <p className="flex flex-wrap items-center gap-x-2 text-xs text-emerald-50/90">
-                {count.branch_name && <span className="inline-flex items-center gap-1"><Building2 className="h-3 w-3" />{count.branch_name}</span>}
-                <span className="inline-flex items-center gap-1"><Warehouse className="h-3 w-3" />{count.warehouse_name}</span>
-                <span>{tr("تاريخ القطع ")}{dateOnly(count.count_date)}</span>
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
+      <CountHead title={tr("مطابقة جرد رقم ")} count={count} onBack={onBack}>
             {editable && (
               <>
                 <HeaderButton icon={RefreshCw} label={tr("تحديث الدفترية")} disabled={busy} onClick={() => void run("refresh", {}, "أُعيد احتساب الكميات الدفترية بتاريخ القطع")} />
@@ -238,12 +203,10 @@ function ApprovalDetail({ countId, onBack }: { countId: number; onBack: () => vo
                 {count.in_voucher_id && <HeaderButton icon={Lock} label={tr("سند ادخال {0}", count.in_voucher_code)} onClick={() => openVoucher(count.in_voucher_id, 8)} />}
               </>
             )}
-          </div>
-        </div>
-      </div>
+      </CountHead>
 
       {editable && openSessions.length > 0 && (
-        <div className="flex items-start gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900">
+        <div className="flex items-start gap-2 border-s-2 border-current ps-3 text-sm font-bold text-[#8a5a00] dark:text-[#e3b04b]">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
           <div>{openSessions.map((session) => (
             <div key={session.id}>{tr("يجب انهاء الجرد للجلسة رقم - ")}{session.session_no}{session.user_name ? ` (${session.user_name})` : ""}</div>
@@ -252,24 +215,24 @@ function ApprovalDetail({ countId, onBack }: { countId: number; onBack: () => vo
       )}
 
       {/* الجلسات */}
-      <div className="overflow-hidden rounded-2xl border bg-white shadow-sm">
-        <div className="flex items-center gap-2 border-b bg-slate-50 px-4 py-2.5 text-sm font-bold text-slate-700"><Users className="h-4 w-4 text-emerald-600" />{tr("جلسات الجرد")}</div>
+      <div className="overflow-hidden rounded-2xl border bg-card">
+        <div className="px-4 py-2.5 text-sm font-bold">{tr("جلسات الجرد")}</div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] text-sm">
-            <thead className="text-slate-500">
-              <tr>{["رقم الجلسة", "المستخدم", "الحالة", "بدأت", "انتهت", "أسطر مجرودة", "إجمالي الكميات", ""].map((header) => <th key={header} className="p-2.5 text-start text-xs">{header}</th>)}</tr>
+          <table className="file-table w-full min-w-[820px] text-sm">
+            <thead>
+              <tr>{["رقم الجلسة", "المستخدم", "الحالة", "بدأت", "انتهت", "أسطر مجرودة", "إجمالي الكميات", ""].map((header) => <th key={header}>{header}</th>)}</tr>
             </thead>
             <tbody>
               {count.sessions.map((session) => (
-                <tr key={session.id} className={`border-t ${session.status === 3 ? "opacity-50" : ""}`}>
-                  <td className="p-2.5 font-mono font-bold">{session.session_no}</td>
-                  <td className="p-2.5">{session.user_name || "—"}</td>
-                  <td className="p-2.5"><span className={`rounded-full px-2 py-0.5 text-xs font-bold ${SESSION_STATUS[session.status]?.className}`}>{SESSION_STATUS[session.status]?.label}</span></td>
-                  <td className="p-2.5 font-mono text-xs" dir="ltr">{session.started_at ? String(session.started_at).slice(0, 16).replace("T", " ") : "—"}</td>
-                  <td className="p-2.5 font-mono text-xs" dir="ltr">{session.finished_at && session.status === 2 ? String(session.finished_at).slice(0, 16).replace("T", " ") : "—"}</td>
-                  <td className="p-2.5">{session.lines_counted}</td>
-                  <td className="p-2.5 tabular-nums">{qty(session.total_qty)}</td>
-                  <td className="whitespace-nowrap p-2.5 text-end">
+                <tr key={session.id} className={session.status === 3 ? "opacity-50" : ""}>
+                  <td className="tabular-nums font-bold">{session.session_no}</td>
+                  <td>{session.user_name || "—"}</td>
+                  <td><span className={`file-state ${SESSION_STATUS[session.status]?.className}`}>{SESSION_STATUS[session.status]?.label}</span></td>
+                  <td className="whitespace-nowrap tabular-nums text-xs"><span dir="ltr">{session.started_at ? String(session.started_at).slice(0, 16).replace("T", " ") : "—"}</span></td>
+                  <td className="whitespace-nowrap tabular-nums text-xs"><span dir="ltr">{session.finished_at && session.status === 2 ? String(session.finished_at).slice(0, 16).replace("T", " ") : "—"}</span></td>
+                  <td>{session.lines_counted}</td>
+                  <td className="tabular-nums">{qty(session.total_qty)}</td>
+                  <td className="whitespace-nowrap text-end">
                     {count.status === 1 && session.status === 1 && (
                       <Button size="sm" variant="outline" className="h-7 rounded-lg text-xs" disabled={busy}
                         onClick={() => setConfirm({ message: tr("إنهاء الجلسة رقم - {0} ({1}) نيابة عنه؟", session.session_no, session.user_name || "مستخدم"), run: () => void run("finish_session", { session_id: session.id }) })}>
@@ -282,7 +245,7 @@ function ApprovalDetail({ countId, onBack }: { countId: number; onBack: () => vo
                       </Button>
                     )}
                     {count.status === 1 && session.status !== 3 && (
-                      <Button size="sm" variant="outline" className="ms-1 h-7 rounded-lg text-xs text-rose-600" disabled={busy}
+                      <Button size="sm" variant="outline" className="ms-1 h-7 rounded-lg text-xs text-[#b42318] dark:text-[#f08a7e]" disabled={busy}
                         onClick={() => setConfirm({ message: tr("إلغاء الجلسة رقم - {0} وحذف كل كمياتها من الجرد؟", session.session_no), run: () => void run("cancel_session", { session_id: session.id }) })}>
                         <XCircle className="me-1 h-3.5 w-3.5" />{tr("إلغاء")}
                       </Button>
@@ -294,44 +257,44 @@ function ApprovalDetail({ countId, onBack }: { countId: number; onBack: () => vo
           </table>
           {!count.sessions.length && <div className="py-8 text-center text-sm text-muted-foreground">{tr("لم يُدخل أي مستخدم كميات بعد")}</div>}
         </div>
-        {count.status === 2 && <p className="border-t bg-slate-50 px-4 py-2 text-xs text-slate-500">{tr("الوثيقة منتهية — لتعديل الجلسات أعد فتح الجرد أولاً.")}</p>}
+        {count.status === 2 && <p className="px-4 py-2 text-xs text-muted-foreground">{tr("الوثيقة منتهية — لتعديل الجلسات أعد فتح الجرد أولاً.")}</p>}
       </div>
 
       {/* الملخص */}
-      <div className="grid gap-3 sm:grid-cols-4">
-        <SummaryCard label={tr("المجرود")} value={`${summary.counted}/${summary.total}`} />
-        <SummaryCard label={tr("زيادة ({0})", summary.surplusLines)} value={money(summary.surplusValue)} tone="text-emerald-700" />
-        <SummaryCard label={tr("عجز ({0})", summary.shortageLines)} value={money(summary.shortageValue)} tone="text-rose-700" />
-        <SummaryCard label={tr("صافي الفرق")} value={money(summary.surplusValue - summary.shortageValue)} tone={summary.surplusValue - summary.shortageValue < 0 ? "text-rose-700" : "text-emerald-700"} />
-      </div>
+      <VoucherStats stats={[
+        { label: tr("المجرود"), value: `${summary.counted}/${summary.total}` },
+        { label: tr("زيادة ({0})", summary.surplusLines), value: money(summary.surplusValue) },
+        { label: tr("عجز ({0})", summary.shortageLines), value: money(summary.shortageValue), danger: summary.shortageValue > 0 },
+        { label: tr("صافي الفرق"), value: money(summary.surplusValue - summary.shortageValue), danger: summary.surplusValue - summary.shortageValue < 0 },
+      ]} />
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[240px] flex-1">
-          <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={search} onChange={(event) => setSearch(event.target.value)} className="h-9 ps-9" placeholder={tr("بحث برقم أو اسم أو باركود الصنف أو الدفعة")} />
         </div>
         {([["difference", "بفروقات"], ["uncounted", "غير مجرود"], ["all", "الكل"]] as const).map(([value, label]) => (
           <button key={value} type="button" onClick={() => setFilter(value)}
-            className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${filter === value ? "bg-emerald-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>
+            className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${filter === value ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground ring-1 ring-border hover:text-primary"}`}>
             {label}
           </button>
         ))}
       </div>
 
-      <div className="overflow-hidden rounded-2xl border bg-white shadow-sm">
+      <div className="overflow-hidden rounded-2xl border bg-card">
         <div className="max-h-[58vh] overflow-auto">
-          <table className="w-full min-w-[1080px] text-sm">
-            <thead className="sticky top-0 z-[1] bg-emerald-100 text-emerald-950">
+          <table className="file-table w-full min-w-[1080px] text-sm">
+            <thead className="sticky top-0 z-[1]">
               <tr>
                 {["#", "رقم الصنف", "اسم الصنف / الدفعة", "الوحدة", "الدفترية", "تفصيل الجلسات", "إجمالي المجرود", "الفرق", "قيمة الفرق", "ملاحظات"].map((header) => (
-                  <th key={header} className="p-3 text-start">{header}</th>
+                  <th key={header}>{header}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {visible.slice(0, RENDER_LIMIT).map((line, index) => {
                 const diff = diffOf(line)
-                const diffClass = diff == null || Math.abs(diff) < 0.000001 ? "text-slate-400" : diff > 0 ? "font-bold text-emerald-700" : "font-bold text-rose-700"
+                const diffClass = diff == null || Math.abs(diff) < 0.000001 ? "text-muted-foreground" : diff > 0 ? "font-bold text-primary" : "font-bold text-[#b42318] dark:text-[#f08a7e]"
                 const label = lotLabel(line)
                 const serialParts = line.has_serial
                   ? Object.entries(line.serials.filter((serial) => serial.counted).reduce<Record<string, number>>((acc, serial) => {
@@ -341,27 +304,27 @@ function ApprovalDetail({ countId, onBack }: { countId: number; onBack: () => vo
                     }, {})).map(([session, n]) => `ج${session}: ${n}`).join(" + ")
                   : ""
                 return (
-                  <tr key={line.id} className="border-t align-top">
-                    <td className="p-3 text-xs text-slate-400">{index + 1}</td>
-                    <td className="p-3 font-mono text-xs text-slate-600">{line.product_code}</td>
-                    <td className="p-3">
+                  <tr key={line.id} className="align-top">
+                    <td className="text-xs text-muted-foreground">{index + 1}</td>
+                    <td className="tabular-nums text-xs">{line.product_code}</td>
+                    <td>
                       <div className="font-semibold">{line.product_name}</div>
-                      {(label || line.has_serial) && <div className="mt-0.5 text-[11px] text-slate-500">{line.has_serial ? tr("سيريال") : label}</div>}
+                      {(label || line.has_serial) && <div className="mt-0.5 text-[11px] text-muted-foreground">{line.has_serial ? tr("سيريال") : label}</div>}
                     </td>
-                    <td className="p-3 text-slate-600">{line.unit_name}</td>
-                    <td className="p-3 tabular-nums">{qty(line.system_qty)}</td>
-                    <td className="p-3 text-xs text-slate-600">{line.has_serial ? serialParts || "—" : line.parts.length ? partsLabel(line.parts) : "—"}</td>
-                    <td className="p-3 font-bold tabular-nums">{qty(line.counted_qty)}</td>
-                    <td className={`p-3 tabular-nums ${diffClass}`}>{diff == null ? "—" : `${diff > 0 ? "+" : ""}${qty(diff)}`}</td>
-                    <td className={`p-3 tabular-nums ${diffClass}`}>{diff == null ? "—" : money(diff * Number(line.unit_cost || 0))}</td>
-                    <td className="p-3 text-xs text-slate-500">{line.note || ""}</td>
+                    <td>{line.unit_name}</td>
+                    <td className="tabular-nums">{qty(line.system_qty)}</td>
+                    <td className="text-xs">{line.has_serial ? serialParts || "—" : line.parts.length ? partsLabel(line.parts) : "—"}</td>
+                    <td className="font-bold tabular-nums">{qty(line.counted_qty)}</td>
+                    <td className="tabular-nums"><bdi dir="ltr" className={diffClass}>{diff == null ? "—" : `${diff > 0 ? "+" : ""}${qty(diff)}`}</bdi></td>
+                    <td className="tabular-nums"><bdi dir="ltr" className={diffClass}>{diff == null ? "—" : money(diff * Number(line.unit_cost || 0))}</bdi></td>
+                    <td className="text-xs text-muted-foreground">{line.note || ""}</td>
                   </tr>
                 )
               })}
             </tbody>
           </table>
           {!visible.length && <div className="py-12 text-center text-muted-foreground">{tr("لا توجد أسطر مطابقة")}</div>}
-          {visible.length > RENDER_LIMIT && <div className="border-t bg-amber-50 py-2 text-center text-xs text-amber-800">{tr("يُعرض أول ")}{RENDER_LIMIT}{tr(" من ")}{visible.length}{tr(" — استخدم البحث للوصول لصنف")}</div>}
+          {visible.length > RENDER_LIMIT && <div className="border-t py-2 text-center text-xs text-[#8a5a00] dark:text-[#e3b04b]">{tr("يُعرض أول ")}{RENDER_LIMIT}{tr(" من ")}{visible.length}{tr(" — استخدم البحث للوصول لصنف")}</div>}
         </div>
       </div>
 
@@ -381,22 +344,3 @@ function ApprovalDetail({ countId, onBack }: { countId: number; onBack: () => vo
     </div>
   )
 }
-
-function SummaryCard({ label, value, tone = "" }: { label: string; value: string; tone?: string }) {
-  return (
-    <div className="rounded-2xl border bg-white p-4 text-center shadow-sm">
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className={`mt-1 text-xl font-extrabold tabular-nums ${tone}`}>{value}</p>
-    </div>
-  )
-}
-
-function HeaderButton({ icon: Icon, label, onClick, disabled, primary }: { icon: any; label: string; onClick: () => void; disabled?: boolean; primary?: boolean }) {
-  return (
-    <Button type="button" onClick={onClick} disabled={disabled}
-      className={primary ? "h-9 rounded-xl bg-white font-bold text-emerald-700 hover:bg-emerald-50" : "h-9 rounded-xl border border-white/30 bg-white/10 text-white hover:bg-white/20"}>
-      <Icon className="me-1.5 h-4 w-4" />{label}
-    </Button>
-  )
-}
-

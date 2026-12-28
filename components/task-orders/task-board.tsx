@@ -80,7 +80,7 @@ function compareTasks(a: TaskOpenTask, b: TaskOpenTask) {
 
 function taskState(t: TaskOpenTask): { label: string; tone: string; dot: string } {
   if (t.status === "completed") return { label: tr("منجزة"), tone: "text-emerald-700", dot: "bg-emerald-600" }
-  if (t.status === "in_progress") return { label: tr("قيد التنفيذ"), tone: "text-blue-700", dot: "bg-blue-600" }
+  if (t.status === "in_progress") return { label: tr("قيد التنفيذ"), tone: "text-foreground", dot: "bg-emerald-400" }
   if (t.status === "paused") {
     const reason = holdReasonLabel(t.hold_reason)
     if (t.is_blocked) return { label: reason ? tr("عائق: {0}", tr(reason)) : tr("عائق"), tone: "text-red-700", dot: "bg-red-600" }
@@ -737,7 +737,7 @@ export function TaskBoard() {
         type="button"
         onClick={() => openItem(t.order_item_id)}
         className={cn(
-          "flex w-full flex-col gap-1.5 rounded-xl border bg-white p-3 text-start shadow-sm transition hover:border-blue-300 hover:shadow-md dark:bg-slate-900",
+          "flex w-full flex-col gap-1.5 rounded-xl border bg-white p-3 text-start shadow-sm transition hover:border-emerald-300 hover:shadow-md dark:bg-slate-900",
           t.status === "paused" && t.is_blocked && "border-red-200",
           t.status === "completed" && "opacity-70",
         )}
@@ -756,7 +756,7 @@ export function TaskBoard() {
         {!selectedWorkflow && <div className="truncate text-[11px] text-slate-400">{t.step_label} · {t.workflow_name}</div>}
         {itemQty != null && doneQty != null && itemQty > 0 && t.status !== "completed" && (
           <div className="h-1.5 rounded-full bg-slate-100">
-            <div className="h-1.5 rounded-full bg-blue-600" style={{ width: `${Math.min(100, Math.round((doneQty / itemQty) * 100))}%` }} />
+            <div className="h-1.5 rounded-full bg-emerald-600" style={{ width: `${Math.min(100, Math.round((doneQty / itemQty) * 100))}%` }} />
           </div>
         )}
         <div className="flex items-center justify-between gap-2 pt-0.5">
@@ -775,7 +775,7 @@ export function TaskBoard() {
               <span className="font-mono text-[11px] text-slate-500">{formatDuration(liveSecondsOf(t))}</span>
             )}
             <Avatar className="h-6 w-6">
-              <AvatarFallback className="bg-indigo-100 text-[10px] font-bold text-indigo-800" title={t.claimed_by_name || tr("غير مسند")}>
+              <AvatarFallback className="bg-emerald-100 text-[10px] font-bold text-emerald-800" title={t.claimed_by_name || tr("غير مسند")}>
                 {t.claimed_by_name ? initials(t.claimed_by_name) : "—"}
               </AvatarFallback>
             </Avatar>
@@ -787,7 +787,7 @@ export function TaskBoard() {
 
   const kpiCards = [
     { key: "pending", label: tr("بانتظار الاستلام"), value: kpi.pending, hint: tr("في نطاق العرض"), tone: "text-slate-800 dark:text-slate-100", onClick: undefined as undefined | (() => void), active: false },
-    { key: "running", label: tr("قيد التنفيذ"), value: kpi.running, hint: tr("العداد يعمل"), tone: "text-blue-700", onClick: undefined, active: false },
+    { key: "running", label: tr("قيد التنفيذ"), value: kpi.running, hint: tr("العداد يعمل"), tone: "text-emerald-700", onClick: undefined, active: false },
     { key: "paused", label: tr("متوقفة أو عليها عائق"), value: kpi.paused, hint: tr("عوائق: {0}", kpi.blocked), tone: "text-amber-700", onClick: undefined, active: false },
     {
       key: "overdue",
@@ -840,7 +840,7 @@ export function TaskBoard() {
               onClick={() => setScope(option.value)}
               className={cn(
                 "h-8 rounded-md px-3 text-xs font-semibold transition",
-                scope === option.value ? "bg-white text-blue-700 shadow-sm dark:bg-slate-900" : "text-slate-600 hover:text-slate-900 dark:text-slate-300",
+                scope === option.value ? "bg-white text-emerald-700 shadow-sm dark:bg-slate-900" : "text-slate-600 hover:text-slate-900 dark:text-slate-300",
               )}
             >
               {option.label}
@@ -929,10 +929,10 @@ export function TaskBoard() {
           )
           const className = cn(
             "flex flex-col gap-0.5 rounded-xl border bg-white px-4 py-3 text-start dark:bg-slate-900",
-            card.active && "border-blue-300 ring-2 ring-blue-100",
+            card.active && "border-emerald-300 ring-2 ring-emerald-100",
           )
           return card.onClick ? (
-            <button key={card.key} type="button" onClick={card.onClick} className={cn(className, "transition hover:border-blue-200")}>
+            <button key={card.key} type="button" onClick={card.onClick} className={cn(className, "transition hover:border-emerald-200")}>
               {body}
             </button>
           ) : (
@@ -954,8 +954,8 @@ export function TaskBoard() {
             const itemQty = qtyNumber(t.item_qty)
             const doneQty = qtyNumber(t.done_qty)
             return (
-              <div key={t.id} className="flex flex-col gap-2 rounded-xl border border-blue-200 bg-blue-50/70 p-3 dark:border-blue-900 dark:bg-blue-950/30">
-                <div className="flex items-center justify-between text-xs text-blue-900 dark:text-blue-200">
+              <div key={t.id} className="flex flex-col gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900 dark:bg-emerald-950/30">
+                <div className="flex items-center justify-between text-xs text-emerald-900 dark:text-emerald-200">
                   <span>{tr("أعمل عليها الآن")}</span>
                   <span className="font-mono font-bold">{formatDuration(liveSecondsOf(t))}</span>
                 </div>
@@ -983,8 +983,8 @@ export function TaskBoard() {
                   </div>
                 )}
                 {itemQty != null && doneQty != null && itemQty > 0 && (
-                  <div className="h-1.5 rounded-full bg-blue-100">
-                    <div className="h-1.5 rounded-full bg-blue-600" style={{ width: `${Math.min(100, Math.round((doneQty / itemQty) * 100))}%` }} />
+                  <div className="h-1.5 rounded-full bg-emerald-100">
+                    <div className="h-1.5 rounded-full bg-emerald-600" style={{ width: `${Math.min(100, Math.round((doneQty / itemQty) * 100))}%` }} />
                   </div>
                 )}
                 <div className="flex flex-wrap gap-1.5">
@@ -1037,7 +1037,7 @@ export function TaskBoard() {
                     sla && <span className={cn("text-xs font-semibold", sla.overdue ? "text-red-700" : "text-emerald-700")}>{sla.label}</span>
                   )}
                 </button>
-                <Button size="sm" variant="outline" className="shrink-0 border-blue-300 text-blue-700" disabled={actionBusy} onClick={() => startFromQueue(t)}>
+                <Button size="sm" variant="outline" className="shrink-0 border-emerald-300 text-emerald-700" disabled={actionBusy} onClick={() => startFromQueue(t)}>
                   {isOrderLevelTask(t) ? tr("فتح") : isMinePaused ? tr("استئناف") : tr("استلام")}
                 </Button>
               </div>
@@ -1049,7 +1049,7 @@ export function TaskBoard() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-bold">{selectedWorkflow ? tr("مراحل سير العمل") : tr("الأقسام")}</h2>
             <div className="flex flex-wrap gap-3 text-[11px] text-slate-500">
-              <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-blue-600" />{tr("قيد التنفيذ")}</span>
+              <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-emerald-400" />{tr("قيد التنفيذ")}</span>
               <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-amber-500" />{tr("متوقفة")}</span>
               <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-red-600" />{tr("عائق")}</span>
               <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-slate-400" />{tr("بانتظار الاستلام")}</span>
@@ -1113,17 +1113,17 @@ export function TaskBoard() {
             </div>
           ) : (
             <>
-              <DialogHeader className="space-y-0 rounded-t-2xl bg-gradient-to-l from-emerald-700 via-emerald-600 to-teal-600 px-5 py-4 text-white">
-                <DialogTitle className="flex flex-wrap items-center gap-2 text-white">
-                  <span className="rounded-md bg-white/15 px-2 py-0.5 font-mono text-xs">{detailItem.item_code}</span>
-                  <span className="text-lg font-extrabold">{detailItem.title}</span>
+              <DialogHeader className="space-y-0 rounded-t-2xl px-5 py-4 border-b bg-card text-card-foreground">
+                <DialogTitle className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs">{detailItem.item_code}</span>
+                  <span className="text-lg font-bold">{detailItem.title}</span>
                 </DialogTitle>
                 <div className="flex flex-wrap items-center gap-1.5 pt-2">
-                  <Badge className="border-0 bg-white/90 text-emerald-800">
+                  <Badge className="border-0 bg-muted text-emerald-800">
                     {detailItem.status === "completed" ? tr("مكتمل") : detailItem.status === "cancelled" ? tr("ملغى") : tr("جارٍ بسير العمل")}
                   </Badge>
                   <Badge className={cn("border", PRIORITY_BADGE_CLASS[detailItem.priority])}>{PRIORITY_LABELS[detailItem.priority] || detailItem.priority}</Badge>
-                  {detailItem.qty != null && <Badge className="border-0 bg-white/15 text-white">{tr("الكمية: ")}{Number(detailItem.qty)}</Badge>}
+                  {detailItem.qty != null && <Badge className="border-0 bg-muted">{tr("الكمية: ")}{Number(detailItem.qty)}</Badge>}
                 </div>
               </DialogHeader>
 
@@ -1204,7 +1204,7 @@ export function TaskBoard() {
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="gap-1 text-blue-600"
+                            className="gap-1 text-emerald-600"
                             disabled={actionBusy}
                             onClick={() => setForceCloseInstanceId(activeSpecialInstance.id)}
                           >
@@ -1319,7 +1319,7 @@ export function TaskBoard() {
                             {canTransfer && <Button
                               size="sm"
                               variant="ghost"
-                              className="gap-1 text-indigo-600"
+                              className="gap-1 text-emerald-600"
                               disabled={actionBusy}
                               onClick={() => setTransferringInstanceId(instance.id)}
                             >
@@ -1328,7 +1328,7 @@ export function TaskBoard() {
                             {canForce && <Button
                               size="sm"
                               variant="ghost"
-                              className="gap-1 text-blue-600"
+                              className="gap-1 text-emerald-600"
                               disabled={actionBusy}
                               onClick={() => openNoteDialog(instance.id, "force_complete", tr("إنهاء إجباري"))}
                             >
@@ -1392,7 +1392,7 @@ export function TaskBoard() {
                         )}
 
                         {transferringInstanceId === instance.id && (
-                          <div className="space-y-2 rounded-md border border-indigo-200 bg-indigo-50 p-2">
+                          <div className="space-y-2 rounded-md border border-emerald-200 bg-emerald-50 p-2">
                             <div className="grid grid-cols-2 gap-2">
                               <div className="invoice-currency-dropdown-wrap">
                                 <PrimeDropdown
@@ -1523,7 +1523,7 @@ export function TaskBoard() {
                     holdReason === r.code
                       ? r.blocking
                         ? "border-red-300 bg-red-50 text-red-700"
-                        : "border-blue-300 bg-blue-50 text-blue-700"
+                        : "border-emerald-300 bg-emerald-50 text-emerald-700"
                       : "border-slate-200 text-slate-600 hover:bg-slate-50",
                   )}
                 >

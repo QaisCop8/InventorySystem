@@ -2,7 +2,7 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Columns3, Download, FileSpreadsheet, Loader2, RefreshCw, Trash2, Upload, XCircle } from "lucide-react"
+import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Columns3, Download, Loader2, RefreshCw, Trash2, Upload, XCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
@@ -439,25 +439,24 @@ export function ExcelImportWizard<Ctx>({ open, onOpenChange, config, onImported 
       <Dialog open={open} onOpenChange={(value) => { if (!importing) onOpenChange(value) }}>
         <DialogContent className="z-[3001] flex h-[92vh] w-[min(1280px,calc(100vw-1rem))] max-w-none flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()} onPointerDownOutside={(event) => event.preventDefault()}>
           {/* الرأس + مؤشر الخطوات */}
-          <div className="shrink-0 bg-gradient-to-l from-emerald-700 to-teal-600 px-5 pt-4 text-white">
+          <div className="shrink-0 px-5 pt-4 border-b bg-card text-card-foreground">
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15"><FileSpreadsheet className="h-5 w-5" /></span>
               <div className="min-w-0 text-start">
                 <DialogTitle className="text-base font-bold">{config.title}</DialogTitle>
-                <DialogDescription className="truncate text-xs text-emerald-50">{config.description || tr("استيراد من ملف Excel مع مطابقة الأعمدة ومراجعة الأخطاء قبل الحفظ")}{fileName ? ` — ${fileName}` : ""}</DialogDescription>
+                <DialogDescription className="truncate text-xs text-muted-foreground">{config.description || tr("استيراد من ملف Excel مع مطابقة الأعمدة ومراجعة الأخطاء قبل الحفظ")}{fileName ? ` — ${fileName}` : ""}</DialogDescription>
               </div>
             </div>
             <div className="mt-3 flex gap-1 overflow-x-auto pb-0">
               {STEPS.map((item, index) => (
-                <div key={item.key} className={`flex min-w-max items-center gap-2 rounded-t-lg px-3 py-2 text-xs font-semibold ${index === stepIndex ? "bg-white text-emerald-800" : index < stepIndex ? "text-white" : "text-emerald-100/70"}`}>
-                  <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] ${index === stepIndex ? "bg-emerald-600 text-white" : index < stepIndex ? "bg-white/25" : "bg-white/10"}`}>{index < stepIndex ? "✓" : index + 1}</span>
+                <div key={item.key} className={`flex min-w-max items-center gap-2 rounded-t-lg px-3 py-2 text-xs font-semibold ${index === stepIndex ? "bg-primary/12 text-primary" : index < stepIndex ? "text-foreground" : "text-muted-foreground"}`}>
+                  <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] ${index === stepIndex ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{index < stepIndex ? "✓" : index + 1}</span>
                   {item.label}
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto bg-white p-4 text-sm">
+          <div className="min-h-0 flex-1 overflow-y-auto bg-card p-4 text-sm">
             <Messages innerRef={messagesRef} />
             {error && <p className="mb-3 flex items-center gap-2 rounded-lg bg-red-50 px-3 py-2 font-semibold text-red-700"><AlertTriangle className="h-4 w-4 shrink-0" />{error}</p>}
 
@@ -627,8 +626,8 @@ export function ExcelImportWizard<Ctx>({ open, onOpenChange, config, onImported 
             </div>
             <div className="flex gap-2">
               {importing ? <Button variant="outline" onClick={() => abortRef.current?.abort()}>{tr("إيقاف")}</Button> : <Button variant="outline" onClick={() => onOpenChange(false)}>{tr("إغلاق")}</Button>}
-              {step === "mapping" && <Button disabled={busy || missingRequired.length > 0} onClick={() => void buildRows()} className="bg-emerald-600 hover:bg-emerald-700">{busy ? <Loader2 className="me-1 h-4 w-4 animate-spin" /> : null}{tr("التالي: مراجعة البيانات")}<ArrowLeft className="ms-1 h-4 w-4" /></Button>}
-              {step === "review" && <Button disabled={busy || validating || blocked || !validRows.length} onClick={() => void startImport()} className="bg-emerald-600 hover:bg-emerald-700"><Upload className="me-1 h-4 w-4" />{config.importButtonLabel || tr("استيراد")} {validRows.length}{tr(" سطر")}{errorCount ? tr(" (تخطي {0} بها أخطاء)", errorCount) : ""}</Button>}
+              {step === "mapping" && <Button disabled={busy || missingRequired.length > 0} onClick={() => void buildRows()}>{busy ? <Loader2 className="me-1 h-4 w-4 animate-spin" /> : null}{tr("التالي: مراجعة البيانات")}<ArrowLeft className="ms-1 h-4 w-4" /></Button>}
+              {step === "review" && <Button disabled={busy || validating || blocked || !validRows.length} onClick={() => void startImport()}><Upload className="me-1 h-4 w-4" />{config.importButtonLabel || tr("استيراد")} {validRows.length}{tr(" سطر")}{errorCount ? tr(" (تخطي {0} بها أخطاء)", errorCount) : ""}</Button>}
             </div>
           </div>
         </DialogContent>

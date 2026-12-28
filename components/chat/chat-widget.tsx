@@ -119,7 +119,7 @@ export function ChatWidget() {
     return (
       <button type="button" onClick={() => updatePrefs({ hidden: false })} title={tr("إظهار الدردشة")} aria-label={tr("إظهار الدردشة")}
         style={{ top: y + 6, ...(onLeft ? { left: 0 } : { right: 0 }) }}
-        className={cn("fixed z-[9998] flex h-11 w-4 items-center justify-center bg-gradient-to-b from-emerald-500 to-teal-600 text-white opacity-70 shadow-md transition-[width,opacity] hover:w-7 hover:opacity-100 print:hidden", onLeft ? "rounded-e-xl" : "rounded-s-xl")}>
+        className={cn("fixed z-[9998] flex h-11 w-4 items-center justify-center bg-emerald-600 text-white opacity-70 shadow-md transition-[width,opacity] hover:w-7 hover:opacity-100 print:hidden", onLeft ? "rounded-e-xl" : "rounded-s-xl")}>
         <MessagesSquare className="h-3.5 w-3.5 shrink-0" />
         {chat.unreadTotal > 0 && <span className="absolute -top-1 h-3 w-3 rounded-full bg-rose-500 ring-2 ring-white" />}
       </button>
@@ -131,33 +131,32 @@ export function ChatWidget() {
       {open && (
         <div style={{ height: panelHeight, ...(below ? { top: BUBBLE + 12 } : { bottom: BUBBLE + 12 }), ...(onLeft ? { left: 0 } : { right: 0 }) }}
           className="absolute flex w-[min(23rem,calc(100vw-2rem))] animate-in fade-in zoom-in-95 flex-col overflow-hidden rounded-3xl bg-white shadow-[0_24px_60px_-20px_rgba(15,60,50,.45)] ring-1 ring-slate-900/10 duration-150 dark:bg-slate-900 dark:ring-white/10">
-          <header className="flex shrink-0 items-center gap-3 bg-gradient-to-l from-emerald-600 to-teal-600 px-4 py-3 text-white">
+          <header className="flex shrink-0 items-center gap-3 px-4 py-3 border-b bg-card text-card-foreground">
             {active ? (
               <>
-                <button type="button" onClick={chat.closeConversation} aria-label={tr("رجوع")} className="-ms-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-white/15">
+                <button type="button" onClick={chat.closeConversation} aria-label={tr("رجوع")} className="-ms-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-muted">
                   <ArrowRight className="h-4 w-4" />
                 </button>
                 <ChatAvatar name={active.full_name} size="sm" />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-bold">{active.full_name}</div>
-                  <div className="truncate text-[11px] text-emerald-50/90">
+                  <div className="truncate text-[11px] text-muted-foreground">
                     {presenceLabel(active.online, active.last_seen_at)}{active.branch_name ? ` · ${active.branch_name}` : ""}
                   </div>
                 </div>
               </>
             ) : (
               <>
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15"><MessagesSquare className="h-5 w-5" /></span>
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-bold">{tr("الدردشة الداخلية")}</div>
-                  <div className="text-[11px] text-emerald-50/90">{onlineCount ? tr("{0} متصل الآن", onlineCount) : tr("تواصل مع زملائك في الشركة")}</div>
+                  <div className="text-[11px] text-muted-foreground">{onlineCount ? tr("{0} متصل الآن", onlineCount) : tr("تواصل مع زملائك في الشركة")}</div>
                 </div>
               </>
             )}
-            <button type="button" onClick={() => { setOpen(false); updatePrefs({ hidden: true }) }} title={tr("إخفاء الفقاعة")} aria-label={tr("إخفاء الفقاعة")} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-white/15">
+            <button type="button" onClick={() => { setOpen(false); updatePrefs({ hidden: true }) }} title={tr("إخفاء الفقاعة")} aria-label={tr("إخفاء الفقاعة")} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-muted">
               <EyeOff className="h-4 w-4" />
             </button>
-            <button type="button" onClick={() => setOpen(false)} aria-label={tr("إغلاق")} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-white/15">
+            <button type="button" onClick={() => setOpen(false)} aria-label={tr("إغلاق")} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-muted">
               <X className="h-4 w-4" />
             </button>
           </header>
@@ -180,9 +179,9 @@ export function ChatWidget() {
         title={tr("اسحب لتغيير المكان")}
         aria-label={open ? tr("إغلاق الدردشة") : tr("فتح الدردشة")}
         className={cn(
-          "relative flex h-14 w-14 touch-none select-none items-center justify-center rounded-full text-white shadow-[0_12px_30px_-8px_rgba(5,150,105,.7)] transition-transform",
+          "relative flex h-14 w-14 touch-none select-none items-center justify-center rounded-full text-white shadow-lg transition-transform",
           dragging ? "scale-110 cursor-grabbing" : "cursor-grab hover:scale-105 active:scale-95",
-          "bg-gradient-to-br from-emerald-500 to-teal-600",
+          "bg-emerald-600",
         )}
       >
         {open ? <X className="h-6 w-6" /> : <MessagesSquare className="h-6 w-6" />}

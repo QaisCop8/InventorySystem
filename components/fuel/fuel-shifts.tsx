@@ -238,7 +238,7 @@ export default function FuelShifts() {
                 <td className={num}><span dir="ltr">{isOpenShift(row) ? "—" : qty(row.counter_quantity)}</span></td>
                 <td className="px-3 py-2 text-center"><ShiftStatus status={row.status} pending={isPendingShift(row)} /></td>
                 <td className="px-3 py-2"><div className="flex justify-end gap-1">
-                  {isOpenShift(row) && canClose && <Button size="sm" onClick={() => void showShift(row)} className="h-8 bg-gradient-to-l from-teal-600 to-emerald-600"><Lock className="me-1 h-3.5 w-3.5" />{tr("إغلاق")}</Button>}
+                  {isOpenShift(row) && canClose && <Button size="sm" onClick={() => void showShift(row)} className="h-8"><Lock className="me-1 h-3.5 w-3.5" />{tr("إغلاق")}</Button>}
                   {(!isOpenShift(row) || !canClose) && <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => void showShift(row)} title={tr("عرض")}><Eye className="h-4 w-4" /></Button>}
                   {(Number(row.status) === 2 || isPendingShift(row)) && canClose && <Button size="icon" variant="ghost" className="h-8 w-8 text-amber-700" onClick={() => void reopen(row)} title={tr("إعادة فتح")}><LockOpen className="h-4 w-4" /></Button>}
                   {isOpenShift(row) && canDelete && !row.sales_count && <Button size="icon" variant="ghost" className="h-8 w-8 text-rose-600" onClick={() => void remove(row)} title={tr("حذف")}><Trash2 className="h-4 w-4" /></Button>}

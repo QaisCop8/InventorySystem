@@ -25,10 +25,10 @@ const today = () => new Date().toISOString().slice(0, 10)
 const errorText = async (response: Response, fallback: string) => String((await response.json().catch(() => ({})))?.error || fallback)
 const STATUS: Record<string, { label: string; tone: string }> = {
   draft: { label: "مسودة", tone: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200" },
-  submitted: { label: "مُقدَّم للاعتماد", tone: "bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-200" },
+  submitted: { label: "مُقدَّم للاعتماد", tone: "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200" },
   approved: { label: "معتمد", tone: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200" },
   rejected: { label: "مرفوض", tone: "bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-200" },
-  ordered: { label: "صدرت طلبياته", tone: "bg-violet-100 text-violet-800 dark:bg-violet-950/50 dark:text-violet-200" },
+  ordered: { label: "صدرت طلبياته", tone: "bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-100" },
   closed: { label: "مغلق", tone: "bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200" },
   cancelled: { label: "ملغى", tone: "bg-rose-50 text-rose-600 dark:bg-rose-950/30 dark:text-rose-300" },
 }
@@ -294,7 +294,7 @@ export default function PurchaseRequests() {
                     {!quotable && <p className="text-sm text-muted-foreground">{tr("تُسجَّل عروض الموردين بعد اعتماد الطلب")}</p>}
                     {quotable && canQuoteCreate && !quote && <Button size="sm" variant="outline" onClick={() => startQuote()}><Plus className="h-4 w-4" />{tr("إضافة عرض مورد")}</Button>}
                     {quote && (
-                      <div className="space-y-2 rounded-xl border-2 border-sky-300 bg-sky-50/50 p-3 dark:border-sky-800 dark:bg-sky-950/20">
+                      <div className="space-y-2 rounded-xl border-2 border-emerald-300 bg-emerald-50/50 p-3 dark:border-emerald-800 dark:bg-emerald-950/20">
                         <div className="grid gap-2 md:grid-cols-[2fr_1fr_1fr_1fr_1fr_2fr]">
                           <AutoCompleteAccount label={tr("المورد *")} value={quote.supplier_account_id} valueMode="id" onValueChange={(value: string) => setQuote({ ...quote, supplier_account_id: str(value) })}
                             leafOnly showCostCenterButton={false} showCostCenterDialog={false} requiredTypeValues={[2, 3, 5]} searchAllowedTypeValues={[2, 3, 5]} />
@@ -373,7 +373,7 @@ export default function PurchaseRequests() {
                                         <td key={q.id} className="px-2 py-1">
                                           <button type="button" disabled={!canAward || !quotable || !!busy} onClick={() => void award(Number(line.id), isAwarded ? null : Number(offer.id))}
                                             title={isAwarded ? tr("إلغاء الترسية") : tr("ترسية هذا السطر على المورد")}
-                                            className={`w-full rounded-lg border px-2 py-1 text-start disabled:cursor-default ${isAwarded ? "border-violet-500 bg-violet-100 font-bold text-violet-900 dark:bg-violet-900/40 dark:text-violet-100" : isBest ? "border-emerald-400 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100" : "bg-background"}`}>
+                                            className={`w-full rounded-lg border px-2 py-1 text-start disabled:cursor-default ${isAwarded ? "border-emerald-500 bg-emerald-100 font-bold text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-100" : isBest ? "border-emerald-400 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100" : "bg-background"}`}>
                                             {money(offer.unit_price)}{isAwarded && <Award className="ms-1 inline h-3.5 w-3.5" />}
                                             <span className="block text-[11px] font-normal text-muted-foreground">
                                               {offer.quantity != null ? `${tr("كمية")} ${qty(offer.quantity)} · ` : ""}{offer.lead_days ?? q.lead_days ?? "—"} {tr("يوم")}

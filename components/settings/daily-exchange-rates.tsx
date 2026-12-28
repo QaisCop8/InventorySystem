@@ -4,7 +4,7 @@ import { tr, appDir } from "@/lib/i18n"
 import { useEffect, useRef, useState } from "react"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
-import { ArrowLeftRight, CalendarDays, Coins, Loader2, Save, X } from "lucide-react"
+import { ArrowLeftRight, CalendarDays, Loader2, Save, X } from "lucide-react"
 import { useWorkspaceTabActive } from "@/contexts/workspace-tab-context"
 import { readExchangeRateAccess } from "@/lib/exchange-rate-permissions-client"
 
@@ -198,18 +198,16 @@ export function DailyExchangeRatesDialog({ open, onOpenChange, onSaved }: DailyE
         onInteractOutside={(event) => event.preventDefault()}
       >
         {/* الرأس */}
-        <div className="relative overflow-hidden bg-gradient-to-l from-emerald-600 via-teal-600 to-cyan-700 px-5 py-4 text-white sm:px-6">
-          <div className="pointer-events-none absolute -end-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
+        <div className="px-5 py-4 sm:px-6 border-b bg-card text-card-foreground">
           <div className="relative flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/15 ring-1 ring-white/25"><Coins className="h-6 w-6" /></span>
               <div>
-                <DialogTitle className="text-lg font-bold text-white">{tr("أسعار الصرف اليومية")}</DialogTitle>
-                <DialogDescription className="text-xs text-white/80">{tr("حدّث أسعار العملات لهذا اليوم — العملة الرئيسية ثابتة بقيمة 1")}</DialogDescription>
+                <DialogTitle className="text-lg font-bold">{tr("أسعار الصرف اليومية")}</DialogTitle>
+                <DialogDescription className="text-xs text-muted-foreground">{tr("حدّث أسعار العملات لهذا اليوم — العملة الرئيسية ثابتة بقيمة 1")}</DialogDescription>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <label className="flex items-center gap-2 rounded-xl bg-white/15 px-3 py-1.5 ring-1 ring-white/25 focus-within:bg-white/25">
+              <label className="flex items-center gap-2 rounded-xl bg-muted px-3 py-1.5 ring-1 ring-border focus-within:bg-muted">
                 <CalendarDays className="h-4 w-4 shrink-0" />
                 <span className="sr-only">{tr("أسعار الصرف بتاريخ")}</span>
                 <input
@@ -218,10 +216,10 @@ export function DailyExchangeRatesDialog({ open, onOpenChange, onSaved }: DailyE
                   value={rateDate}
                   max={today}
                   onChange={(e) => setRateDate(e.target.value || today)}
-                  className="bg-transparent text-sm font-semibold text-white outline-none [color-scheme:dark]"
+                  className="bg-transparent text-sm font-semibold outline-none"
                 />
               </label>
-              <button type="button" onClick={handleClose} disabled={saving} aria-label={tr("إغلاق")} className="grid h-9 w-9 place-items-center rounded-xl bg-white/15 ring-1 ring-white/25 transition hover:bg-white/25 disabled:opacity-50">
+              <button type="button" onClick={handleClose} disabled={saving} aria-label={tr("إغلاق")} className="grid h-9 w-9 place-items-center rounded-xl bg-muted ring-1 ring-border transition hover:bg-muted disabled:opacity-50">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -257,7 +255,7 @@ export function DailyExchangeRatesDialog({ open, onOpenChange, onSaved }: DailyE
             <div key={row.currency_id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition focus-within:border-emerald-300 focus-within:shadow-md dark:border-slate-700 dark:bg-slate-950">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-3">
-                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 font-mono text-xs font-black text-white shadow-sm">{row.currency_code}</span>
+                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-muted text-xs font-bold">{row.currency_code}</span>
                   <div>
                     <b className="block text-sm text-slate-900 dark:text-slate-100">{row.currency_name}</b>
                     <small className="text-xs text-slate-500">{row.currency_code}</small>
@@ -297,7 +295,7 @@ export function DailyExchangeRatesDialog({ open, onOpenChange, onSaved }: DailyE
         <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:justify-between sm:px-6 dark:border-slate-800 dark:bg-slate-950">
           <span className="hidden text-xs text-slate-500 sm:block">{tr("Enter للانتقال بين الحقول · F3 للحفظ")}</span>
           <div className="flex w-full gap-2 sm:w-auto">
-            <Button id="daily-rates-save" onClick={handleSave} disabled={saving || loading || rows.length === 0 || !canSave} className="h-11 flex-1 rounded-xl bg-emerald-600 font-bold hover:bg-emerald-700 sm:h-10 sm:w-32 sm:flex-none">
+            <Button id="daily-rates-save" onClick={handleSave} disabled={saving || loading || rows.length === 0 || !canSave} className="h-11 flex-1 rounded-xl font-bold sm:h-10 sm:w-32 sm:flex-none">
               {saving ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Save className="me-2 h-4 w-4" />}
               {tr("حفظ")}
             </Button>

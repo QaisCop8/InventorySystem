@@ -377,12 +377,12 @@ export function SalesOrders({ isPurchase }: OrdersProps) {
       sentPartially: {
         label: tr("مرسلة جزئيا"),
         variant: "secondary",
-        className: "bg-blue-100 text-blue-800 border-blue-200",
+        className: "bg-amber-100 text-amber-800 border-amber-200",
       },
       sent: {
         label: tr("مرسلة كليا"),
         variant: "secondary",
-        className: "bg-blue-100 text-blue-800 border-blue-200",
+        className: "bg-slate-200 text-slate-800 border-slate-300",
       },
     }
     let status_name = ''
@@ -435,7 +435,7 @@ export function SalesOrders({ isPurchase }: OrdersProps) {
   const getWorkflowStatusBadge = (status: string) => {
     const statusConfig = {
       "في الانتظار": { className: "bg-gray-100 text-gray-800 border-gray-200" },
-      "قيد المراجعة": { className: "bg-blue-100 text-blue-800 border-blue-200" },
+      "قيد المراجعة": { className: "bg-slate-100 text-slate-800 border-slate-200" },
       "تم الموافقة": { className: "bg-green-100 text-green-800 border-green-200" },
       مرفوض: { className: "bg-red-100 text-red-800 border-red-200" },
     }
@@ -467,9 +467,9 @@ export function SalesOrders({ isPurchase }: OrdersProps) {
 
   const getOrderSourceBadge = (source: string) => {
     const sourceConfig = {
-      manual: { label: tr("إدخال يدوي"), className: "bg-blue-100 text-blue-800 border-blue-200" },
+      manual: { label: tr("إدخال يدوي"), className: "bg-slate-100 text-slate-800 border-slate-200" },
       customer_portal: { label: tr("من العملاء"), className: "bg-green-100 text-green-800 border-green-200" },
-      api_import: { label: tr("استيراد API"), className: "bg-purple-100 text-purple-800 border-purple-200" },
+      api_import: { label: tr("استيراد API"), className: "bg-slate-200 text-slate-800 border-slate-300" },
     }
 
     const config = sourceConfig[source as keyof typeof sourceConfig] || {

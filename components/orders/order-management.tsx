@@ -94,12 +94,12 @@ export const OrderManagement: React.FC = () => {
       sentPartially: {
         label: tr("مرسلة جزئيا"),
         variant: "secondary",
-        className: "bg-blue-100 text-blue-800 border-blue-200",
+        className: "bg-amber-100 text-amber-800 border-amber-200",
       },
       sent: {
         label: tr("مرسلة كليا"),
         variant: "secondary",
-        className: "bg-blue-100 text-blue-800 border-blue-200",
+        className: "bg-slate-200 text-slate-800 border-slate-300",
       },
     };
     let status_name = "";
@@ -485,19 +485,19 @@ export const OrderManagement: React.FC = () => {
             {/* Buttons */}
             <div className="flex gap-2 lg:col-span-2">
               <Button
-                className="bg-blue-500 text-white"
+                className="bg-emerald-500 text-white"
                 onClick={fetchSalesOrders}
               >
                 {tr("بحث")}
               </Button>
-              <Button className="bg-blue-500 text-white" onClick={async () => {
+              <Button className="bg-emerald-500 text-white" onClick={async () => {
                 if ((await confirmYesNo(tr("هل أنت متأكد من تجهيز كل الطلبيات؟")))) {
                   handleUpdateAllStatus(1);
                 }
               }}>
                 {tr("تجهيز الكل")}
               </Button>
-              <Button className="bg-blue-500 text-white" onClick={() => {
+              <Button className="bg-emerald-500 text-white" onClick={() => {
                 if (selectedOrders.size === 0) {
                   setErrorMessage(tr("يجب تحديد طلبية واحدة على الاقل"));
                   return;
@@ -604,7 +604,7 @@ export const OrderManagement: React.FC = () => {
                           title={tr("تغيير حالة الطلبية الى مسلم")}
                           variant="outline"
                           size="sm"
-                          className="border-blue-600 text-blue-600 hover:bg-blue-50 hover:text-blue-700"
+                          className="border-emerald-600 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
                           onClick={() => {
                             setPendingOrder(order);
                             setReceivedByPopupVisible(true);

@@ -121,7 +121,7 @@ function cell(column: Column, row: Record<string, any>, maxRevenue: number) {
       return (
         <span className="inline-flex flex-col items-end gap-1">
           <span dir="ltr" className="font-mono">{money(value)}</span>
-          {share !== null && <span className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100"><span className="block h-full rounded-full bg-gradient-to-l from-emerald-500 to-cyan-500" style={{ width: `${share}%` }} /></span>}
+          {share !== null && <span className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100"><span className="block h-full rounded-full bg-primary" style={{ width: `${share}%` }} /></span>}
         </span>
       )
     }
@@ -217,7 +217,7 @@ export function RestaurantReport({ view }: { view: View }) {
           <ReportMultiChoice label={tr("النادل/المستخدم")} options={meta.users} selected={filters.userIds as any} onChange={(userIds: any) => setFilters({ ...filters, userIds })} placeholder={tr("الكل")} />
         </div>
         <div className="mt-4 flex justify-end">
-          <Button data-report-apply onClick={() => void run()} disabled={loading} className="min-w-36 rounded-xl bg-gradient-to-l from-teal-600 to-emerald-600"><Search className="me-2 h-4 w-4" />{tr("عرض النتائج")}</Button>
+          <Button data-report-apply onClick={() => void run()} disabled={loading} className="min-w-36 rounded-xl"><Search className="me-2 h-4 w-4" />{tr("عرض النتائج")}</Button>
         </div>
       </ReportFilters>
 

@@ -20,31 +20,27 @@ import { Label } from "@/components/ui/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import {
-  CalendarRange, Check, ChevronDown, ChevronLeft, ChevronRight, Coins, FileText, History, SlidersHorizontal, WalletCards,
-  Download, Filter, Landmark, Loader2, Printer, RefreshCcw, Search, UsersRound,
-} from "lucide-react"
+import { CalendarRange, Check, ChevronDown, ChevronLeft, ChevronRight, Coins, FileText, History, SlidersHorizontal, WalletCards, Download, Landmark, Loader2, Printer, RefreshCcw, Search } from "lucide-react"
 
 type ReportKind = "receivables" | "accounting"
 
 // «خيارات أخرى» في كشف الحساب (2026-11-30): بطاقات تبديل (أيقونة + عنوان + شرح + مفتاح) بدل قائمة منسدلة،
 // والزر يعرض عدد الخيارات المفعّلة ونقاطها الملوّنة.
 type StatementOptionKey = "showOpening" | "showTransactionCurrency" | "showInvoiceDetails" | "showCheques"
-const STATEMENT_OPTIONS: { key: StatementOptionKey; title: string; hint: string; icon: typeof History; tone: string }[] = [
-  { key: "showOpening", title: "إظهار الرصيد السابق", hint: "سطر رصيد ما قبل الفترة في أول الكشف", icon: History, tone: "from-emerald-400 to-teal-500" },
-  { key: "showTransactionCurrency", title: "إظهار عملة الحركة", hint: "المبلغ بعملة السند الأصلية بجانب عملة الكشف", icon: Coins, tone: "from-amber-400 to-orange-500" },
-  { key: "showInvoiceDetails", title: "إظهار تفاصيل الفاتورة", hint: "أصناف كل فاتورة تحت سطرها", icon: FileText, tone: "from-sky-400 to-indigo-500" },
-  { key: "showCheques", title: "إظهار تفاصيل الشيكات", hint: "الشيكات المرتبطة بالسندات وحالاتها", icon: WalletCards, tone: "from-fuchsia-400 to-rose-500" },
+const STATEMENT_OPTIONS: { key: StatementOptionKey; title: string; hint: string; icon: typeof History }[] = [
+  { key: "showOpening", title: "إظهار الرصيد السابق", hint: "سطر رصيد ما قبل الفترة في أول الكشف", icon: History },
+  { key: "showTransactionCurrency", title: "إظهار عملة الحركة", hint: "المبلغ بعملة السند الأصلية بجانب عملة الكشف", icon: Coins },
+  { key: "showInvoiceDetails", title: "إظهار تفاصيل الفاتورة", hint: "أصناف كل فاتورة تحت سطرها", icon: FileText },
+  { key: "showCheques", title: "إظهار تفاصيل الشيكات", hint: "الشيكات المرتبطة بالسندات وحالاتها", icon: WalletCards },
 ]
 function StatementOptions<T extends Record<StatementOptionKey, boolean>>({ filters, setFilters }: { filters: T; setFilters: (value: T) => void }) {
   const active = STATEMENT_OPTIONS.filter(option => filters[option.key])
   return <div className="space-y-2"><Label>{tr("خيارات أخرى")}</Label>
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" className="group flex h-10 w-full items-center gap-2 rounded-xl border border-emerald-200 bg-gradient-to-l from-emerald-50/80 to-white px-3 text-sm transition hover:border-emerald-400 hover:shadow-sm dark:border-emerald-900 dark:from-emerald-950/40 dark:to-slate-950">
+        <button type="button" className="group flex h-10 w-full items-center gap-2 rounded-xl border bg-card px-3 text-sm transition hover:border-primary/50">
           <SlidersHorizontal className="h-4 w-4 shrink-0 text-emerald-600"/>
           <span className="min-w-0 flex-1 truncate text-start font-semibold text-emerald-800 dark:text-emerald-200">{active.length ? tr("{0} مفعّلة", active.length) : tr("بدون خيارات")}</span>
-          <span className="flex -space-x-1 rtl:space-x-reverse">{active.map(option => <span key={option.key} className={`h-2.5 w-2.5 rounded-full bg-gradient-to-br ring-2 ring-white dark:ring-slate-950 ${option.tone}`}/>)}</span>
           <ChevronDown className="h-4 w-4 shrink-0 text-emerald-600 transition group-data-[state=open]:rotate-180"/>
         </button>
       </PopoverTrigger>
@@ -56,7 +52,7 @@ function StatementOptions<T extends Record<StatementOptionKey, boolean>>({ filte
         <div className="space-y-1.5">{STATEMENT_OPTIONS.map(option => {
           const on = filters[option.key], Icon = option.icon
           return <label key={option.key} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-2.5 transition ${on ? "border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/30" : "border-transparent hover:bg-slate-50 dark:hover:bg-slate-900"}`}>
-            <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white shadow-sm transition ${option.tone} ${on ? "" : "opacity-40 grayscale"}`}><Icon className="h-4 w-4"/></span>
+            <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg transition ${on ? "bg-primary/12 text-primary" : "bg-muted text-muted-foreground"}`}><Icon className="h-4 w-4"/></span>
             <span className="min-w-0 flex-1"><span className="block text-sm font-bold">{tr(option.title)}</span><span className="block text-[11px] text-muted-foreground">{tr(option.hint)}</span></span>
             <Switch checked={on} onCheckedChange={value => setFilters({ ...filters, [option.key]: value })}/>
           </label>
@@ -377,7 +373,7 @@ export function AccountStatementReport({ kind }: { kind: ReportKind }) {
           <StatementOptions filters={filters} setFilters={setFilters}/>
         </div>
 
-        <div className="mt-4 flex flex-wrap justify-end gap-2"><Button variant="outline" onClick={reset}><RefreshCcw className="me-2 h-4 w-4"/>{tr("مسح الفلاتر")}</Button><Button data-report-apply onClick={() => void runReport()} disabled={loading || loadingMeta} className="min-w-36 rounded-xl bg-gradient-to-l from-teal-600 to-emerald-600 shadow-lg shadow-teal-600/20 hover:from-teal-700 hover:to-emerald-700">{loading ? <Loader2 className="me-2 h-4 w-4 animate-spin"/> : <Search className="me-2 h-4 w-4"/>}{tr("عرض النتائج")}</Button></div>
+        <div className="mt-4 flex flex-wrap justify-end gap-2"><Button variant="outline" onClick={reset}><RefreshCcw className="me-2 h-4 w-4"/>{tr("مسح الفلاتر")}</Button><Button data-report-apply onClick={() => void runReport()} disabled={loading || loadingMeta} className="min-w-36 rounded-xl">{loading ? <Loader2 className="me-2 h-4 w-4 animate-spin"/> : <Search className="me-2 h-4 w-4"/>}{tr("عرض النتائج")}</Button></div>
       </ReportFilters>
     {error && <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:bg-red-950/30 dark:text-red-300">{error}</p>}
 
@@ -385,8 +381,8 @@ export function AccountStatementReport({ kind }: { kind: ReportKind }) {
 
       <section className={`grid min-h-[430px] flex-1 gap-4 ${selectedAccounts.length > 1 ? "xl:grid-cols-[360px_minmax(0,1fr)]" : "grid-cols-1"}`}>
         {selectedAccounts.length > 1 && <aside className="report-results print:hidden">
-          <div className="shrink-0 border-b bg-gradient-to-l from-teal-50 to-white p-4 dark:from-teal-950/40 dark:to-slate-950"><div className="flex items-center gap-2"><span className="grid h-9 w-9 place-items-center rounded-xl bg-teal-600 text-white"><UsersRound className="h-4 w-4"/></span><div><h2 className="text-sm font-bold leading-snug">{isReceivables ? tr("الذمم المحددة") : tr("الحسابات المحددة")}</h2><p className="text-xs text-muted-foreground">{tr("اختر ")}{isReceivables ? tr("ذمة") : tr("حسابًا")}{tr(" لعرض حركاته")}</p></div></div></div>
-          <div className="min-h-0 flex-1 overflow-y-auto"><table className="w-full table-fixed text-sm"><thead className="sticky top-0 z-10 bg-gradient-to-l from-teal-700 to-sky-700 text-white"><tr><th className="px-3 py-2.5 text-start">{isReceivables ? tr("اسم الذمة") : tr("اسم الحساب")}</th><th className="w-20 px-2 py-2.5 text-center">{tr("الإجراء")}</th></tr></thead><tbody>{selectedAccounts.map(account => { const isActive = Number(account.id) === activeAccountId; return <tr key={account.id} className={`border-b transition ${isActive ? "bg-teal-50 dark:bg-teal-950/30" : "hover:bg-slate-50 dark:hover:bg-slate-900"}`}><td className="min-w-0 px-3 py-3"><p className={`truncate text-[13px] font-semibold ${isActive ? "text-teal-800 dark:text-teal-200" : ""}`} title={account.name || account.account_name}>{account.name || account.account_name}</p><p className="mt-1 truncate font-mono text-xs text-muted-foreground">{account.code || account.account_code}</p></td><td className="px-2 py-3 text-center"><Button size="sm" variant={isActive ? "default" : "outline"} disabled={loading && isActive} onClick={() => void runReport(Number(account.id))} className={`h-8 rounded-lg px-3 ${isActive ? "bg-teal-600 hover:bg-teal-700" : ""}`}>{loading && isActive ? <Loader2 className="h-3.5 w-3.5 animate-spin"/> : tr("عرض")}</Button></td></tr>})}</tbody></table></div>
+          <div className="shrink-0 p-4 border-b bg-card text-card-foreground"><div className="flex items-center gap-2"><div><h2 className="text-sm font-bold leading-snug">{isReceivables ? tr("الذمم المحددة") : tr("الحسابات المحددة")}</h2><p className="text-xs text-muted-foreground">{tr("اختر ")}{isReceivables ? tr("ذمة") : tr("حسابًا")}{tr(" لعرض حركاته")}</p></div></div></div>
+          <div className="min-h-0 flex-1 overflow-y-auto"><table className="w-full table-fixed text-sm"><thead className="sticky top-0 z-10 bg-muted text-foreground"><tr><th className="px-3 py-2.5 text-start">{isReceivables ? tr("اسم الذمة") : tr("اسم الحساب")}</th><th className="w-20 px-2 py-2.5 text-center">{tr("الإجراء")}</th></tr></thead><tbody>{selectedAccounts.map(account => { const isActive = Number(account.id) === activeAccountId; return <tr key={account.id} className={`border-b transition ${isActive ? "bg-teal-50 dark:bg-teal-950/30" : "hover:bg-slate-50 dark:hover:bg-slate-900"}`}><td className="min-w-0 px-3 py-3"><p className={`truncate text-[13px] font-semibold ${isActive ? "text-teal-800 dark:text-teal-200" : ""}`} title={account.name || account.account_name}>{account.name || account.account_name}</p><p className="mt-1 truncate font-mono text-xs text-muted-foreground">{account.code || account.account_code}</p></td><td className="px-2 py-3 text-center"><Button size="sm" variant={isActive ? "default" : "outline"} disabled={loading && isActive} onClick={() => void runReport(Number(account.id))} className={`h-8 rounded-lg px-3 ${isActive ? "bg-teal-600 hover:bg-teal-700" : ""}`}>{loading && isActive ? <Loader2 className="h-3.5 w-3.5 animate-spin"/> : tr("عرض")}</Button></td></tr>})}</tbody></table></div>
         </aside>}
         <section className="report-results">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b p-4 print:hidden"><div><h2 className="text-sm font-bold leading-snug">{tr("حركات الحساب")}{activeAccount ? ` — ${activeAccount.name || activeAccount.account_name}` : ""}</h2><p className="text-xs text-muted-foreground">{visibleRows.length.toLocaleString("ar-u-nu-latn")}{tr(" حركة ضمن الفترة المحددة")}</p></div><div className="relative w-full sm:w-80"><Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/><Input value={search} onChange={e => setSearch(e.target.value)} placeholder={tr("ابحث في النتائج...")} className="rounded-xl bg-muted/40 ps-9"/></div></div>

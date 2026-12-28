@@ -17,7 +17,7 @@ import {
 // لوحة اليوم حسب الفترة والجهاز: بدء (وزن وضغط قبل ⇐ هدف السحب) وإنهاء (وزن وضغط بعد والمسحوب ⇐ بند الخدمة)، زيادة الوزن بين الجلسات > 3 كغ تُنبَّه.
 const SHIFT: Record<string, string> = { morning: "صباحية", noon: "ظهرية", evening: "مسائية" }
 const STATUS: Record<string, string> = { scheduled: "مجدولة", in_progress: "جارية", done: "منتهية", missed: "غياب", cancelled: "ملغاة" }
-const TONE: Record<string, string> = { scheduled: "bg-sky-100 text-sky-800", in_progress: "bg-amber-100 text-amber-800", done: "bg-emerald-100 text-emerald-800", missed: "bg-rose-100 text-rose-700" }
+const TONE: Record<string, string> = { scheduled: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200", in_progress: "bg-amber-100 text-amber-800", done: "bg-emerald-100 text-emerald-800", missed: "bg-rose-100 text-rose-700" }
 const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"]
 
 function PlanDialog({ plan, onClose, onDone }: { plan: Row | null; onClose: () => void; onDone: (message: string) => void }) {
@@ -45,7 +45,7 @@ function PlanDialog({ plan, onClose, onDone }: { plan: Row | null; onClose: () =
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
       <DialogContent className={HOS_SMALL_DIALOG_CLASS} dir={appDir()} onInteractOutside={(e) => e.preventDefault()}>
-        <DialogTitle className="flex items-center gap-2 font-bold"><Waves className="h-5 w-5 text-sky-600" />{plan.id ? tr("تعديل خطة غسيل") : tr("خطة غسيل جديدة")}</DialogTitle>
+        <DialogTitle className="flex items-center gap-2 font-bold"><Waves className="h-5 w-5 text-emerald-600" />{plan.id ? tr("تعديل خطة غسيل") : tr("خطة غسيل جديدة")}</DialogTitle>
         <FormErrorMessages error={error} />
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="sm:col-span-3"><Field label={tr("المريض")} required>
@@ -63,7 +63,7 @@ function PlanDialog({ plan, onClose, onDone }: { plan: Row | null; onClose: () =
               {DAYS.map((day, index) => {
                 const on = (form.weekdays || []).includes(index)
                 return <button key={index} type="button" onClick={() => setForm({ ...form, weekdays: on ? form.weekdays.filter((d: number) => d !== index) : [...form.weekdays, index] })}
-                  className={`rounded-lg border px-3 py-1.5 text-sm ${on ? "border-sky-600 bg-sky-600 text-white" : "bg-white dark:bg-slate-950"}`}>{tr(day)}</button>
+                  className={`rounded-lg border px-3 py-1.5 text-sm ${on ? "border-emerald-600 bg-emerald-600 text-white" : "bg-white dark:bg-slate-950"}`}>{tr(day)}</button>
               })}
             </div>
           </Field></div>
@@ -84,7 +84,7 @@ function PlanDialog({ plan, onClose, onDone }: { plan: Row | null; onClose: () =
           {plan.id && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} />{tr("خطة فعّالة")}</label>}
           <div className="sm:col-span-3"><Field label={tr("ملاحظات")}><input className={INPUT_CLASS} value={form.notes || ""} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field></div>
         </div>
-        <div className="flex justify-end gap-2"><Button variant="outline" onClick={onClose}>{tr("إلغاء")}</Button><Button className="bg-sky-600 hover:bg-sky-700" onClick={() => void save()}>{tr("حفظ")}</Button></div>
+        <div className="flex justify-end gap-2"><Button variant="outline" onClick={onClose}>{tr("إلغاء")}</Button><Button onClick={() => void save()}>{tr("حفظ")}</Button></div>
       </DialogContent>
     </Dialog>
   )
@@ -141,7 +141,7 @@ function HistoryDialog({ patient, onClose }: { patient: Row | null; onClose: () 
             { label: tr("المسحوب"), render: (r) => r.uf_removed ?? "" },
             { label: tr("الوزن"), className: "w-full", render: (r) => r.pre_weight == null ? <Badge value={r.status} labels={STATUS} tone={TONE[r.status]} /> : (
               <div className="relative h-3 rounded bg-slate-100 dark:bg-slate-800">
-                <div className="absolute inset-y-0 rounded bg-sky-400" style={{ insetInlineStart: `${((Number(r.post_weight ?? r.pre_weight) - min) / (max - min)) * 100}%`, width: `${Math.max(2, ((Number(r.pre_weight) - Number(r.post_weight ?? r.pre_weight)) / (max - min)) * 100)}%` }} />
+                <div className="absolute inset-y-0 rounded bg-emerald-400" style={{ insetInlineStart: `${((Number(r.post_weight ?? r.pre_weight) - min) / (max - min)) * 100}%`, width: `${Math.max(2, ((Number(r.pre_weight) - Number(r.post_weight ?? r.pre_weight)) / (max - min)) * 100)}%` }} />
               </div>
             ) },
           ]} />
@@ -181,7 +181,7 @@ export function HosDialysis() {
   return (
     <div dir={appDir()} className="flex h-full min-h-[calc(100dvh-5rem)] flex-col gap-2 p-2 md:p-3">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-white p-2 dark:bg-slate-950">
-        <Waves className="h-5 w-5 text-sky-600" /><b>{tr("غسيل الكلى")}</b>
+        <Waves className="h-5 w-5 text-emerald-600" /><b>{tr("غسيل الكلى")}</b>
         <HosTabs value={tab} onChange={setTab} tabs={[{ key: "day", label: tr("جلسات اليوم") }, { key: "plans", label: tr("خطط المرضى") }]} />
         {tab === "day" ? (
           <div className="flex items-center gap-1">
@@ -193,7 +193,7 @@ export function HosDialysis() {
         <span className="grow" />
         <Button variant="outline" size="icon" title={tr("تحديث")} data-report-apply onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>
         {tab === "day" && date >= todayIso() && <Button variant="outline" onClick={() => void act({ action: "dialysis_generate", from: date }, tr("جلسات جديدة للأسبوع"))}><CalendarPlus className="me-1.5 h-4 w-4" />{tr("توليد جلسات الأسبوع")}</Button>}
-        {tab === "plans" && <Button className="bg-sky-600 hover:bg-sky-700" onClick={() => setPlanEdit({})}><Plus className="me-1.5 h-4 w-4" />{tr("خطة غسيل")}</Button>}
+        {tab === "plans" && <Button onClick={() => setPlanEdit({})}><Plus className="me-1.5 h-4 w-4" />{tr("خطة غسيل")}</Button>}
       </div>
       <FormErrorMessages error={error} />
       <Notice text={notice} />

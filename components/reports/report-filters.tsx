@@ -33,11 +33,16 @@ function readChips(body: HTMLElement | null): Chip[] {
 
 // فترات سريعة: تضبط أول حقلي تاريخ بالفلاتر (من/إلى) عبر حدث input الأصلي فيمرّ بـ onChange التقرير نفسه
 const localDay = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
+const day = (offset: number) => { const d = new Date(); return localDay(new Date(d.getFullYear(), d.getMonth(), d.getDate() + offset)) }
 const PRESETS = [
-  { key: "today", label: "اليوم", range: () => { const d = localDay(new Date()); return [d, d] } },
+  { key: "today", label: "اليوم", range: () => [day(0), day(0)] },
+  { key: "yesterday", label: "أمس", range: () => [day(-1), day(-1)] },
+  { key: "week", label: "آخر 7 أيام", range: () => [day(-6), day(0)] },
   { key: "month", label: "هذا الشهر", range: () => { const now = new Date(); return [localDay(new Date(now.getFullYear(), now.getMonth(), 1)), localDay(now)] } },
+  { key: "last-month", label: "الشهر الماضي", range: () => { const now = new Date(); return [localDay(new Date(now.getFullYear(), now.getMonth() - 1, 1)), localDay(new Date(now.getFullYear(), now.getMonth(), 0))] } },
   { key: "year", label: "هذه السنة", range: () => { const now = new Date(); return [`${now.getFullYear()}-01-01`, localDay(now)] } },
-] as const
+  { key: "last-year", label: "السنة الماضية", range: () => { const year = new Date().getFullYear() - 1; return [`${year}-01-01`, `${year}-12-31`] } },
+]
 const valueSetter = typeof window !== "undefined" ? Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set : undefined
 function setNativeValue(input: HTMLInputElement, value: string) {
   if (input.value === value) return
@@ -95,11 +100,11 @@ export function ReportFilters({ children, title = "فلاتر التقرير" }:
     <div className="report-filters-bar">
       <h2 className="min-w-0 flex-1">
         <button ref={trigger} type="button" id={`${id}-trigger`} aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)} className="report-filters-toggle">
-          <span className="report-filters-icon" aria-hidden="true"><SlidersHorizontal className="h-3.5 w-3.5" /></span>
+          <span className="report-filters-icon" aria-hidden="true"><SlidersHorizontal className="h-4 w-4" /></span>
           <span className="min-w-0 flex-1">
             <span className="report-filters-title">{tr(title)}</span>
             {open
-              ? <span className="report-filters-hint">{tr("حدّد المعايير ثم اضغط عرض النتائج")} <kbd>F5</kbd></span>
+              ? null
               : chips.length
                 ? <span className="report-filters-chips">{chips.map(chip => <span key={chip.label} className="report-filter-chip"><span>{chip.label}</span><b>{chip.value}</b></span>)}</span>
                 : <span className="report-filters-hint">{tr("اضغط لتعديل الفلاتر")}</span>}
@@ -107,6 +112,9 @@ export function ReportFilters({ children, title = "فلاتر التقرير" }:
           <span className="report-filters-chevron" aria-hidden="true"><ChevronDown className="h-4 w-4" /></span>
         </button>
       </h2>
+      {open && range && <div className="report-filter-presets" role="group" aria-label={tr("فترة سريعة")}>
+        {PRESETS.map(preset => <button key={preset.key} type="button" aria-pressed={activePreset === preset.key} onClick={() => { const [from, to] = preset.range(); applyPreset(from, to) }}>{tr(preset.label)}</button>)}
+      </div>}
       <button type="button" aria-pressed={pinned} aria-label={tr("تثبيت الفلاتر")} title={pinned ? tr("إلغاء تثبيت الفلاتر") : tr("إبقاء الفلاتر مفتوحة بعد عرض التقرير")}
         onClick={() => { setPinned(value => !value); if (!pinned) setOpen(true) }} className="report-filters-pin">
         {pinned ? <PinOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Pin className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -121,9 +129,6 @@ export function ReportFilters({ children, title = "فلاتر التقرير" }:
       onKeyDown={event => {
         if (event.key === "Enter" && !event.nativeEvent.isComposing && (event.target as Element).matches("input[data-report-apply-on-enter]") && !event.defaultPrevented) collapse()
       }}>
-      {range && <div className="report-filter-presets" role="group" aria-label={tr("فترة سريعة")}>
-        {PRESETS.map(preset => <button key={preset.key} type="button" aria-pressed={activePreset === preset.key} onClick={() => { const [from, to] = preset.range(); applyPreset(from, to) }}>{tr(preset.label)}</button>)}
-      </div>}
       {children}
     </div>
   </section>

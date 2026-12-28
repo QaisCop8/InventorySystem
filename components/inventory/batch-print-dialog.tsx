@@ -839,7 +839,7 @@ export function BatchPrintDialog() {
                   <Separator className="my-6" />
 
                   {/* Enhanced Print Options Section */}
-                  <div className="bg-gradient-to-r from-blue-50 to-green-50 p-6 rounded-lg border-2 border-dashed border-blue-300 shadow-inner">
+                  <div className="rounded-lg border bg-muted/40 p-6">
                     <div className="text-center mb-4">
                       <div className="flex items-center justify-center gap-2 mb-2">
                         <Printer className="h-6 w-6 text-blue-600 animate-bounce" />

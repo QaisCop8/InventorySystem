@@ -171,7 +171,7 @@ export function ExpiryBalancesReport() {
             <label className="flex cursor-pointer items-center gap-2"><Checkbox checked={groupByProduct} onCheckedChange={(value) => setGroupByProduct(value === true)} />{tr("تجميع حسب الصنف")}</label>
             <label className="flex cursor-pointer items-center gap-2" title={tr("إظهار أرصدة بلا تاريخ صلاحية للأصناف المختارة")}><Checkbox checked={includeNoExpiry} onCheckedChange={(value) => setIncludeNoExpiry(value === true)} />{tr("إظهار الأرصدة بلا صلاحية")}</label>
           </div>
-          <Button data-report-apply onClick={() => void loadReport()} disabled={loading || loadingFilters} className="min-w-36 rounded-xl bg-gradient-to-l from-teal-600 to-emerald-600">
+          <Button data-report-apply onClick={() => void loadReport()} disabled={loading || loadingFilters} className="min-w-36 rounded-xl">
             {loading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Search className="me-2 h-4 w-4" />}{tr("عرض النتائج")}
           </Button>
         </div>

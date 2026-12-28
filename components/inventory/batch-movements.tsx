@@ -4,38 +4,21 @@ import { tr, appDir } from "@/lib/i18n"
 import { showAlert } from "@/components/ui/confirm-host"
 import type React from "react"
 import { useState, useEffect, useMemo } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { SearchButton } from "@/components/search/search-button"
 import MultiSelect from "../common/MultiSelect"
-import {
-  Plus,
-  Package,
-  ArrowUpCircle,
-  ArrowDownCircle,
-  RotateCcw,
-  AlertTriangle,
-  CheckCircle,
-  XCircle,
-  Clock,
-  Search,
-  Filter,
-  Download,
-  Eye,
-  Edit,
-  MoreHorizontal,
-  Lock,
-  RefreshCcw,
-} from "lucide-react"
+import { AlertTriangle, Download, Edit, Eye, Lock, RotateCcw, Search, X } from "lucide-react"
+import { VoucherListHero } from "@/components/common/voucher-list-shell"
 import { useAuth } from "@/components/auth/auth-context"
 import { formatDateToBritish } from "@/lib/utils"
+import { exportToExcel } from "@/lib/export-excel"
 import ProductCodeInput from "../products/ProductCodeInput"
 import ProductSearchPopup from "../products/ProductSearchPopup"
 import Util from "../common/Util"
@@ -290,47 +273,62 @@ export function BatchMovements() {
     }))
   }
 
-  const getMovementIcon = (type: string) => {
-    const icons = {
-      new: <ArrowUpCircle className="h-4 w-4 text-green-600" />,
-      inUse: <ArrowDownCircle className="h-4 w-4 text-red-600" />,
-      closed: <CheckCircle className="h-4 w-4 text-blue-600" />,
-      damaged: <XCircle className="h-4 w-4 text-purple-600" />,
-
+  const movementState = (type: string) => {
+    const config = {
+      new: { tone: "is-muted", text: tr("جديد") },
+      inUse: { tone: "is-wait", text: tr("قيد الإستخدام") },
+      closed: { tone: "", text: tr("مغلق") },
+      damaged: { tone: "is-late", text: tr("تالف") },
     }
-    return icons[type as keyof typeof icons] || <Clock className="h-4 w-4" />
+    return config[type as keyof typeof config] || config.inUse
+  }
+
+  /** كل نتائج البحث (لا الصفحة الظاهرة فقط) بنفس أعمدة الجدول، والمورد لمن يملك صلاحيته فقط. */
+  const exportMovements = async () => {
+    try {
+      const dateTime = (value?: string) => value ? new Date(value).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" }) : ""
+      await exportToExcel(`${tr("سجل حركات الأرقام التشغيلية")} ${filters.date_from} - ${filters.date_to}`, [
+        { label: tr("التاريخ"), value: (row: BatchMovement) => formatDateToBritish(row.created_at) },
+        { label: tr("رقم الصنف"), value: (row) => row.product_code },
+        { label: tr("الصنف"), value: (row) => row.product_name, width: 34 },
+        { label: tr("الكمية"), value: (row) => Number(row.quantity || 0) },
+        { label: tr("الرقم التشغيلي"), value: (row) => row.batch_number },
+        { label: tr("الحالة"), value: (row) => movementState(String(row.status)).text },
+        { label: tr("رقم الحركة"), value: (row) => row.order_number },
+        ...(Util.checkUserAccess(11) ? [{ label: tr("المورد"), value: (row: BatchMovement) => row.customer_name, width: 28 }] : []),
+        { label: tr("السند اليدوي"), value: (row) => row.reference_number },
+        { label: tr("تاريخ اخر حركة"), value: (row) => dateTime(row.last_batch_date), width: 20 },
+      ], movements)
+    } catch (error) {
+      console.error("Error exporting batch movements:", error)
+      showAlert(tr("تعذر تصدير الملف"))
+    }
   }
 
   const getMovementBadge = (type: string) => {
-    const config = {
-      new: { color: "bg-green-100 text-green-800", text: tr("جديد") },
-      inUse: { color: "bg-red-100 text-red-800", text: tr("قيد الإستخدام") },
-      closed: { color: "bg-blue-100 text-blue-800", text: tr("مغلق") },
-      damaged: { color: "bg-purple-100 text-purple-800", text: tr("تالف") },
-    }
-    const { color, text } = config[type as keyof typeof config] || config.inUse
-    return <Badge className={color}>{text}</Badge>
+    const { tone, text } = movementState(type)
+    return <span className={`file-state ${tone}`}>{text}</span>
   }
 
   const getStatusBadge = (status: string) => {
     const config = {
-      new: { color: "bg-blue-100 text-blue-800", text: tr("جديد") },
-      in_use: { color: "bg-green-100 text-green-800", text: tr("قيد الاستخدام") },
-      finished: { color: "bg-gray-100 text-gray-800", text: tr("منتهي") },
-      damaged: { color: "bg-red-100 text-red-800", text: tr("تالف") },
+      new: { tone: "is-muted", text: tr("جديد") },
+      in_use: { tone: "is-wait", text: tr("قيد الاستخدام") },
+      finished: { tone: "", text: tr("منتهي") },
+      damaged: { tone: "is-late", text: tr("تالف") },
     }
-    const { color, text } = config[status as keyof typeof config] || config.new
-    return <Badge className={color}>{text}</Badge>
+    const { tone, text } = config[status as keyof typeof config] || config.new
+    return <span className={`file-state ${tone}`}>{text}</span>
   }
 
   const getExpiryBadge = (status: string) => {
     const config = {
-      "منتهي الصلاحية": { color: "bg-red-100 text-red-800", text: tr("منتهي الصلاحية") },
-      "قريب الانتهاء": { color: "bg-yellow-100 text-yellow-800", text: tr("قريب الانتهاء") },
-      صالح: { color: "bg-green-100 text-green-800", text: tr("صالح") },
+      "منتهي الصلاحية": { tone: "is-late", text: tr("منتهي الصلاحية") },
+      "قريب الانتهاء": { tone: "is-wait", text: tr("قريب الانتهاء") },
+      صالح: { tone: "", text: tr("صالح") },
     }
-    const { color, text } = config[status as keyof typeof config] || config["صالح"]
-    return <Badge className={color}>{text}</Badge>
+    const { tone, text } = config[status as keyof typeof config] || config["صالح"]
+    return <span className={`file-state ${tone}`}>{text}</span>
   }
 
   if (loading) {
@@ -392,22 +390,23 @@ export function BatchMovements() {
     active,
     icon,
     onClick,
-    tooltip, // new prop
+    tooltip,
     className = ''
   }: {
     value: StatusType;
     active: boolean;
     icon: React.ReactNode;
     onClick: () => void;
-    tooltip?: string; // optional
+    tooltip?: string;
     className?: string;
   }) => (
     <Button
       variant={active ? 'default' : 'outline'}
       size="sm"
-      className={`bg-white ${className}`}
+      className={`h-8 w-8 p-0 ${className}`}
       onClick={onClick}
-      title={tooltip} // tooltip added here
+      title={tooltip}
+      aria-label={tooltip}
     >
       {icon}
     </Button>
@@ -415,12 +414,7 @@ export function BatchMovements() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h2 className="text-2xl font-bold">{tr("إدارة حركات الرقم التشغيلي - الباتش")}</h2>
-        </div>
-
-      </div>
+      <VoucherListHero title={tr("إدارة حركات الرقم التشغيلي - الباتش")} category={tr("ادارة الاصناف")} />
       <ProductSearchPopup
         visible={showItemSearch}
         onClose={() => setItemSearch(false)}
@@ -448,26 +442,23 @@ export function BatchMovements() {
 
 
         <TabsContent value="movements" className="space-y-4">
-          <Card className="bg-gradient-to-br from-white to-blue-50/30 border-blue-200 shadow-lg">
-
-            <CardContent className="p-6">
+          <Card className="py-0 shadow-none">
+            <CardContent className="p-4">
               <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
-                <div className="space-y-4">
-                  <Label className="text-sm font-medium">
-                    {tr("رقم الصنف")} <span className="text-red-500 ms-1"></span>
-                  </Label>
+                <div className="space-y-1">
+                  <Label>{tr("رقم الصنف")}</Label>
 
-                  <div className="flex flex-row-reverse gap-2 items-center">
-                    <Button type="button" onClick={() => setFilters((prev) => ({
+                  <div className="flex flex-row-reverse items-center gap-1.5">
+                    <Button type="button" variant="outline" className="h-[var(--soft-field-h,40px)] w-9 shrink-0 p-0" title={tr("مسح")} aria-label={tr("مسح")} onClick={() => setFilters((prev) => ({
                       ...prev,
-                      product_id: "", // convert number to string
+                      product_id: "",
                       product_Name: "",
 
                     }))}>
-                      🗑️
+                      <X className="h-4 w-4" />
                     </Button>
-                    <Button type="button" onClick={() => setItemSearch(true)}>
-                      🔍
+                    <Button type="button" variant="outline" className="h-[var(--soft-field-h,40px)] w-9 shrink-0 p-0" title={tr("بحث")} aria-label={tr("بحث")} onClick={() => setItemSearch(true)}>
+                      <Search className="h-4 w-4" />
                     </Button>
 
                     <Input
@@ -483,7 +474,7 @@ export function BatchMovements() {
                       onChange={(e) =>
                         setFilters((prev) => ({ ...prev, product_id: e.target.value }))
                       }
-                      className="text-start font-medium h-11 flex-1"
+                      className="min-w-0 flex-1 text-start"
                       dir={appDir()}
                       placeholder={""}
                       maxLength={8}
@@ -491,7 +482,7 @@ export function BatchMovements() {
                   </div>
                 </div>
 
-                <div>
+                <div className="space-y-1">
                   <Label>{tr("الرقم التشغيلي")}</Label>
                   <Input
                     value={filters.lot_number}
@@ -501,7 +492,7 @@ export function BatchMovements() {
                   />
                 </div>
 
-                <div>
+                <div className="space-y-1">
                   <Label>{tr("الحالة")}</Label>
                   <Select
                     value={String(filters.transaction_type) ?? "0"}
@@ -520,7 +511,7 @@ export function BatchMovements() {
                   </Select>
                 </div>
 
-                <div>
+                <div className="space-y-1">
                   <Label>{tr("من تاريخ")}</Label>
                   <Input
                     type="date"
@@ -529,7 +520,7 @@ export function BatchMovements() {
                   />
                 </div>
 
-                <div>
+                <div className="space-y-1">
                   <Label>{tr("إلى تاريخ")}</Label>
                   <Input
                     type="date"
@@ -548,46 +539,34 @@ export function BatchMovements() {
             </CardContent>
           </Card>
 
-          <Card className="bg-gradient-to-br from-white to-gray-50/30 border-gray-200 shadow-lg">
-
-            {/* HEADER */}
-            <CardHeader className="bg-gradient-to-r from-gray-700 to-gray-800 text-white rounded-t-lg">
-              <div className="flex justify-between items-center">
-                <CardTitle className="flex items-center gap-2">
-                  <Package className="h-5 w-5" />
-                  {tr("سجل حركات الأرقام التشغيلية")}
-                </CardTitle>
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="bg-white/20 border-white/30 text-white hover:bg-white/30"
-                >
-                  <Download className="me-2 h-4 w-4" />
-                  {tr("تصدير")}
-                </Button>
-              </div>
-            </CardHeader>
+          <Card className="gap-0 overflow-hidden py-0 shadow-none">
+            <div className="flex items-center justify-between gap-2 px-4 py-3">
+              <div className="text-base font-bold">{tr("سجل حركات الأرقام التشغيلية")}</div>
+              <Button variant="outline" size="sm" onClick={() => void exportMovements()} disabled={!movements.length}>
+                <Download className="me-2 h-4 w-4" />
+                {tr("تصدير")}
+              </Button>
+            </div>
 
             {/* TABLE */}
             <CardContent className="p-0">
               <div className="overflow-x-auto">
-                <table className="w-full">
+                <table className="file-table w-full min-w-[1000px]">
 
                   {/* HEADER */}
-                  <thead className="bg-gradient-to-r from-gray-50 to-blue-50/50">
+                  <thead>
                     <tr>
-                      <th className="p-2 text-start">##</th>
-                      <th className="p-4 text-start">{tr("التاريخ")}</th>
-                      <th className="p-4 text-start">{tr("الصنف")}</th>
-                      <th className="p-4 text-start">{tr("الكمية")}</th>
-                      <th className="p-4 text-start">{tr("الرقم التشغيلي")}</th>
-                      <th className="p-4 text-start">{tr("الحالة")}</th>
-                      <th className="p-4 text-start">{tr("رقم الحركة")}</th>
-                      {Util.checkUserAccess(11) && <th className="p-4 text-start">{tr("المورد")}</th>}
-                      <th className="p-4 text-start">{tr("السند اليدوي")}</th>
-                      <th className="p-4 text-start">{tr("تاريخ اخر حركة")}</th>
-                      <th className="p-4 text-start">{tr("اجراءات")}</th>
+                      <th>##</th>
+                      <th>{tr("التاريخ")}</th>
+                      <th>{tr("الصنف")}</th>
+                      <th>{tr("الكمية")}</th>
+                      <th>{tr("الرقم التشغيلي")}</th>
+                      <th>{tr("الحالة")}</th>
+                      <th>{tr("رقم الحركة")}</th>
+                      {Util.checkUserAccess(11) && <th>{tr("المورد")}</th>}
+                      <th>{tr("السند اليدوي")}</th>
+                      <th>{tr("تاريخ اخر حركة")}</th>
+                      <th>{tr("اجراءات")}</th>
                     </tr>
                   </thead>
 
@@ -599,63 +578,57 @@ export function BatchMovements() {
                           (currentPage - 1) * PAGE_SIZE + index + 1;
 
                         return (
-                          <tr
-                            key={movement.id}
-                            className="border-b hover:bg-blue-50/30"
-                          >
-                            <td className="p-4">{rowIndex}</td>
+                          <tr key={movement.id}>
+                            <td>{rowIndex}</td>
 
-                            <td className="p-4">
+                            <td>
                               {formatDateToBritish(movement.created_at)}
                             </td>
 
-                            <td className="p-4">
+                            <td>
                               <div>
                                 <div className="font-medium">
                                   {movement.product_name}
                                 </div>
-                                <div className="text-sm text-blue-600">
+                                <div className="text-xs text-muted-foreground">
                                   {movement.product_code}
                                 </div>
                               </div>
                             </td>
 
-                            <td className="p-4">
-                              <Badge>{movement.quantity}</Badge>
+                            <td>
+                              <b className="tabular-nums">{movement.quantity}</b>
                             </td>
 
-                            <td className="p-4">
-                              <Badge>{movement.batch_number}</Badge>
+                            <td>
+                              <b className="text-primary">{movement.batch_number}</b>
                             </td>
 
-                            <td className="p-4 flex gap-2">
-                              {getMovementIcon(String(movement.status))}
+                            <td>
                               {getMovementBadge(String(movement.status))}
                             </td>
 
-                            <td className="p-4">{movement.order_number}</td>
+                            <td>{movement.order_number}</td>
 
                             {Util.checkUserAccess(11) && (
-                              <td className="p-4">{movement.customer_name}</td>
+                              <td>{movement.customer_name}</td>
                             )}
 
-                            <td className="p-4">
+                            <td>
                               {movement.reference_number}
                             </td>
 
-                            <td className="p-4">
-                              {movement.last_batch_date
-                                ? new Date(
-                                  movement.last_batch_date
-                                ).toLocaleString("en-US")
-                                : ""}
+                            <td>
+                              {movement.last_batch_date && <span dir="ltr" className="whitespace-nowrap">{new Date(movement.last_batch_date).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}</span>}
                             </td>
 
                             {/* ACTIONS */}
-                            <td className="p-4 flex gap-1">
+                            <td>
+                              <div className="flex gap-1">
 
                               <StatusButton
                                 value="inUse"
+                                tooltip={tr("قيد الإستخدام")}
                                 active={movement.status === "inUse"}
                                 icon={<Edit className="h-4 w-4" />}
                                 onClick={async () => {
@@ -667,6 +640,7 @@ export function BatchMovements() {
 
                               <StatusButton
                                 value="closed"
+                                tooltip={tr("مغلق")}
                                 active={movement.status === "closed"}
                                 icon={<Lock className="h-4 w-4" />}
                                 onClick={async () => {
@@ -677,9 +651,10 @@ export function BatchMovements() {
 
                               <StatusButton
                                 value="damaged"
+                                tooltip={tr("تالف")}
                                 active={movement.status === "damaged"}
                                 icon={
-                                  <AlertTriangle className="h-4 w-4 text-red-500" />
+                                  <AlertTriangle className="h-4 w-4" />
                                 }
                                 onClick={async () => {
                                   if (movement.status === "damaged") return;
@@ -690,9 +665,10 @@ export function BatchMovements() {
                               {Util.checkUserAccess(13) && (
                                 <StatusButton
                                   value="new"
+                                tooltip={tr("جديد")}
                                   active={movement.status === "new"}
                                   icon={
-                                    <AlertTriangle className="h-4 w-4 text-yellow-500" />
+                                    <RotateCcw className="h-4 w-4" />
                                   }
                                   onClick={async () => {
                                     if (movement.status === "new") return;
@@ -700,13 +676,14 @@ export function BatchMovements() {
                                   }}
                                 />
                               )}
+                              </div>
                             </td>
                           </tr>
                         );
                       })
                     ) : (
                       <tr>
-                        <td colSpan={11} className="p-8 text-center text-gray-500">
+                        <td colSpan={11} className="p-8 text-center text-muted-foreground">
                           {tr("لا توجد بيانات")}
                         </td>
                       </tr>
@@ -716,15 +693,17 @@ export function BatchMovements() {
               </div>
 
               {/* PAGINATION */}
-              <div className="flex justify-between items-center p-4 border-t">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">
 
                 <div>
                   {tr("صفحة ")}{currentPage}{tr(" من ")}{totalPages}
                 </div>
 
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-1.5">
 
                   <Button
+                    variant="outline"
+                    size="sm"
                     disabled={currentPage === 1}
                     onClick={() => handlePageChange(currentPage - 1)}
                   >
@@ -737,6 +716,7 @@ export function BatchMovements() {
                     ) : (
                       <Button
                         key={index}
+                        size="sm"
                         variant={currentPage === (page as number) ? "default" : "outline"}
                         onClick={() => handlePageChange(page as number)}
                       >
@@ -746,7 +726,9 @@ export function BatchMovements() {
                   )}
 
                   <Button
-                    disabled={currentPage === totalPages}
+                    variant="outline"
+                    size="sm"
+                    disabled={currentPage >= totalPages}
                     onClick={() => handlePageChange(currentPage + 1)}
                   >
                     {tr("التالي")}
@@ -760,53 +742,48 @@ export function BatchMovements() {
         </TabsContent>
 
         <TabsContent value="lots" className="space-y-4">
-          <Card className="bg-gradient-to-br from-white to-purple-50/30 border-purple-200 shadow-lg">
-            <CardHeader className="bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-t-lg">
-              <CardTitle className="flex items-center gap-2">
-                <Package className="h-5 w-5" />
-                {tr("إدارة الدفعات النشطة")}
-              </CardTitle>
-            </CardHeader>
+          <Card className="gap-0 overflow-hidden py-0 shadow-none">
+            <div className="px-4 py-3 text-base font-bold">{tr("إدارة الدفعات النشطة")}</div>
             <CardContent className="p-0">
               <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead className="bg-gray-50">
+                <table className="file-table w-full min-w-[1000px]">
+                  <thead>
                     <tr>
-                      <th className="text-start p-4 font-semibold">{tr("المنتج")}</th>
-                      <th className="text-start p-4 font-semibold">{tr("رقم الدفعة")}</th>
-                      <th className="text-start p-4 font-semibold">{tr("تاريخ الإنتاج")}</th>
-                      <th className="text-start p-4 font-semibold">{tr("تاريخ الانتهاء")}</th>
-                      <th className="text-start p-4 font-semibold">{tr("حالة الصلاحية")}</th>
-                      <th className="text-start p-4 font-semibold">{tr("الكمية الحالية")}</th>
-                      <th className="text-start p-4 font-semibold">{tr("الكمية المتاحة")}</th>
-                      <th className="text-start p-4 font-semibold">{tr("الحالة")}</th>
-                      <th className="text-start p-4 font-semibold">{tr("المورد")}</th>
-                      <th className="text-start p-4 font-semibold">{tr("إجراءات")}</th>
+                      <th>{tr("المنتج")}</th>
+                      <th>{tr("رقم الدفعة")}</th>
+                      <th>{tr("تاريخ الإنتاج")}</th>
+                      <th>{tr("تاريخ الانتهاء")}</th>
+                      <th>{tr("حالة الصلاحية")}</th>
+                      <th>{tr("الكمية الحالية")}</th>
+                      <th>{tr("الكمية المتاحة")}</th>
+                      <th>{tr("الحالة")}</th>
+                      <th>{tr("المورد")}</th>
+                      <th>{tr("إجراءات")}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {Array.isArray(lots) && lots.length > 0 ? (
                       lots.map((lot) => (
-                        <tr key={lot.id} className="border-b hover:bg-gray-50">
-                          <td className="p-4">
+                        <tr key={lot.id}>
+                          <td>
                             <div>
                               <div className="font-medium">{lot.product_name}</div>
-                              <div className="text-sm text-gray-500">{lot.product_code}</div>
+                              <div className="text-xs text-muted-foreground">{lot.product_code}</div>
                             </div>
                           </td>
-                          <td className="p-4">
-                            <Badge variant="outline">{lot.lot_number}</Badge>
+                          <td>
+                            <b className="text-primary">{lot.lot_number}</b>
                           </td>
-                          <td className="p-4">
+                          <td>
                             {lot.manufacturing_date ? formatDateToBritish(lot.manufacturing_date) : "-"}
                           </td>
-                          <td className="p-4">{lot.expiry_date ? formatDateToBritish(lot.expiry_date) : "-"}</td>
-                          <td className="p-4">{getExpiryBadge(lot.expiry_status)}</td>
-                          <td className="p-4 font-medium">{lot.current_quantity.toLocaleString("en-US")}</td>
-                          <td className="p-4 font-medium text-green-600">{lot.available_quantity.toLocaleString("en-US")}</td>
-                          <td className="p-4">{getStatusBadge(lot.status)}</td>
-                          <td className="p-4">{lot.supplier_name || "-"}</td>
-                          <td className="p-4">
+                          <td>{lot.expiry_date ? formatDateToBritish(lot.expiry_date) : "-"}</td>
+                          <td>{getExpiryBadge(lot.expiry_status)}</td>
+                          <td className="font-medium">{lot.current_quantity.toLocaleString("en-US")}</td>
+                          <td className="font-medium text-primary">{lot.available_quantity.toLocaleString("en-US")}</td>
+                          <td>{getStatusBadge(lot.status)}</td>
+                          <td>{lot.supplier_name || "-"}</td>
+                          <td>
                             <Button
                               variant="outline"
                               size="sm"
@@ -827,7 +804,7 @@ export function BatchMovements() {
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={10} className="p-8 text-center text-gray-500">
+                        <td colSpan={10} className="p-8 text-center text-muted-foreground">
                           {tr("لا توجد دفعات للعرض")}
                         </td>
                       </tr>
@@ -841,10 +818,9 @@ export function BatchMovements() {
       </Tabs>
 
       <Dialog open={showDialog} onOpenChange={setShowDialog}>
-        <DialogContent className="max-w-3xl bg-gradient-to-br from-white to-blue-50/20 border-blue-200">
-          <DialogHeader className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-6 -m-6 mb-6 rounded-t-lg">
-            <DialogTitle className="flex items-center gap-2 text-white">
-              <Plus className="h-5 w-5" />
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold">
               {tr("إضافة حركة دفعة جديدة")}
             </DialogTitle>
           </DialogHeader>
@@ -897,7 +873,7 @@ export function BatchMovements() {
 
             {/* Selected Lot Info */}
             {selectedLot && (
-              <Card className="bg-blue-50 border-blue-200">
+              <Card className="bg-muted/40 py-0 pb-4 shadow-none">
                 <CardContent className="pt-4">
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                     <div>
@@ -910,7 +886,7 @@ export function BatchMovements() {
                     </div>
                     <div>
                       <span className="font-medium">{tr("الكمية المتاحة:")}</span>
-                      <div className="text-green-600 font-medium">
+                      <div className="text-primary font-medium">
                         {selectedLot.available_quantity.toLocaleString("en-US")}
                       </div>
                     </div>

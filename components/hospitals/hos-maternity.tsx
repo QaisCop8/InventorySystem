@@ -41,7 +41,7 @@ function PregnancyDialog({ initial, onClose, onDone }: { initial: Row | null; on
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
       <DialogContent className={HOS_SMALL_DIALOG_CLASS} dir={appDir()} onInteractOutside={(e) => e.preventDefault()}>
-        <DialogTitle className="flex items-center gap-2 font-bold"><Baby className="h-5 w-5 text-pink-600" />{initial.id ? tr("تعديل ملف حمل") : tr("ملف حمل جديد")}</DialogTitle>
+        <DialogTitle className="flex items-center gap-2 font-bold"><Baby className="h-5 w-5 text-emerald-600" />{initial.id ? tr("تعديل ملف حمل") : tr("ملف حمل جديد")}</DialogTitle>
         <FormErrorMessages error={error} />
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="sm:col-span-3"><Field label={tr("المريضة")} required>
@@ -61,7 +61,7 @@ function PregnancyDialog({ initial, onClose, onDone }: { initial: Row | null; on
           <div className="sm:col-span-2"><Field label={tr("عوامل الخطورة")} required={form.risk === "high"}><input className={INPUT_CLASS} value={form.risk_factors || ""} onChange={(e) => setForm({ ...form, risk_factors: e.target.value })} /></Field></div>
           <div className="sm:col-span-3"><Field label={tr("ملاحظات")}><input className={INPUT_CLASS} value={form.notes || ""} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field></div>
         </div>
-        <div className="flex justify-end gap-2"><Button variant="outline" onClick={onClose}>{tr("إلغاء")}</Button><Button className="bg-pink-600 hover:bg-pink-700" onClick={() => void save()}>{tr("حفظ")}</Button></div>
+        <div className="flex justify-end gap-2"><Button variant="outline" onClick={onClose}>{tr("إلغاء")}</Button><Button onClick={() => void save()}>{tr("حفظ")}</Button></div>
       </DialogContent>
     </Dialog>
   )
@@ -98,17 +98,17 @@ function PregnancyView({ id, onClose, onChanged }: { id: number; onClose: () => 
         <DialogTitle className="sr-only">{tr("ملف الحمل")}</DialogTitle>
         {!g ? <div className="p-6"><FormErrorMessages error={error} /></div> : (
           <>
-            <div className="flex flex-wrap items-center gap-3 border-b bg-pink-50/70 px-4 py-3 dark:bg-pink-950/30">
-              <Baby className="h-7 w-7 text-pink-600" />
+            <div className="flex flex-wrap items-center gap-3 border-b bg-emerald-50/70 px-4 py-3 dark:bg-emerald-950/30">
+              <Baby className="h-7 w-7 text-emerald-600" />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2"><b className="text-lg">{g.full_name}</b><span className="text-xs text-slate-500">{g.mrn} · {g.age ?? ""} {tr("سنة")} · {g.blood_type || ""}</span>
-                  <Badge value={g.status} labels={PREG_STATUS} tone={active ? "bg-pink-100 text-pink-700" : undefined} />
+                  <Badge value={g.status} labels={PREG_STATUS} tone={active ? "bg-emerald-100 text-emerald-700" : undefined} />
                   {g.risk === "high" && <span className="rounded-full bg-rose-600 px-2 py-0.5 text-xs font-bold text-white">{tr("حمل عالي الخطورة")}</span>}</div>
                 <div className="text-xs text-slate-600">G{g.gravida} P{g.para} A{g.abortions} · {tr("آخر دورة")} {fmtDate(g.lmp)} · {tr("الموعد المتوقع")} <b>{fmtDate(g.edd)}</b>{g.doctor_name ? ` · ${g.doctor_name}` : ""}</div>
                 {g.risk_factors && <div className="text-xs font-semibold text-rose-600">{g.risk_factors}</div>}
               </div>
               <span className="grow" />
-              {active && <div className="text-center"><div className="text-xs text-slate-500">{tr("عمر الحمل")}</div><b className="text-2xl text-pink-700">{g.ga_weeks}<span className="text-sm">+{g.ga_days}</span></b><div className="text-[11px] text-slate-500">{tr("أسبوع")}</div></div>}
+              {active && <div className="text-center"><div className="text-xs text-slate-500">{tr("عمر الحمل")}</div><b className="text-2xl text-emerald-700">{g.ga_weeks}<span className="text-sm">+{g.ga_days}</span></b><div className="text-[11px] text-slate-500">{tr("أسبوع")}</div></div>}
               {active && <Button variant="outline" size="sm" onClick={() => setEditing(g)}>{tr("تعديل")}</Button>}
               {active && <Button variant="ghost" size="sm" className="text-rose-600" onClick={() => setClosing(true)}><Ban className="me-1 h-4 w-4" />{tr("إغلاق الملف")}</Button>}
             </div>
@@ -128,7 +128,7 @@ function PregnancyView({ id, onClose, onChanged }: { id: number; onClose: () => 
                       </Field>
                       <Field label={tr("بروتين البول")}><input className={INPUT_CLASS} value={visit.urine_protein || ""} onChange={(e) => setVisit({ ...visit, urine_protein: e.target.value })} /></Field>
                       <div className="col-span-2 sm:col-span-3 lg:col-span-7"><Field label={tr("ملاحظات")}><input className={INPUT_CLASS} value={visit.notes || ""} onChange={(e) => setVisit({ ...visit, notes: e.target.value })} /></Field></div>
-                      <div className="flex items-end"><Button className="w-full bg-pink-600 hover:bg-pink-700" onClick={() => void run({ action: "antenatal", id, ...visit }, tr("سُجّلت الزيارة"), () => setVisit({ visit_date: todayIso() }))}><Stethoscope className="me-1 h-4 w-4" />{tr("حفظ")}</Button></div>
+                      <div className="flex items-end"><Button className="w-full " onClick={() => void run({ action: "antenatal", id, ...visit }, tr("سُجّلت الزيارة"), () => setVisit({ visit_date: todayIso() }))}><Stethoscope className="me-1 h-4 w-4" />{tr("حفظ")}</Button></div>
                     </div>
                   )}
                   <MiniTable rows={data!.visits} rowKey={(v) => v.id} empty={tr("لا زيارات")}
@@ -192,7 +192,7 @@ function PregnancyView({ id, onClose, onChanged }: { id: number; onClose: () => 
                   ))}
                   <div className="flex flex-wrap justify-between gap-2">
                     <Button variant="outline" size="sm" onClick={() => setBabies([...babies, { ...EMPTY_BABY }])}><Plus className="me-1 h-4 w-4" />{tr("مولود آخر (توأم)")}</Button>
-                    <Button className="bg-pink-600 hover:bg-pink-700" onClick={() => void run({ action: "delivery", id, ...delivery, delivered_at: localInputToIso(delivery.delivered_at), babies }, tr("سُجّلت الولادة"))}><Baby className="me-1.5 h-4 w-4" />{tr("تسجيل الولادة")}</Button>
+                    <Button onClick={() => void run({ action: "delivery", id, ...delivery, delivered_at: localInputToIso(delivery.delivered_at), babies }, tr("سُجّلت الولادة"))}><Baby className="me-1.5 h-4 w-4" />{tr("تسجيل الولادة")}</Button>
                   </div>
                   <p className="text-xs text-slate-500">{tr("يُفتح ملف مريض لكل مولود حي باسم «مولود/مولودة» وعائلة الأم وتأمينها — عدّل الاسم لاحقاً من ملفات المرضى")}</p>
                 </div>
@@ -224,15 +224,15 @@ export function HosMaternity() {
   return (
     <div dir={appDir()} className="flex h-full min-h-[calc(100dvh-5rem)] flex-col gap-2 p-2 md:p-3">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-white p-2 dark:bg-slate-950">
-        <Baby className="h-5 w-5 text-pink-600" /><b>{tr("الأمومة والولادة")}</b>
-        {due > 0 && <span className="rounded-full bg-pink-100 px-2.5 py-0.5 text-xs font-bold text-pink-700">{tr("موعد ولادة خلال أسبوعين")}: {due}</span>}
+        <Baby className="h-5 w-5 text-emerald-600" /><b>{tr("الأمومة والولادة")}</b>
+        {due > 0 && <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700">{tr("موعد ولادة خلال أسبوعين")}: {due}</span>}
         <select className={cn(SELECT_CLASS, `w-32`)} value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">{tr("الكل")}</option>{Object.entries(PREG_STATUS).map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}
         </select>
         <input className={cn(INPUT_CLASS, `w-52`)} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("بحث بالاسم أو الملف أو الهاتف")} />
         <span className="grow" />
         <Button variant="outline" size="icon" title={tr("تحديث")} data-report-apply onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button>
-        <Button className="bg-pink-600 hover:bg-pink-700" onClick={() => setCreating({})}><Plus className="me-1.5 h-4 w-4" />{tr("ملف حمل")}</Button>
+        <Button onClick={() => setCreating({})}><Plus className="me-1.5 h-4 w-4" />{tr("ملف حمل")}</Button>
       </div>
       <FormErrorMessages error={error} />
       <ReportGrid rows={rows} height="calc(100dvh - 10rem)" onRowDoubleClick={(r: Row) => setOpenId(Number(r.id))} onRowEnter={(r: Row) => setOpenId(Number(r.id))}

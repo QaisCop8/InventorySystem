@@ -436,7 +436,7 @@ export function WorkflowDesigner({
           <Badge variant="outline">{tr("الإصدار {0}", workflow.version)}</Badge>
           {workflow.usage_count > 0 && <Badge className="border-amber-200 bg-amber-50 text-amber-800">{tr("{0} صنف جارٍ عليه", workflow.usage_count)}</Badge>}
           {readOnly && <Badge className="border-slate-200 bg-slate-100 text-slate-600">{tr("إصدار قديم — للعرض فقط")}</Badge>}
-          {dirty && <Badge className="border-blue-200 bg-blue-50 text-blue-700">{tr("تغييرات غير محفوظة")}</Badge>}
+          {dirty && <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700">{tr("تغييرات غير محفوظة")}</Badge>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => setSimOpen((v) => !v)}>
@@ -451,10 +451,10 @@ export function WorkflowDesigner({
       </div>
 
       {simOpen && (
-        <div className="flex flex-col gap-3 rounded-xl border border-violet-200 bg-violet-50/60 p-3 dark:border-violet-900 dark:bg-violet-950/20">
+        <div className="flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-900 dark:bg-emerald-950/20">
           <div className="flex items-center justify-between">
             <span className="text-sm font-bold">{tr("محاكاة مسار صنف")}</span>
-            <button type="button" aria-label={tr("إغلاق")} onClick={() => { setSimOpen(false); setSimResult(null) }} className="rounded p-1 hover:bg-violet-100">
+            <button type="button" aria-label={tr("إغلاق")} onClick={() => { setSimOpen(false); setSimResult(null) }} className="rounded p-1 hover:bg-emerald-100">
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -477,7 +477,7 @@ export function WorkflowDesigner({
             </div>
           )}
           <div className="flex flex-wrap items-center gap-3">
-            <Button size="sm" className="bg-violet-700 hover:bg-violet-800" onClick={() => setSimResult(simulate(steps, transitions, simValues))}>
+            <Button size="sm" onClick={() => setSimResult(simulate(steps, transitions, simValues))}>
               {tr("تشغيل المحاكاة")}
             </Button>
             {simResult && (
@@ -504,7 +504,7 @@ export function WorkflowDesigner({
                   key={type.code}
                   type="button"
                   onClick={() => addStep(type.code, selected?.key ?? null)}
-                  className="flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-blue-300 hover:bg-blue-50 dark:text-slate-200"
+                  className="flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 dark:text-slate-200"
                 >
                   <Plus className="h-3 w-3" />
                   {type.name}
@@ -553,7 +553,7 @@ export function WorkflowDesigner({
                     key={`label-${p.uid}`}
                     className={cn(
                       "pointer-events-none absolute z-10 max-w-[160px] -translate-x-1/2 -translate-y-1/2 truncate rounded-md border bg-white px-1.5 py-0.5 text-[10px] font-semibold shadow-sm dark:bg-slate-900",
-                      t.condition_op === "else" ? "border-amber-200 text-amber-800" : "border-blue-200 text-blue-800",
+                      t.condition_op === "else" ? "border-amber-200 text-amber-800" : "border-emerald-200 text-emerald-800",
                     )}
                     style={{ left: p.mx, top: p.my }}
                   >
@@ -587,13 +587,13 @@ export function WorkflowDesigner({
                           onClick={() => setSelectedKey(key)}
                           className={cn(
                             "flex w-[190px] flex-col gap-1 rounded-xl border bg-white p-2.5 text-start shadow-sm transition hover:shadow-md dark:bg-slate-900",
-                            selectedKey === key && "border-blue-500 ring-2 ring-blue-200",
+                            selectedKey === key && "border-emerald-500 ring-2 ring-emerald-200",
                             issueKeys.has(key) && selectedKey !== key && "border-red-300",
                             simResult && (simVisited.has(key) ? "border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/30" : "opacity-50"),
                           )}
                         >
                           <div className="flex items-center justify-between gap-1">
-                            <span className="truncate text-[10px] font-semibold text-violet-700">{typeName(s.step_type)}</span>
+                            <span className="truncate text-[10px] font-semibold text-emerald-700">{typeName(s.step_type)}</span>
                             <span className="flex gap-1">
                               {isStart && <span className="rounded bg-slate-900 px-1.5 text-[10px] font-bold text-white">{tr("بداية")}</span>}
                               {isEnd && <span className="rounded bg-emerald-700 px-1.5 text-[10px] font-bold text-white">{tr("نهاية")}</span>}
@@ -603,9 +603,9 @@ export function WorkflowDesigner({
                           <span className="truncate text-xs text-slate-500">{sectionName(s.section_id) || tr("بلا قسم")}</span>
                           <div className="flex flex-wrap items-center gap-1 text-[10px] text-slate-500">
                             {s.sla_hours && <span className="rounded bg-slate-100 px-1 dark:bg-slate-800">{tr("{0} س", s.sla_hours)}</span>}
-                            {s.assignment_type !== "all" && assign && <span className="truncate rounded bg-indigo-50 px-1 text-indigo-700">{tr(assign.label)}</span>}
+                            {s.assignment_type !== "all" && assign && <span className="truncate rounded bg-emerald-50 px-1 text-emerald-700">{tr(assign.label)}</span>}
                             {incoming > 1 && (
-                              <span className="rounded bg-violet-50 px-1 text-violet-700">{s.join_type === "and" ? tr("التقاء: الكل") : tr("التقاء: أول وصول")}</span>
+                              <span className="rounded bg-emerald-50 px-1 text-emerald-700">{s.join_type === "and" ? tr("التقاء: الكل") : tr("التقاء: أول وصول")}</span>
                             )}
                           </div>
                         </button>
@@ -828,7 +828,7 @@ export function WorkflowDesigner({
                         }
                         className={cn(
                           "rounded-full border px-2.5 py-1 text-[11px] font-semibold",
-                          on ? "border-blue-300 bg-blue-50 text-blue-700" : "border-slate-200 text-slate-600",
+                          on ? "border-emerald-300 bg-emerald-50 text-emerald-700" : "border-slate-200 text-slate-600",
                         )}
                       >
                         {tr(r.label)}

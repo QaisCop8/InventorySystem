@@ -297,10 +297,9 @@ export default function SupplierEvaluation() {
         <DialogContent className="max-w-xl gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()} onInteractOutside={(event) => event.preventDefault()}>
           {draft && (
             <>
-              <div className="flex items-center gap-3 border-b bg-gradient-to-l from-amber-50 to-transparent px-5 py-4 pe-14 dark:from-amber-950/30">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300"><Star className="h-5 w-5" /></span>
+              <div className="flex items-center gap-3 px-5 py-4 pe-14 border-b bg-card text-card-foreground">
                 <div>
-                  <DialogTitle className="text-base font-black">{tr("تقييم مورد")}</DialogTitle>
+                  <DialogTitle className="text-base font-bold">{tr("تقييم مورد")}</DialogTitle>
                   <DialogDescription className="text-xs">{tr("قيّم المورد من 1 إلى 5 نجوم لكل معيار — يمكن ترك معيار دون تقييم")}</DialogDescription>
                 </div>
               </div>

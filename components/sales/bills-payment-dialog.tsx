@@ -3,7 +3,7 @@ import { tr, appDir } from "@/lib/i18n"
 import { amountFractionOptions } from "@/lib/decimals"
 
 import { useEffect, useState } from "react"
-import { ArrowDownWideNarrow, ArrowUpWideNarrow, CheckCircle2, Link2Off, Loader2, Wallet } from "lucide-react"
+import { ArrowDownWideNarrow, ArrowUpWideNarrow, CheckCircle2, Link2Off, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
@@ -59,11 +59,10 @@ export function BillsPaymentDialog({ open, onOpenChange, voucherId }: { open: bo
     <WorkspaceDialogProvider container={null} confined={false}>
       <Dialog open={open} onOpenChange={(value) => { if (!busy) onOpenChange(value) }}>
         <DialogContent className="z-[3001] flex max-h-[92vh] w-[min(1100px,calc(100vw-1.5rem))] max-w-none flex-col gap-0 overflow-hidden rounded-2xl p-0" dir={appDir()}>
-          <div className="flex items-center gap-3 bg-gradient-to-l from-emerald-600 to-teal-600 px-5 py-3 text-white">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15"><Wallet className="h-5 w-5" /></span>
+          <div className="flex items-center gap-3 px-5 py-3 border-b bg-card text-card-foreground">
             <div className="text-start">
               <DialogTitle className="text-base font-bold">{tr("تسديد الفواتير ")}{voucher ? `— ${voucher.type_label} ${voucher.vch_code}` : ""}</DialogTitle>
-              <DialogDescription className="text-xs text-emerald-50">{isInvoice ? tr("ربط سندات القبض والإشعارات الدائنة والمرتجعات بهذه الفاتورة") : tr("توزيع هذا السند على فواتير العميل المفتوحة")}</DialogDescription>
+              <DialogDescription className="text-xs text-muted-foreground">{isInvoice ? tr("ربط سندات القبض والإشعارات الدائنة والمرتجعات بهذه الفاتورة") : tr("توزيع هذا السند على فواتير العميل المفتوحة")}</DialogDescription>
             </div>
           </div>
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 text-sm">
