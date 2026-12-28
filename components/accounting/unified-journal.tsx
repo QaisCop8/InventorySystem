@@ -1081,7 +1081,9 @@ export default function UnifiedJournal({
             <fieldset className="contents min-w-0">
             <div className="grid shrink-0 gap-3">
               <h3 className="vp-heading">{tr("تفاصيل السند")}</h3>
-              <div className="journal-voucher-field-grid grid gap-3 md:grid-cols-4">
+              {/* الفرع · الدفتر · الرقم — التاريخ · العملة · السعر — سند يدوي · تاريخه · الملاحظة (نفس ترتيب إرسالية المبيعات) */}
+              <div className="journal-voucher-field-grid grid gap-3 md:grid-cols-3 [&>*]:min-w-0">
+                <TransactionBranchField voucherType={1} action={form.id ? "update" : "create"} value={form.branch_id} onChange={(id) => onFormChange("branch_id", id)} disabled={isLocked} />
                 <div
                   className="grid gap-1.5"
                   onKeyDownCapture={createDropdownKeyHandler(voucherBooks, "id", form.vch_book_id, (value) =>
@@ -1131,10 +1133,6 @@ export default function UnifiedJournal({
                     }}
                   />
                 </div>
-                <TransactionBranchField voucherType={1} action={form.id ? "update" : "create"} value={form.branch_id} onChange={(id) => onFormChange("branch_id", id)} disabled={isLocked} />
-              </div>
-
-              <div className="journal-voucher-field-grid grid gap-3 md:grid-cols-3">
                 <div
                   className="grid gap-1.5 invoice-currency-dropdown-wrap"
                   onKeyDownCapture={createDropdownKeyHandler(currencyOptions, "value", form.currency_id, (value) =>
@@ -1178,9 +1176,6 @@ export default function UnifiedJournal({
                     disabled={isLocked}
                   />
                 </div>
-              </div>
-
-              <div className="journal-voucher-field-grid grid gap-3 md:grid-cols-3">
                 <div className="grid gap-1.5">
                   <Label htmlFor="manual-date">{tr("تاريخ السند اليدوي")}</Label>
                   <DateTimeControl
@@ -1190,7 +1185,7 @@ export default function UnifiedJournal({
                     onChange={(value) => onFormChange("manual_date", value)}
                   />
                 </div>
-                <div className="journal-voucher-note grid gap-1.5 md:col-span-2">
+                <div className="journal-voucher-note grid gap-1.5">
                   <Label htmlFor="vch-note">{tr("الملاحظة")}</Label>
                   <Input
                     id="vch-note"

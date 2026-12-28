@@ -2213,7 +2213,7 @@ export default function UnifiedReceiptVoucher({
 
             <fieldset disabled={isLocked} className="contents">
             {/* تفاصيل السند + تفاصيل العميل */}
-            <div className="grid items-start gap-x-9 gap-y-5 lg:grid-cols-2">
+            <div className="grid items-start gap-x-9 gap-y-5 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
               <div className="min-w-0 space-y-3">
                 <h3 className="vp-heading">{tr("تفاصيل السند")}</h3>
                 <div className="grid gap-3">
@@ -2316,7 +2316,7 @@ export default function UnifiedReceiptVoucher({
                 </div>
               </div>
 
-              <div className="min-w-0 space-y-3">
+              <div className="min-w-0 space-y-3 lg:row-span-2">
                 <div className="vp-heading flex flex-wrap items-center justify-between gap-2">
                   <h3>{tr("تفاصيل العميل")}</h3>
                   {isReceipt && (
@@ -2494,28 +2494,30 @@ export default function UnifiedReceiptVoucher({
                   </div>
                 </div>
               </div>
-            </div>
 
-            <div className="mt-3 grid gap-1.5">
-              <Label htmlFor="vch-note">{tr("الملاحظة")}</Label>
-              <Input
-                id="vch-note"
-                value={form.note}
-                onChange={(e) => onFormChange("note", e.target.value)}
-                maxLength={200}
-                onKeyDown={(e) => {
-                  if (e.key !== "Tab" && e.key !== "Enter") return
-                  e.preventDefault()
-                  setActiveTab("journal")
-                  waitForGridReady(
-                    () => journalGridRef.current,
-                    (grid) => {
-                      selectCell(grid, 0, "account_code")
-                      grid.focus()
-                    },
-                  )
-                }}
-              />
+              {/* الملاحظة تحت تفاصيل السند مباشرة على الشاشات العريضة، وتبقى بعد تفاصيل العميل في ترتيب Tab (ومنها ينتقل إلى الشبكة) */}
+              <div className="grid min-w-0 gap-1.5 lg:col-start-1 lg:row-start-2 lg:-mt-2">
+                <Label htmlFor="vch-note">{tr("الملاحظة")}</Label>
+                <Input
+                  id="vch-note"
+                  className="!max-w-none"
+                  value={form.note}
+                  onChange={(e) => onFormChange("note", e.target.value)}
+                  maxLength={200}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Tab" && e.key !== "Enter") return
+                    e.preventDefault()
+                    setActiveTab("journal")
+                    waitForGridReady(
+                      () => journalGridRef.current,
+                      (grid) => {
+                        selectCell(grid, 0, "account_code")
+                        grid.focus()
+                      },
+                    )
+                  }}
+                />
+              </div>
             </div>
 
             {/* Tabs: الشيكات, الرئيسية, تفاصيل البطاقة, الحسابات, ملاحظات, المرفقات */}

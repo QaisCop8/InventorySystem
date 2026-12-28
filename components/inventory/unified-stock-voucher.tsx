@@ -2481,9 +2481,14 @@ export default function UnifiedStockVoucher({
             <div className="stock-voucher-details-fields relative min-w-0 shrink-0 space-y-3">
               <h3 className="vp-heading">{tr("تفاصيل السند")}</h3>
               <div className="grid gap-3">
-                {/* دفتر السندات ← رقم السند ← تاريخ السند ← العملة ← سعر الصرف: بصف واحد بالسطر
+                {/* الفرع ← دفتر السندات ← رقم السند ← تاريخ السند ← العملة ← سعر الصرف (ترتيب إرسالية المبيعات): بصف واحد بالسطر
                     الأول من البطاقة (كانا سابقاً بصفَّين منفصلين: 3 حقول ثم 2) بناءً على طلب صريح. */}
                 <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+                  <TransactionBranchField voucherType={voucherType} action={form.id ? "update" : "create"} value={form.branch_id} onChange={(id) => {
+                    // اختيار الفرع الافتراضي تلقائياً لسند جديد (الفرع فارغ) لا يُعدّ تعديلاً
+                    if (form.branch_id == null && id != null) markAutoChangeIfClean()
+                    onFormChange("branch_id", id)
+                  }} disabled={isLocked} />
                   <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                     <Label>{tr("دفتر السندات *")}</Label>
                     <PrimeDropdown
@@ -2525,11 +2530,6 @@ export default function UnifiedStockVoucher({
                       onChange={(value) => onFormChange("vch_date", value)}
                     />
                   </div>
-                  <TransactionBranchField voucherType={voucherType} action={form.id ? "update" : "create"} value={form.branch_id} onChange={(id) => {
-                    // اختيار الفرع الافتراضي تلقائياً لسند جديد (الفرع فارغ) لا يُعدّ تعديلاً
-                    if (form.branch_id == null && id != null) markAutoChangeIfClean()
-                    onFormChange("branch_id", id)
-                  }} disabled={isLocked} />
                   <div className="grid gap-1.5 invoice-currency-dropdown-wrap">
                     <Label>{tr("العملة *")}</Label>
                     <NativeSelect
