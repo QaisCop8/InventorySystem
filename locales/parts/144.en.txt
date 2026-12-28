@@ -1,0 +1,59 @@
+Columns
+Search for a column...
+Could not load the items inquiry
+Other name
+Main group
+Other units
+Reorder quantity
+Last sale
+Cost currency
+Expiry date tracked
+Batch number tracked
+Colors
+Sold by scale
+Has image
+Transaction notes
+Date modified
+Items Inquiry
+All item details with their balances, prices and accounts in one table
+Item no./name/barcode
+With quantity only
+Zero quantity
+Negative quantity
+Below minimum
+Above maximum
+All brands
+Items with quantity
+Stock value (at average cost)
+Double-click an item to open its card in a new tab
+Suppliers Inquiry
+Customers Inquiry
+Could not load the suppliers inquiry
+Could not load the customers inquiry
+Customer no.
+Customer name
+Phone 2
+WhatsApp 2
+Credit limit ({0})
+Remaining credit ({0})
+Last purchase invoice
+Last sales invoice
+Last payment voucher
+Last receipt voucher
+Sales commission
+Collection commission
+Supplier details with their balances, cheques and latest transactions in one table
+Customer details with their balances, credit limits, cheques and latest transactions in one table
+No./name/phone
+With a balance
+Over credit limit
+No transactions since
+Area/address
+Number of suppliers
+Number of customers
+Over credit limit
+customers
+Double-click to open the account statement in a new tab
+Items inquiry report
+Customers inquiry report
+Suppliers inquiry report

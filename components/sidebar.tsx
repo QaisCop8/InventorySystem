@@ -610,6 +610,8 @@ export const menuItems: MenuItem[] = [
         title: tr("تقارير محاسبية"),
         icon: BookOpen,
         submenu: [
+          { title: tr("استعلام الزبائن"), section: "customers-inquiry-report", icon: Users },
+          { title: tr("استعلام الموردين"), section: "suppliers-inquiry-report", icon: Truck },
           { title: tr("كشف حساب ذمم"), section: "receivables-statement-report", icon: Users },
           { title: tr("كشف حساب محاسبي"), section: "accounting-statement-report", icon: BookOpen },
           { title: tr("تقرير أرصدة الذمم بتاريخ معين"), section: "receivables-balances-report", icon: BarChart3 },
@@ -663,6 +665,7 @@ export const menuItems: MenuItem[] = [
         title: tr("تقارير الأصناف"),
         icon: BarChart3,
         submenu: [
+          { title: tr("استعلام الأصناف"), section: "items-inquiry-report", icon: PackageSearch },
           { title: tr("بطاقة صنف"), section: "item-card-report", icon: Package },
           { title: tr("أرصدة المخزون بتاريخ معين"), section: "item-balances-report", icon: BarChart3 },
           { title: tr("تقييم المخزون بتاريخ معين"), section: "item-valuation-report", icon: DollarSign },

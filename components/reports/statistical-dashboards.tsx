@@ -41,7 +41,7 @@ function Card({ title, subtitle, children, className = "", legend }: { title: st
         {legend && (
           <div className="flex flex-wrap gap-3 text-xs text-slate-600 dark:text-slate-300">
             {legend.map((item) => (
-              <span key={item.label} className="flex items-center gap-1.5">
+              <span key={item.label} data-viz-legend={item.dashed ? `border:2px dashed ${item.color}` : `background:${item.color}`} className="flex items-center gap-1.5">
                 <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: item.dashed ? "transparent" : item.color, border: item.dashed ? `2px dashed ${item.color}` : undefined }} />
                 {tr(item.label)}
               </span>
@@ -209,7 +209,7 @@ export function CashFlowDashboard() {
               <Tooltip cursor={{ fill: "var(--viz-hover)" }} content={<ChartTooltip labelFormat={monthLabel} />} />
               <Bar dataKey="inflow" name={tr("المقبوضات")} fill={S1} radius={BAR_RADIUS} maxBarSize={22} />
               <Bar dataKey="outflow" name={tr("المصروفات")} fill={S2} radius={BAR_RADIUS} maxBarSize={22} />
-              <Line dataKey="net" name={tr("الصافي")} stroke={S3} strokeWidth={2} dot={{ r: 4, strokeWidth: 2, stroke: "var(--viz-surface)" }} />
+              <Line dataKey="net" name={tr("الصافي")} stroke={S3} strokeWidth={2} dot={{ r: 4, fill: S3, strokeWidth: 2, stroke: "var(--viz-surface)" }} />
             </ComposedChart>
           </ResponsiveContainer></div>
         </Card>
@@ -275,7 +275,7 @@ export function SalesDashboard() {
             <LineChart data={monthly}>
               {grid}<XAxis dataKey="month" {...AXIS} tickFormatter={monthLabel} />{yAxis()}
               <Tooltip content={<ChartTooltip labelFormat={monthLabel} />} />
-              <Line dataKey="invoiced" name={tr("هذه الفترة")} stroke={S1} strokeWidth={2} dot={{ r: 4, strokeWidth: 2, stroke: "var(--viz-surface)" }} />
+              <Line dataKey="invoiced" name={tr("هذه الفترة")} stroke={S1} strokeWidth={2} dot={{ r: 4, fill: S1, strokeWidth: 2, stroke: "var(--viz-surface)" }} />
               <Line dataKey="previous_year" name={tr("السنة السابقة")} stroke={S2} strokeWidth={2} strokeDasharray="5 4" dot={false} />
             </LineChart>
           </ResponsiveContainer></div>
@@ -361,7 +361,7 @@ export function ReceivablesDashboard() {
       <Card title="أكبر 10 مدينين" subtitle="الرصيد مقسوماً: حديث (حتى 60 يوماً) ومتأخر" legend={[{ label: "حديث", color: S1 }, { label: "متأخر +60", color: S2 }]}>
         <RankBars rows={debtors} dataKey="current" name="حديث" color={S1} extra={{ dataKey: "overdue", name: "متأخر +60", color: S2 }} height={340} />
         {debtors.some((row: any) => row.credit_limit && row.balance > row.credit_limit) && (
-          <p className="mt-2 flex flex-wrap gap-2 text-xs text-rose-700 dark:text-rose-400">
+          <p data-print-note className="mt-2 flex flex-wrap gap-2 text-xs text-rose-700 dark:text-rose-400">
             <AlertTriangle className="h-4 w-4" />{tr("تجاوز السقف:")}
             {debtors.filter((row: any) => row.credit_limit && row.balance > row.credit_limit).map((row: any) => <span key={row.id} className="rounded-full bg-rose-50 px-2 dark:bg-rose-950">{row.name} ({money.format(row.balance)} / {money.format(row.credit_limit)})</span>)}
           </p>

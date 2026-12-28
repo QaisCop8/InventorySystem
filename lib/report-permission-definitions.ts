@@ -6,6 +6,10 @@ export const REPORT_PERMISSION_CATEGORY = "صلاحيات التقارير"
 export type ReportDefinition = { section: string; title: string }
 
 export const REPORT_DEFINITIONS: ReportDefinition[] = [
+  // «تقرير …»: الاسم «استعلام الأصناف/الموردين» وحده هو صلاحية شاشات التعريف نفسها — لا يجوز أن يتطابقا
+  { section: "items-inquiry-report", title: "تقرير استعلام الأصناف" },
+  { section: "customers-inquiry-report", title: "تقرير استعلام الزبائن" },
+  { section: "suppliers-inquiry-report", title: "تقرير استعلام الموردين" },
   { section: "item-card-report", title: "بطاقة صنف" },
   { section: "item-balances-report", title: "أرصدة المخزون بتاريخ معين" },
   { section: "item-valuation-report", title: "تقييم المخزون بتاريخ معين" },

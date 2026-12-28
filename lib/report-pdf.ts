@@ -54,7 +54,7 @@ export async function reportPdfBlob(report: BuiltReport): Promise<Blob> {
 
     // نقاط القطع المسموحة: نهاية كل صف جدول وكل عنصر رئيسي
     const bodyTop = body.getBoundingClientRect().top
-    const breaks = Array.from(doc.querySelectorAll("tr, .head, .title, .summary, .table-gap"))
+    const breaks = Array.from(doc.querySelectorAll("tr, .head, .title, .summary, .table-gap, .chart"))
       .map(element => Math.round(element.getBoundingClientRect().bottom - bodyTop))
       .filter(value => value > 0)
       .sort((a, b) => a - b)

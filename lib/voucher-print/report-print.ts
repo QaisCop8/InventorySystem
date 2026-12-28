@@ -1,5 +1,6 @@
 "use client"
 
+import { tr } from "@/lib/i18n"
 import type { CompanyInfo } from "./document"
 import { blankPageMarginBoxes, logoSource } from "./html"
 import { normalizeReportSettings, reportPaper, type ReportPrintSettings } from "./report-settings"
@@ -112,6 +113,14 @@ ${settings.zebra_rows ? "tbody tr:nth-child(even) td{background:#f8fafc}" : ""}
 td.n,th.n{text-align:left;direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap}
 tfoot td{font-weight:800;background:#f1f5f9;border-top:1.5px solid #334155}
 .table-gap{height:4mm}
+.chart{break-inside:avoid;padding:3mm;border:1px solid #cbd5e1;border-radius:2mm}
+.chart-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:1mm 6mm;margin-bottom:2mm}
+.chart h3{font-size:${settings.data_font_size + 1}pt;font-weight:800}
+.chart p{color:#475569;font-size:${settings.data_font_size - 0.5}pt}
+.chart img{display:block;width:100%;height:auto;margin:0 auto}
+.legend{display:flex;flex-wrap:wrap;gap:1mm 4mm;font-size:${settings.data_font_size - 0.5}pt}
+.legend span{display:inline-flex;align-items:center;gap:1.5mm}
+.legend i{display:inline-block;width:2.6mm;height:2.6mm}
 .preview-foot{position:absolute;inset-inline:${settings.margin_right_mm}mm;bottom:3mm;display:flex;justify-content:space-between;gap:4mm;color:#475569;font-size:8pt}
 </style></head><body>${settings.border_frame && !options.preview ? `<div class="frame"></div>` : ""}<div class="sheet">${header}${title}${summary}${input.tablesHtml.join(`<div class="table-gap"></div>`)}${previewFooter}</div></body></html>`
 }
@@ -145,15 +154,52 @@ function alignNumericHeaders(table: HTMLTableElement) {
   }
 }
 
+// ألوان الرسوم في الطباعة: لوحة .viz-root الفاتحة (globals.css) بقيم صريحة — متغيرات CSS لا تصل لصفحة الطباعة، والوضع الداكن لا يُطبع
+const VIZ_PRINT_COLORS: Record<string, string> = {
+  "--viz-surface": "#ffffff", "--viz-text": "#334155", "--viz-axis": "#64748b", "--viz-grid": "#e2e8f0", "--viz-hover": "transparent",
+  "--viz-series-1": "#2a78d6", "--viz-series-2": "#eb6834", "--viz-series-3": "#1baf7a",
+  "--viz-seq-1": "#86b6ef", "--viz-seq-2": "#5598e7", "--viz-seq-3": "#2a78d6", "--viz-seq-4": "#1c5cab", "--viz-seq-5": "#104281",
+}
+const printColors = (markup: string) => markup.replace(/var\((--viz-[\w-]+)\)/g, (all, name) => VIZ_PRINT_COLORS[name] || all)
+
+/** بطاقة رسم بياني (VizCard): العنوان والمفتاح والرسم كصورة SVG — تعمل في الطباعة وفي PDF. فارغ = لا رسم في البطاقة. */
+function captureChart(card: HTMLElement): string {
+  const svg = card.querySelector<SVGSVGElement>("svg.recharts-surface:not(.recharts-legend-icon)")
+  if (!svg) return ""
+  const box = svg.getBoundingClientRect()
+  const width = Math.round(Number(svg.getAttribute("width")) || box.width), height = Math.round(Number(svg.getAttribute("height")) || box.height)
+  if (!(width > 0 && height > 0)) return ""
+  const clone = svg.cloneNode(true) as SVGSVGElement
+  clone.querySelectorAll(".recharts-tooltip-cursor, .recharts-active-dot").forEach(node => node.remove())
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg")
+  clone.setAttribute("width", String(width))
+  clone.setAttribute("height", String(height))
+  if (!clone.getAttribute("viewBox")) clone.setAttribute("viewBox", `0 0 ${width} ${height}`)
+  clone.setAttribute("style", "font-family:Tahoma,Arial,sans-serif")
+  const image = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(printColors(new XMLSerializer().serializeToString(clone)))}`
+  const heading = card.querySelector("h3")
+  const subtitle = heading?.parentElement?.querySelector("p")?.textContent?.trim() || ""
+  const legend = Array.from(card.querySelectorAll<HTMLElement>("[data-viz-legend]"))
+    .map(item => `<span><i style="${escapeHtml(printColors(item.dataset.vizLegend || ""))}"></i>${escapeHtml(item.textContent?.trim())}</span>`).join("")
+  const note = card.querySelector<HTMLElement>("[data-print-note]")?.textContent?.trim() || ""
+  return `<section class="chart"><div class="chart-head"><div><h3>${escapeHtml(heading?.textContent?.trim())}</h3>${subtitle ? `<p>${escapeHtml(subtitle)}</p>` : ""}</div>${legend ? `<div class="legend">${legend}</div>` : ""}</div><img src="${image}" alt="" style="max-width:${width}px">${note ? `<p>${escapeHtml(note)}</p>` : ""}</section>`
+}
+
 // Copies the visible report tables (without buttons, inputs and screen styling) so the print is
 // rendered only with the report print settings.
 function captureTables(root: HTMLElement) {
   // جداول HTML + شبكات التقارير (ReportGrid/Wijmo ترسم الأسطر الظاهرة فقط ⇐ تبني جدولها الكامل بنفسها) بترتيب الصفحة
-  const nodes = Array.from(root.querySelectorAll<HTMLElement>("table, .report-grid")).filter(node =>
+  const nodes = Array.from(root.querySelectorAll<HTMLElement>("table, .report-grid, .viz-card")).filter(node =>
     node.offsetParent !== null && !node.closest("aside, [role=dialog], .print\\:hidden") &&
     (node.classList.contains("report-grid") ? typeof (node as any).__reportPrintTable === "function" : !node.closest(".wj-flexgrid, .report-grid")))
   let widest = 0
   const html = nodes.map(node => {
+    if (node.classList.contains("viz-card")) {
+      // رسم بعرض الشاشة كاملة يُصغَّر كثيراً على ورقة طولية ⇐ ورقة عرضية (حسب إعداد «عرضي تلقائياً»)
+      const chartWidth = node.querySelector("svg.recharts-surface")?.getBoundingClientRect().width || 0
+      if (chartWidth > 1000) widest = Math.max(widest, chartWidth)
+      return captureChart(node)
+    }
     if (node.classList.contains("report-grid")) {
       const built = (node as any).__reportPrintTable() as { html: string; width: number } | null
       if (!built) return ""
@@ -203,7 +249,10 @@ export function printInFrame(html: string) {
     frame.contentWindow?.print()
     window.setTimeout(() => frame.remove(), 60_000)
   }
-  void (doc.fonts?.ready ?? Promise.resolve()).then(() => window.setTimeout(run, 200))
+  // صور الترويسة والرسوم البيانية تُفك قبل فتح نافذة الطباعة
+  const images = Array.from(doc.images).map(image => image.decode?.().catch(() => undefined))
+  const loaded = Promise.race([Promise.all(images), new Promise(resolve => window.setTimeout(resolve, 4000))])
+  void Promise.all([doc.fonts?.ready, loaded]).then(() => window.setTimeout(run, 200))
 }
 
 export function sampleReportInput(): ReportPrintInput {
@@ -264,10 +313,11 @@ export async function printReportFrom(from: HTMLElement | null) {
   let built: BuiltReport | null
   try {
     built = await buildReportFrom(from)
-  } catch {
-    window.print()
+  } catch (cause) {
+    window.alert(tr(cause instanceof Error && cause.message ? cause.message : "تعذر تحميل إعدادات طباعة التقارير"))
     return
   }
-  if (!built) { window.print(); return }
+  // بلا window.print() هنا: طباعة الشاشة نفسها تخرج ورقة بيضاء (globals.css يخفي محتوى الصفحة في الطباعة)
+  if (!built) { window.alert(tr("لا توجد بيانات ظاهرة في التقرير — اعرض التقرير أولاً")); return }
   printInFrame(built.html)
 }
