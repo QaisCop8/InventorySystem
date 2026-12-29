@@ -144,7 +144,7 @@ async function postSalesInvoice(request: NextRequest, args: {
     vch_date: date, manual_date: date, due_date: date, currency_id: Number(await getBaseCurrencyId()) || 1, rate: 1,
     account_id: args.accountId, cash_account_id: null, customer_name: args.customerName.slice(0, 100), to_store_id: settings.warehouse_id,
     discount_type: "amount", discount_value: round3(args.discount), vat_percent: settings.vat_percent, tax_account_id: settings.vat_percent > 0 ? settings.tax_account_id : null,
-    vat_classification_id: 1, invoice_type: 1, vat_included: false, is_maqasa: false, status: 2, note: args.note.slice(0, 480), insert_user: Number(args.userId) || null, items, tax_policy_mode: "none",
+    vat_classification_id: 1, invoice_type: 1, vat_included: false, is_maqasa: false, status: 2, note: args.note.slice(0, 480), insert_user: Number(args.userId) || null, items,
   }
   const response = await withSystemTransactionPermission(["sales_invoice"], () => createSalesVoucher(forwardRequest(request, "/api/sales-vouchers", "POST", body, settings.branch_id!)))
   const saved = await response.json().catch(() => ({}))

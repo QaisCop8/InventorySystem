@@ -778,7 +778,6 @@ export const menuItems: MenuItem[] = [
       },
       { title: tr("إعدادات الخطوط"), section: "font-settings", icon: Settings },
       { title: tr("إعدادات النظام"), section: "system-settings", icon: Settings },
-      { title: tr("سياسة التعامل مع الضريبة"), section: "tax-policy-settings", icon: BadgePercent },
       { title: tr("إعدادات الطباعة"), section: "print-settings", icon: Printer },
       { title: tr("إعدادات الرسائل SMS"), section: "sms-settings", icon: MessageSquareText },
       { title: tr("إعدادات السندات وطباعتها"), section: "voucher-settings", icon: Printer },

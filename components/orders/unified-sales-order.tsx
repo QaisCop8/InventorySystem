@@ -8,7 +8,6 @@ import { useState, useEffect, useMemo, useRef } from "react"
 import { useCustomerDefaultSalesman } from "@/lib/use-customer-default-salesman"
 import { computeVoucherTax } from "@/lib/item-vat"
 import { useItemVatRates } from "@/lib/use-item-vat-rates"
-import { fetchTaxPolicy } from "@/components/sales/use-tax-policy-defaults"
 import {
   applyItemAmountAction,
   finiteItemNumber,
@@ -390,8 +389,6 @@ function UnifiedSalesOrder({
   const defaultItemWarehouseIdRef = useRef<number | null>(null)
   defaultItemWarehouseIdRef.current = defaultItemWarehouseId
   const defaultVatPercentRef = useRef<number>(0)
-  // نسبة سياسة الضريبة لتاريخ الطلبية وفرعها (null = بلا سياسة ⇐ النسبة العامة)
-  const policyRateRef = useRef<number | null>(null)
   const doHotKeys = useRef(true)
   const amountEditSnapshotRef = useRef<{ grid: any; row: number; value: any } | null>(null)
   const amountVatAdjustmentRef = useRef(new Map<number, AppliedItemAmountAction>())
@@ -2065,32 +2062,7 @@ function UnifiedSalesOrder({
   };
   // الضريبة على مستوى الصنف (الإعدادات العامة): نسبة كل سطر من الصنف — نفس معادلة الإرساليات/الفواتير
   const productIdOf = (item: any) => Number(item?.product_id ?? item?.id) || null
-  // سياسة الضريبة حسب تاريخ الطلبية وفرعها (lib/tax-policy.ts). الطلبية المحفوظة تأخذها لنسب الأصناف فقط، وبشرط أنها أُنشئت بعد تفعيلها
-  const [taxPolicyId, setTaxPolicyId] = useState<number | null>(null)
-  const orderDay = String(state.formData.order_date || "").slice(0, 10)
-  const savedOrderCreatedAt = Number(state.formData.id) > 0 ? String((state.formData as any).created_at || "") : ""
-  const policyKey = orderDay && (!(Number(state.formData.id) > 0) || savedOrderCreatedAt) ? [orderDay, state.formData.branch_id ?? activeBranchId ?? "", vch_type === 2 ? 17 : 12, savedOrderCreatedAt].join("|") : ""
-  useEffect(() => {
-    if (!policyKey) { setTaxPolicyId(null); return }
-    const controller = new AbortController()
-    const [date, branch_id, voucher, created_at] = policyKey.split("|")
-    fetchTaxPolicy({ date, branch_id, vch_type: voucher, created_at }, controller.signal).then((policy) => {
-      if (controller.signal.aborted) return
-      setTaxPolicyId(policy?.id ?? null)
-      const previous = policyRateRef.current ?? defaultVatPercentRef.current
-      policyRateRef.current = policy?.vat_rate ?? null
-      if (created_at) return
-      const rate = policyRateRef.current ?? defaultVatPercentRef.current
-      // نسبة غيّرها المستخدم بنفسه لا تُستبدل
-      setState((prev) => {
-        const current = Number(prev.formData.vat_percent ?? 0)
-        const untouched = Math.abs(current - previous) < 0.0005 || (current === 0 && policy != null)
-        return Number(prev.formData.id) > 0 || !untouched || Math.abs(current - rate) < 0.0005 ? prev : { ...prev, formData: { ...prev.formData, vat_percent: rate } }
-      })
-    }).catch((error) => { if (!controller.signal.aborted) console.error("Failed to load tax policy", error) })
-    return () => controller.abort()
-  }, [policyKey])
-  const itemVat = useItemVatRates(((CollectionView?.items as OrderItemType[]) ?? []).map(productIdOf), taxPolicyId)
+  const itemVat = useItemVatRates(((CollectionView?.items as OrderItemType[]) ?? []).map(productIdOf))
   // على مستوى الصنف: نسبة التصنيف الضريبي للصنف (بلا تصنيف ⇐ 0)؛ وإلا نسبة الطلبية
   const lineVatRate = (item: any) => itemVat.enabled ? (itemVat.rateOf(productIdOf(item)) ?? 0) : Number(state.formData.vat_percent ?? 0)
   const totals = useMemo(() => {
@@ -3208,7 +3180,7 @@ function UnifiedSalesOrder({
     console.log("reset_order resolvedVchBook ", resolvedVchBook, " lastVchBook.current ", lastVchBook.current, " initialFormData.vch_book ", initialFormData.vch_book)
     setState((prev) => ({
       ...prev, // Keep existing states like customers, products etc.
-      formData: { ...initialFormData, vat_percent: policyRateRef.current ?? defaultVatPercentRef.current, vch_book: resolvedVchBook },
+      formData: { ...initialFormData, vat_percent: defaultVatPercentRef.current, vch_book: resolvedVchBook },
       customerSearch: "",
       activeTab: "basic", // Reset to basic tab
       showCustomerSearch: false,
@@ -3241,7 +3213,7 @@ function UnifiedSalesOrder({
 
     console.log("initialFormData ", initialFormData)
     let newFormData = {
-      form: getFormChangeSnapshot({ ...initialFormData, vat_percent: policyRateRef.current ?? defaultVatPercentRef.current, vch_book: resolvedVchBook }),
+      form: getFormChangeSnapshot({ ...initialFormData, vat_percent: defaultVatPercentRef.current, vch_book: resolvedVchBook }),
       order_date: initialFormData.order_date,
       customer_id: initialFormData.customer_id,
       customer_name: initialFormData.customer_name,

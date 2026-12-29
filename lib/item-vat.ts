@@ -35,7 +35,7 @@ export function settingEnabled(value: unknown) {
 
 export function computeVoucherTax(
   lines: VatLineInput[],
-  options: { discountType?: "percentage" | "amount" | string | null; discountValue?: number | null; vatPercent?: number | null; itemLevel?: boolean; /** تقريب ضريبة كل سطر لمنزلتين ثم جمعها (سياسة الضريبة) بدل تقريب المجموع */ roundLines?: boolean },
+  options: { discountType?: "percentage" | "amount" | string | null; discountValue?: number | null; vatPercent?: number | null; itemLevel?: boolean },
 ): VoucherTaxResult {
   const vatPercent = Number(options.vatPercent || 0)
   const lineNets = lines.map((line) => {
@@ -53,10 +53,9 @@ export function computeVoucherTax(
     const lineRate = options.itemLevel ? (lines[index].vatRate ?? 0) : vatPercent
     const rate = Number.isFinite(Number(lineRate)) ? Number(lineRate) : vatPercent
     const lineNet = net * factor
-    const vat = (lineNet * rate) / 100
-    return { net: lineNet, rate, vat: options.roundLines ? (Math.sign(vat) * Math.round((Math.abs(vat) + 1e-9) * 100)) / 100 : vat }
+    return { net: lineNet, rate, vat: (lineNet * rate) / 100 }
   })
-  const tax = options.itemLevel || options.roundLines ? resultLines.reduce((sum, line) => sum + line.vat, 0) : (afterDiscount * vatPercent) / 100
+  const tax = options.itemLevel ? resultLines.reduce((sum, line) => sum + line.vat, 0) : (afterDiscount * vatPercent) / 100
   return { subtotal, discount, tax, total: afterDiscount + tax, lines: resultLines }
 }
 

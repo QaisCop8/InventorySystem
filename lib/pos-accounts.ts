@@ -1,5 +1,3 @@
-import { activeTaxPolicy } from "@/lib/tax-policy"
-import { localIsoDate } from "@/lib/local-date"
 import sql from "@/lib/database"
 import { getSystemSettings } from "@/lib/system-settings"
 
@@ -27,7 +25,6 @@ export async function resolvePosAccounts(point: any, userId: string) {
   const hasVirtual = (await sql`SELECT to_regclass('virtual_cash_bank_accounts') IS NOT NULL AS ok`)[0]?.ok
   if (hasVirtual) virtual = (await sql`SELECT * FROM virtual_cash_bank_accounts WHERE currency_id=${Number(point.currency_id)} ORDER BY id DESC LIMIT 1`)[0] || {}
   const system = await getSystemSettings()
-  const taxPolicy = await activeTaxPolicy({ date: localIsoDate(), branchId: point.branch_id })
   const id = (...values: unknown[]) => values.map(Number).find(value => Number.isSafeInteger(value) && value > 0) || null
   const user = (field: string) => id(...rows.map(row => row[field]))
   return {
@@ -36,7 +33,7 @@ export async function resolvePosAccounts(point: any, userId: string) {
     cash_account_id: id(point.cash_account_id, user("account_id"), virtual.cash_account_id),
     cheque_account_id: id(point.cheque_account_id, user("received_cheqs_account_id"), virtual.incoming_checks_account_id),
     card_account_id: id(point.card_account_id, user("cards_account_id"), virtual.card_account_id),
-    tax_account_id: id(point.tax_account_id, taxPolicy?.sales_tax_account_id, system.default_sales_tax_account),
+    tax_account_id: id(point.tax_account_id, system.default_sales_tax_account),
     // حساب المردودات: من تعريف الصنف (products.selling_returns_account_id) وإلا هذا الافتراضي من إعدادات النظام
     // (حسابات الأصناف). لم يعد يُعرَّف في نقطة البيع.
     return_account_id: id(system.default_selling_returns_account_id),

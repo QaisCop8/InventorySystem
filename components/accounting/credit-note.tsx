@@ -5,8 +5,6 @@ import { useVoucherDeepLink } from "@/hooks/use-voucher-deep-link"
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
 import { SalesVoucherBoard, voucherStatusTag, BoardSelectFilter, BoardTextFilter } from "@/components/sales/sales-voucher-board"
 import { FileMinus } from "lucide-react"
-import { fetchTaxPolicy } from "@/components/sales/use-tax-policy-defaults"
-import { localIsoDate } from "@/lib/local-date"
 import { creditNoteSnapshot } from "@/lib/credit-note-changes"
 
 import { useEffect, useMemo, useRef, useState } from "react"
@@ -313,8 +311,7 @@ export default function CreditNote({ voucherType }: CreditNoteProps) {
       const data = await response.json()
       const settings = data?.settings ?? data
       const isCredit = voucherType === 6
-      const policy = await fetchTaxPolicy({ vch_type: isCredit ? 6 : 7, date: localIsoDate(), branch_id: activeBranchId }).catch(() => null)
-      const vatAccountId = policy?.tax_account?.id || Number(settings?.[isCredit ? "default_sales_tax_account" : "default_purchase_tax_account"]) || null
+      const vatAccountId = Number(settings?.[isCredit ? "default_sales_tax_account" : "default_purchase_tax_account"]) || null
       const debitAccountId = Number(settings?.[isCredit ? "default_allowed_discount_account" : "default_earned_discount_account"]) || null
       return { vatAccountId, debitAccountId }
     } catch (error) {

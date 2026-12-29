@@ -9,8 +9,6 @@ import { peekVoucherPrefill, VOUCHER_PREFILL_EVENT } from "@/lib/ai-voucher-pref
 import { useVoucherDeepLink } from "@/hooks/use-voucher-deep-link"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { useTaxPolicyDefaults } from "@/components/sales/use-tax-policy-defaults"
-import type { ResolvedTaxPolicy } from "@/lib/tax-policy-shared"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Edit, Plus, Search } from "lucide-react"
@@ -114,11 +112,8 @@ export default function SalesDelivery({ voucherType }: SalesDeliveryProps) {
   // defaultVatPercentRef أعلاه فقط عند تأكيد المستخدم إعادة النسبة الافتراضية وform.is_maqasa فعّال
   // (انظر resolveDefaultVatPercent أدناه وhandleVatClassificationChange في unified-sales-delivery.tsx).
   const defaultVatPercentClearingRef = useRef<number>(0)
-  const taxPolicyRef = useRef<ResolvedTaxPolicy | null>(null)
   const resolveDefaultVatPercent = (isMaqasa: boolean) =>
-    taxPolicyRef.current
-      ? (isMaqasa ? taxPolicyRef.current.vat_rate_clearing : null) ?? taxPolicyRef.current.vat_rate
-      : isMaqasa ? defaultVatPercentClearingRef.current : defaultVatPercentRef.current
+    isMaqasa ? defaultVatPercentClearingRef.current : defaultVatPercentRef.current
   // حساب الضريبة الافتراضي (تبويب "بيانات اضافية") — من الحسابات الافتراضية بالإعدادات العامة:
   // default_sales_tax_account لأنواع المبيعات (فاتورة/إرسالية مبيعات وبرسم البيع ومرتجعاتها)،
   // default_purchase_tax_account لأنواع المشتريات — يُحدَّد اتجاه هذا السند بمجرد اختيار voucherType
@@ -165,8 +160,6 @@ export default function SalesDelivery({ voucherType }: SalesDeliveryProps) {
     note: "",
     status: 1,
     is_printed: 0,
-    tax_policy_id: null,
-    vat_round_lines: null,
     vat_classification_id: 1,
     invoice_type: 1,
     invoice_source_type: 1,
@@ -680,9 +673,6 @@ export default function SalesDelivery({ voucherType }: SalesDeliveryProps) {
       manual_date: today,
       status: 1,
       is_printed: 0,
-      // النسخة سند جديد: تُحلّ سياسة الضريبة لتاريخها
-      tax_policy_id: null,
-      vat_round_lines: null,
       invoice_source_type: 1,
       source_voucher_id: null,
       source_voucher_type: null,
@@ -985,18 +975,6 @@ export default function SalesDelivery({ voucherType }: SalesDeliveryProps) {
     editForm((f) => ({ ...f, [field]: value }))
   }
 
-  // سياسة الضريبة للسند الجديد حسب تاريخه وفرعه وعميله (lib/tax-policy.ts)
-  const { policy: taxPolicy } = useTaxPolicyDefaults({
-    active: dialogOpen && !form.id && !isLoading, voucherType, form,
-    onApply: (patch) => {
-      cleanFormRef.current = { ...cleanFormRef.current, ...patch }
-      editForm((current) => ({ ...current, ...patch }))
-    },
-    general: { vat_rate: () => defaultVatPercentRef.current, vat_rate_clearing: () => defaultVatPercentClearingRef.current, tax_account: () => defaultTaxAccountRef.current },
-  })
-
-  taxPolicyRef.current = taxPolicy
-
   const useFullPageMode = fullscreenEnabled
 
 
@@ -1057,8 +1035,7 @@ export default function SalesDelivery({ voucherType }: SalesDeliveryProps) {
         defaultItemWarehouseId={defaultItemWarehouseId}
         salesmen={salesmen}
         cities={cities}
-        priceEntryIncludesTax={taxPolicy?.prices_include_vat ?? priceEntryIncludesTax}
-        taxPolicy={taxPolicy}
+        priceEntryIncludesTax={priceEntryIncludesTax}
         resolveDefaultVatPercent={resolveDefaultVatPercent}
         isSaving={isSaving}
         isLoading={isLoading}

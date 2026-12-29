@@ -598,7 +598,6 @@ const componentMap: Record<string, React.ComponentType<any>> = {
   "aid-program": AidProgram,
   "loyalty-program": LoyaltyProgram,
   "guest-profiles": GuestProfilesScreen,
-  "tax-policy-settings": lazyNamed(() => import("@/components/settings/tax-policy-settings"), "TaxPolicySettings"),
   "period-locks": PeriodLocks,
   "landed-costs": LandedCosts,
   "year-end-closing": YearEndClosing,

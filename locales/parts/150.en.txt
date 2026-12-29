@@ -86,3 +86,4 @@ Missing numbers: {0}
 Amount in voucher currency {0}
 Analytical tax report
 View analytical tax report
+Could not load the log

@@ -370,7 +370,6 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
     "pos-custody-report": tr("تقرير عهد البيع بالتجزئة"),
     "voucher-settings": tr("إعدادات السندات وطباعتها"),
     "system-settings": tr("إعدادات النظام"),
-    "tax-policy-settings": tr("سياسة التعامل مع الضريبة"),
     permissions: tr("الصلاحيات"),
     "user-default-accounts": tr("اعدادات"),
     "api-settings": tr("إعدادات API والتكامل"),
