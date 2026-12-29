@@ -353,6 +353,13 @@ export const EXCHANGE_RATE_PERMISSIONS = {
   editPast: "تعديل سعر صرف ليوم سابق",
 } as const
 
+// صفحة «سياسة التعامل مع الضريبة» (lib/tax-policy.ts): الدخول والطباعة والتصدير ضمن صلاحيات التقارير
+export const TAX_POLICY_PERMISSION_CATEGORY = "سياسة التعامل مع الضريبة"
+export const TAX_POLICY_PERMISSIONS = {
+  editTargets: "تعديل المبالغ المستهدفة للمبيعات",
+  viewLog: "استعلام سجل المبالغ المستهدفة للمبيعات",
+} as const
+
 // إعدادات المستخدمين والصلاحيات (الإعدادات ← اعدادات المستخدمين): تُفتح فقط لمسؤول (دور "مدير"/admin أو "جميع
 // الصلاحيات") أو لمن مُنح صراحةً هذه الصلاحية — خلافاً لباقي الشاشات، غياب الصلاحية من القائمة يعني المنع.
 export const USER_ADMIN_PERMISSION_CATEGORY = "الإعدادات"

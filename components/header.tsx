@@ -321,6 +321,7 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
     "accounting-statement-report": tr("كشف حساب محاسبي"),
     "vouchers-report": tr("تقرير السندات"),
     "transactions-report": tr("تقرير الحركات"),
+    "tax-policy-report": tr("سياسة التعامل مع الضريبة"),
     "trial-balance-report": tr("ميزان المراجعة"),
     "balance-sheet-report": tr("ميزانية عمومية"),
     "income-statement-report": tr("قائمة الدخل"),

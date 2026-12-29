@@ -27,6 +27,8 @@ import {
   USER_ADMIN_PERMISSION_CATEGORY,
   EXCHANGE_RATE_PERMISSION_CATEGORY,
   EXCHANGE_RATE_PERMISSIONS,
+  TAX_POLICY_PERMISSIONS,
+  TAX_POLICY_PERMISSION_CATEGORY,
   RESTAURANT_PERMISSIONS,
   RESTAURANT_WAITER_PERMISSIONS,
   CHEQUE_OPERATION_PERMISSION_CATEGORY,
@@ -496,7 +498,7 @@ async function permissionSyncFingerprint(client: ReturnType<typeof getPoolForDb>
     )
     return sha256Hex(JSON.stringify({
       version: PERMISSION_SYNC_VERSION,
-      code: [TRANSACTION_FAMILIES, TRANSACTION_ACTION_LABELS, TRANSACTION_FAMILY_ACTIONS, TRANSACTION_PERMISSION_NAME_OVERRIDES, POS_CASHIER_PERMISSIONS, CREDIT_LIMIT_OVERRIDE_PERMISSION, ACCOUNT_BALANCE_VIEW_PERMISSION, PURCHASE_PRICE_VIEW_PERMISSION, RESTAURANT_PERMISSIONS, CHEQUE_OPERATION_PERMISSIONS, ALL_VOUCHER_PRICING_PERMISSION_NAMES, ALL_VOUCHER_OUTPUT_PERMISSION_NAMES, USER_ADMIN_PERMISSION, EXCHANGE_RATE_PERMISSIONS, REPORT_DEFINITIONS.map((definition) => definition.title), ["access", "print", "whatsapp"], FILE_FAMILY_KEYS, FILE_ACTIONS],
+      code: [TRANSACTION_FAMILIES, TRANSACTION_ACTION_LABELS, TRANSACTION_FAMILY_ACTIONS, TRANSACTION_PERMISSION_NAME_OVERRIDES, POS_CASHIER_PERMISSIONS, CREDIT_LIMIT_OVERRIDE_PERMISSION, ACCOUNT_BALANCE_VIEW_PERMISSION, PURCHASE_PRICE_VIEW_PERMISSION, RESTAURANT_PERMISSIONS, CHEQUE_OPERATION_PERMISSIONS, ALL_VOUCHER_PRICING_PERMISSION_NAMES, ALL_VOUCHER_OUTPUT_PERMISSION_NAMES, USER_ADMIN_PERMISSION, EXCHANGE_RATE_PERMISSIONS, TAX_POLICY_PERMISSIONS, REPORT_DEFINITIONS.map((definition) => definition.title), ["access", "print", "whatsapp"], FILE_FAMILY_KEYS, FILE_ACTIONS],
       management,
       tenant,
     }))
@@ -866,9 +868,9 @@ async function runPermissionDefinitionSync(dbName: string): Promise<void> {
           // تقرير جديد يُمنح للأدوار الحالية — عدا كاشير ونادل (شاشات الكاشير/المطعم فقط): يُمنع لهما صراحةً
           await client.query(
             `INSERT INTO role_permissions (role_id, access_id, is_granted)
-             SELECT id, $1::integer, LOWER(BTRIM(name)) NOT IN ('كاشير', 'نادل') FROM job_roles
+             SELECT id, $1::integer, CASE WHEN $2::boolean THEN LOWER(BTRIM(name)) = 'مدير' ELSE LOWER(BTRIM(name)) NOT IN ('كاشير', 'نادل') END FROM job_roles
              ON CONFLICT (role_id, access_id) DO NOTHING`,
-            [inserted[0].id],
+            [inserted[0].id, Boolean(definition.managersOnly)],
           )
         }
         await client.query(`UPDATE access_list SET category_id = $2::integer, sort_order = $3::integer WHERE name = $1::varchar`, [name, reportCategory.id, index * actions.length + actionIndex + 1])
@@ -931,6 +933,7 @@ async function runPermissionDefinitionSync(dbName: string): Promise<void> {
     [CHEQUE_OPERATION_PERMISSION_CATEGORY, Object.values(CHEQUE_OPERATION_PERMISSIONS)],
     [USER_ADMIN_PERMISSION_CATEGORY, [USER_ADMIN_PERMISSION]],
     [EXCHANGE_RATE_PERMISSION_CATEGORY, Object.values(EXCHANGE_RATE_PERMISSIONS)],
+    [TAX_POLICY_PERMISSION_CATEGORY, Object.values(TAX_POLICY_PERMISSIONS)],
     [TRANSACTION_PERMISSION_CATEGORY, ALL_VOUCHER_PRICING_PERMISSION_NAMES],
     [TRANSACTION_PERMISSION_CATEGORY, ALL_VOUCHER_OUTPUT_PERMISSION_NAMES],
   ] as const) {

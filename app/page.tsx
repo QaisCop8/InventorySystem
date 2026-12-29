@@ -353,6 +353,7 @@ const componentMap: Record<string, React.ComponentType<any>> = {
   "deliveries-report": DeliveriesListReport,
   "internal-deliveries-report": InternalDeliveriesReport,
   "consignment-invoices-report": ConsignmentInvoicesReport,
+  "tax-policy-report": lazyNamed(() => import("@/components/reports/tax-policy-report"), "TaxPolicyReport"),
   "tax-calculation-report": TaxCalculationReport,
   "tax-sales-statement-report": TaxSalesStatementReport,
   "tax-purchases-statement-report": TaxPurchasesStatementReport,

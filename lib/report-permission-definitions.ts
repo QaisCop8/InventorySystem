@@ -3,7 +3,8 @@
 
 export const REPORT_PERMISSION_CATEGORY = "صلاحيات التقارير"
 
-export type ReportDefinition = { section: string; title: string }
+/** managersOnly: عند إنشائها تُمنح لدور «مدير» فقط لا لكل الأدوار */
+export type ReportDefinition = { section: string; title: string; managersOnly?: boolean }
 
 export const REPORT_DEFINITIONS: ReportDefinition[] = [
   // «تقرير …»: الاسم «استعلام الأصناف/الموردين» وحده هو صلاحية شاشات التعريف نفسها — لا يجوز أن يتطابقا
@@ -44,6 +45,7 @@ export const REPORT_DEFINITIONS: ReportDefinition[] = [
   { section: "deliveries-report", title: "تقرير الارساليات" },
   { section: "internal-deliveries-report", title: "تقرير الارساليات الداخلية" },
   { section: "consignment-invoices-report", title: "الفواتير الصادرة من إرسالية برسم البيع" },
+  { section: "tax-policy-report", title: "سياسة التعامل مع الضريبة", managersOnly: true },
   { section: "tax-calculation-report", title: "تقرير كشف احتساب الضريبة" },
   { section: "tax-sales-statement-report", title: "كشف المبيعات الضريبية" },
   { section: "tax-purchases-statement-report", title: "كشف المشتريات الضريبية" },

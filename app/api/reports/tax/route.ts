@@ -5,7 +5,7 @@ import { reportAccessDenied } from "@/lib/report-permissions"
 import { reportAmountSql } from "@/lib/report-currency"
 import { getSystemSettings } from "@/lib/system-settings"
 import { ensureTables as ensureVoucherTables } from "@/app/api/receipts/_lib"
-import { INVOICE_TYPES, MAQASA_CODES, TAX_REPORTS, VAT_CLASSIFICATIONS, type TaxReportKind } from "@/lib/tax-reports"
+import { INVOICE_TYPES, MAQASA_CODES, TAX_REPORTS, VAT_CLASSIFICATIONS, splitVoucherTax, type TaxReportKind } from "@/lib/tax-reports"
 import { ensureVoucherIndexes } from "@/lib/voucher-indexes"
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -105,16 +105,7 @@ export async function GET(request: NextRequest) {
     const vouchers: Voucher[] = raw.map((row) => {
       const vchType = Number(row.vch_type)
       const sign = vchType === SALES_RETURN || vchType === PURCHASE_RETURN ? -1 : 1
-      const total = Number(row.amount) || 0
-      const percent = Number(row.vat_percent) || 0
-      const classification = Number(row.classification) || 1
-      // عمود vat الصريح في رأس السند (الإشعارات، والفواتير المحفوظة بعد إضافة حفظه — دقيق مع الضريبة على مستوى
-      // الصنف)، محوَّلاً بنفس نسبة تحويل المبلغ؛ وإلا يُشتق من النسبة (فواتير قديمة)
-      const ratio = Number(row.source_amount) ? total / Number(row.source_amount) : 1
-      const explicitVat = Number(row.source_vat) > 0 ? Number(row.source_vat) * ratio : null
-      const taxable = classification === 1 && (percent > 0 || (explicitVat ?? 0) > 0)
-      const vat = !taxable ? 0 : explicitVat ?? total - total / (1 + percent / 100)
-      const net = total - vat
+      const { total, percent, classification, taxable, vat, net } = splitVoucherTax(row)
       return {
         id: Number(row.id), vch_type: vchType, vch_code: row.vch_code, vch_date: row.vch_date, manual_voucher: row.manual_voucher, manual_date: row.manual_date,
         note: row.note, customer_name: row.customer_name, vat_reg: row.vat_reg, vat_percent: percent, classification, invoice_type: Number(row.invoice_type) || 1,

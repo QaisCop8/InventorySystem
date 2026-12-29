@@ -1,0 +1,89 @@
+Could not load the log
+Could not load the review
+Enter a target amount greater than zero
+A target is saved for one branch or for all branches
+Could not save the target amount
+Target amount saved
+Could not delete the target amount
+Excluding VAT
+Including VAT
+Taxable net
+Amount in journal
+VAT in journal
+Alert
+VAT in vouchers
+VAT account movement
+Returns count
+% of total
+Previous value
+New value
+Internal review report, does not replace the official tax statement
+Target amount
+Difference from target
+VAT reconciliation
+Monthly analysis
+Analysis
+Target log
+Partial list from the search, the cards cover the whole period
+Compare with
+No comparison
+Same period last year
+Saved target
+New target
+Sales target amount
+Comparison basis
+Target notes
+Delete target
+Save target
+Compared with {0} - {1}
+Comparison
+Unapproved ({0} vouchers)
+Alerts to review
+No logged actions
+Choose the period, then press Show report
+Net sales excluding VAT, and the VAT on them
+{0} of {1} vouchers
+All vouchers in the period: {0}
+Cancelled vouchers are not in the total
+All alerts
+VAT account: {0}
+No sales VAT account is set in the settings
+Delete the target amount?
+Vouchers without a journal entry
+Unbalanced journal entries
+Voucher amount differs from its journal entry
+Voucher VAT differs from its journal entry
+Duplicate voucher number
+Missing numbers in the sequence
+Deleted vouchers
+Cancelled vouchers
+Vouchers edited after approval
+Duplicate manual number
+Classified taxable but without VAT
+Exempt or zero-rated but with VAT
+Maqasa without a tax file number
+Dated after today
+Entered after the end of their month
+Zero-amount vouchers
+Sales returns
+Of which approved
+Of which unapproved
+Credit notes
+Debit notes
+Net after notes
+Cancelled vouchers (not in the total)
+Other vouchers on the VAT account
+Target amount not found
+You do not have permission for this branch
+Enter a valid period
+Tax Handling Policy
+Edit sales target amounts
+View the sales target log
+View Tax Handling Policy
+Difference {0}
+In journal {0}
+Voucher {0}, journal {1}
+Edits: {0}
+Entered on {0}
+Missing numbers: {0}
+Amount in voucher currency {0}

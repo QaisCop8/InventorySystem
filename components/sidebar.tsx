@@ -652,6 +652,7 @@ export const menuItems: MenuItem[] = [
         title: tr("تقارير ضريبية"),
         icon: Receipt,
         submenu: [
+            { title: tr("سياسة التعامل مع الضريبة"), section: "tax-policy-report", icon: ClipboardCheck },
             { title: tr("تقرير كشف احتساب الضريبة"), section: "tax-calculation-report", icon: Receipt },
             { title: tr("كشف المبيعات الضريبية"), section: "tax-sales-statement-report", icon: FileText },
             { title: tr("كشف المشتريات الضريبية"), section: "tax-purchases-statement-report", icon: FileText },
