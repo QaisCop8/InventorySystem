@@ -5,15 +5,15 @@ import { reportDate, reportIds } from "@/lib/item-inventory-reports"
 import { localIsoDate } from "@/lib/local-date"
 import { reportPermissionName } from "@/lib/report-permission-definitions"
 import { getSystemSettings } from "@/lib/system-settings"
-import { buildTaxPolicyReview, deleteTarget, listTargetLog, listTargets, saveTarget, TaxPolicyError, type TaxPolicyFilters } from "@/lib/tax-policy"
-import { TAX_POLICY_REPORT } from "@/lib/tax-reports"
+import { buildTaxAnalysisReview, deleteTarget, listTargetLog, listTargets, saveTarget, TaxAnalysisError, type TaxAnalysisFilters } from "@/lib/tax-analysis"
+import { TAX_ANALYSIS_REPORT } from "@/lib/tax-reports"
 import { requirePermissionByName } from "@/lib/tenant-auth"
-import { TAX_POLICY_PERMISSIONS } from "@/lib/transaction-permission-definitions"
+import { TAX_ANALYSIS_PERMISSIONS } from "@/lib/transaction-permission-definitions"
 import { ensureVoucherAuditTables } from "@/lib/voucher-audit"
 import { ensureVoucherIndexes } from "@/lib/voucher-indexes"
 
-// سياسة التعامل مع الضريبة — المنطق في lib/tax-policy.ts. كل عملية تفحص صلاحيتها هنا على الخادم.
-const authorize = (request: NextRequest) => requirePermissionByName(request, reportPermissionName(TAX_POLICY_REPORT.title))
+// تقرير الضريبة تحليلي — المنطق في lib/tax-analysis.ts. كل عملية تفحص صلاحيتها هنا على الخادم.
+const authorize = (request: NextRequest) => requirePermissionByName(request, reportPermissionName(TAX_ANALYSIS_REPORT.title))
 const can = async (request: NextRequest, name: string) => (await requirePermissionByName(request, name)).ok
 
 async function permittedBranches(userId: string | number) {
@@ -22,9 +22,9 @@ async function permittedBranches(userId: string | number) {
 }
 
 const failure = (error: unknown, message: string) => {
-  if (error instanceof TaxPolicyError) return NextResponse.json({ error: error.message }, { status: error.status })
+  if (error instanceof TaxAnalysisError) return NextResponse.json({ error: error.message }, { status: error.status })
   if ((error as { code?: string })?.code === "22012") return NextResponse.json({ error: "لا يوجد سعر صرف صالح لعملة التقرير بتاريخ أحد السندات. يرجى تعريف سعر الصرف وإعادة عرض التقرير." }, { status: 400 })
-  console.error("[tax-policy]", error)
+  console.error("[tax-analysis]", error)
   return NextResponse.json({ error: message }, { status: 500 })
 }
 
@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
     const params = request.nextUrl.searchParams
     const permitted = await permittedBranches(auth.user.user_id)
     if (params.get("view") === "log") {
-      const log = await requirePermissionByName(request, TAX_POLICY_PERMISSIONS.viewLog)
+      const log = await requirePermissionByName(request, TAX_ANALYSIS_PERMISSIONS.viewLog)
       if (!log.ok) return log.response
       return NextResponse.json({ log: await listTargetLog(permitted) })
     }
@@ -46,8 +46,8 @@ export async function GET(request: NextRequest) {
         sql`SELECT id, branch_code, branch_name FROM branches WHERE NOT COALESCE((to_jsonb(branches)->>'is_bank_branch')::boolean, false) AND COALESCE(status, 1) <> 3
           AND (${permitted.length} = 0 OR id = ANY(${permitted}::int[])) ORDER BY branch_code`,
         listTargets(permitted),
-        can(request, TAX_POLICY_PERMISSIONS.editTargets),
-        can(request, TAX_POLICY_PERMISSIONS.viewLog),
+        can(request, TAX_ANALYSIS_PERMISSIONS.editTargets),
+        can(request, TAX_ANALYSIS_PERMISSIONS.viewLog),
       ])
       return NextResponse.json({ currencies, branches, targets, can_edit: canEdit, can_view_log: canViewLog })
     }
@@ -62,10 +62,10 @@ export async function GET(request: NextRequest) {
     const currency = currencies.find((row) => Number(row.id) === currencyId)
     if (!currency) return NextResponse.json({ error: "العملة المحددة غير موجودة" }, { status: 400 })
     const compare = params.get("compare")
-    const filters: TaxPolicyFilters = { from, to, branchIds, currencyId, baseId, compare: compare === "previous" || compare === "year" ? compare : "none" }
+    const filters: TaxAnalysisFilters = { from, to, branchIds, currencyId, baseId, compare: compare === "previous" || compare === "year" ? compare : "none" }
     await Promise.all([ensureVoucherTables(), ensureVoucherAuditTables()])
     const settings = await getSystemSettings()
-    const review = await buildTaxPolicyReview(filters, Number(settings.default_sales_tax_account) || null)
+    const review = await buildTaxAnalysisReview(filters, Number(settings.default_sales_tax_account) || null)
     return NextResponse.json({ ...review, currency_code: currency.currency_code, from_date: from, to_date: to })
   } catch (error) {
     return failure(error, "تعذر تحميل المراجعة")
@@ -75,7 +75,7 @@ export async function GET(request: NextRequest) {
 async function editor(request: NextRequest) {
   const auth = await authorize(request)
   if (!auth.ok) return { response: auth.response }
-  const edit = await requirePermissionByName(request, TAX_POLICY_PERMISSIONS.editTargets)
+  const edit = await requirePermissionByName(request, TAX_ANALYSIS_PERMISSIONS.editTargets)
   if (!edit.ok) return { response: edit.response }
   const { user } = edit
   return { permitted: await permittedBranches(user.user_id), actor: { id: String(user.user_id), name: user.full_name || user.username || "" } }

@@ -353,11 +353,20 @@ export const EXCHANGE_RATE_PERMISSIONS = {
   editPast: "تعديل سعر صرف ليوم سابق",
 } as const
 
-// صفحة «سياسة التعامل مع الضريبة» (lib/tax-policy.ts): الدخول والطباعة والتصدير ضمن صلاحيات التقارير
-export const TAX_POLICY_PERMISSION_CATEGORY = "سياسة التعامل مع الضريبة"
-export const TAX_POLICY_PERMISSIONS = {
+// «تقرير الضريبة تحليلي» (lib/tax-analysis.ts): الدخول والطباعة والتصدير ضمن صلاحيات التقارير
+export const TAX_ANALYSIS_PERMISSION_CATEGORY = "تقرير الضريبة تحليلي"
+export const TAX_ANALYSIS_PERMISSIONS = {
   editTargets: "تعديل المبالغ المستهدفة للمبيعات",
   viewLog: "استعلام سجل المبالغ المستهدفة للمبيعات",
+} as const
+
+// الإعدادات ← سياسة التعامل مع الضريبة (lib/tax-policy.ts): قواعد احتساب ضريبة السندات الجديدة
+export const TAX_POLICY_PERMISSION_CATEGORY = "سياسة التعامل مع الضريبة"
+export const TAX_POLICY_PERMISSIONS = {
+  view: "استعلام سياسة التعامل مع الضريبة",
+  edit: "إضافة وتعديل سياسة التعامل مع الضريبة",
+  activate: "تفعيل وإيقاف سياسة التعامل مع الضريبة",
+  viewLog: "استعلام سجل تغييرات سياسة الضريبة",
 } as const
 
 // إعدادات المستخدمين والصلاحيات (الإعدادات ← اعدادات المستخدمين): تُفتح فقط لمسؤول (دور "مدير"/admin أو "جميع
@@ -592,7 +601,11 @@ export const REMOVED_TRANSACTION_PERMISSION_NAMES: string[] = (Object.keys(TRANS
   .filter((name) => !CURRENT_TRANSACTION_PERMISSION_NAMES.has(name))
 
 /** صلاحيات قديمة من تأسيس الشركة لا يفحصها شيء وتكرّر صلاحية حركة ("الدخول لشاشة طلبيات المشتريات" ⇐ "الدخول لشاشة طلبية مشتريات") — تُحذف مع منحها */
-export const LEGACY_DUPLICATE_PERMISSION_NAMES: string[] = ["الدخول لشاشة طلبيات المشتريات"]
+export const LEGACY_DUPLICATE_PERMISSION_NAMES: string[] = [
+  "الدخول لشاشة طلبيات المشتريات",
+  // التقرير صار اسمه «تقرير الضريبة تحليلي» والاسم القديم للإعدادات (2026-12-29)
+  "طباعة التقرير سياسة التعامل مع الضريبة", "إرسال التقرير عبر واتساب سياسة التعامل مع الضريبة", "تصدير التقرير سياسة التعامل مع الضريبة",
+]
 
 export function legacyTransactionPermissionName(family: TransactionFamily, action: TransactionAction) {
   return action === "view" ? `عرض ${TRANSACTION_FAMILIES[family]}` : null

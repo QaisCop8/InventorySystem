@@ -8,7 +8,8 @@ import { useEffect, useState } from "react"
 // واحدة لكل تحميل صفحة، فتفعيله والتطبيق مفتوح لم يكن يظهر أثره في الفواتير حتى إعادة تحميل الصفحة.
 
 const TTL_MS = 30_000
-let rateCache = new Map<number, { rate: number | null; at: number }>()
+// المفتاح: سياسة الضريبة:الصنف (0 = بلا سياسة)
+let rateCache = new Map<string, { rate: number | null; at: number }>()
 let enabledCache: { value: boolean; at: number } | null = null
 let enabledPromise: Promise<boolean> | null = null
 const listeners = new Set<() => void>()
@@ -24,15 +25,15 @@ if (typeof window !== "undefined" && !(window as any).__itemVatCacheListener) {
 
 const fresh = (at: number) => Date.now() - at < TTL_MS
 
-async function fetchRates(ids: number[]): Promise<boolean> {
-  const response = await fetch(`/api/products/vat-rates?ids=${ids.join(",")}`, { cache: "no-store" })
+async function fetchRates(ids: number[], policyId = 0): Promise<boolean> {
+  const response = await fetch(`/api/products/vat-rates?ids=${ids.join(",")}${policyId ? `&policy_id=${policyId}` : ""}`, { cache: "no-store" })
   const data = await response.json().catch(() => null)
   if (!response.ok || !data) return enabledCache?.value ?? false
   const now = Date.now()
   enabledCache = { value: Boolean(data.enabled), at: now }
   for (const id of ids) {
     const value = data.rates?.[String(id)]
-    rateCache.set(id, { rate: value == null ? null : Number(value), at: now })
+    rateCache.set(`${policyId}:${id}`, { rate: value == null ? null : Number(value), at: now })
   }
   return enabledCache.value
 }
@@ -44,21 +45,24 @@ export function loadItemLevelVatEnabled(): Promise<boolean> {
   return enabledPromise
 }
 
-const cachedRate = (id: number) => {
-  const entry = rateCache.get(id)
+const cachedRate = (id: number, policyId: number) => {
+  const entry = rateCache.get(`${policyId}:${id}`)
   return entry && fresh(entry.at) ? entry : undefined
 }
 
 /** نسبة ضريبة صنف واحد من تصنيفه الضريبي (تُجلب عند الحاجة) — undefined إن لم يكن الإعداد مفعّلاً. */
-export async function itemVatRateFor(productId: number | null | undefined): Promise<number | null | undefined> {
+export async function itemVatRateFor(productId: number | null | undefined, policyId?: number | null): Promise<number | null | undefined> {
   const id = Number(productId) || 0
   if (!(await loadItemLevelVatEnabled()) || !id) return undefined
-  if (!cachedRate(id)) await fetchRates([id])
-  return rateCache.get(id)?.rate ?? null
+  const policy = Number(policyId) || 0
+  if (!cachedRate(id, policy)) await fetchRates([id], policy)
+  return rateCache.get(`${policy}:${id}`)?.rate ?? null
 }
 
-/** نسب ضريبة أصناف السند الحالي — تُعيد التصيير عند وصول نسب جديدة أو تغيّر الإعداد. */
-export function useItemVatRates(productIds: Array<number | null | undefined>) {
+/** policyId: سياسة الضريبة المطبّقة على السند (الجديد: المحلولة لتاريخه؛ المحفوظ: المخزّنة فيه).
+ * نسب ضريبة أصناف السند الحالي — تُعيد التصيير عند وصول نسب جديدة أو تغيّر الإعداد. */
+export function useItemVatRates(productIds: Array<number | null | undefined>, policyId?: number | null) {
+  const policy = Number(policyId) || 0
   const [enabled, setEnabled] = useState<boolean>(enabledCache?.value ?? false)
   const [version, setVersion] = useState(0)
   const [reload, setReload] = useState(0)
@@ -76,17 +80,17 @@ export function useItemVatRates(productIds: Array<number | null | undefined>) {
       if (cancelled) return
       setEnabled(isEnabled)
       if (!isEnabled) return
-      const missing = key ? key.split(",").map(Number).filter((id) => !cachedRate(id)) : []
-      if (missing.length) await fetchRates(missing)
+      const missing = key ? key.split(",").map(Number).filter((id) => !cachedRate(id, policy)) : []
+      if (missing.length) await fetchRates(missing, policy)
       if (!cancelled) setVersion((value) => value + 1)
     })
     return () => { cancelled = true }
-  }, [key, reload])
+  }, [key, reload, policy])
 
   return {
     enabled,
     version,
     /** نسبة الصنف من تصنيفه الضريبي (null = بلا تصنيف ⇐ 0؛ undefined = لم تُحمَّل بعد) */
-    rateOf: (productId: number | null | undefined) => (enabled ? rateCache.get(Number(productId) || 0)?.rate : undefined),
+    rateOf: (productId: number | null | undefined) => (enabled ? rateCache.get(`${policy}:${Number(productId) || 0}`)?.rate : undefined),
   }
 }

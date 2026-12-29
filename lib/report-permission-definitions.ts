@@ -45,7 +45,7 @@ export const REPORT_DEFINITIONS: ReportDefinition[] = [
   { section: "deliveries-report", title: "تقرير الارساليات" },
   { section: "internal-deliveries-report", title: "تقرير الارساليات الداخلية" },
   { section: "consignment-invoices-report", title: "الفواتير الصادرة من إرسالية برسم البيع" },
-  { section: "tax-policy-report", title: "سياسة التعامل مع الضريبة", managersOnly: true },
+  { section: "tax-analysis-report", title: "تقرير الضريبة تحليلي", managersOnly: true },
   { section: "tax-calculation-report", title: "تقرير كشف احتساب الضريبة" },
   { section: "tax-sales-statement-report", title: "كشف المبيعات الضريبية" },
   { section: "tax-purchases-statement-report", title: "كشف المشتريات الضريبية" },

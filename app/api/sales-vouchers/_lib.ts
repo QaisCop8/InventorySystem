@@ -2,6 +2,7 @@ import { ensureVoucherPrefixDefaults } from "@/lib/voucher-prefix-defaults"
 import sql, { memoInTransaction } from "@/lib/database"
 import { saveNewVoucherItemSelections, savedSelections } from "@/lib/voucher-item-attributes"
 import { ensureVoucherItemDiscountColumns } from "@/lib/voucher-item-columns"
+import { ensureTaxPolicyTables } from "@/lib/tax-policy"
 import { validateSerialsRemoval } from "@/lib/item-serials"
 import { consignmentReturnBlocksDeletion } from "@/lib/consignment"
 import { validateNegativeStock } from "@/lib/negative-stock-guard"
@@ -158,6 +159,8 @@ export const ensureTables = async () => { return runSchemaOnce("app/api/sales-vo
   await ensureReceiptsTables()
   // أعمدة خصم السطر تُقرأ في الاستعلامات (fetchSalesVoucherItems، العمولات) قبل أي حفظ
   await ensureVoucherItemDiscountColumns()
+  // جداول سياسة الضريبة وأعمدتها في رأس السند: قبل معاملة الحفظ لا داخلها
+  await ensureTaxPolicyTables()
   // product_stock/inventory_transactions مملوكان فعلياً بواسطة stock-vouchers/_lib.ts — تُستدعى
   // ensureTables هناك هنا أيضاً لضمان وجودهما حتى لو لم تُستخدَم شاشات سندات المخزون إطلاقاً بعد على
   // هذه الشركة (تنصيب جديد قد يبدأ مباشرة بشاشة إرسالية المبيعات دون المرور بها أولاً).

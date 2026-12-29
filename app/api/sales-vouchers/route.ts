@@ -49,6 +49,8 @@ import { consignmentReturnBlocksDeletion, consignmentUsage, INVOICE_SOURCE_CONSI
 import { validateNegativeStock } from "@/lib/negative-stock-guard"
 import { allocateOutgoingLots, fillReturnLots, validateIncomingLots, validateLotAvailability, validateLotRemoval } from "@/lib/expiry-lot-guard"
 import { computeVoucherTax } from "@/lib/item-vat"
+import { activeTaxPolicy, policyAppliesTo, taxPolicyById, taxPolicyInvoiceError } from "@/lib/tax-policy"
+import type { TaxPolicy } from "@/lib/tax-policy-shared"
 import { itemLevelVatEnabled, itemVatRates } from "@/lib/item-vat-server"
 import { accountLimitsResponse } from "@/lib/account-limits"
 import { creditIncreasesFromJournal, validateCustomerCreditLimit } from "@/lib/credit-limit"
@@ -194,11 +196,12 @@ const validatePayload = (data: any, items: any[]): string | null => {
 // مُشتركة بين computeTotalAmount (أدناه) وbuildSalesVoucherJournalRows (تحتاج مبلغ الضريبة وحده
 // لسطر قيد حساب الضريبة) — نفس معادلة totals في unified-sales-delivery.tsx بالضبط.
 // الضريبة على مستوى الصنف (إعداد عام): نسب الأصناف من قاعدة البيانات (لا تُقبل من الواجهة) — null = الإعداد غير مفعّل
-const resolveVatRates = async (items: any[]): Promise<Map<number, number | null> | null> =>
-  (await itemLevelVatEnabled()) ? itemVatRates(items.map((item: any) => Number(item.product_id ?? item.item_id))) : null
+const resolveVatRates = async (items: any[], policy: TaxPolicy | null): Promise<Map<number, number | null> | null> =>
+  (await itemLevelVatEnabled()) ? itemVatRates(items.map((item: any) => Number(item.product_id ?? item.item_id)), policy) : null
 
 // lib/item-vat.ts: نفس المعادلة في الواجهة — خصم السطر، خصم الحملة، خصم السند موزّعاً، ثم ضريبة السند أو ضريبة كل صنف
-const computeVoucherBreakdown = (items: any[], data: any, rates: Map<number, number | null> | null) => computeVoucherTax(
+// roundLines: طريقة التقريب المحفوظة في رأس السند (سياسة الضريبة — lib/tax-policy.ts)
+const computeVoucherBreakdown = (items: any[], data: any, rates: Map<number, number | null> | null, roundLines = false) => computeVoucherTax(
   items.map((item: any) => ({
     quantity: Number(item.quantity || 0),
     unitPrice: Number(item.unit_price || 0),
@@ -208,8 +211,8 @@ const computeVoucherBreakdown = (items: any[], data: any, rates: Map<number, num
   })),
   // سند معفى/صفري (التصنيف الضريبي للسند 2/3) ⇐ بلا ضريبة حتى مع الضريبة على مستوى الصنف
   [2, 3].includes(Number(data.vat_classification_id))
-    ? { discountType: data.discount_type === "amount" ? "amount" : "percentage", discountValue: Number(data.discount_value || 0), vatPercent: 0, itemLevel: false }
-    : { discountType: data.discount_type === "amount" ? "amount" : "percentage", discountValue: Number(data.discount_value || 0), vatPercent: Number(data.vat_percent || 0), itemLevel: Boolean(rates) },
+    ? { discountType: data.discount_type === "amount" ? "amount" : "percentage", discountValue: Number(data.discount_value || 0), vatPercent: 0, itemLevel: false, roundLines }
+    : { discountType: data.discount_type === "amount" ? "amount" : "percentage", discountValue: Number(data.discount_value || 0), vatPercent: Number(data.vat_percent || 0), itemLevel: Boolean(rates), roundLines },
 )
 
 // أسطر الحفظ مع نسبة ومبلغ ضريبة كل سطر (بنفس ترتيب أسطر الحساب)
@@ -456,8 +459,15 @@ async function postHandler(request: NextRequest) {
     // let: يُعاد توليده أدناه إن اصطدم الإدراج برقم مكرر (23505) من حفظ متزامن
     let vchCode = regeneratedCode.code
 
-    const vatRates = await resolveVatRates(items)
-    const breakdown = computeVoucherBreakdown(items, data, vatRates)
+    // سياسة الضريبة لتاريخ السند وفرعه. tax_policy_mode من الفواتير الآلية: "none" لها نسبتها الخاصة (المستشفى/البلديات)،
+    // "auto" تأخذ السياسة بلا شروط الإدخال اليدوي (المحروقات)؛ وكذلك الكاشير والمطعم.
+    const taxPolicy = policyAppliesTo(vchType) && data.tax_policy_mode !== "none" ? await activeTaxPolicy({ date: data.vch_date, branchId: authorization.branchId }) : null
+    const manualEntry = !posClientSaleId && !(Number(data.pos_point_id) > 0) && data.tax_policy_mode !== "auto"
+    const roundVatLines = manualEntry && taxPolicy?.vat_rounding === "line"
+    const vatRates = await resolveVatRates(items, taxPolicy)
+    const breakdown = computeVoucherBreakdown(items, data, vatRates, roundVatLines)
+    const policyError = manualEntry ? await taxPolicyInvoiceError(taxPolicy, data, { itemLevel: Boolean(vatRates), total: breakdown.total }) : null
+    if (policyError) return NextResponse.json({ error: policyError }, { status: 400 })
     const saveBreakdown = breakdown
     const posPayments = Array.isArray(data.pos_payments)
       ? data.pos_payments
@@ -598,7 +608,7 @@ async function postHandler(request: NextRequest) {
         insert_user, shipping_address, shipping_info, salesman_id, linked_order_id,
         discount_type, discount_value, vat_percent,
         vat_classification_id, invoice_type, vat_included, is_maqasa, maqasa_type,
-        phone, due_date, is_exported_sales, location_id, pos_client_sale_id
+        phone, due_date, is_exported_sales, location_id, pos_client_sale_id, tax_policy_id, vat_round_lines
       ) VALUES (
         ${vchType}, ${vchCode}, ${data.vch_date}, ${data.vch_book_id ?? null}, ${authorization.branchId}, ${data.currency_id || null}, ${Number(data.rate || 1)},
         ${data.account_id}, ${data.customer_name || ""}, ${data.to_store_id || null},
@@ -607,7 +617,7 @@ async function postHandler(request: NextRequest) {
         ${discountType}, ${Number(data.discount_value || 0)}, ${Number(data.vat_percent || 0)},
         ${Number(data.vat_classification_id) || 1}, ${Number(data.invoice_type) || 1},
         ${Boolean(data.vat_included)}, ${Boolean(data.is_maqasa)}, ${data.is_maqasa ? Number(data.maqasa_type) || 1 : null},
-        ${data.phone || ""}, ${data.due_date || null}, ${Boolean(data.is_exported_sales)}, ${data.city_id || null}, ${posClientSaleId}
+        ${data.phone || ""}, ${data.due_date || null}, ${Boolean(data.is_exported_sales)}, ${data.city_id || null}, ${posClientSaleId}, ${taxPolicy?.id ?? null}, ${roundVatLines ? true : null}
       )
       RETURNING *
         `
@@ -708,6 +718,9 @@ async function putHandler(request: NextRequest) {
     const currentRows = await sql`SELECT * FROM voucher_header_tbl WHERE id = ${data.id} FOR UPDATE`
     if (currentRows.length === 0) return NextResponse.json({ error: "السند غير موجود" }, { status: 404 })
     const previousStatus = Number(currentRows[0].status)
+    // تعديل سند محفوظ يبقى على سياسة الضريبة وطريقة التقريب التي حُفظ بها
+    const taxPolicy = await taxPolicyById(currentRows[0].tax_policy_id)
+    const roundVatLines = currentRows[0].vat_round_lines === true
     if ([2, 3].includes(previousStatus) && status !== 3) {
       return NextResponse.json({ error: "السند معتمد ولا يمكن تعديله" }, { status: 400 })
     }
@@ -791,7 +804,10 @@ async function putHandler(request: NextRequest) {
       if ((ITEM_ACCOUNT_VCH_TYPES as readonly number[]).includes(vchType)) {
         journalTypes = await resolveSalesVoucherJournalTypes(vchType)
         if (!journalTypes) throw new Error("تعذّر تحديد أنواع قيود الفاتورة")
-        const breakdown = computeVoucherBreakdown(items, data, await resolveVatRates(items))
+        const vatRates = await resolveVatRates(items, taxPolicy)
+        const breakdown = computeVoucherBreakdown(items, data, vatRates, roundVatLines)
+        const policyError = currentRows[0].pos_client_sale_id ? null : await taxPolicyInvoiceError(taxPolicy, data, { itemLevel: Boolean(vatRates), total: breakdown.total, previous: currentRows[0] })
+        if (policyError) return NextResponse.json({ error: policyError }, { status: 400 })
         journalRows = buildSalesVoucherJournalRows(
           vchType,
           items,
@@ -856,7 +872,7 @@ async function putHandler(request: NextRequest) {
       })
       if (negativeStockError) return NextResponse.json({ error: negativeStockError }, { status: 400 })
     }
-    const putBreakdown = computeVoucherBreakdown(items, data, await resolveVatRates(items))
+    const putBreakdown = computeVoucherBreakdown(items, data, await resolveVatRates(items, taxPolicy), roundVatLines)
     const saveBreakdown = putBreakdown
     const amount = Math.round(putBreakdown.total * 100) / 100
     const discountType = data.discount_type === "amount" ? "amount" : "percentage"

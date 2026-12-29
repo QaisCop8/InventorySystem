@@ -652,7 +652,7 @@ export const menuItems: MenuItem[] = [
         title: tr("تقارير ضريبية"),
         icon: Receipt,
         submenu: [
-            { title: tr("سياسة التعامل مع الضريبة"), section: "tax-policy-report", icon: ClipboardCheck },
+            { title: tr("تقرير الضريبة تحليلي"), section: "tax-analysis-report", icon: ClipboardCheck },
             { title: tr("تقرير كشف احتساب الضريبة"), section: "tax-calculation-report", icon: Receipt },
             { title: tr("كشف المبيعات الضريبية"), section: "tax-sales-statement-report", icon: FileText },
             { title: tr("كشف المشتريات الضريبية"), section: "tax-purchases-statement-report", icon: FileText },
@@ -778,6 +778,7 @@ export const menuItems: MenuItem[] = [
       },
       { title: tr("إعدادات الخطوط"), section: "font-settings", icon: Settings },
       { title: tr("إعدادات النظام"), section: "system-settings", icon: Settings },
+      { title: tr("سياسة التعامل مع الضريبة"), section: "tax-policy-settings", icon: BadgePercent },
       { title: tr("إعدادات الطباعة"), section: "print-settings", icon: Printer },
       { title: tr("إعدادات الرسائل SMS"), section: "sms-settings", icon: MessageSquareText },
       { title: tr("إعدادات السندات وطباعتها"), section: "voucher-settings", icon: Printer },

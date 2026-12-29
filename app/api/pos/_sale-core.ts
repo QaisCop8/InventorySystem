@@ -1,3 +1,4 @@
+import { salesTaxRate } from "@/lib/tax-policy"
 import { NextRequest, NextResponse } from "next/server"
 import sql, { withTenantTransaction } from "@/lib/database"
 import { POST as createSalesVoucher } from "@/app/api/sales-vouchers/route"
@@ -41,7 +42,8 @@ export async function savePosSaleCore(request: NextRequest, data: any, ctx: { us
       const timing=saleTimer()
       const pointId=Number(point.id)||null
       const systemSettings=await loadStoredSettings()
-      const taxRate=Math.max(0,Number(systemSettings.tax_rate||0))
+      // نسبة سياسة الضريبة لتاريخ البيع وفرع النقطة (lib/tax-policy.ts) وإلا النسبة العامة — نفس ما تحلّه فاتورة المبيعات
+      const {policy:taxPolicy,rate:taxRate}=await salesTaxRate(systemSettings,{date:data.vch_date,branchId:point.branch_id})
       const discountLimit=Math.min(100,Math.max(0,Number(point.max_discount_percent??100)))
       // الموافقة على التجاوز مرتبطة بالنسبة التي وافق عليها المدير: نسبة أعلى منها تتطلب موافقة جديدة
       const requiredPercent=(percent:number)=>Math.ceil(percent*100-0.0001)/100
@@ -100,7 +102,7 @@ export async function savePosSaleCore(request: NextRequest, data: any, ctx: { us
       }
       // "الضريبة على مستوى الصنف": فاتورة المبيعات تحسب ضريبة كل سطر بنسبة الصنف (صنف بلا نسبة ⇐ 0، lib/item-vat.ts)،
       // فسعر الكاشير الشامل يُفكّ بنسبة الصنف نفسها — كان يُفكّ بنسبة النظام فيختلف إجمالي الفاتورة عن الدفعات ويُرفض الحفظ
-      const itemRates=await itemLevelVatEnabled()?await itemVatRates(data.items.map((item:any)=>Number(item.product_id||item.item_id))):null
+      const itemRates=await itemLevelVatEnabled()?await itemVatRates(data.items.map((item:any)=>Number(item.product_id||item.item_id)),taxPolicy):null
       const lineTaxRate=(item:any)=>itemRates?Math.max(0,Number(itemRates.get(Number(item.product_id||item.item_id))??0)):taxRate
       const invoiceItems=data.items.map((item:any,index:number)=>{
         const displayedPrice=Number(item.price??item.unit_price??0)

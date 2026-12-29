@@ -1,3 +1,4 @@
+import { taxPolicyById } from "@/lib/tax-policy"
 import { NextRequest, NextResponse } from "next/server"
 import sql, { withTenantTransaction } from "@/lib/database"
 import { ensureTables as ensureSalesTables, fetchSalesVoucherItems, SALES_INVOICE_VCH_TYPE } from "@/app/api/sales-vouchers/_lib"
@@ -62,7 +63,7 @@ export async function GET(request: NextRequest) {
     // (مثل سعر فئة العميل) بدل سعر كتالوج النقطة
     const vatPercent = Math.max(0, Number(voucher.vat_percent || 0))
     const itemRates = Number(voucher.vch_type) !== 9 && await itemLevelVatEnabled()
-      ? await itemVatRates(items.map((item: any) => Number(item.product_id || item.item_id)))
+      ? await itemVatRates(items.map((item: any) => Number(item.product_id || item.item_id)), await taxPolicyById(voucher.tax_policy_id))
       : null
     const withDisplayPrice = itemsWithDisplayDiscount.map((item: any) => {
       const rate = itemRates ? Math.max(0, Number(itemRates.get(Number(item.product_id || item.item_id)) ?? 0)) : vatPercent

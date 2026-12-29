@@ -1,3 +1,4 @@
+import { salesTaxRate } from "@/lib/tax-policy"
 import { NextRequest } from "next/server"
 import sql from "@/lib/database"
 import { runSchemaOnce } from "@/lib/schema-once"
@@ -382,7 +383,7 @@ async function createInvoice(request: NextRequest, ctx: { station: any; reading:
     discount_type: "percentage", discount_value: 0,
     vat_percent: ctx.taxRate, tax_account_id: ctx.taxRate > 0 ? Number(station.tax_account_id) || null : null,
     vat_classification_id: 1, invoice_type: 1, vat_included: station.prices_include_vat !== false, is_maqasa: false,
-    status: 2, note: invoice.note, insert_user: Number(ctx.userId) || null, items,
+    status: 2, note: invoice.note, insert_user: Number(ctx.userId) || null, items, tax_policy_mode: "auto",
   }
   const response = await createSalesVoucher(forwardRequest(request, "/api/sales-vouchers", "POST", body, Number(station.branch_id)))
   const saved = await response.json().catch(() => ({}))
@@ -390,9 +391,11 @@ async function createInvoice(request: NextRequest, ctx: { station: any; reading:
   return { id: Number(saved.id), vch_code: String(saved.vch_code || vchCode), amount: Number(saved.amount || 0) }
 }
 
-async function invoiceSettings() {
+async function invoiceSettings(date: string, stationId: number) {
   const settings = await loadStoredSettings()
-  return { settings, taxRate: Math.max(0, Number(settings.tax_rate || 0)), currencyId: Number(await getBaseCurrencyId()) || 1 }
+  // نسبة سياسة الضريبة لفرع المحطة بتاريخ الفاتورة وإلا النسبة العامة
+  const { rate } = await salesTaxRate(settings, { date, branchId: (await loadStation(stationId))?.branch_id })
+  return { settings, taxRate: rate, currencyId: Number(await getBaseCurrencyId()) || 1 }
 }
 
 async function loadInvoiceStation(stationId: number, taxRate: number) {
@@ -433,16 +436,17 @@ export async function postFuelReadings(request: NextRequest, readingIds: number[
     UPDATE fuel_reading_lines_tbl SET current_reading = previous_reading, rolled_over = FALSE, quantity = 0, amount = 0
     WHERE reading_id = ANY(${ids}::int[]) AND current_reading IS NULL`
 
-  const { settings, taxRate, currencyId } = await invoiceSettings()
   const byStation = new Map<number, number[]>()
   for (const row of locked) byStation.set(Number(row.station_id), [...(byStation.get(Number(row.station_id)) || []), Number(row.id)])
 
   const result: { id: number; vch_code: string; kind: string; amount: number }[] = []
   for (const [stationId, stationReadingIds] of byStation) {
-    const station = await loadInvoiceStation(stationId, taxRate)
-
     const readings = [] as any[]
     for (const readingId of stationReadingIds) readings.push((await loadReading(readingId))!)
+    // تاريخ الفواتير = آخر تاريخ قراءة في الدفعة
+    const date = readings.map((reading) => String(reading.reading_date)).sort().at(-1)!
+    const { settings, taxRate, currencyId } = await invoiceSettings(date, stationId)
+    const station = await loadInvoiceStation(stationId, taxRate)
     // كميات المبيعات لا تتجاوز قراءة أي عداد (الشامل: «كميات الذمم اكبر من قراءة العدادات»)
     const negatives = readings.flatMap((reading) => reading.summary.counters.filter((row: any) => row.remaining_quantity < -EPS).map((row: any) => `${reading.code}: ${row.counter_name}`))
     if (negatives.length) throw new FuelError(`لا تستطيع إصدار الفواتير بسبب كميات سالبة — مبيعات العداد أكبر من قراءته: ${negatives.join("، ")}`)
@@ -451,8 +455,6 @@ export async function postFuelReadings(request: NextRequest, readingIds: number[
     const allSales = readings.flatMap((reading) => reading.sales).filter((sale: any) => !(Number(sale.voucher_id) > 0))
     const productIds = [...new Set([...readings.flatMap((reading) => reading.lines.map((line: any) => Number(line.product_id))), ...allSales.map((sale: any) => Number(sale.product_id))])]
     const productInfo = await loadProductInfo(productIds, settings)
-    // تاريخ الفواتير = آخر تاريخ قراءة في الدفعة
-    const date = readings.map((reading) => String(reading.reading_date)).sort().at(-1)!
     const codes = readings.map((reading) => reading.code)
     const ctx = { station, reading: { reading_date: date }, userId, currencyId, taxRate, productInfo }
     const label = `محروقات ${station.name} — ${codes.length > 1 ? `القراءات ${codes.join("، ")}` : `قراءة ${codes[0]}`}`
@@ -549,7 +551,7 @@ export async function invoiceFuelSale(request: NextRequest, saleId: number, user
   await cancelFuelSaleInvoice(request, saleId)
   const saleType = Number(sale.sale_type)
   if (saleType !== FUEL_SALE_TYPES.CREDIT && saleType !== FUEL_SALE_TYPES.CASH) return null
-  const { settings, taxRate, currencyId } = await invoiceSettings()
+  const { settings, taxRate, currencyId } = await invoiceSettings(sale.sale_day, Number(sale.station_id))
   const station = await loadInvoiceStation(Number(sale.station_id), taxRate)
   const productInfo = await loadProductInfo([Number(sale.product_id)], settings)
   const ctx = { station, reading: { reading_date: sale.sale_day }, userId, currencyId, taxRate, productInfo }

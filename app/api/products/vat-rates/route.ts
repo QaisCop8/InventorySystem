@@ -1,10 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { getSessionUser } from "@/lib/tenant-auth"
 import { itemLevelVatEnabled, itemVatRates } from "@/lib/item-vat-server"
+import { taxPolicyById } from "@/lib/tax-policy"
 import { authorizeStoredProduct } from "@/app/api/inventory/products/_permissions"
 
 // نسب ضريبة الأصناف + حالة إعداد "الضريبة على مستوى الصنف" — للإرساليات/الفواتير وطلبيات المبيعات.
-// GET /api/products/vat-rates?ids=1,2,3  ⇒  { enabled, rates: { "1": 16, "2": 0, "3": null } }
+// GET /api/products/vat-rates?ids=1,2,3&policy_id=4 (سياسة الضريبة، اختياري)  ⇒  { enabled, rates: { "1": 16, "2": 0, "3": null } }
 export async function GET(request: NextRequest) {
   try {
     const user = await getSessionUser(request)
@@ -14,7 +15,7 @@ export async function GET(request: NextRequest) {
       const permission = await authorizeStoredProduct(request, id, "lookup")
       if (!permission.ok) return permission.response
     }
-    const [enabled, rates] = await Promise.all([itemLevelVatEnabled(), itemVatRates(ids)])
+    const [enabled, rates] = await Promise.all([itemLevelVatEnabled(), itemVatRates(ids, await taxPolicyById(request.nextUrl.searchParams.get("policy_id")))])
     return NextResponse.json({ enabled, rates: Object.fromEntries(rates) })
   } catch (error) {
     console.error("Item VAT rates error:", error)

@@ -240,6 +240,9 @@ export interface SalesDeliveryRecord {
   discount_type: "percentage" | "amount"
   discount_value: number
   vat_percent: number
+  /** سياسة الضريبة المطبّقة وطريقة تقريبها (lib/tax-policy.ts) — تُملأ للسند الجديد وتُقرأ من المحفوظ */
+  tax_policy_id?: number | null
+  vat_round_lines?: boolean | null
   amount: number
   manual_voucher: string
   manual_date: string
@@ -317,6 +320,8 @@ interface UnifiedSalesDeliveryProps {
   // عمود "السعر" كسعر شامل الضريبة فيُحوَّل فوراً لغير شامل قبل تخزينه في unit_price (انظر
   // handleCellEditEnded أدناه).
   priceEntryIncludesTax?: boolean
+  /** السياسة المطبّقة على السند الجديد (اسمها ونسبتها، وهل النسبة مقفلة) */
+  taxPolicy?: { id: number; name: string; vat_rate: number; lock_rate: boolean } | null
   // نسبة الضريبة الافتراضية من الإعدادات العامة (نسبة الضريبة / نسبة الضريبة-مقاصة) — تُقرَأ فقط
   // عند تأكيد المستخدم إعادة نسبة الضريبة الافتراضية بعد الرجوع لتصنيف "ضريبية" من معفاه/صفرية
   // (انظر handleVatClassificationChange أدناه)؛ isMaqasa يحدّد أيهما (18 مثلاً بدل 16 إن مقاصة).
@@ -507,6 +512,7 @@ export default function UnifiedSalesDelivery({
   salesmen = [],
   cities = [],
   priceEntryIncludesTax = false,
+  taxPolicy = null,
   resolveDefaultVatPercent,
   isSaving = false,
   isLoading = false,
@@ -1307,7 +1313,7 @@ export default function UnifiedSalesDelivery({
   }, [dialogOpen, form.id, form.status, showDeleteConfirm, postDialogOpen, showUnsavedConfirm])
 
   // الضريبة على مستوى الصنف (الإعدادات العامة): نسبة كل سطر من الصنف — نفس معادلة الخادم (lib/item-vat.ts)
-  const itemVat = useItemVatRates(items.map((row) => row.product_id))
+  const itemVat = useItemVatRates(items.map((row) => row.product_id), form.tax_policy_id)
   const itemVatRef = useRef(itemVat)
   itemVatRef.current = itemVat
 
@@ -1706,7 +1712,7 @@ export default function UnifiedSalesDelivery({
       const attributes = Array.isArray(selected.attributes) && selected.attributes.length ? selected.attributes : product.attributes
       // أسعار القيم من تعريف الصنف الحالي (lib/variant-pricing.ts) — السطر المحفوظ قد لا يحملها
       const entryChange = await variantPriceChange(productId, savedSelection, selected.selected_attributes, 1, String(row.product_name || ""))
-      const netChange = entryChange ? (entryPriceToNet(entryChange, await itemVatRateFor(productId)) ?? 0) : 0
+      const netChange = entryChange ? (entryPriceToNet(entryChange, await itemVatRateFor(productId, formRef.current.tax_policy_id)) ?? 0) : 0
       const repriced = netChange ? (() => {
         const unit_price = Math.round((Number(row.unit_price || 0) + netChange) * 10000) / 10000
         const base_unit_price = unit_price * Number(formRef.current.rate || 1)
@@ -1820,11 +1826,12 @@ export default function UnifiedSalesDelivery({
         discountValue: Number(form.discount_value || 0),
         vatPercent: Number(form.vat_percent || 0),
         itemLevel: itemVat.enabled && form.vat_classification_id !== 2 && form.vat_classification_id !== 3,
+        roundLines: form.vat_round_lines === true,
       },
     )
     return { subtotal: result.subtotal, discount: result.discount, tax: result.tax, total: result.total }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, form.discount_type, form.discount_value, form.vat_percent, form.vat_classification_id, itemVat.enabled, itemVat.version])
+  }, [items, form.discount_type, form.discount_value, form.vat_percent, form.vat_classification_id, form.vat_round_lines, itemVat.enabled, itemVat.version])
 
   const money = (value: number) => Util.formatNumber(value || 0, Util.getSystemSetting(17))
   // وضع العميل أسفل فاتورة المبيعات (لمن يملك صلاحية مشاهدة الرصيد فقط). الرصيد يشمل السند المحفوظ أصلاً، فـ«بعد
@@ -2227,7 +2234,7 @@ export default function UnifiedSalesDelivery({
         : product.price != null ? Number(product.price) : 0
       // متغير مختار بعد إدخال الرقم/الباركود ⇐ فرق سعر قيمته (كنافذة البحث)
       const variantDelta = await voucherVariantDelta(product, enteredPrice)
-      const unitPrice = entryPriceToNet(enteredPrice + variantDelta, await itemVatRateFor(product.id)) ?? 0
+      const unitPrice = entryPriceToNet(enteredPrice + variantDelta, await itemVatRateFor(product.id, formRef.current.tax_policy_id)) ?? 0
       const warehousePatch = resolveDefaultWarehouse(product)
       const { hasExpiry, hasBatch } = resolveBatchExpiryFlags(product)
       const itemAccount = showAccountsTab ? await resolveItemAccountDefault(product) : null
@@ -2605,7 +2612,7 @@ export default function UnifiedSalesDelivery({
       // سعر الوحدة (أو سعر الصنف إن كانت 0) + فرق سعر قيمة المتغير المختارة من نافذة البحث (كل أنواع السندات)
       const basePrice = Number(unit?.price) || Number(product.first_price) || 0
       const entryPrice = basePrice + await voucherVariantDelta(product, basePrice)
-      const unitPrice = entryPriceToNet(entryPrice, await itemVatRateFor(product.id)) ?? 0
+      const unitPrice = entryPriceToNet(entryPrice, await itemVatRateFor(product.id, formRef.current.tax_policy_id)) ?? 0
       const patched: SalesVoucherItemRow = {
         ...currentRow,
         product_id: product.id,
@@ -2769,7 +2776,7 @@ export default function UnifiedSalesDelivery({
           const row = next[rowIndex]
           const line = ordered[index]?.line
           if (!row || !line || Number(row.product_id) !== Number(line.product_id)) continue
-          const price = line.unit_price != null && Number(line.unit_price) >= 0 ? entryPriceToNet(Number(line.unit_price), await itemVatRateFor(Number(line.product_id))) : row.unit_price
+          const price = line.unit_price != null && Number(line.unit_price) >= 0 ? entryPriceToNet(Number(line.unit_price), await itemVatRateFor(Number(line.product_id), formRef.current.tax_policy_id)) : row.unit_price
           const patched = {
             ...row,
             quantity: Number(line.quantity) > 0 ? Number(line.quantity) : row.quantity,
@@ -2861,7 +2868,7 @@ export default function UnifiedSalesDelivery({
             let updated: SalesVoucherItemRow = row
             const patch = (fields: Partial<SalesVoucherItemRow>) => { updated = { ...updated, ...fields } }
             // السعر الخاص (يُحوَّل لغير شامل الضريبة كأي سعر مُدخل)
-            const specialNet = result?.special_price != null ? entryPriceToNet(Number(result.special_price), await itemVatRateFor(Number(row.product_id))) : null
+            const specialNet = result?.special_price != null ? entryPriceToNet(Number(result.special_price), await itemVatRateFor(Number(row.product_id), formRef.current.tax_policy_id)) : null
             const priceUntouched = row.promo_price == null || same(row.unit_price, row.promo_price)
             if (specialNet != null) {
               if (priceUntouched && !same(row.unit_price, specialNet)) {
@@ -2927,7 +2934,7 @@ export default function UnifiedSalesDelivery({
               const warehousePatch = resolveDefaultWarehouse(product)
               const { hasExpiry, hasBatch } = resolveBatchExpiryFlags(product)
               const itemAccount = showAccountsTab ? await resolveItemAccountDefault(product) : null
-              const unitPrice = entryPriceToNet(Number(unit?.price ?? product.first_price ?? 0), await itemVatRateFor(product.id)) ?? 0
+              const unitPrice = entryPriceToNet(Number(unit?.price ?? product.first_price ?? 0), await itemVatRateFor(product.id, formRef.current.tax_policy_id)) ?? 0
               const row: SalesVoucherItemRow = {
                 ...emptyItemRow,
                 product_id: Number(product.id), product_code: product.product_code, product_name: product.product_name,
@@ -4188,7 +4195,7 @@ export default function UnifiedSalesDelivery({
                     </div>
                   </div>
                   <div className="grid gap-1.5">
-                    <Label>{tr("نسبة الضريبة (%)")}</Label>
+                    <Label title={taxPolicy ? tr("حسب سياسة الضريبة: {0}", taxPolicy.name) : undefined}>{tr("نسبة الضريبة (%)")}</Label>
                     <Input
                       type="number"
                       step="0.01"
@@ -4196,7 +4203,7 @@ export default function UnifiedSalesDelivery({
                       // معفاه/صفرية: لا نسبة ضريبة أصلاً — تُصفَّر وتُعطَّل الكتابة المباشرة (انظر
                       // فرع vat_classification_id في PrimeDropdown أعلاه لسبب التصفير التلقائي).
                       // الضريبة على مستوى الصنف: النسبة من التصنيف الضريبي لكل صنف — الحقل للعرض فقط (النسبة الفعلية)
-                      disabled={isLocked || itemVat.enabled || form.vat_classification_id === 2 || form.vat_classification_id === 3 || !canPricing("vat_rate")}
+                      disabled={isLocked || itemVat.enabled || form.vat_classification_id === 2 || form.vat_classification_id === 3 || !canPricing("vat_rate") || Boolean(taxPolicy?.lock_rate)}
                       title={itemVat.enabled ? tr("الضريبة على مستوى الصنف مفعّلة: نسبة كل صنف من تصنيفه الضريبي، وهذه النسبة الفعلية للسند") : !canPricing("vat_rate") ? tr("لا توجد لديك صلاحية {0}", voucherPricingPermissionLabel(voucherType, "vat_rate")) : undefined}
                       onFocus={(e) => e.target.select()}
                       onChange={(e) => onFormChange("vat_percent", Number.parseFloat(e.target.value) || 0)}

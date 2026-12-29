@@ -8,7 +8,7 @@ import { readJsonResponse } from "@/lib/read-json-response"
 import { formatDateTimeToBritish } from "@/lib/utils"
 import { voucherHref } from "@/lib/voucher-links"
 import { printReportFrom } from "@/lib/voucher-print/report-print"
-import { TAX_POLICY_REPORT } from "@/lib/tax-reports"
+import { TAX_ANALYSIS_REPORT } from "@/lib/tax-reports"
 import { useEffect, useMemo, useState } from "react"
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { ClipboardCheck, Download, FileBarChart, Loader2, Printer, RefreshCcw, Save, Search, Trash2 } from "lucide-react"
@@ -26,7 +26,7 @@ import { ReportHeader, ReportPage } from "@/components/reports/report-page"
 import { ReportSummaryCard } from "@/components/reports/report-summary-card"
 import { VizCard, VizTooltip } from "@/components/reports/statistical-dashboards"
 
-// سياسة التعامل مع الضريبة — app/api/reports/tax-policy (lib/tax-policy.ts). مراجعة داخلية: كل فواتير الفترة داخلة في
+// تقرير الضريبة تحليلي — app/api/reports/tax-analysis (lib/tax-analysis.ts). مراجعة داخلية: كل فواتير الفترة داخلة في
 // الإجمالي دائماً، والمبلغ المستهدف للمقارنة فقط. البطاقات تبقى على كامل الفترة مهما كان البحث أو التبويب.
 type Target = { id: number; from_date: string; to_date: string; branch_id: number | null; currency_id: number; basis: "net" | "total"; target_amount: number; notes: string; branch_name?: string; currency_code?: string }
 type Meta = { currencies: any[]; branches: ReportOption[]; targets: Target[]; can_edit: boolean; can_view_log: boolean }
@@ -52,8 +52,8 @@ const LEVEL_STYLE = {
   info: "border-border bg-muted/50 text-foreground",
 }
 
-export function TaxPolicyReport() {
-  const title = tr(TAX_POLICY_REPORT.title)
+export function TaxAnalysisReport() {
+  const title = tr(TAX_ANALYSIS_REPORT.title)
   const { toast } = useToast()
   const [meta, setMeta] = useState<Meta>(NO_META)
   const [filters, setFilters] = useState(emptyFilters())
@@ -72,7 +72,7 @@ export function TaxPolicyReport() {
 
   useEffect(() => {
     const controller = new AbortController()
-    fetch("/api/reports/tax-policy?meta=1", { signal: controller.signal, cache: "no-store" }).then(async (response) => {
+    fetch("/api/reports/tax-analysis?meta=1", { signal: controller.signal, cache: "no-store" }).then(async (response) => {
       const body = await readJsonResponse(response)
       if (!response.ok) throw new Error(body.error || tr("تعذر تحميل خيارات التقرير"))
       setMeta(body)
@@ -84,7 +84,7 @@ export function TaxPolicyReport() {
   useEffect(() => {
     if (tab !== "log" || log) return
     const controller = new AbortController()
-    fetch("/api/reports/tax-policy?view=log", { signal: controller.signal, cache: "no-store" }).then(async (response) => {
+    fetch("/api/reports/tax-analysis?view=log", { signal: controller.signal, cache: "no-store" }).then(async (response) => {
       const body = await readJsonResponse(response)
       if (!response.ok) throw new Error(body.error || tr("تعذر تحميل السجل"))
       setLog(body.log || [])
@@ -97,7 +97,7 @@ export function TaxPolicyReport() {
     try {
       const params = new URLSearchParams({ from_date: filters.from, to_date: filters.to, report_currency_id: String(filters.currencyId), compare: filters.compare })
       if (filters.branchIds.length) params.set("branch_ids", filters.branchIds.join(","))
-      const response = await fetch(`/api/reports/tax-policy?${params}`, { cache: "no-store" })
+      const response = await fetch(`/api/reports/tax-analysis?${params}`, { cache: "no-store" })
       const body = await readJsonResponse(response)
       if (!response.ok) throw new Error(body.error || tr("تعذر تحميل المراجعة"))
       setData(body); setCheck("")
@@ -120,7 +120,7 @@ export function TaxPolicyReport() {
     if (filters.branchIds.length > 1) { setError(tr("المبلغ المستهدف يُحفظ لفرع واحد أو لكل الفروع")); return }
     setSaving(true)
     try {
-      const response = await fetch("/api/reports/tax-policy", {
+      const response = await fetch("/api/reports/tax-analysis", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id: filters.targetId || null, from_date: filters.from, to_date: filters.to, branch_id: filters.branchIds[0] || null, currency_id: filters.currencyId,
@@ -136,7 +136,7 @@ export function TaxPolicyReport() {
   const removeTarget = async () => {
     setSaving(true); setError("")
     try {
-      const response = await fetch(`/api/reports/tax-policy?id=${filters.targetId}`, { method: "DELETE" })
+      const response = await fetch(`/api/reports/tax-analysis?id=${filters.targetId}`, { method: "DELETE" })
       const body = await readJsonResponse(response)
       if (!response.ok) throw new Error(body.error || tr("تعذر حذف المبلغ المستهدف"))
       setMeta((current) => ({ ...current, targets: body.targets })); set({ targetId: 0, target: "", notes: "" }); setLog(null)
