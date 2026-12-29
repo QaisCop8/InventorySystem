@@ -25,7 +25,7 @@ interface Company {
   provisioning_error?: string | null
   provisioning_stale?: boolean | null
   is_trial?: boolean
-  /** نسخة تجريبية أنشأها المستخدم الحالي (تبقى حتى بعد تحويلها لحقيقية) — حد شركتين */
+  /** نسخة تجريبية أنشأها المستخدم الحالي (تبقى حتى بعد تحويلها لحقيقية) — حد 4 شركات */
   my_trial?: boolean
   renewal_due?: boolean
   number_of_users?: number
@@ -227,7 +227,7 @@ export default function ManagementCompaniesPage() {
 
   // رقم الجوال إلزامي — نفس فحص الخادم (9-15 رقماً، + اختيارية، المسافات والشرطات مسموحة)
   const trialMobileValid = /^\+?\d{9,15}$/.test(trialMobile.replace(/[\s-]/g, ""))
-  const trialLimitReached = companies.filter((company) => company.my_trial).length >= 2
+  const trialLimitReached = companies.filter((company) => company.my_trial).length >= 4
   const handleAddTrialCompany = async () => {
     // نفس سبب عدم استخدام شارة الصفحة بـhandleAddCompany أعلاه.
     if (!trialCompanyName.trim() || !trialMobileValid) return
@@ -484,7 +484,7 @@ export default function ManagementCompaniesPage() {
               <Gift className="h-8 w-8" aria-hidden="true" />
               <span className="text-[17px] font-bold">{tr("شركة تجريبية")}</span>
               {/* معلومة الانتهاء ظاهرة بلا حاجة لفتح الحوار؛ التاريخ الفعلي (اليوم + المدة) يُحسب داخل الحوار. */}
-              <span className="cp-muted text-sm">{trialLimitReached ? tr("استخدمت الحد الأقصى: شركتان تجريبيتان") : <>{tr("مجانية لمدة ")}{TRIAL_EXPIRY_DAYS}{tr(" أيام — اعتماد فوري بلا انتظار")}</>}</span>
+              <span className="cp-muted text-sm">{trialLimitReached ? tr("استخدمت الحد الأقصى: 4 شركات تجريبية") : <>{tr("مجانية لمدة ")}{TRIAL_EXPIRY_DAYS}{tr(" أيام — اعتماد فوري بلا انتظار")}</>}</span>
             </button>
           </li>
         </ul>

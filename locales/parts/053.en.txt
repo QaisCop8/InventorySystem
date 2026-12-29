@@ -146,8 +146,8 @@ Add your mobile number so our team can contact you about your companies and subs
 Later
 Could not save the mobile number
 Mobile number saved
-Limit reached: two trial companies
-A user cannot create more than two trial companies
+Limit reached: 4 trial companies
+A user cannot create more than 4 trial companies
 No cost vouchers yet
 Voucher {0} — journal {1}
 New landed cost voucher
