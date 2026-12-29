@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks"
 import sql, { withTenantTransaction } from "@/lib/database"
+import { withZonedInstants } from "@/lib/db-timestamps"
 import { runSchemaOnce } from "@/lib/schema-once"
 import { createNotification } from "@/lib/notifications"
 import { hasNamedPermission, isSystemAdmin } from "@/lib/permissions"
@@ -1023,7 +1024,7 @@ export async function listCustomerOrders() {
     LEFT JOIN customers c ON c.id = o.customer_id
     ORDER BY o.created_at DESC
   `
-  return orders
+  return withZonedInstants(orders)
 }
 
 export async function createCustomerOrder(data: {
@@ -1081,7 +1082,7 @@ export async function getCustomerOrderById(id: number) {
 // صنف واحد على الأقل وكل أصنافها status='completed' — تُستهلَك من شاشة الاعتماد النهائية الجديدة.
 export async function listApprovableCustomerOrders() {
   await ensureTaskOrderTables()
-  return sql`
+  const orders = await sql`
     SELECT o.*, COALESCE((SELECT COALESCE(NULLIF(src.customer_name, ''), acc.name) FROM orders src LEFT JOIN account_tbl acc ON acc.id = src.customer_id WHERE src.id = o.source_order_id), c.name) AS customer_name, so.order_number AS source_order_number,
       (SELECT COUNT(*) FROM task_order_items i WHERE i.customer_order_id = o.id) AS item_count,
       (SELECT COALESCE(SUM(si.total_duration_seconds), 0) FROM task_step_instances si
@@ -1095,6 +1096,7 @@ export async function listApprovableCustomerOrders() {
       AND NOT EXISTS (SELECT 1 FROM task_order_items i WHERE i.customer_order_id = o.id AND i.status <> 'completed')
     ORDER BY o.created_at DESC
   `
+  return withZonedInstants(orders)
 }
 
 // يُستدعى فقط بعد نجاح تحديث الطلب الفعلي (orders.order_status2) في lib/orders.ts
@@ -1254,7 +1256,7 @@ export async function listOrderItems(filters: { workflowId?: number; status?: st
     ORDER BY i.updated_at DESC
     LIMIT 2000
   `
-  return rows
+  return withZonedInstants(rows)
 }
 
 // الوحدة الأساسية للوحة Kanban: كل صف "مهمة" مفتوحة (StepInstance) — وليس صنف الطلبية نفسه، لأن
@@ -1301,7 +1303,7 @@ export async function listOpenTasks(filters: { workflowId?: number; sectionId?: 
   `
   // status='in_progress' لا يعني بالضرورة أن العداد يعمل الآن فعلياً (قد يكون آخر سجل 'stop' وليس
   // 'start') — has_running_timer الحقيقي يُحسَب هنا صراحة بدل الاعتماد على status وحدها.
-  return rows.map((r: any) => ({ ...r, has_running_timer: r.status === "in_progress" && !!r.running_since }))
+  return withZonedInstants(rows.map((r: any) => ({ ...r, has_running_timer: r.status === "in_progress" && !!r.running_since })))
 }
 
 export async function getOrderItemDetail(orderItemId: number) {
@@ -1366,7 +1368,7 @@ export async function getOrderItemDetail(orderItemId: number) {
   `
   const workflowTransitions = await sql`SELECT * FROM task_workflow_transitions WHERE workflow_id = ${items[0].workflow_id}`
 
-  return { ...items[0], instances, logs, transfers, workflowSteps, workflowTransitions }
+  return withZonedInstants({ ...items[0], instances, logs, transfers, workflowSteps, workflowTransitions })
 }
 
 // ------------------------------------------------------------------
@@ -1513,11 +1515,11 @@ async function logTerminalAction(
   reason?: string | null,
 ) {
   const lastLogs = await sql`
-    SELECT * FROM task_execution_logs WHERE step_instance_id = ${instanceId} AND action <> 'progress' ORDER BY at DESC LIMIT 1
+    SELECT *, FLOOR(EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP::timestamp - at))) AS elapsed_seconds FROM task_execution_logs WHERE step_instance_id = ${instanceId} AND action <> 'progress' ORDER BY at DESC LIMIT 1
   `
   const last = lastLogs[0]
   const wasRunning = !!last && last.action === "start"
-  const durationSeconds = wasRunning ? Math.max(0, Math.floor((Date.now() - new Date(last.at).getTime()) / 1000)) : 0
+  const durationSeconds = wasRunning ? Math.max(0, Number(last.elapsed_seconds) || 0) : 0
   await sql`
     INSERT INTO task_execution_logs (step_instance_id, order_item_id, user_id, action, duration_sec, note, reason)
     VALUES (${instanceId}, ${orderItemId}, ${userId}, ${action}, ${durationSeconds}, ${note || null}, ${reason || null})
@@ -2057,13 +2059,13 @@ export async function listTrackedOrders(filters: { search?: string; status?: "op
     ORDER BY (co.status = 'in_progress') DESC, COALESCE(o.delivery_date::date, ${draftDate}) NULLS LAST, co.created_at DESC
     LIMIT 500
   `
-  return rows.map((r: any) => ({
+  return withZonedInstants(rows.map((r: any) => ({
     ...r,
     item_count: Number(r.item_count),
     completed_item_count: Number(r.completed_item_count),
     blocked_count: Number(r.blocked_count),
     overdue_count: Number(r.overdue_count),
-  }))
+  })))
 }
 
 export async function getOrderTracking(customerOrderId: number) {
@@ -2189,7 +2191,7 @@ export async function getOrderTracking(customerOrderId: number) {
   const wait = active.reduce((s: number, it: any) => s + it.wait_seconds, 0)
   const rework = active.reduce((s: number, it: any) => s + it.rework_count, 0)
 
-  return {
+  return withZonedInstants({
     ...head,
     promised_date: promisedDate,
     forecast_at: forecastAt,
@@ -2200,7 +2202,7 @@ export async function getOrderTracking(customerOrderId: number) {
     items: itemRows,
     logs,
     transfers,
-  }
+  })
 }
 
 // ------------------------------------------------------------------
@@ -2320,7 +2322,7 @@ export async function getOrderPipeline(options: { search?: string; includeDrafts
     if (!lane) return []
     return [{ ...row, lane, order_status2: status2, at_risk: lane !== "delivered" && pipelineAtRisk(row) }]
   })
-  return {
+  return withZonedInstants({
     drafts: drafts.map((d: any) => ({
       ...d,
       lane: "draft" as const,
@@ -2331,7 +2333,7 @@ export async function getOrderPipeline(options: { search?: string; includeDrafts
       at_risk: d.promised_date ? new Date(d.promised_date).getTime() + 86400000 < Date.now() : false,
     })),
     orders,
-  }
+  })
 }
 
 // ------------------------------------------------------------------
@@ -2504,7 +2506,7 @@ export async function getTaskAnalytics(filters: { from?: string | null; to?: str
   const totalWork = orderRows.reduce((s: number, r: any) => s + r.work_sec, 0)
   const totalExecution = orderRows.reduce((s: number, r: any) => s + (r.execution_sec || 0), 0)
 
-  return {
+  return withZonedInstants({
     range: { from: start, to: end },
     workflow,
     workflows: workflows.map((w: any) => String(w.name)),
@@ -2526,5 +2528,5 @@ export async function getTaskAnalytics(filters: { from?: string | null; to?: str
     holds: holds.map((h: any) => ({ reason: h.reason || null, stop_count: Number(h.stop_count), held_sec: Number(h.held_sec) || 0 })),
     orders: orderRows,
     daily: daily.map((d: any) => ({ day: d.day, started: Number(d.started), completed: Number(d.completed) })),
-  }
+  })
 }
