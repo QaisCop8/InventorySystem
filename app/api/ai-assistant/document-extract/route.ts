@@ -5,6 +5,7 @@ import sql from "@/lib/database"
 import { getSessionUser } from "@/lib/tenant-auth"
 import { AI_KEY_MISSING, aiCallOptions, aiFailureMessage, aiProvider, isTemporaryAiError, runWithAiRetry } from "@/lib/ai-model"
 import { aiFilesProblem, aiLanguageModel } from "@/lib/ai-provider"
+import { readableLines, readDocument, type ExtractedDocument } from "@/lib/ai-document"
 import { authorizeTransaction } from "@/lib/transaction-permissions"
 import { ensureManagerAttachmentsTable } from "@/lib/manager-attachments"
 import { ensureFuelTables } from "@/lib/fuel"
@@ -22,60 +23,6 @@ const MAX_BYTES = 10 * 1024 * 1024
 /** صفحات الفاتورة الواحدة (صور متتالية) من شاشة فاتورة المشتريات */
 const MAX_PAGES = 5
 const ALLOWED = /^(image\/(png|jpe?g|webp|heic|heif)|application\/pdf)$/i
-
-const schema = z.object({
-  document_type: z.enum(["sales_invoice", "purchase_invoice", "receipt", "payment", "journal_voucher", "unknown"]),
-  party_name: z.string().nullish(),
-  party_tax_number: z.string().nullish(),
-  document_number: z.string().nullish(),
-  date: z.string().nullish(),
-  currency: z.string().nullish(),
-  total: z.coerce.number().nullish(),
-  note: z.string().nullish(),
-  lines: z.array(z.object({
-    code: z.string().nullish(),
-    barcode: z.string().nullish(),
-    name: z.string().nullish(),
-    unit: z.string().nullish(),
-    quantity: z.coerce.number().nullish(),
-    unit_price: z.coerce.number().nullish(),
-    discount_percent: z.coerce.number().nullish(),
-    line_total: z.coerce.number().nullish(),
-    expiry_date: z.string().nullish(),
-  })).default([]),
-  prices_include_tax: z.boolean().nullish(),
-  tax_total: z.coerce.number().nullish(),
-  discount_total: z.coerce.number().nullish(),
-  journal_lines: z.array(z.object({
-    account_code: z.string().nullish(),
-    account_name: z.string().nullish(),
-    debit: z.coerce.number().nullish(),
-    credit: z.coerce.number().nullish(),
-    note: z.string().nullish(),
-  })).default([]),
-  payment: z.object({
-    cash_amount: z.coerce.number().nullish(),
-    card_amount: z.coerce.number().nullish(),
-    cheques: z.array(z.object({
-      number: z.string().nullish(),
-      bank: z.string().nullish(),
-      due_date: z.string().nullish(),
-      amount: z.coerce.number().nullish(),
-    })).default([]),
-  }).nullish(),
-})
-
-const instructions = `أنت تقرأ مستنداً تجارياً (صورة أو PDF) لشركة تستخدم نظام ERP عربياً، وتستخرج بياناته فقط دون اختراع.
-- document_type: sales_invoice (فاتورة صادرة منّا لعميل)، purchase_invoice (فاتورة من مورد لنا)، receipt (سند قبض: استلمنا مبلغاً)، payment (سند صرف: دفعنا مبلغاً)، journal_voucher (سند قيد / قيد يومية: جدول حسابات بأعمدة مدين ودائن)، أو unknown.
-  ملاحظة نوع الفاتورة: إن ذكر المستخدم النوع في الملاحظة فاعتمده. فاتورة باسم مورد/شركة أخرى كبائع ⇒ purchase_invoice.
-- party_name: اسم العميل أو المورد أو الجهة المقبوض منها/المدفوع لها (كما هو مكتوب).
-- date بصيغة YYYY-MM-DD. currency: رمز أو اسم العملة كما يظهر (ILS, USD, شيكل...).
-- lines: لكل سطر صنف: الرمز/الباركود إن وُجد، الاسم، الوحدة، الكمية، سعر الوحدة، نسبة الخصم، إجمالي السطر. الأرقام كأرقام لا نص.
-  expiry_date: تاريخ صلاحية الصنف بصيغة YYYY-MM-DD إن كُتب في سطره (شهر وسنة فقط ⇒ آخر يوم في الشهر).
-- للفواتير: total الإجمالي النهائي المطلوب دفعه، tax_total مبلغ الضريبة، discount_total الخصم على الفاتورة كلها (لا خصومات الأسطر)، prices_include_tax هل أسعار الأسطر شاملة الضريبة (true إن كان مجموع الأسطر يساوي الإجمالي النهائي مع وجود ضريبة، false إن أضيفت الضريبة إلى مجموع الأسطر).
-- payment للسندات: المبلغ النقدي، البطاقة، والشيكات (رقم، بنك، تاريخ استحقاق، مبلغ).
-- journal_lines لسند القيد: لكل سطر رقم الحساب واسمه كما يظهران، المدين، الدائن، والبيان. لا تضع الصنف في lines لسند القيد.
-- أي حقل غير واضح اتركه فارغاً (null).`
 
 const normalize = (value: unknown) => String(value ?? "")
   .normalize("NFKC")
@@ -132,7 +79,7 @@ const fuelSchema = z.object({
     nozzle_no: z.string().nullish(),
     product: z.string().nullish(),
     reading: z.coerce.number().nullish(),
-  })).default([]),
+  })),
 })
 
 const fuelInstructions = `أنت تقرأ صورة عدادات مضخات محطة وقود أو ورقة قراءات عدادات مكتوبة، وتستخرج القراءات فقط دون اختراع.
@@ -163,7 +110,7 @@ async function extractFuelReading(
         return fuelSchema.parse(output)
       } catch (structuredError) {
         if (isTemporaryAiError(structuredError)) throw structuredError
-        const generated = await generateText({ ...callOptions(), model: aiLanguageModel(modelName), system: `${fuelInstructions}\nأعد JSON فقط بالحقول: station_name, date, time, counters.`, messages })
+        const generated = await generateText({ ...callOptions(), model: aiLanguageModel(modelName), system: `${fuelInstructions}\nأعد JSON فقط بهذه الأسماء حرفياً: {"station_name":null,"date":null,"time":null,"counters":[{"label":null,"pump_no":null,"nozzle_no":null,"product":null,"reading":0}]}`, messages })
         const clean = String(generated.text || "").replace(/```(?:json)?/gi, "").trim()
         return fuelSchema.parse(JSON.parse(clean.slice(clean.indexOf("{"), clean.lastIndexOf("}") + 1)))
       }
@@ -295,12 +242,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(await extractFuelReading(file, hint, attachmentMeta))
     }
 
-    let extracted: z.infer<typeof schema> | null = null
+    let extracted: ExtractedDocument | null = null
     let lastError: unknown = null
-    const userContent = (extra = "") => [{
+    const userContent = () => [{
       role: "user" as const,
       content: [
-        { type: "text" as const, text: `استخرج بيانات هذا المستند.${pages.length > 1 ? " الملفات صفحات متتالية لفاتورة واحدة." : ""}${hint ? ` ملاحظة المستخدم: ${hint}` : ""}${extra}` },
+        { type: "text" as const, text: `استخرج بيانات هذا المستند.${pages.length > 1 ? " الملفات صفحات متتالية لفاتورة واحدة." : ""}${hint ? ` ملاحظة المستخدم: ${hint}` : ""}` },
         ...pages.map((page) => ({ type: "file" as const, data: page.bytes, mediaType: page.type })),
       ],
     }]
@@ -312,29 +259,7 @@ export async function POST(request: NextRequest) {
     try {
       extracted = await runWithAiRetry(async (modelName, remainingMs) => {
         const thinking = attempt++ === 0 ? "low" as const : "minimal" as const
-        const callOptions = () => aiCallOptions(modelName, { timeoutMs: Math.min(thinking === "low" ? 75_000 : 50_000, remainingMs), thinking })
-        try {
-          const { output } = await generateText({
-            ...callOptions(),
-            model: aiLanguageModel(modelName),
-            output: Output.object({ schema }),
-            system: instructions,
-            messages: userContent(),
-          })
-          return schema.parse(output)
-        } catch (structuredError) {
-          if (isTemporaryAiError(structuredError)) throw structuredError
-          // بعض المستندات/النماذج ترفض المخرجات المنظّمة ⇐ JSON نصي ثم تحقق بنفس المخطط
-          console.warn("[ai-assistant] document-extract structured output failed, retrying as JSON", structuredError)
-          const generated = await generateText({
-            ...callOptions(),
-            model: aiLanguageModel(modelName),
-            system: `${instructions}\nأعد JSON فقط (بلا أي نص آخر) بالحقول: document_type, party_name, party_tax_number, document_number, date, currency, total, tax_total, discount_total, prices_include_tax, note, lines, journal_lines, payment.`,
-            messages: userContent(),
-          })
-          const clean = String(generated.text || "").replace(/```(?:json)?/gi, "").trim()
-          return schema.parse(JSON.parse(clean.slice(clean.indexOf("{"), clean.lastIndexOf("}") + 1)))
-        }
+        return readDocument(modelName, userContent(), { remainingMs, thinking, expectLines: fromPurchaseScreen })
       }, { deadlineMs: 130_000 })
     } catch (error) {
       lastError = error
@@ -369,7 +294,7 @@ export async function POST(request: NextRequest) {
     }
 
     // الأصناف: باركود ⇐ رقم الصنف ⇐ الاسم
-    const lines = extracted.lines.filter((line) => line.name || line.code || line.barcode)
+    const lines = readableLines(extracted)
     const barcodes = [...new Set(lines.map((line) => String(line.barcode || line.code || "").trim()).filter(Boolean))]
     const byBarcode = new Map<string, { product_id: number; unit_id: number }>()
     if (barcodes.length) {
