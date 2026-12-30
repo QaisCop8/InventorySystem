@@ -27,6 +27,8 @@ interface Company {
   is_trial?: boolean
   /** نسخة تجريبية أنشأها المستخدم الحالي (تبقى حتى بعد تحويلها لحقيقية) — حد 4 شركات */
   my_trial?: boolean
+  /** شركة ببيانات تجريبية جاهزة — لا تُحوَّل لنسخة حقيقية */
+  demo_kind?: string | null
   renewal_due?: boolean
   number_of_users?: number
   number_of_branches?: number
@@ -45,6 +47,10 @@ interface Company {
 // الانتهاء الفعلي المحفوظ يُحتسَب/يُعاد من الخادم نفسه عند الإنشاء الفعلي، هذا فقط لمعاينة المستخدم
 // قبل الضغط على "إنشاء").
 const TRIAL_EXPIRY_DAYS = 10
+const TRIAL_CONTENTS = [
+  { value: "", label: tr("فارغة"), hint: tr("تبدأ من الصفر وتُدخل بياناتك بنفسك") },
+  { value: "supermarket", label: tr("سوبرماركت"), hint: tr("150 صنفاً وعملاء وموردون وحركات 30 يوماً") },
+]
 const formatArabicDate = (date: Date) => date.toLocaleDateString(appDir() === "rtl" ? "ar-u-nu-latn" : "en-GB", { year: "numeric", month: "long", day: "numeric" })
 
 const STATUS_CONFIG: Record<Company["status"], { label: string; tone: "" | "is-wait" | "is-late" | "is-muted" }> = {
@@ -86,6 +92,7 @@ export default function ManagementCompaniesPage() {
   const [trialCompanyName, setTrialCompanyName] = useState("")
   const [trialMobile, setTrialMobile] = useState("")
   const [trialSaving, setTrialSaving] = useState(false)
+  const [trialContent, setTrialContent] = useState("")
   // الدفع الإلكتروني عبر لحظة عند إنشاء شركة (مفعّل حين يضبط الخادم LAHZA_SECRET_KEY وسعراً أساسياً)
   const [pricing, setPricing] = useState<Pricing | null>(null)
   const [paymentEnabled, setPaymentEnabled] = useState(false)
@@ -237,7 +244,7 @@ export default function ManagementCompaniesPage() {
       const res = await fetch("/api/management/companies/trial", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: trialCompanyName.trim(), mobile: trialMobile.trim() }),
+        body: JSON.stringify({ name: trialCompanyName.trim(), mobile: trialMobile.trim(), demo: trialContent || undefined }),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -250,8 +257,10 @@ export default function ManagementCompaniesPage() {
       setShowTrialDialog(false)
       setTrialCompanyName("")
       setTrialMobile("")
+      setTrialContent("")
       const expiryLabel = data.expiryDate ? formatArabicDate(new Date(data.expiryDate)) : formatArabicDate(new Date(Date.now() + TRIAL_EXPIRY_DAYS * 24 * 60 * 60 * 1000))
-      const successMessage = tr("تم إنشاء الشركة التجريبية واعتمادها تلقائياً — ستنتهي صلاحيتها بتاريخ {0}", expiryLabel)
+      const created = tr("تم إنشاء الشركة التجريبية واعتمادها تلقائياً — ستنتهي صلاحيتها بتاريخ {0}", expiryLabel)
+      const successMessage = data.demo ? `${created}. ${tr("ادخل الشركة لإضافة البيانات التجريبية")}` : created
       setNotice(successMessage)
       toast({ title: tr("تم الإنشاء"), description: successMessage })
       await loadCompanies()
@@ -410,6 +419,7 @@ export default function ManagementCompaniesPage() {
                         ? <span className="cp-status is-late">{tr("الاشتراك منتهي")}</span>
                         : <span className={`cp-status ${status.tone}`}>{status.label}</span>}
                       {company.is_trial && <span className="cp-status is-muted">{tr("نسخة تجريبية")}</span>}
+                      {company.demo_kind && <span className="cp-status is-wait">{tr("بيانات تجريبية")}</span>}
                     </p>
                   </div>
                 </div>
@@ -442,7 +452,10 @@ export default function ManagementCompaniesPage() {
                     {company.provisioning_error ? <span className="mt-1 block font-normal" dir="auto">{company.provisioning_error}</span> : null}
                   </p>
                 )}
-                {company.status === "approved" && (company.is_trial || company.renewal_due) && !(paymentPopup && pricing) && (
+                {company.status === "approved" && company.demo_kind && (
+                  <p className="cp-muted text-sm">{tr("للعمل الحقيقي أنشئ شركة جديدة، فالبيانات التجريبية لا تدخل الحسابات الحقيقية.")}</p>
+                )}
+                {company.status === "approved" && !company.demo_kind && (company.is_trial || company.renewal_due) && !(paymentPopup && pricing) && (
                   <p className="cp-muted text-sm">{company.is_trial ? tr("للتحويل إلى نسخة حقيقية") : tr("لتمديد الاشتراك")}{tr(" تواصل مع إدارة النظام.")}</p>
                 )}
 
@@ -452,7 +465,7 @@ export default function ManagementCompaniesPage() {
                       {isSelecting && <Loader2 className="h-4 w-4 animate-spin" />}{tr("دخول الشركة ")}
                     </button>
                   )}
-                  {company.status === "approved" && (company.is_trial || company.renewal_due) && paymentPopup && pricing && (
+                  {company.status === "approved" && !company.demo_kind && (company.is_trial || company.renewal_due) && paymentPopup && pricing && (
                     <button type="button" onClick={() => setSubscription({ company, purpose: company.is_trial ? "upgrade" : "renewal" })} className={isExpired ? "cp-btn" : "cp-btn-ghost"}>
                       {company.is_trial ? tr("التحويل إلى نسخة حقيقية") : tr("تمديد الاشتراك")}
                     </button>
@@ -621,6 +634,20 @@ export default function ManagementCompaniesPage() {
             <input id="trial-company-mobile" type="tel" inputMode="tel" dir="ltr" placeholder="05XXXXXXXX" value={trialMobile} onChange={(e) => setTrialMobile(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && trialCompanyName.trim() && trialMobileValid && !trialSaving) void handleAddTrialCompany() }} className="cp-field text-start" aria-invalid={Boolean(trialMobile.trim()) && !trialMobileValid} />
             {trialMobile.trim() && !trialMobileValid && <p className="cp-status is-late mt-1">{tr("رقم الجوال غير صحيح")}</p>}
           </div>
+          <fieldset>
+            <legend className="cp-label">{tr("محتوى الشركة")}</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {TRIAL_CONTENTS.map((content) => (
+                <label key={content.value} className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 ${trialContent === content.value ? "border-[var(--primary)]" : "border-[var(--cp-line)]"}`}>
+                  <input type="radio" name="trial-content" value={content.value} checked={trialContent === content.value} onChange={() => setTrialContent(content.value)} className="mt-1.5 h-4 w-4 shrink-0 accent-[var(--primary)]" />
+                  <span className="min-w-0">
+                    <span className="block font-bold">{content.label}</span>
+                    <span className="cp-muted block text-sm leading-6">{content.hint}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <div className="cp-muted text-sm leading-6">
             <span>
               {tr("ستُعتمَد الشركة فوراً بلا انتظار موافقة، وتنتهي صلاحيتها تلقائياً بعد ")}{TRIAL_EXPIRY_DAYS}{tr(" أيام من الآن — بتاريخ")}{" "}

@@ -65,6 +65,8 @@ export function ensureBillingTables() {
       // أُنشئت كنسخة تجريبية (لا يتغير عند التحويل لنسخة حقيقية، بخلاف is_trial) — حد النسخ التجريبية لكل مستخدم
       await managementSql`ALTER TABLE companies ADD COLUMN IF NOT EXISTS created_as_trial BOOLEAN NOT NULL DEFAULT false`
       await managementSql`UPDATE companies SET created_as_trial = true WHERE is_trial = true AND created_as_trial = false`
+      // شركة ببيانات تجريبية جاهزة (lib/demo): نوع النشاط، أو NULL للشركات العادية
+      await managementSql`ALTER TABLE companies ADD COLUMN IF NOT EXISTS demo_kind VARCHAR(20)`
       // دفعات التجديد/التحويل لنسخة حقيقية: تُطبَّق مرة واحدة فقط (applied_at)
       await managementSql`ALTER TABLE company_payments ADD COLUMN IF NOT EXISTS applied_at TIMESTAMP`
       await managementSql`ALTER TABLE companies ADD COLUMN IF NOT EXISTS provisioning_started_at TIMESTAMP`
@@ -355,7 +357,7 @@ export type SubscriptionPurpose = "renewal" | "upgrade"
 
 async function subscriptionCompany(companyId: number, userId: number) {
   const [company] = await managementSql`
-    SELECT c.id, c.name, c.status, c.db_name, c.expiry_date, COALESCE(c.is_trial, false) AS is_trial,
+    SELECT c.id, c.name, c.status, c.db_name, c.expiry_date, c.demo_kind, COALESCE(c.is_trial, false) AS is_trial,
            COALESCE(c.number_of_users, 1) AS number_of_users, COALESCE(c.number_of_branches, 1) AS number_of_branches, COALESCE(c.number_of_pos_points, 0) AS number_of_pos_points,
            COALESCE(c.number_of_restaurant_locations, 0) AS number_of_restaurant_locations,
            GREATEST(COALESCE(c.expiry_date, CURRENT_TIMESTAMP), CURRENT_TIMESTAMP) AS period_start,
@@ -373,6 +375,8 @@ export async function startSubscriptionPayment(companyId: number, session: Sessi
   if (!company) throw Object.assign(new Error("الشركة غير موجودة"), { status: 404 })
   if (company.status !== "approved" || !company.db_name) throw Object.assign(new Error("الشركة غير جاهزة للتجديد"), { status: 400 })
   if (purpose === "upgrade" && !company.is_trial) throw Object.assign(new Error("هذه الشركة ليست نسخة تجريبية"), { status: 400 })
+  // السندات التجريبية لا تدخل حسابات حقيقية أبداً
+  if (company.demo_kind) throw Object.assign(new Error("هذه الشركة تحتوي بيانات تجريبية ولا يمكن تحويلها إلى نسخة حقيقية. أنشئ شركة جديدة فارغة"), { status: 400 })
   if (purpose === "renewal" && company.is_trial) throw Object.assign(new Error("حوّل النسخة التجريبية إلى نسخة حقيقية بدل التجديد"), { status: 400 })
   if (purpose === "renewal" && !company.renewal_due) throw Object.assign(new Error(`التجديد متاح عندما يتبقى على الاشتراك أقل من ${RENEWAL_WINDOW_DAYS} يوماً`), { status: 400 })
 

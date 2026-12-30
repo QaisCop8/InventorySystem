@@ -1,0 +1,20 @@
+Start from scratch and enter your own data
+Supermarket
+150 items, customers, suppliers and 30 days of transactions
+Company content
+Sample data
+Open the company to add the sample data
+For real work, create a new company. Sample data never goes into real accounts.
+This company contains sample data and cannot be converted to a real one. Create a new empty company
+Invalid sample data type
+Preparing your trial company
+We are adding items, customers and 30 days of transactions. This takes a minute or more, so keep this page open.
+Continue from where it stopped
+Could not add the sample data
+Could not load the sample data status
+This company was not created with sample data
+Currency and company details
+Customers and suppliers
+Cashier and offers
+Purchases and sales
+Finishing up

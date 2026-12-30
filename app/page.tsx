@@ -21,6 +21,7 @@ import "@/lib/new-tab-handoff"
 import { shouldResumePos } from "@/lib/pos-offline"
 import { appModeSection } from "@/lib/app-mode"
 import { AppModeShell } from "@/components/app-mode-shell"
+import { DemoFillGate } from "@/components/demo/demo-fill-gate"
 import { useWorkspace } from "@/contexts/workspace-context"
 import { WorkspacePane } from "@/components/workspace/workspace-pane"
 import { useBranchReloadKey } from "@/components/auth/use-branch-reload-key"
@@ -1003,6 +1004,7 @@ function HomePageContent() {
     return (
       <ProtectedRoute>
         <AppModeShell>{resolveSectionNode(appSection, () => undefined)}</AppModeShell>
+        <DemoFillGate />
       </ProtectedRoute>
     )
   }
@@ -1034,6 +1036,7 @@ function HomePageContent() {
         {/* اختصارات فتح الصفحات المخصّصة (شاشة "اختصارات الصفحات") — تمرّ بنفس حارس التغييرات غير المحفوظة */}
         <PageShortcutsListener onOpen={handleSectionChange} />
       </ERPLayout>
+      <DemoFillGate />
     </ProtectedRoute>
   )
 }

@@ -4,6 +4,7 @@ import managementSql, { ensureManagementTables } from "@/lib/management-db"
 import { provisionCompanyDatabase } from "@/lib/provisioning"
 import { ensureBillingTables } from "@/lib/company-billing"
 import { ensureLicenseTables } from "@/lib/company-license"
+import { isDemoKind, seedDemoState } from "@/lib/demo/state"
 
 const TRIAL_EXPIRY_DAYS = 10
 const MAX_TRIALS_PER_USER = 4
@@ -21,6 +22,9 @@ export async function POST(request: NextRequest) {
     const data = await request.json()
     const name = String(data.name || "").trim()
     if (!name) return NextResponse.json({ error: "اسم الشركة مطلوب" }, { status: 400 })
+    // بيانات جاهزة حسب النشاط (اختياري): تُعبَّأ عند أول دخول للشركة (app/api/demo/fill)
+    const demoKind = data.demo ? String(data.demo) : null
+    if (demoKind && !isDemoKind(demoKind)) return NextResponse.json({ error: "نوع البيانات التجريبية غير صالح" }, { status: 400 })
     // رقم الجوال إلزامي: أرقام فقط (تُحذف المسافات والشرطات) مع + اختيارية في البداية، 9-15 رقماً
     const mobile = String(data.mobile || "").replace(/[\s-]/g, "")
     if (!mobile) return NextResponse.json({ error: "رقم الجوال مطلوب" }, { status: 400 })
@@ -85,7 +89,13 @@ export async function POST(request: NextRequest) {
     await managementSql`UPDATE companies SET number_of_pos_points = GREATEST(COALESCE(number_of_pos_points, 0), 1), pos_license_initialized = true,
       number_of_restaurant_locations = GREATEST(COALESCE(number_of_restaurant_locations, 0), 1), restaurant_license_initialized = true WHERE id = ${company.id}`
 
-    return NextResponse.json({ success: true, dbName, expiryDate })
+    // يُعلَّم في الإدارة أولاً: شركة فيها بيانات تجريبية بلا علامة قد تُحوَّل لنسخة حقيقية
+    if (demoKind && isDemoKind(demoKind)) {
+      await managementSql`UPDATE companies SET demo_kind = ${demoKind} WHERE id = ${company.id}`
+      await seedDemoState(dbName, demoKind, name)
+    }
+
+    return NextResponse.json({ success: true, dbName, expiryDate, demo: demoKind })
   } catch (error) {
     console.error("[management/companies/trial] error:", error)
     // تفصيل الخطأ الفعلي مُرفَق مؤقتاً (detail) — هذا المسار يُنشئ قاعدة بيانات كاملة فعلياً
