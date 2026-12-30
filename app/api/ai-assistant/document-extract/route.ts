@@ -8,6 +8,8 @@ import { aiCallOptions, aiFailureMessage, isTemporaryAiError, runWithAiRetry } f
 import { authorizeTransaction } from "@/lib/transaction-permissions"
 import { ensureManagerAttachmentsTable } from "@/lib/manager-attachments"
 import { ensureFuelTables } from "@/lib/fuel"
+import { findDuplicatePurchases, withMatchedUnits } from "@/lib/purchase-document"
+import { PURCHASE_INVOICE_VCH_TYPE } from "@/app/api/sales-vouchers/_lib"
 
 // إعادة المحاولة التلقائية عند انشغال الخدمة قد تتجاوز مهلة المسار الافتراضية
 export const maxDuration = 150
@@ -17,6 +19,8 @@ export const maxDuration = 150
 // الحالي في المحادثة؛ الفواتير تُعاد للمراجعة ثم تُفتح شاشة الفاتورة معبّأة.
 
 const MAX_BYTES = 10 * 1024 * 1024
+/** صفحات الفاتورة الواحدة (صور متتالية) من شاشة فاتورة المشتريات */
+const MAX_PAGES = 5
 const ALLOWED = /^(image\/(png|jpe?g|webp|heic|heif)|application\/pdf)$/i
 
 const schema = z.object({
@@ -37,7 +41,11 @@ const schema = z.object({
     unit_price: z.coerce.number().nullish(),
     discount_percent: z.coerce.number().nullish(),
     line_total: z.coerce.number().nullish(),
+    expiry_date: z.string().nullish(),
   })).default([]),
+  prices_include_tax: z.boolean().nullish(),
+  tax_total: z.coerce.number().nullish(),
+  discount_total: z.coerce.number().nullish(),
   journal_lines: z.array(z.object({
     account_code: z.string().nullish(),
     account_name: z.string().nullish(),
@@ -63,6 +71,8 @@ const instructions = `أنت تقرأ مستنداً تجارياً (صورة أ
 - party_name: اسم العميل أو المورد أو الجهة المقبوض منها/المدفوع لها (كما هو مكتوب).
 - date بصيغة YYYY-MM-DD. currency: رمز أو اسم العملة كما يظهر (ILS, USD, شيكل...).
 - lines: لكل سطر صنف: الرمز/الباركود إن وُجد، الاسم، الوحدة، الكمية، سعر الوحدة، نسبة الخصم، إجمالي السطر. الأرقام كأرقام لا نص.
+  expiry_date: تاريخ صلاحية الصنف بصيغة YYYY-MM-DD إن كُتب في سطره (شهر وسنة فقط ⇒ آخر يوم في الشهر).
+- للفواتير: total الإجمالي النهائي المطلوب دفعه، tax_total مبلغ الضريبة، discount_total الخصم على الفاتورة كلها (لا خصومات الأسطر)، prices_include_tax هل أسعار الأسطر شاملة الضريبة (true إن كان مجموع الأسطر يساوي الإجمالي النهائي مع وجود ضريبة، false إن أضيفت الضريبة إلى مجموع الأسطر).
 - payment للسندات: المبلغ النقدي، البطاقة، والشيكات (رقم، بنك، تاريخ استحقاق، مبلغ).
 - journal_lines لسند القيد: لكل سطر رقم الحساب واسمه كما يظهران، المدين، الدائن، والبيان. لا تضع الصنف في lines لسند القيد.
 - أي حقل غير واضح اتركه فارغاً (null).`
@@ -245,6 +255,13 @@ export async function POST(request: NextRequest) {
     // attachment_id: مرفق من "بريد الرسائل" يُقرأ من قاعدة البيانات مباشرة (بلا تنزيله للمتصفح ثم رفعه مجدداً)
     const attachmentId = Number(form.get("attachment_id") || 0)
     let file: { type: string; size: number; bytes: Uint8Array }
+    let morePages: { type: string; size: number; bytes: Uint8Array }[] = []
+    // شاشة فاتورة المشتريات («قراءة من صورة»): لمن يملك صلاحية إضافة فاتورة مشتريات
+    const fromPurchaseScreen = form.get("purpose") === "purchase_photo"
+    if (fromPurchaseScreen) {
+      const auth = await authorizeTransaction(request, "purchase_invoice", "create")
+      if (!auth.ok) return auth.response
+    }
     let attachmentMeta: { doc_type: string; reading_date: string | null; reading_time: string | null; salesman_id: number | null } | null = null
     if (attachmentId > 0) {
       await ensureManagerAttachmentsTable()
@@ -257,14 +274,19 @@ export async function POST(request: NextRequest) {
       file = { type: String(row.mime_type || "").replace(/^image\/jpg$/i, "image/jpeg"), size: bytes.byteLength, bytes }
       attachmentMeta = { doc_type: String(row.doc_type || ""), reading_date: row.reading_date || null, reading_time: row.reading_time || null, salesman_id: Number(row.salesman_id) || null }
     } else {
-      const upload = form.get("file")
-      if (!(upload instanceof File)) return NextResponse.json({ error: "أرفق ملف صورة أو PDF" }, { status: 400 })
-      file = { type: upload.type, size: upload.size, bytes: new Uint8Array(await upload.arrayBuffer()) }
+      const uploads = form.getAll("file").filter((entry): entry is File => entry instanceof File)
+      if (!uploads.length) return NextResponse.json({ error: "أرفق ملف صورة أو PDF" }, { status: 400 })
+      if (uploads.length > (fromPurchaseScreen ? MAX_PAGES : 1)) return NextResponse.json({ error: fromPurchaseScreen ? `يمكن قراءة ${MAX_PAGES} صفحات كحد أقصى في المرة الواحدة` : "أرفق ملفاً واحداً فقط" }, { status: 400 })
+      // الحجم قبل القراءة إلى الذاكرة
+      if (uploads.reduce((sum, upload) => sum + upload.size, 0) > MAX_BYTES) return NextResponse.json({ error: "حجم الملف أكبر من 10MB" }, { status: 400 })
+      const [first, ...rest] = await Promise.all(uploads.map(async (upload) => ({ type: upload.type, size: upload.size, bytes: new Uint8Array(await upload.arrayBuffer()) })))
+      file = first
+      morePages = rest
     }
-    if (!ALLOWED.test(file.type)) return NextResponse.json({ error: "نوع الملف غير مدعوم — صورة (JPG/PNG/WEBP) أو PDF فقط" }, { status: 400 })
-    if (file.size > MAX_BYTES) return NextResponse.json({ error: "حجم الملف أكبر من 10MB" }, { status: 400 })
-    if (!file.size) return NextResponse.json({ error: "الملف فارغ" }, { status: 400 })
-    const bytes = file.bytes
+    const pages = [file, ...morePages]
+    if (pages.some((page) => !ALLOWED.test(page.type))) return NextResponse.json({ error: "نوع الملف غير مدعوم — صورة (JPG/PNG/WEBP) أو PDF فقط" }, { status: 400 })
+    if (pages.some((page) => page.size > MAX_BYTES)) return NextResponse.json({ error: "حجم الملف أكبر من 10MB" }, { status: 400 })
+    if (pages.some((page) => !page.size)) return NextResponse.json({ error: "الملف فارغ" }, { status: 400 })
 
     // قراءات العدادات (بريد رسائل الموظفين): مسار مستقل — يُقرأ كل عداد وقراءته ثم تُطابَق مع عدادات المحطات
     if (String(form.get("document_type") || "") === "fuel_reading" || attachmentMeta?.doc_type === "fuel_reading") {
@@ -276,8 +298,8 @@ export async function POST(request: NextRequest) {
     const userContent = (extra = "") => [{
       role: "user" as const,
       content: [
-        { type: "text" as const, text: `استخرج بيانات هذا المستند.${hint ? ` ملاحظة المستخدم: ${hint}` : ""}${extra}` },
-        { type: "file" as const, data: bytes, mediaType: file.type },
+        { type: "text" as const, text: `استخرج بيانات هذا المستند.${pages.length > 1 ? " الملفات صفحات متتالية لفاتورة واحدة." : ""}${hint ? ` ملاحظة المستخدم: ${hint}` : ""}${extra}` },
+        ...pages.map((page) => ({ type: "file" as const, data: page.bytes, mediaType: page.type })),
       ],
     }]
     // الانشغال المؤقت ("high demand"/503/429) يُعاد تلقائياً على النموذج الأساسي والاحتياطية بانتظار متزايد
@@ -305,7 +327,7 @@ export async function POST(request: NextRequest) {
           const generated = await generateText({
             ...callOptions(),
             model: google(modelName),
-            system: `${instructions}\nأعد JSON فقط (بلا أي نص آخر) بالحقول: document_type, party_name, party_tax_number, document_number, date, currency, total, note, lines, journal_lines, payment.`,
+            system: `${instructions}\nأعد JSON فقط (بلا أي نص آخر) بالحقول: document_type, party_name, party_tax_number, document_number, date, currency, total, tax_total, discount_total, prices_include_tax, note, lines, journal_lines, payment.`,
             messages: userContent(),
           })
           const clean = String(generated.text || "").replace(/```(?:json)?/gi, "").trim()
@@ -322,6 +344,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (forcedType) extracted.document_type = forcedType
+    if (fromPurchaseScreen) extracted.document_type = "purchase_invoice"
 
     // الطرف: عملاء (2/5) للمبيعات والقبض، موردون (3) للمشتريات والصرف — مع الرجوع لكل الأنواع
     const partyTypes = extracted.document_type === "purchase_invoice" || extracted.document_type === "payment" ? [3, 2, 5] : [2, 5, 3]
@@ -348,7 +371,12 @@ export async function POST(request: NextRequest) {
     const barcodes = [...new Set(lines.map((line) => String(line.barcode || line.code || "").trim()).filter(Boolean))]
     const byBarcode = new Map<string, { product_id: number; unit_id: number }>()
     if (barcodes.length) {
-      for (const row of await sql`SELECT barcode, product_id, unit_id FROM product_unit_barcodes WHERE barcode = ANY(${barcodes}::text[])` as any[]) {
+      for (const row of await sql`
+        SELECT b.barcode, b.product_id, COALESCE(pu.unit_id, b.unit_id) AS unit_id
+        FROM product_unit_barcodes b
+        -- product_unit_barcodes.unit_id يحفظ معرّف سطر product_units لا معرّف الوحدة
+        LEFT JOIN product_units pu ON pu.id = b.unit_id AND pu.product_id = b.product_id
+        WHERE b.barcode = ANY(${barcodes}::text[])` as any[]) {
         byBarcode.set(String(row.barcode), { product_id: Number(row.product_id), unit_id: Number(row.unit_id) })
       }
     }
@@ -386,6 +414,13 @@ export async function POST(request: NextRequest) {
         matched_by: matchedBy || null,
       }
     })
+
+    const isPurchase = extracted.document_type === "purchase_invoice"
+    const unitLines = isPurchase ? await withMatchedUnits(matchedLines) : matchedLines
+    const documentDate = extracted.date && /^\d{4}-\d{2}-\d{2}$/.test(extracted.date) ? extracted.date : null
+    const duplicates = fromPurchaseScreen && party
+      ? await findDuplicatePurchases({ vchType: PURCHASE_INVOICE_VCH_TYPE, accountId: party.id, documentNumber: extracted.document_number, date: documentDate, total: extracted.total })
+      : []
 
     // سند قيد: مطابقة الحسابات (رقم الحساب ⇐ الاسم) مع الحسابات الفرعية فقط (الرئيسية لا تقبل حركات)
     let journalLines: any[] = []
@@ -449,11 +484,15 @@ export async function POST(request: NextRequest) {
       party_name: extracted.party_name || null,
       party: party ? { id: party.id, code: party.code, name: party.name } : null,
       document_number: extracted.document_number || null,
-      date: extracted.date && /^\d{4}-\d{2}-\d{2}$/.test(extracted.date) ? extracted.date : null,
+      date: documentDate,
       currency: extracted.currency || null,
       total: extracted.total ?? null,
       note: extracted.note || null,
-      lines: extracted.document_type === "journal_voucher" ? [] : matchedLines,
+      tax_total: extracted.tax_total ?? null,
+      discount_total: extracted.discount_total ?? null,
+      prices_include_tax: extracted.prices_include_tax ?? null,
+      duplicates,
+      lines: extracted.document_type === "journal_voucher" ? [] : unitLines,
       journal_lines: journalLines,
       receipt_command: receiptCommand,
     })

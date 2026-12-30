@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Gift, Loader2, Minus, Plus } from "lucide-react"
 import { ONLINE_COMPANY_PAYMENT_VISIBLE, priceFor, type Pricing } from "@/lib/company-pricing"
 import { SubscriptionDialog } from "@/components/management/subscription-dialog"
+import { ConvertDemoDialog } from "@/components/management/convert-demo-dialog"
 import { ChangePasswordDialog } from "@/components/management/change-password-dialog"
 import { activateCompany, type ActivateCompanyResult } from "@/lib/tenant-client"
 import Messages from "@/components/common/Messages"
@@ -102,6 +103,8 @@ export default function ManagementCompaniesPage() {
   // تجديد الاشتراك / تحويل النسخة التجريبية إلى حقيقية (نافذة لحظة المنبثقة — تتطلب المفتاح العام)
   const [paymentPopup, setPaymentPopup] = useState(false)
   const [subscription, setSubscription] = useState<{ company: Company; purpose: "renewal" | "upgrade" } | null>(null)
+  // إفراغ شركة ببيانات تجريبية للعمل الحقيقي — مالك الشركة فقط
+  const [convertDemo, setConvertDemo] = useState<Company | null>(null)
   // تغيير «رمز الشركة» (الدخول برمز الشركة + اسم المستخدم) — مالك الشركة فقط
   const [codeEdit, setCodeEdit] = useState<{ company: Company; code: string; error: string; saving: boolean } | null>(null)
   const saveLoginCode = async () => {
@@ -454,7 +457,7 @@ export default function ManagementCompaniesPage() {
                   </p>
                 )}
                 {company.status === "approved" && company.demo_kind && (
-                  <p className="cp-muted text-sm">{tr("للعمل الحقيقي أنشئ شركة جديدة، فالبيانات التجريبية لا تدخل الحسابات الحقيقية.")}</p>
+                  <p className="cp-muted text-sm">{tr("بعد التجربة أفرغ البيانات التجريبية وابدأ العمل في الشركة نفسها.")}</p>
                 )}
                 {company.status === "approved" && !company.demo_kind && (company.is_trial || company.renewal_due) && !(paymentPopup && pricing) && (
                   <p className="cp-muted text-sm">{company.is_trial ? tr("للتحويل إلى نسخة حقيقية") : tr("لتمديد الاشتراك")}{tr(" تواصل مع إدارة النظام.")}</p>
@@ -465,6 +468,9 @@ export default function ManagementCompaniesPage() {
                     <button type="button" disabled={!canOpenCompany} onClick={() => void handleSelectCompany(company)} className="cp-btn">
                       {isSelecting && <Loader2 className="h-4 w-4 animate-spin" />}{tr("دخول الشركة ")}
                     </button>
+                  )}
+                  {company.status === "approved" && company.demo_kind && (company.member_role === "owner" || isPlatformAdmin) && (
+                    <button type="button" disabled={selecting !== null} onClick={() => setConvertDemo(company)} className={isExpired ? "cp-btn" : "cp-btn-ghost"}>{tr("ابدأ العمل الحقيقي")}</button>
                   )}
                   {company.status === "approved" && !company.demo_kind && (company.is_trial || company.renewal_due) && paymentPopup && pricing && (
                     <button type="button" onClick={() => setSubscription({ company, purpose: company.is_trial ? "upgrade" : "renewal" })} className={isExpired ? "cp-btn" : "cp-btn-ghost"}>
@@ -665,6 +671,15 @@ export default function ManagementCompaniesPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {convertDemo && (
+        <ConvertDemoDialog company={convertDemo} onClose={() => setConvertDemo(null)} onDone={(name) => {
+          setConvertDemo(null)
+          setError("")
+          setNotice(tr("شركة «{0}» جاهزة للعمل الحقيقي. ادخلها وسجّل أول سند.", name))
+          void loadCompanies()
+        }} />
+      )}
 
       <Dialog open={!!codeEdit} onOpenChange={(open) => { if (!open) setCodeEdit(null) }}>
         <DialogContent dir={appDir()} className="cp-dialog max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-md overflow-y-auto">

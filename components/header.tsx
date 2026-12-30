@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { OPEN_DAILY_PROFIT } from "@/lib/demo/tour"
 import { tr, appDir } from "@/lib/i18n"
 import { useEffect, useRef, useState, forwardRef } from "react";
 import dynamic from "next/dynamic";
@@ -213,6 +214,12 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
       .catch(() => undefined);
     return () => { cancelled = true; };
   }, [user?.id, activeBranchId]);
+  // خطوة «شاهد ربح اليوم» في جولة الشركة التجريبية (components/demo/demo-tour.tsx)
+  useEffect(() => {
+    const openDailyProfit = () => setDailyProfitOpen(true);
+    window.addEventListener(OPEN_DAILY_PROFIT, openDailyProfit);
+    return () => window.removeEventListener(OPEN_DAILY_PROFIT, openDailyProfit);
+  }, []);
   const { dialogOpen: exchangeRatesOpen, setDialogOpen: setExchangeRatesOpen, checkNow: recheckExchangeRates } = useDailyExchangeRatesCheck();
 
   useEffect(() => {

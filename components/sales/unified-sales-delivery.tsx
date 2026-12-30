@@ -2731,6 +2731,16 @@ export default function UnifiedSalesDelivery({
       if (prefill.vch_date) onFormChange("vch_date", prefill.vch_date)
       if (prefill.manual_voucher) onFormChange("manual_voucher", prefill.manual_voucher)
       if (prefill.note) onFormChange("note", prefill.note)
+      const documentPriceToNet = (price: number, lineRate: number | null | undefined) => {
+        if (prefill.price_tax === "net") return price
+        if (prefill.price_tax !== "gross") return entryPriceToNet(price, lineRate)
+        const vatPercent = lineRate === undefined ? Number(formRef.current.vat_percent || 0) : (lineRate ?? 0)
+        return vatPercent > 0 ? roundAmount(price / (1 + vatPercent / 100)) : price
+      }
+      if (Number(prefill.discount_amount) > 0) {
+        onFormChange("discount_type", "amount")
+        onFormChange("discount_value", documentPriceToNet(Number(prefill.discount_amount), undefined) ?? 0)
+      }
       const ids = [...new Set(prefill.lines.map((line) => Number(line.product_id)).filter((id) => id > 0))]
       if (!ids.length) return
       try {
@@ -2769,13 +2779,15 @@ export default function UnifiedSalesDelivery({
           const row = next[rowIndex]
           const line = ordered[index]?.line
           if (!row || !line || Number(row.product_id) !== Number(line.product_id)) continue
-          const price = line.unit_price != null && Number(line.unit_price) >= 0 ? entryPriceToNet(Number(line.unit_price), await itemVatRateFor(Number(line.product_id))) : row.unit_price
+          const lineRate = await itemVatRateFor(Number(line.product_id))
+          const price = line.unit_price != null && Number(line.unit_price) >= 0 ? documentPriceToNet(Number(line.unit_price), lineRate) : row.unit_price
           const patched = {
             ...row,
             quantity: Number(line.quantity) > 0 ? Number(line.quantity) : row.quantity,
             unit_price: price,
             base_unit_price: price != null ? Number(price) * Number(formRef.current.rate || 1) : row.base_unit_price,
             discount_percent: line.discount_percent != null && Number(line.discount_percent) >= 0 ? Number(line.discount_percent) : row.discount_percent,
+            expiry_date: line.expiry_date && row.has_expiry ? line.expiry_date : row.expiry_date,
           }
           next[rowIndex] = { ...patched, ...recalcLineAmounts(patched) }
         }

@@ -1,0 +1,107 @@
+With items
+Items, groups, units and prices stay with zero quantities, and you edit them as you like.
+Without items
+Items and their groups are deleted too, and you add your own.
+Type the company name exactly as shown above
+The connection dropped before the result arrived. Refresh the page to see the company status.
+Start real work
+The sample data is removed from “{0}”, leaving it ready for your first real voucher.
+How do you want to start?
+What stays
+Settings, chart of accounts, users, points of sale, restaurant tables, and the customers and suppliers you added yourself, with no balances.
+Permanently deleted
+All vouchers, orders, balances, quantities and offers, including those you entered during the trial, plus the sample customers, suppliers, bank and its card type.
+Type the company name to confirm
+Converting...
+Delete sample data and start
+After the trial, clear the sample data and start working in this same company.
+“{0}” is ready for real work. Open it and record your first voucher.
+Try the system step by step
+Try it
+You finished the tour
+Open screen
+Like the system? Clear the sample data from “My companies” and start working in this same company.
+Go to My companies
+Hide this list permanently
+Up to {0} pages can be read at a time
+Up to 5 pages can be read at a time
+Take a photo of the invoice or choose its file first
+No items were found in the photo. Photograph the whole invoice in good light and try again
+Reading took too long. Try again
+Could not read the invoice
+Line {0}: choose the matching item or delete the line
+Line {0}: enter the quantity
+Supplier invoice number
+Purchase invoice from a photo
+Check and correct what was read, then open the invoice. Nothing is saved until you save it yourself.
+Photograph the whole supplier invoice in good light, or choose its image or PDF file.
+Back to list
+Take photo
+Choose file
+Page {0}
+Delete page {0}
+Reading the invoice...
+Read invoice
+The photo is sent to a Google service to be read. Up to {0} pages for one invoice.
+This invoice may already have been entered
+{0} dated {1}, amount {2}
+On the invoice: {0}. Choose the matching supplier
+Invoice line {0}
+No matching item found
+Change item
+Choose item
+On the invoice: {0}
+Delete line {0}
+Invoice prices include tax
+Discount on the whole invoice
+Lines total
+Tax on the invoice
+Calculated total
+Total on the invoice
+There is a difference of {0}. Check the quantities and prices against the paper invoice.
+Read another photo
+Choose the matching item
+Read from photo
+See today's profit
+Shows sales, cost, expenses and net profit up to this moment
+The same button is always in the top bar
+Make a sale
+Open the cash custody with any amount, then press “OK F3”
+Choose one or more items
+Press “Pay and save”, then “Confirm payment F3”
+Enter a purchase invoice
+Press “New” and choose a supplier
+Add an item with its quantity and price
+Save and approve the invoice, and the item's stock goes up
+Receive a customer payment
+Press “New” and choose a customer who owes a balance
+Enter the cash amount
+Save and approve the voucher, and the customer's balance goes down
+See what is running low
+The report shows item quantities and what has reached its minimum
+Send an order to the kitchen
+Choose an empty table and press “Open the table”
+Choose the dishes
+Press “Send to kitchen”
+Prepare the order in the kitchen
+Sent orders appear in the order they arrive
+Press “Done” on an order and it shows as ready on the floor
+Collect a table's bill
+Open a table with an order and press “Pay the bill”
+If asked for cash custody, open it with any amount
+Confirm the payment, and the invoice is saved and the table is freed
+Watch what happens in the restaurant
+The report shows every order and who opened, changed or cancelled it
+Sample data is being added now. Wait until it finishes, then try again
+This company has an extra module enabled. Contact system administration to convert it
+A user is working in the company now. Close its screens and try again
+Could not load the tour steps
+Invalid step
+Could not save the tour steps
+Only the company owner can convert the company
+The company is not ready
+The company name does not match
+Could not save a backup before converting, and nothing was deleted. Try again
+Could not convert the company, and nothing was deleted
+Attach only one file
+This company contains sample data. Press “Start real work” on its card first, then pay the subscription

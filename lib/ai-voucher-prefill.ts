@@ -10,7 +10,11 @@ export type VoucherPrefill = {
   vch_date: string | null
   manual_voucher: string
   note: string
-  lines: { product_id: number; unit_id: number | null; quantity: number; unit_price: number | null; discount_percent: number | null }[]
+  lines: { product_id: number; unit_id: number | null; quantity: number; unit_price: number | null; discount_percent: number | null; expiry_date?: string | null }[]
+  /** أسعار المستند: صافية قبل الضريبة أو شاملة لها. بلا قيمة تُعامل كسعر يكتبه المستخدم (حسب إعداد إدخال السعر) */
+  price_tax?: "net" | "gross"
+  /** خصم على الفاتورة كلها بنفس أساس أسعار المستند */
+  discount_amount?: number | null
   unmatched?: string[]
   /** بعد التعبئة يُحفظ السند تلقائياً غير مرحّل (status 1) بنفس فحوصات شاشة الفاتورة، ويبقى معروضاً برقمه الجديد */
   autoSave?: boolean

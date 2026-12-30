@@ -376,7 +376,7 @@ export async function startSubscriptionPayment(companyId: number, session: Sessi
   if (company.status !== "approved" || !company.db_name) throw Object.assign(new Error("الشركة غير جاهزة للتجديد"), { status: 400 })
   if (purpose === "upgrade" && !company.is_trial) throw Object.assign(new Error("هذه الشركة ليست نسخة تجريبية"), { status: 400 })
   // السندات التجريبية لا تدخل حسابات حقيقية أبداً
-  if (company.demo_kind) throw Object.assign(new Error("هذه الشركة تحتوي بيانات تجريبية ولا يمكن تحويلها إلى نسخة حقيقية. أنشئ شركة جديدة فارغة"), { status: 400 })
+  if (company.demo_kind) throw Object.assign(new Error("هذه الشركة تحتوي بيانات تجريبية. اضغط «ابدأ العمل الحقيقي» في بطاقتها أولاً ثم ادفع الاشتراك"), { status: 400 })
   if (purpose === "renewal" && company.is_trial) throw Object.assign(new Error("حوّل النسخة التجريبية إلى نسخة حقيقية بدل التجديد"), { status: 400 })
   if (purpose === "renewal" && !company.renewal_due) throw Object.assign(new Error(`التجديد متاح عندما يتبقى على الاشتراك أقل من ${RENEWAL_WINDOW_DAYS} يوماً`), { status: 400 })
 

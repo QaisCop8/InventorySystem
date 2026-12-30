@@ -5,13 +5,14 @@ import { salesVoucherSnapshot } from "@/lib/sales-voucher-changes"
 import { VoucherListHero } from "@/components/common/voucher-list-shell"
 import { SalesVoucherBoard, voucherStatusTag } from "@/components/sales/sales-voucher-board"
 import { ReceiptText } from "lucide-react"
+import { PurchasePhotoReview } from "@/components/purchasing/purchase-photo-review"
 import { peekVoucherPrefill, VOUCHER_PREFILL_EVENT } from "@/lib/ai-voucher-prefill"
 import { useVoucherDeepLink } from "@/hooks/use-voucher-deep-link"
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Edit, Plus, Search } from "lucide-react"
+import { Camera, Edit, Plus, Search } from "lucide-react"
 import { useAuth } from "@/components/auth/auth-context"
 import { VoucherDocumentPrinter } from "@/components/common/voucher-print-layout"
 import type { PrintDocument } from "@/lib/voucher-print/document"
@@ -561,6 +562,8 @@ export default function SalesDelivery({ voucherType }: SalesDeliveryProps) {
   }
 
   // المساعد الذكي (مرفق فاتورة) ⇐ سند جديد يُعبّأ داخل الشاشة (unified-sales-delivery يستهلك المعلّق)
+  // «قراءة من صورة»: فاتورة المورد تُقرأ وتُراجع مكان القائمة ثم تُفتح فاتورة جديدة معبّأة (نفس مسار مرفق المساعد أدناه)
+  const [photoOpen, setPhotoOpen] = useState(false)
   const openNewDialogRef = useRef<() => Promise<void>>(async () => undefined)
   useEffect(() => {
     const check = () => { if (peekVoucherPrefill(voucherType) && !dialogOpenRef.current) void openNewDialogRef.current() }
@@ -997,8 +1000,10 @@ export default function SalesDelivery({ voucherType }: SalesDeliveryProps) {
 
   return (
     <div className={`voucher-list-page w-full max-w-full ${useFullPageMode && dialogOpen ? "h-full" : "space-y-6"}`} dir={appDir()}>
-      {!(useFullPageMode && dialogOpen) && <>
-      <VoucherListHero icon={ReceiptText} title={<>{LIST_TITLE}</>} addLabel={<>{tr("إضافة {0}", TITLE)}</>} onNew={openNewDialog} />
+      {!(useFullPageMode && dialogOpen) && photoOpen && <PurchasePhotoReview onClose={() => setPhotoOpen(false)} />}
+      {!(useFullPageMode && dialogOpen) && !photoOpen && <>
+      <VoucherListHero icon={ReceiptText} title={<>{LIST_TITLE}</>} addLabel={<>{tr("إضافة {0}", TITLE)}</>} onNew={openNewDialog}
+        actions={voucherType === PURCHASE_INVOICE_VCH_TYPE ? <Button type="button" variant="outline" onClick={() => setPhotoOpen(true)}><Camera className="me-2 h-4 w-4" aria-hidden="true" />{tr("قراءة من صورة")}</Button> : undefined} />
 
       {/* تصميم 2026-11-21: لوحة مؤشرات + شريط بحث بفترات جاهزة + دفتر يومي مجمّع حسب اليوم (sales-voucher-board) */}
       <SalesVoucherBoard
