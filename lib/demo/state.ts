@@ -2,7 +2,7 @@ import sql, { getPoolForDb } from "@/lib/database"
 
 // حالة تعبئة الشركة التجريبية داخل قاعدتها. الصف يُنشأ فقط عند إنشاء الشركة (مسار trial)؛ بلا هذا الصف يرفض
 // مسار التعبئة العمل، فلا يمكن إضافة بيانات تجريبية لشركة حقيقية.
-export const DEMO_KINDS = ["supermarket"] as const
+export const DEMO_KINDS = ["supermarket", "restaurant"] as const
 export type DemoKind = (typeof DEMO_KINDS)[number]
 export const isDemoKind = (value: unknown): value is DemoKind => DEMO_KINDS.includes(value as DemoKind)
 

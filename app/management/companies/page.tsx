@@ -50,6 +50,7 @@ const TRIAL_EXPIRY_DAYS = 10
 const TRIAL_CONTENTS = [
   { value: "", label: tr("فارغة"), hint: tr("تبدأ من الصفر وتُدخل بياناتك بنفسك") },
   { value: "supermarket", label: tr("سوبرماركت"), hint: tr("150 صنفاً وعملاء وموردون وحركات 30 يوماً") },
+  { value: "restaurant", label: tr("مطعم"), hint: tr("40 طبقاً مصوّراً و12 طاولة وشاشة مطبخ وحركات 30 يوماً") },
 ]
 const formatArabicDate = (date: Date) => date.toLocaleDateString(appDir() === "rtl" ? "ar-u-nu-latn" : "en-GB", { year: "numeric", month: "long", day: "numeric" })
 

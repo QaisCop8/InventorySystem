@@ -14,7 +14,7 @@ export type PlannedVoucher =
   | { kind: "capital"; key: string; date: string; amount: number }
   | { kind: "expense"; key: string; date: string; account: string; title: string; amount: number }
 
-function randomFrom(seed: number) {
+export function randomFrom(seed: number) {
   let state = seed >>> 0
   return () => {
     state = (state + 0x6d2b79f5) >>> 0
@@ -31,8 +31,8 @@ export function addDays(date: string, days: number) {
   return value.toISOString().slice(0, 10)
 }
 
-const money = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100
-const netPrice = (price: number) => Math.round((price / (1 + VAT_PERCENT / 100)) * 10000) / 10000
+export const money = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100
+export const netPrice = (price: number) => Math.round((price / (1 + VAT_PERCENT / 100)) * 10000) / 10000
 const totalWithVat = (lines: PlannedLine[]) => money(lines.reduce((sum, line) => sum + line.quantity * line.price, 0) * (1 + VAT_PERCENT / 100))
 
 /** كل سندات الفترة المنتهية بيوم الإنشاء (endDate)، مرتبة باليوم. */

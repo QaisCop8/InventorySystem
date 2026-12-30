@@ -88,6 +88,8 @@ export async function POST(request: NextRequest) {
     await ensureLicenseTables()
     await managementSql`UPDATE companies SET number_of_pos_points = GREATEST(COALESCE(number_of_pos_points, 0), 1), pos_license_initialized = true,
       number_of_restaurant_locations = GREATEST(COALESCE(number_of_restaurant_locations, 0), 1), restaurant_license_initialized = true WHERE id = ${company.id}`
+    // المطعم التجريبي يأتي بنادلين مع مدير الشركة
+    if (demoKind === "restaurant") await managementSql`UPDATE companies SET number_of_users = GREATEST(COALESCE(number_of_users, 1), 3), license_initialized = true WHERE id = ${company.id}`
 
     // يُعلَّم في الإدارة أولاً: شركة فيها بيانات تجريبية بلا علامة قد تُحوَّل لنسخة حقيقية
     if (demoKind && isDemoKind(demoKind)) {

@@ -62,7 +62,7 @@ export async function GET(request: NextRequest) {
     ].filter(Boolean).join(" AND ")
     // شروط رأس السند فقط (تقارير العمال/المراكز/اللوحة لا تمر بأسطر الأصناف)
     const headerValues: unknown[] = []
-    const hbind = (value: unknown) => { headerValues.push(value); return `${headerValues.length}` }
+    const hbind = (value: unknown) => { headerValues.push(value); return `$${headerValues.length}` }
     const headerWhere = [
       `p.vch_date BETWEEN ${hbind(from)}::date AND ${hbind(to)}::date`,
       `p.status = ANY(${hbind(statuses.length ? statuses : [2])}::int[])`,
