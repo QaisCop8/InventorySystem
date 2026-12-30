@@ -1,10 +1,10 @@
 import { generateText } from "ai"
-import { google } from "@ai-sdk/google"
 import { z } from "zod"
 import sql from "@/lib/database"
 import { paymentSchema, paymentPrompt, resolveReceiptPayments } from "@/lib/ai-receipt-payments"
 import { getSystemSettingValue } from "@/lib/system-settings"
-import { aiCallOptions, geminiModel } from "@/lib/ai-model"
+import { AI_KEY_MISSING, aiCallOptions, aiModels, aiProvider } from "@/lib/ai-model"
+import { aiLanguageModel } from "@/lib/ai-provider"
 
 const draftSchema = z.object({
   intent: z.enum(["create_receipt", "create_payment", "other"]),
@@ -131,7 +131,7 @@ const extractClearCommand = (command: string, currencies: CurrencyRow[]) => {
 
 export async function POST(request: Request) {
   try {
-    if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) return Response.json({ error: "لم يتم إعداد GOOGLE_GENERATIVE_AI_API_KEY للمساعد الذكي" }, { status: 503 })
+    if (!aiProvider()) return Response.json({ error: AI_KEY_MISSING }, { status: 503 })
     const { command } = await request.json()
     if (!String(command || "").trim()) return Response.json({ error: "الأمر مطلوب" }, { status: 400 })
     const commandText = String(command).trim()
@@ -153,8 +153,8 @@ export async function POST(request: Request) {
       || /(?:تاريخ|بتاريخ|امس|اليوم|غدا|ملاحظه|ملاحظة|مقابل|بدل|عن\s|سبب|دفعه|قسط)/i.test(normalizedForFastPath)
     if (needsAi) try {
       const result = await generateText({
-        ...aiCallOptions(geminiModel()),
-        model: google(geminiModel()),
+        ...aiCallOptions(aiModels()[0]),
+        model: aiLanguageModel(aiModels()[0]),
         system: `حلل رسالة المستخدم كاملة بالعربية أو الإنجليزية، بما فيها العامية وترتيب الكلمات المختلف. أعد JSON فقط بلا markdown.
 intent: "create_receipt" عندما يطلب إنشاء سند قبض أو تسجيل مبلغ مستلم، وكلمة "قبض" وحدها تعامل مثل "سند قبض". intent: "create_payment" عندما يطلب إنشاء سند صرف أو تسجيل مبلغ مدفوع. الأسئلة والبحث والأمثلة والنفي أعد لها "other".
 account: اسم الحساب أو العميل أو رمزه كما ذكره المستخدم، دون كلمات الطلب أو المبلغ أو العملة أو الملاحظات. حافظ على كلمات الاسم نفسه، مثلاً "للزبون زبون للفحص" يصبح "زبون للفحص".

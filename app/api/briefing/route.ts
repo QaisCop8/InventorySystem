@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { generateText } from "ai"
-import { google } from "@ai-sdk/google"
 import { resolveCurrentDbName } from "@/lib/database"
 import { getSessionUser } from "@/lib/tenant-auth"
-import { aiCallOptions, aiFailureMessage, runWithAiRetry } from "@/lib/ai-model"
+import { aiCallOptions, aiFailureMessage, aiProvider, runWithAiRetry } from "@/lib/ai-model"
+import { aiLanguageModel } from "@/lib/ai-provider"
 
 export const maxDuration = 120
 import { briefingBranchIds, briefingPromptData, buildMorningBriefing, type MorningBriefing } from "@/lib/morning-briefing"
@@ -26,12 +26,12 @@ const INSTRUCTIONS = `أنت محلل أعمال لشركة تجارية. ستص
 لا تخترع أرقاماً غير موجودة، واذكر المبالغ بالعملة المعطاة. لا تستخدم تنسيق Markdown غير الترقيم البسيط.`
 
 async function aiSummary(briefing: MorningBriefing): Promise<{ text: string | null; error?: string }> {
-  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) return { text: null, error: "لم يُعرَّف مفتاح خدمة الذكاء الاصطناعي" }
+  if (!aiProvider()) return { text: null, error: "لم يُعرَّف مفتاح خدمة الذكاء الاصطناعي" }
   const prompt = JSON.stringify(briefingPromptData(briefing))
   try {
     // إعادة تلقائية عند الانشغال المؤقت (النموذج الأساسي ثم الاحتياطية، بانتظار متزايد)
     const text = await runWithAiRetry(async (modelName, remainingMs) => {
-      const result = await generateText({ ...aiCallOptions(modelName, { timeoutMs: Math.min(45_000, remainingMs), thinking: "low" }), model: google(modelName), system: INSTRUCTIONS, prompt })
+      const result = await generateText({ ...aiCallOptions(modelName, { timeoutMs: Math.min(45_000, remainingMs), thinking: "low" }), model: aiLanguageModel(modelName), system: INSTRUCTIONS, prompt })
       return result.text
     }, { deadlineMs: 75_000 })
     return { text: text.trim() || null }

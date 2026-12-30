@@ -241,7 +241,7 @@ export function PurchasePhotoReview({ onClose }: { onClose: () => void }) {
           )}
           <div className="flex flex-wrap items-center gap-3">
             <Button type="button" onClick={() => void read()} disabled={reading}>{reading && <Loader2 className="me-2 h-4 w-4 animate-spin" aria-hidden="true" />}{reading ? tr("نقرأ الفاتورة...") : tr("قراءة الفاتورة")}</Button>
-            <p className="text-sm text-muted-foreground">{tr("تُرسل الصورة إلى خدمة Google لقراءتها. حتى {0} صفحات لفاتورة واحدة.", MAX_PAGES)}</p>
+            <p className="text-sm text-muted-foreground">{tr("تُرسل الصورة إلى خدمة ذكاء اصطناعي خارجية لقراءتها. حتى {0} صفحات لفاتورة واحدة.", MAX_PAGES)}</p>
           </div>
         </section>
       ) : (

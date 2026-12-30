@@ -1,0 +1,9 @@
+The photo is sent to an external AI service to be read. Up to {0} pages for one invoice.
+The current AI service reads images only (JPG/PNG/WEBP). Photograph the document or attach its image instead of a PDF
+The current AI service reads up to 3 pages at a time
+The request is larger than the AI service allows. Send one page at a time or a smaller image
+The AI service key on the server is not valid
+The selected AI model is not available for this account. Check the model setting on the server
+The AI service usage quota is used up. Try again later or check the key quota
+Could not connect to the AI service: the key is missing or not valid.
+The AI service is not enabled on the server

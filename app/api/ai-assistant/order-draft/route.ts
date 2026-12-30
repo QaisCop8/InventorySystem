@@ -1,9 +1,9 @@
 import { generateText, Output } from "ai"
 import { aiCallOptions } from "@/lib/ai-model"
-import { google } from "@ai-sdk/google"
 import { z } from "zod"
 import sql from "@/lib/database"
-import { geminiModels, isTemporaryAiError } from "@/lib/ai-model"
+import { aiModels, aiProvider, isTemporaryAiError } from "@/lib/ai-model"
+import { aiLanguageModel } from "@/lib/ai-provider"
 
 const schema = z.object({
   intent: z.enum(["create_sales_draft", "create_internal_request", "other"]),
@@ -135,21 +135,21 @@ intent=create_sales_draft لطلب إنشاء مسودة طلبية مبيعات
 customer: اسم العميل أو رمزه فقط، بدون كلمات مثل "للزبون" أو "للعميل" أو "لـ". order_date وdelivery_date بصيغة YYYY-MM-DD؛ اليوم ${today}. deposit_amount العربون وإلا 0. notes وpriority.
 للطلب الداخلي: source_warehouse مستودع مقدم الطلب، destination_branch الفرع المطلوب منه البضاعة، destination_warehouse مستودعه.
 items: لكل صنف product وquantity (رقم موجب) وprice وdiscount إن ذُكرا. product هو اسم أو رمز الصنف كما قاله المستخدم بدون الكمية أو الوحدة. حوّل الأرقام العربية (٠-٩) والمكتوبة بالحروف إلى أرقام. لا تخترع صنفاً أو كمية أو فرعاً أو مستودعاً.`
-    let aiError: unknown = process.env.GOOGLE_GENERATIVE_AI_API_KEY ? null : new Error("لم يتم إعداد مفتاح المساعد الذكي")
+    let aiError: unknown = aiProvider() ? null : new Error("لم يتم إعداد مفتاح المساعد الذكي")
     let aiParsed: z.infer<typeof schema> | null = null
     // النموذج الأساسي ثم الاحتياطية (GEMINI_FALLBACK_MODELS) — يُنتقل للتالي عند الانشغال/عدم التوفر فقط
-    for (const modelName of process.env.GOOGLE_GENERATIVE_AI_API_KEY ? geminiModels() : []) {
+    for (const modelName of aiProvider() ? aiModels() : []) {
       try {
         let raw: unknown
         try {
           // إخراج منظَّم وفق المخطط (أدق) …
-          const { output } = await generateText({ ...aiCallOptions(modelName), model: google(modelName), output: Output.object({ schema }), system: instructions, prompt: text })
+          const { output } = await generateText({ ...aiCallOptions(modelName), model: aiLanguageModel(modelName), output: Output.object({ schema }), system: instructions, prompt: text })
           raw = output
         } catch (structuredError) {
           if (isTemporaryAiError(structuredError)) throw structuredError
           // … وإن رُفض المخطط أو فشل التوليد المنظَّم: نص JSON عادي كالسابق
           console.error("AI order draft: structured output failed, retrying as text", structuredError)
-          const generated = await generateText({ ...aiCallOptions(modelName), model: google(modelName), system: `${instructions}\nأعد JSON فقط بالحقول: intent, customer, order_date, delivery_date, deposit_amount, notes, priority, source_warehouse, destination_branch, destination_warehouse, items.`, prompt: text })
+          const generated = await generateText({ ...aiCallOptions(modelName), model: aiLanguageModel(modelName), system: `${instructions}\nأعد JSON فقط بالحقول: intent, customer, order_date, delivery_date, deposit_amount, notes, priority, source_warehouse, destination_branch, destination_warehouse, items.`, prompt: text })
           const clean = generated.text.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim()
           raw = JSON.parse(clean.slice(clean.indexOf("{"), clean.lastIndexOf("}") + 1))
         }

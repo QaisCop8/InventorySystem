@@ -564,8 +564,6 @@ export function AIChat() {
         kind: "error",
         content: error instanceof DOMException && (error.name === "TimeoutError" || error.name === "AbortError")
           ? tr("تأخرت خدمة الذكاء الاصطناعي في الرد (قد تكون مشغولة الآن). أعد إرسال الطلب بعد لحظات.")
-          : error instanceof Error && error.message.includes("GOOGLE_GENERATIVE_AI_API_KEY")
-          ? tr("لم يتم إعداد مفتاح Gemini. أضف GOOGLE_GENERATIVE_AI_API_KEY إلى ملف .env.local ثم أعد تشغيل الخادم.")
           : error instanceof Error ? error.message : tr("عذراً، حدث خطأ في الاتصال. الرجاء المحاولة مرة أخرى."),
       })
     } finally {

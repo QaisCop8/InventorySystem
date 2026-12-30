@@ -1,9 +1,9 @@
 import type { NextRequest } from "next/server"
 import { stepCountIs, streamText, tool, type ModelMessage } from "ai"
-import { google } from "@ai-sdk/google"
 import { z } from "zod"
 import sql from "@/lib/database"
-import { aiCallOptions, geminiModels, isTemporaryAiError } from "@/lib/ai-model"
+import { AI_KEY_MISSING, aiCallOptions, aiModels, aiProvider, isTemporaryAiError } from "@/lib/ai-model"
+import { aiLanguageModel } from "@/lib/ai-provider"
 import { getSessionUser } from "@/lib/tenant-auth"
 import { hasNamedPermission } from "@/lib/permissions"
 import { filterAccessibleAccounts } from "@/lib/account-access"
@@ -85,8 +85,8 @@ async function invoiceSummary(invoiceType: 12 | 17, returnType: 16 | 19, period:
 
 export async function POST(request: NextRequest) {
   try {
-    if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
-      return new Response("لم يتم إعداد GOOGLE_GENERATIVE_AI_API_KEY للمساعد الذكي", { status: 503 })
+    if (!aiProvider()) {
+      return new Response(AI_KEY_MISSING, { status: 503 })
     }
     const body = await request.json()
     const messages = (Array.isArray(body?.messages) ? body.messages : [])
@@ -387,7 +387,7 @@ const encoder = new TextEncoder()
 /** سبب فشل مفهوم للمستخدم بدل رد فارغ («لم يصل رد من المساعد») */
 function failureText(error: unknown) {
   const message = error instanceof Error ? error.message : String(error ?? "")
-  if (/api key|API_KEY|GOOGLE_GENERATIVE_AI_API_KEY|permission denied|unauthenticated/i.test(message)) return "تعذر الاتصال بخدمة الذكاء الاصطناعي: مفتاح Gemini غير مُعدّ أو غير صالح."
+  if (/api key|API_KEY|GOOGLE_GENERATIVE_AI_API_KEY|permission denied|unauthenticated/i.test(message)) return "تعذر الاتصال بخدمة الذكاء الاصطناعي: المفتاح غير مُعدّ أو غير صالح."
   if (/quota|resource exhausted|rate limit|429/i.test(message)) return "تم تجاوز حصة استخدام خدمة الذكاء الاصطناعي حالياً. حاول بعد دقيقة."
   if (/timeout|timed out|aborted/i.test(message)) return "تأخرت خدمة الذكاء الاصطناعي في الرد (قد تكون مشغولة الآن). أعد إرسال السؤال بعد لحظات."
   if (/high demand|overloaded|unavailable|503/i.test(message)) return "خدمة الذكاء الاصطناعي مشغولة الآن. أعد إرسال السؤال بعد لحظات."
@@ -415,7 +415,7 @@ function answerStream(conversation: { system: string; tools: any; stopWhen: any 
           // تفكير منخفض + مهلة 45 ثانية: الرد يبدأ أسرع ولا يبقى المستخدم معلّقاً عند انشغال الخدمة
           // plain: محاولة بلا إعدادات التفكير (نموذج لا يقبل thinkingLevel يرفض الطلب كله)
           ...(plain ? { maxRetries: options.maxRetries, abortSignal: options.abortSignal } : options),
-          model: google(modelName),
+          model: aiLanguageModel(modelName),
           system: conversation.system,
           messages: history,
           // صياغة الجواب من نتائج الأدوات: تبقى تعريفات الأدوات (سجل فيه استدعاءات أدوات) لكن دون استدعاء جديد
@@ -429,10 +429,10 @@ function answerStream(conversation: { system: string; tools: any; stopWhen: any 
       }
       let lastError: unknown = null
       try {
-        attempts: for (const modelName of geminiModels()) {
+        attempts: for (const modelName of aiModels()) {
           for (let attempt = 0; attempt < 2; attempt += 1) {
             try {
-              const plain = attempt > 0 && !isTemporaryAiError(lastError)
+              const plain = attempt > 0 && aiProvider() === "google" && !isTemporaryAiError(lastError)
               const steps = await pump(modelName, messages, true, plain)
               // استدعى الأدوات ولم يكتب جواباً ⇐ صياغة الجواب من نتائجها
               if (!wrote && steps.length) await pump(modelName, [...messages, ...steps, { role: "user", content: "اكتب الآن الجواب للمستخدم بالعربية بناءً على نتائج الأدوات أعلاه." }], false, plain)

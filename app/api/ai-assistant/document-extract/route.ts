@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server"
 import { generateText, Output } from "ai"
-import { google } from "@ai-sdk/google"
 import { z } from "zod"
 import sql from "@/lib/database"
 import { getSessionUser } from "@/lib/tenant-auth"
-import { aiCallOptions, aiFailureMessage, isTemporaryAiError, runWithAiRetry } from "@/lib/ai-model"
+import { AI_KEY_MISSING, aiCallOptions, aiFailureMessage, aiProvider, isTemporaryAiError, runWithAiRetry } from "@/lib/ai-model"
+import { aiFilesProblem, aiLanguageModel } from "@/lib/ai-provider"
 import { authorizeTransaction } from "@/lib/transaction-permissions"
 import { ensureManagerAttachmentsTable } from "@/lib/manager-attachments"
 import { ensureFuelTables } from "@/lib/fuel"
@@ -159,11 +159,11 @@ async function extractFuelReading(
         ],
       }]
       try {
-        const { output } = await generateText({ ...callOptions(), model: google(modelName), output: Output.object({ schema: fuelSchema }), system: fuelInstructions, messages })
+        const { output } = await generateText({ ...callOptions(), model: aiLanguageModel(modelName), output: Output.object({ schema: fuelSchema }), system: fuelInstructions, messages })
         return fuelSchema.parse(output)
       } catch (structuredError) {
         if (isTemporaryAiError(structuredError)) throw structuredError
-        const generated = await generateText({ ...callOptions(), model: google(modelName), system: `${fuelInstructions}\nأعد JSON فقط بالحقول: station_name, date, time, counters.`, messages })
+        const generated = await generateText({ ...callOptions(), model: aiLanguageModel(modelName), system: `${fuelInstructions}\nأعد JSON فقط بالحقول: station_name, date, time, counters.`, messages })
         const clean = String(generated.text || "").replace(/```(?:json)?/gi, "").trim()
         return fuelSchema.parse(JSON.parse(clean.slice(clean.indexOf("{"), clean.lastIndexOf("}") + 1)))
       }
@@ -245,7 +245,7 @@ export async function POST(request: NextRequest) {
   try {
     const user = await getSessionUser(request)
     if (!user) return NextResponse.json({ error: "يجب تسجيل الدخول" }, { status: 401 })
-    if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) return NextResponse.json({ error: "خدمة الذكاء الاصطناعي غير مفعّلة على الخادم" }, { status: 503 })
+    if (!aiProvider()) return NextResponse.json({ error: AI_KEY_MISSING }, { status: 503 })
     const form = await request.formData()
     const hint = String(form.get("hint") || "").slice(0, 500)
     // نوع مفروض من المصدر (بريد الرسائل: "سند قبض" المُرسَل للمدير يُعالَج كسند صرف) — يتقدّم على قراءة النموذج
@@ -286,6 +286,8 @@ export async function POST(request: NextRequest) {
     const pages = [file, ...morePages]
     if (pages.some((page) => !ALLOWED.test(page.type))) return NextResponse.json({ error: "نوع الملف غير مدعوم — صورة (JPG/PNG/WEBP) أو PDF فقط" }, { status: 400 })
     if (pages.some((page) => page.size > MAX_BYTES)) return NextResponse.json({ error: "حجم الملف أكبر من 10MB" }, { status: 400 })
+    const unreadable = aiFilesProblem(pages)
+    if (unreadable) return NextResponse.json({ error: unreadable }, { status: 400 })
     if (pages.some((page) => !page.size)) return NextResponse.json({ error: "الملف فارغ" }, { status: 400 })
 
     // قراءات العدادات (بريد رسائل الموظفين): مسار مستقل — يُقرأ كل عداد وقراءته ثم تُطابَق مع عدادات المحطات
@@ -314,7 +316,7 @@ export async function POST(request: NextRequest) {
         try {
           const { output } = await generateText({
             ...callOptions(),
-            model: google(modelName),
+            model: aiLanguageModel(modelName),
             output: Output.object({ schema }),
             system: instructions,
             messages: userContent(),
@@ -326,7 +328,7 @@ export async function POST(request: NextRequest) {
           console.warn("[ai-assistant] document-extract structured output failed, retrying as JSON", structuredError)
           const generated = await generateText({
             ...callOptions(),
-            model: google(modelName),
+            model: aiLanguageModel(modelName),
             system: `${instructions}\nأعد JSON فقط (بلا أي نص آخر) بالحقول: document_type, party_name, party_tax_number, document_number, date, currency, total, tax_total, discount_total, prices_include_tax, note, lines, journal_lines, payment.`,
             messages: userContent(),
           })
