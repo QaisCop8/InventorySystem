@@ -1,0 +1,7 @@
+Bold
+Calm white surface with a green Save button and clear navigation (default)
+Dark bar in the system color with a standout white Save button
+One slim line of colored icons that leaves the most room for the voucher
+Large colored icons with the name underneath, like office programs
+Live preview
+Hover the buttons or narrow the window to see the bar as it will appear in vouchers

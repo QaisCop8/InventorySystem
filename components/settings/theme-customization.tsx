@@ -1,6 +1,6 @@
 "use client"
 
-import { tr, appDir } from "@/lib/i18n"
+import { tr } from "@/lib/i18n"
 import { showAlert } from "@/components/ui/confirm-host"
 import type React from "react"
 import { useState } from "react"
@@ -12,8 +12,9 @@ import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
-import { Palette, Type, Sparkles, RotateCcw, Download, Upload, Save, Check, PanelsTopLeft } from "lucide-react"
+import { Palette, Type, Sparkles, RotateCcw, Download, Upload, Save, PanelsTopLeft } from "lucide-react"
 import { useThemeSettings } from "@/contexts/theme-context"
+import { ToolbarTemplatePicker } from "@/components/settings/toolbar-templates"
 
 const colorSchemes = [
   { id: "emerald", name: "الزمرد", primary: "#059669", accent: "#10b981" },
@@ -23,45 +24,6 @@ const colorSchemes = [
   { id: "rose", name: "الوردي", primary: "#e11d48", accent: "#f43f5e" },
   { id: "slate", name: "الرمادي", primary: "#475569", accent: "#64748b" },
 ]
-
-const toolbarTemplates = [
-  {
-    id: "modern",
-    name: "عصري",
-    description: tr("سطح أبيض وأزرار واضحة بحواف ناعمة"),
-    surface: "rounded-xl border-slate-200 bg-white shadow-sm",
-    primary: "rounded-lg bg-slate-900",
-    save: "rounded-lg bg-indigo-600",
-    navigation: "rounded-lg bg-slate-100",
-  },
-  {
-    id: "gradient",
-    name: "متدرج",
-    description: tr("ألوان داكنة متدرجة ومظهر حيوي"),
-    surface: "rounded-xl border-indigo-400/30 bg-gradient-to-l from-slate-900 via-indigo-900 to-teal-800 shadow-lg",
-    primary: "rounded-lg bg-white",
-    save: "rounded-lg bg-gradient-to-l from-cyan-400 to-indigo-500",
-    navigation: "rounded-lg bg-white/15",
-  },
-  {
-    id: "compact",
-    name: "مدمج",
-    description: tr("شريط عائم بأزرار أيقونات دائرية خفيفة"),
-    surface: "rounded-full border-slate-200 bg-white shadow-sm",
-    primary: "!h-7 !w-7 rounded-full bg-slate-900",
-    save: "!h-7 !w-7 rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 shadow-sm shadow-indigo-300",
-    navigation: "rounded-full bg-slate-100",
-  },
-  {
-    id: "classic",
-    name: "كلاسيكي",
-    description: tr("شريط Ribbon: تنقل علوي وأزرار أيقونة فوق النص"),
-    surface: "rounded-xl border-slate-200 border-t-4 border-t-indigo-500 bg-white shadow-sm",
-    primary: "rounded-lg bg-emerald-100 ring-1 ring-emerald-300",
-    save: "rounded-lg bg-gradient-to-b from-indigo-500 to-indigo-700",
-    navigation: "rounded-md bg-slate-100",
-  },
-] as const
 
 const fontFamilies = [
   { id: "geist", name: "Geist (افتراضي)", value: "var(--font-geist-sans)" },
@@ -279,37 +241,7 @@ export function ThemeCustomization() {
               <CardDescription>{tr("اختر قالب شريط الأوامر. ستظهر المعاينة مباشرة في جميع شاشات النظام.")}</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" dir={appDir()}>
-                {toolbarTemplates.map((template) => {
-                  const selected = settings.toolbar_style === template.id
-                  return (
-                    <button
-                      key={template.id}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => updateSettings({ toolbar_style: template.id })}
-                      className={`group relative overflow-hidden rounded-2xl border-2 p-3 text-start transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
-                        selected ? "border-primary bg-primary/5 shadow-md" : "border-border bg-card"
-                      }`}
-                    >
-                      {selected && (
-                        <span className="absolute end-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
-                          <Check className="h-4 w-4" />
-                        </span>
-                      )}
-                      <div className={`mb-3 flex h-14 items-center gap-1.5 border p-2 ${template.surface}`}>
-                        <span className={`block h-7 w-10 ${template.primary}`} />
-                        <span className={`block h-7 w-10 ${template.save}`} />
-                        <span className={`ms-auto block h-7 w-20 ${template.navigation}`}>
-                          <span className="mx-auto mt-2 block h-1.5 w-10 rounded-full bg-slate-500/50" />
-                        </span>
-                      </div>
-                      <div className="font-bold text-foreground">{template.name}</div>
-                      <div className="mt-1 text-xs leading-5 text-muted-foreground">{template.description}</div>
-                    </button>
-                  )
-                })}
-              </div>
+              <ToolbarTemplatePicker value={settings.toolbar_style} onChange={(toolbar_style) => updateSettings({ toolbar_style })} />
             </CardContent>
           </Card>
 
