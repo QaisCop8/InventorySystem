@@ -8,7 +8,7 @@ import { NoonMark } from "@/components/brand/noon-logo"
 import { useTransactionSectionAccess } from "@/components/auth/transaction-access-gate"
 import { useCompanyModuleAccess } from "@/components/auth/use-company-modules"
 import { cn } from "@/lib/utils"
-import { LayoutDashboard, Users, ShoppingCart, FileText, Settings, ChevronDown, Package, Truck, BarChart3, DollarSign, UserCheck, Printer, Shield, Palette, Building, MapPin, Archive, TrendingUp, Unlock, Sparkles, Lightbulb, MailOpen, ListChecks, DatabaseZap, SendHorizontal, Landmark, Hospital, Stethoscope, HeartPulse, FlaskConical, ScanLine, ClipboardPlus, Car, IdCard, Wallet, Receipt, ArrowDownCircle, ArrowUpCircle, CreditCard, BookOpen, FilePlus2, FileMinus2, ArrowLeftRight, WalletCards, KanbanSquare, PackageCheck, GitMerge, Activity, Grid3x3, Megaphone, Wrench, ClipboardCheck, CheckCircle2, Clock3, CalendarDays, Settings2, BriefcaseBusiness, Store, UtensilsCrossed, LayoutGrid, Search, X, PanelRightClose, PanelRightOpen, PanelTop, PanelRight, LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Check, Container, Medal, Hammer, Route, Smartphone, Gift, UsersRound, BedDouble, Pill, Siren, CalendarClock, Baby, Waves, Accessibility, ListOrdered, ShieldCheck, ShieldAlert, FileHeart, SmilePlus, Cable, ShieldPlus, Building2, GraduationCap, Tags, BedSingle, Award, HelpCircle, Boxes, Handshake, UserPlus, CalendarCheck } from "lucide-react"
+import { LayoutDashboard, Users, ShoppingCart, FileText, Settings, ChevronDown, Package, Truck, BarChart3, DollarSign, UserCheck, Printer, Shield, Palette, Building, MapPin, Archive, TrendingUp, Unlock, Sparkles, Lightbulb, MailOpen, ListChecks, DatabaseZap, SendHorizontal, Landmark, Hospital, Stethoscope, HeartPulse, FlaskConical, ScanLine, ClipboardPlus, Car, IdCard, Wallet, Receipt, ArrowDownCircle, ArrowUpCircle, CreditCard, BookOpen, FilePlus2, FileMinus2, ArrowLeftRight, WalletCards, KanbanSquare, PackageCheck, GitMerge, Activity, Grid3x3, Megaphone, Wrench, ClipboardCheck, CheckCircle2, Clock3, CalendarDays, Settings2, BriefcaseBusiness, Store, UtensilsCrossed, LayoutGrid, Search, X, PanelRightClose, PanelRightOpen, PanelTop, PanelRight, LucideIcon, FileSpreadsheet, BadgePercent, Sunrise, Globe, Lock, Keyboard, Ship, CalendarCheck2, MessageSquareText, ClipboardList, Layers, PackageSearch, Timer, UserRound, Eye, Factory, KeyRound, HeartHandshake, HandCoins, MinusCircle, PieChart, Banknote, ChefHat, Fuel, Droplets, Gauge, ReceiptText, FileCheck2, FolderOpen, Crown, FolderKanban, FileSignature, Scissors, Check, Container, Medal, Hammer, Route, Smartphone, Gift, UsersRound, BedDouble, Pill, Siren, CalendarClock, Baby, Waves, Accessibility, ListOrdered, ShieldCheck, ShieldAlert, FileHeart, SmilePlus, Cable, ShieldPlus, Building2, GraduationCap, Tags, BedSingle, Award, HelpCircle, Boxes, Handshake, UserPlus, CalendarCheck, Calculator, FileBarChart, FolderTree } from "lucide-react"
 import { useMenuTheme, isDarkColor } from "@/contexts/menu-theme-context"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { useSavingLock } from "@/lib/saving-lock"
@@ -347,7 +347,23 @@ export const menuItems: MenuItem[] = [
           { title: tr("تقرير أرشفة الطلبات الداخلية"), section: "internal-manufacturing-archive-report", icon: Archive },
         ],
       },
-      { title: tr("الأصول الثابتة"), section: "fixed-assets", icon: Landmark },
+      {
+        // كل شاشة صفحة مستقلة (PAGES في components/fixed-assets/fixed-assets-module.tsx)
+        id: "fixed-assets-menu",
+        title: tr("الأصول الثابتة"),
+        icon: Landmark,
+        submenu: [
+          { title: tr("لوحة معلومات الأصول"), section: "fixed-assets", icon: LayoutDashboard },
+          { title: tr("سجل الأصول الثابتة"), section: "fixed-assets-register", icon: Boxes },
+          { title: tr("حركات الأصول"), section: "fixed-assets-transactions", icon: ArrowLeftRight },
+          { title: tr("إهلاك الأصول"), section: "fixed-assets-depreciation", icon: Calculator },
+          { title: tr("جرد الأصول"), section: "fixed-assets-counts", icon: ClipboardCheck },
+          { title: tr("صيانة الأصول"), section: "fixed-assets-maintenance", icon: Wrench },
+          { title: tr("تقارير الأصول الثابتة"), section: "fixed-assets-reports", icon: FileBarChart },
+          { title: tr("تصنيفات الأصول وحساباتها"), section: "fixed-assets-categories", icon: FolderTree },
+          { title: tr("مواقع الأصول"), section: "fixed-assets-locations", icon: MapPin },
+        ],
+      },
     ],
   },
   {

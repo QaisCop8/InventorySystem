@@ -1,0 +1,18 @@
+Asset dashboard
+Fixed asset register
+Asset transactions
+Asset depreciation
+Asset count
+Asset maintenance
+Fixed asset reports
+Asset categories and accounts
+Asset locations
+Cost, depreciation, book value and what needs attention
+All assets and their cards: additions, sale, transfer and revaluation
+Every operation recorded on the assets
+Review and approve monthly depreciation
+Check which assets are present and compare with the register
+Maintenance dates and completed work
+Register, movement, depreciation and reconciliation with the accounts
+Life, method and accounts for each type of asset
+The places where the assets are

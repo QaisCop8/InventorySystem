@@ -42,7 +42,7 @@ const Services = dynamic(() => import("@/components/products/services").then(mod
 const lazyNamed = (loader: () => Promise<any>, name: string) => dynamic(() => loader().then((mod) => mod[name]), { ssr: false })
 const lazyDefault = (loader: () => Promise<any>): React.ComponentType<any> => dynamic(loader, { ssr: false })
 const FeatureRequests = lazyDefault(() => import("@/components/tools/feature-requests"))
-const FixedAssetsPage = lazyDefault(() => import("@/app/fixed-assets/page"))
+const FixedAssetsPage = lazyDefault(() => import("@/components/fixed-assets/fixed-assets-module"))
 const OrderReports = lazyNamed(() => import("@/components/reports/order-reports"), "OrderReports")
 const ProductReports = lazyNamed(() => import("@/components/reports/product-reports"), "ProductReports")
 const ItemBalancesReport = lazyNamed(() => import("@/components/reports/item-balances-report"), "ItemBalancesReport")
@@ -482,7 +482,15 @@ const componentMap: Record<string, React.ComponentType<any>> = {
   banks: Banks,
   branches: Branches,
   "bank-accounts": BankAccounts,
-  "fixed-assets": FixedAssetsPage,
+  "fixed-assets": () => <FixedAssetsPage view="dashboard" />,
+  "fixed-assets-register": () => <FixedAssetsPage view="assets" />,
+  "fixed-assets-transactions": () => <FixedAssetsPage view="transactions" />,
+  "fixed-assets-depreciation": () => <FixedAssetsPage view="depreciation" />,
+  "fixed-assets-counts": () => <FixedAssetsPage view="counts" />,
+  "fixed-assets-maintenance": () => <FixedAssetsPage view="maintenance" />,
+  "fixed-assets-reports": () => <FixedAssetsPage view="reports" />,
+  "fixed-assets-categories": () => <FixedAssetsPage view="categories" />,
+  "fixed-assets-locations": () => <FixedAssetsPage view="locations" />,
   // أرقام أنواع السندات هنا مطابقة لـvoucher_types_tbl بعد إعادة ترقيمها (حذف المكرَّرات 3-6 في
   // 2026-07-30) — لا يمكن استيراد الثوابت الفعلية من app/api/**/_lib.ts مباشرة هنا (هذا ملف "use
   // client"، وتلك الملفات تستورد sql من lib/database.ts وهو خادمي فقط)، فتُبقى كأرقام حرفية لكن

@@ -1,14 +1,15 @@
 "use client"
 
 import { tr, appDir } from "@/lib/i18n"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useWorkspaceTabActive } from "@/contexts/workspace-tab-context"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
 import {
-  ArrowLeftRight, Barcode, Boxes, Calculator, ClipboardCheck, FileBarChart, FileInput, FileSpreadsheet, FolderTree, Landmark, LayoutDashboard, Loader2, MapPin, Plus, RefreshCw, Search, Wrench,
+  ArrowLeftRight, Barcode, Boxes, Calculator, ClipboardCheck, FileBarChart, FileInput, FileSpreadsheet, FolderTree, LayoutDashboard, Loader2, MapPin, Plus, RefreshCw, Search, Wrench,
 } from "lucide-react"
 import { ASSET_STATUSES, TRANSACTION_TYPES } from "@/lib/fixed-assets/constants"
 import { AssetDialog } from "./asset-dialog"
@@ -27,21 +28,22 @@ import {
 
 type View = "dashboard" | "assets" | "transactions" | "depreciation" | "counts" | "maintenance" | "reports" | "categories" | "locations"
 
-const NAV: { key: View; label: string; icon: JSX.Element; group?: string }[] = [
-  { key: "dashboard", label: tr("لوحة المعلومات"), icon: <LayoutDashboard className="h-4 w-4" /> },
-  { key: "assets", label: tr("سجل الأصول"), icon: <Boxes className="h-4 w-4" /> },
-  { key: "transactions", label: tr("الحركات"), icon: <ArrowLeftRight className="h-4 w-4" /> },
-  { key: "depreciation", label: tr("الإهلاك"), icon: <Calculator className="h-4 w-4" /> },
-  { key: "counts", label: tr("جرد الأصول"), icon: <ClipboardCheck className="h-4 w-4" /> },
-  { key: "maintenance", label: tr("الصيانة"), icon: <Wrench className="h-4 w-4" /> },
-  { key: "reports", label: tr("التقارير"), icon: <FileBarChart className="h-4 w-4" /> },
-  { key: "categories", label: tr("التصنيفات والحسابات"), icon: <FolderTree className="h-4 w-4" />, group: "الإعداد" },
-  { key: "locations", label: tr("المواقع"), icon: <MapPin className="h-4 w-4" />, group: "الإعداد" },
-]
+// كل شاشة صفحة مستقلة في القائمة (components/sidebar.tsx وapp/page.tsx) وكلها بصلاحية fixed_asset
+const PAGES: Record<View, { section: string; title: string; hint: string; icon: JSX.Element }> = {
+  dashboard: { section: "fixed-assets", title: tr("لوحة معلومات الأصول"), hint: tr("التكلفة والإهلاك والقيمة الدفترية وما يحتاج متابعة"), icon: <LayoutDashboard className="h-6 w-6" /> },
+  assets: { section: "fixed-assets-register", title: tr("سجل الأصول الثابتة"), hint: tr("كل الأصول وبطاقاتها: الإضافة والبيع والنقل وإعادة التقييم"), icon: <Boxes className="h-6 w-6" /> },
+  transactions: { section: "fixed-assets-transactions", title: tr("حركات الأصول"), hint: tr("كل العمليات المسجلة على الأصول"), icon: <ArrowLeftRight className="h-6 w-6" /> },
+  depreciation: { section: "fixed-assets-depreciation", title: tr("إهلاك الأصول"), hint: tr("مراجعة الإهلاك الشهري واعتماده"), icon: <Calculator className="h-6 w-6" /> },
+  counts: { section: "fixed-assets-counts", title: tr("جرد الأصول"), hint: tr("فحص الأصول الموجودة ومقارنتها بالسجل"), icon: <ClipboardCheck className="h-6 w-6" /> },
+  maintenance: { section: "fixed-assets-maintenance", title: tr("صيانة الأصول"), hint: tr("مواعيد الصيانة وما نُفّذ منها"), icon: <Wrench className="h-6 w-6" /> },
+  reports: { section: "fixed-assets-reports", title: tr("تقارير الأصول الثابتة"), hint: tr("السجل والحركة والإهلاك والمطابقة مع الحسابات"), icon: <FileBarChart className="h-6 w-6" /> },
+  categories: { section: "fixed-assets-categories", title: tr("تصنيفات الأصول وحساباتها"), hint: tr("العمر والطريقة والحسابات لكل نوع من الأصول"), icon: <FolderTree className="h-6 w-6" /> },
+  locations: { section: "fixed-assets-locations", title: tr("مواقع الأصول"), hint: tr("الأماكن التي توجد فيها الأصول"), icon: <MapPin className="h-6 w-6" /> },
+}
+const openView = (view: View) => window.dispatchEvent(new CustomEvent("OPEN_SECTION", { detail: { section: PAGES[view].section } }))
 
-export default function FixedAssetsModule() {
+export default function FixedAssetsModule({ view = "dashboard" }: { view?: View }) {
   const { toast } = useToast()
-  const [view, setView] = useState<View>("dashboard")
   const [assets, setAssets] = useState<Row[]>([])
   const [lookups, setLookups] = useState<Lookups>(emptyLookups)
   const [loading, setLoading] = useState(true)
@@ -50,7 +52,12 @@ export default function FixedAssetsModule() {
   const [invoiceOpen, setInvoiceOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
 
+  const [refreshKey, setRefreshKey] = useState(0)
+  const busy = useRef(false)
+  const tabActive = useWorkspaceTabActive()
+
   const load = useCallback(async () => {
+    busy.current = true
     setError("")
     try {
       const data = await api<{ assets: Row[]; lookups: Lookups }>("/api/fixed-assets?lookups=1")
@@ -59,11 +66,24 @@ export default function FixedAssetsModule() {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : tr("تعذر تحميل الأصول الثابتة"))
     } finally {
+      busy.current = false
       setLoading(false)
     }
   }, [])
 
   useEffect(() => { void load() }, [load])
+
+  // الرجوع إلى التبويب: ربما تغيّرت الأصول أو التصنيفات من صفحة أخرى. لا تحديث أثناء إدخال مفتوح
+  const editing = dialog.open || invoiceOpen || importOpen
+  useEffect(() => {
+    const refresh = () => {
+      if (!tabActive.current || busy.current || editing) return
+      setRefreshKey(value => value + 1)
+      void load()
+    }
+    window.addEventListener("workspace-tab-activated", refresh)
+    return () => window.removeEventListener("workspace-tab-activated", refresh)
+  }, [load, editing, tabActive])
 
   const changed = (message?: string) => {
     if (message) toast({ title: message })
@@ -71,45 +91,38 @@ export default function FixedAssetsModule() {
   }
 
   const openAsset = (id: number | null) => setDialog({ open: true, id })
+  const page = PAGES[view]
   const setupMissing = !loading && lookups.categories.length === 0
 
   return <div dir={appDir()} className="flex min-h-full flex-col gap-4 p-3 sm:p-5" onKeyDown={enterAsTabKeyDown}>
     <header className="page-hero flex flex-wrap items-center justify-between gap-3 rounded-xl px-5 py-4">
       <div className="flex items-center gap-3">
-        <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/15"><Landmark className="h-6 w-6" /></span>
-        <div><h1 className="text-xl font-black">{tr("الأصول الثابتة")}</h1><p className="text-xs text-emerald-50/85">{tr("دفتر فرعي مرتبط بالأستاذ العام: الاقتناء، الإهلاك، النقل، الاستبعاد")}</p></div>
+        <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/15">{page.icon}</span>
+        <div><h1 className="text-xl font-black">{page.title}</h1><p className="text-xs text-emerald-50/85">{page.hint}</p></div>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" className="border-white/25 bg-white/10 text-white hover:bg-white/20" onClick={() => { setLoading(true); void load() }}><RefreshCw className="me-2 h-4 w-4" />{tr("تحديث")}</Button>
-        <Button variant="outline" className="border-white/25 bg-white/10 text-white hover:bg-white/20" disabled={setupMissing} onClick={() => setInvoiceOpen(true)}><FileInput className="me-2 h-4 w-4" />{tr("من فاتورة مشتريات")}</Button>
-        <Button variant="outline" className="border-white/25 bg-white/10 text-white hover:bg-white/20" disabled={setupMissing} onClick={() => setImportOpen(true)}><FileSpreadsheet className="me-2 h-4 w-4" />{tr("استيراد من Excel")}</Button>
-        <Button className="bg-white font-bold text-emerald-700 hover:bg-emerald-50" disabled={setupMissing} onClick={() => openAsset(null)}><Plus className="me-2 h-4 w-4" />{tr("أصل جديد")}</Button>
+        <Button variant="outline" className="border-white/25 bg-white/10 text-white hover:bg-white/20" onClick={() => { setLoading(true); setRefreshKey(value => value + 1); void load() }}><RefreshCw className="me-2 h-4 w-4" />{tr("تحديث")}</Button>
+        {view === "assets" && <>
+          <Button variant="outline" className="border-white/25 bg-white/10 text-white hover:bg-white/20" disabled={setupMissing} onClick={() => setInvoiceOpen(true)}><FileInput className="me-2 h-4 w-4" />{tr("من فاتورة مشتريات")}</Button>
+          <Button variant="outline" className="border-white/25 bg-white/10 text-white hover:bg-white/20" disabled={setupMissing} onClick={() => setImportOpen(true)}><FileSpreadsheet className="me-2 h-4 w-4" />{tr("استيراد من Excel")}</Button>
+        </>}
+        {(view === "assets" || view === "dashboard") && <Button className="bg-white font-bold text-emerald-700 hover:bg-emerald-50" disabled={setupMissing} onClick={() => openAsset(null)}><Plus className="me-2 h-4 w-4" />{tr("أصل جديد")}</Button>}
       </div>
     </header>
-
-    <nav className="flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1.5 dark:border-slate-800 dark:bg-slate-900" aria-label={tr("أقسام الأصول الثابتة")}>
-      {NAV.map((item, index) => <span key={item.key} className="flex shrink-0 items-center">
-        {item.group && NAV[index - 1]?.group !== item.group && <span className="mx-2 h-6 w-px bg-slate-200 dark:bg-slate-700" />}
-        <button type="button" onClick={() => setView(item.key)} aria-pressed={view === item.key}
-          className={cn("flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-semibold transition", view === item.key ? "bg-emerald-700 text-white" : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800")}>
-          {item.icon}{item.label}
-        </button>
-      </span>)}
-    </nav>
 
     {error && <Alert variant="destructive" className="border-rose-200 bg-rose-50 text-rose-700"><AlertDescription>{error}</AlertDescription></Alert>}
     {setupMissing && view !== "categories" && <Alert className="border-amber-200 bg-amber-50 text-amber-800"><AlertDescription className="flex flex-wrap items-center justify-between gap-2">
       {tr("ابدأ بتعريف تصنيفات الأصول وربطها بالحسابات (حساب الأصل، الإهلاك المتراكم، مصروف الإهلاك).")}
-      <Button size="sm" onClick={() => setView("categories")}>{tr("تعريف التصنيفات")}</Button>
+      <Button size="sm" onClick={() => openView("categories")}>{tr("تعريف التصنيفات")}</Button>
     </AlertDescription></Alert>}
 
     {loading ? <div className="grid h-64 place-items-center"><Loader2 className="h-8 w-8 animate-spin text-teal-600" /></div> : <>
-      {view === "dashboard" && <Dashboard onOpenAsset={openAsset} onNavigate={setView} />}
+      {view === "dashboard" && <Dashboard refreshKey={refreshKey} onOpenAsset={openAsset} onNavigate={openView} />}
       {view === "assets" && <AssetList assets={assets} lookups={lookups} onOpen={openAsset} />}
-      {view === "transactions" && <TransactionLog lookups={lookups} />}
-      {view === "depreciation" && <DepreciationRuns lookups={lookups} onChanged={message => changed(message)} />}
-      {view === "counts" && <AssetCounts lookups={lookups} onOpenAsset={openAsset} onChanged={message => changed(message)} />}
-      {view === "maintenance" && <MaintenancePanel assets={assets} />}
+      {view === "transactions" && <TransactionLog lookups={lookups} refreshKey={refreshKey} />}
+      {view === "depreciation" && <DepreciationRuns refreshKey={refreshKey} lookups={lookups} onChanged={message => changed(message)} />}
+      {view === "counts" && <AssetCounts refreshKey={refreshKey} lookups={lookups} onOpenAsset={openAsset} onChanged={message => changed(message)} />}
+      {view === "maintenance" && <MaintenancePanel refreshKey={refreshKey} assets={assets} />}
       {view === "reports" && <FixedAssetReports lookups={lookups} />}
       {view === "categories" && <CategoriesSetup lookups={lookups} onChanged={message => changed(message)} />}
       {view === "locations" && <LocationsSetup lookups={lookups} onChanged={message => changed(message)} />}
@@ -118,9 +131,9 @@ export default function FixedAssetsModule() {
     <AssetDialog open={dialog.open} assetId={dialog.id} assets={assets} lookups={lookups}
       onClose={() => setDialog({ open: false, id: null })} onChanged={message => changed(message)} onNavigate={id => setDialog({ open: true, id })} />
     <ExcelImportDialog open={importOpen} lookups={lookups} onClose={() => setImportOpen(false)}
-      onDone={message => { setImportOpen(false); changed(message); setView("assets") }} />
+      onDone={message => { setImportOpen(false); changed(message) }} />
     <InvoiceCapitalizeDialog open={invoiceOpen} lookups={lookups} onClose={() => setInvoiceOpen(false)}
-      onDone={message => { setInvoiceOpen(false); changed(message); setView("assets") }} />
+      onDone={message => { setInvoiceOpen(false); changed(message) }} />
   </div>
 }
 
@@ -131,12 +144,12 @@ const ALERT_LABELS: Record<string, string> = {
   LIFE_END: tr("قرب انتهاء العمر الإنتاجي"),
 }
 
-function Dashboard({ onOpenAsset, onNavigate }: { onOpenAsset: (id: number) => void; onNavigate: (view: View) => void }) {
+function Dashboard({ refreshKey, onOpenAsset, onNavigate }: { refreshKey: number; onOpenAsset: (id: number) => void; onNavigate: (view: View) => void }) {
   const [data, setData] = useState<Row | null>(null)
   const [error, setError] = useState("")
   useEffect(() => {
     api<Row>(`/api/fixed-assets/reports?type=dashboard&period=${thisPeriod()}`).then(setData).catch(reason => setError(reason instanceof Error ? reason.message : tr("تعذر التحميل")))
-  }, [])
+  }, [refreshKey])
   if (error) return <Alert variant="destructive" className="border-rose-200 bg-rose-50 text-rose-700"><AlertDescription>{error}</AlertDescription></Alert>
   if (!data) return <div className="grid h-48 place-items-center"><Loader2 className="h-7 w-7 animate-spin text-teal-600" /></div>
   const totals = data.totals ?? {}
@@ -226,7 +239,7 @@ function AssetList({ assets, lookups, onOpen }: { assets: Row[]; lookups: Lookup
   </SectionCard>
 }
 
-function TransactionLog({ lookups }: { lookups: Lookups }) {
+function TransactionLog({ lookups, refreshKey }: { lookups: Lookups; refreshKey: number }) {
   const [filters, setFilters] = useState<Row>({ from: `${today().slice(0, 4)}-01-01`, to: today(), types: null, category_id: null })
   const [rows, setRows] = useState<Row[] | null>(null)
   const [loading, setLoading] = useState(false)
@@ -245,7 +258,7 @@ function TransactionLog({ lookups }: { lookups: Lookups }) {
       setLoading(false)
     }
   }
-  useEffect(() => { void run() }, [])
+  useEffect(() => { void run() }, [refreshKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const columns: Column[] = [
     { key: "transaction_no", label: tr("رقم الحركة") },
     { key: "transaction_date", label: tr("التاريخ"), render: row => day(row.transaction_date), csv: row => day(row.transaction_date) },

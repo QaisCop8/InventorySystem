@@ -11,7 +11,7 @@ import { Calculator, CheckCircle2, History, Loader2, RotateCcw, Send } from "luc
 import { periodEnd } from "@/lib/fixed-assets/depreciation"
 import { api, CsvButton, DataTable, day, exportCsv, Field, money, n, SectionCard, Stat, StatusBadge, thisPeriod, type Column, type Lookups, type Row } from "./shared"
 
-export function DepreciationRuns({ lookups, onChanged }: { lookups: Lookups; onChanged: (message: string) => void }) {
+export function DepreciationRuns({ lookups, onChanged, refreshKey = 0 }: { refreshKey?: number; lookups: Lookups; onChanged: (message: string) => void }) {
   const [period, setPeriod] = useState(thisPeriod())
   const [postingDate, setPostingDate] = useState(periodEnd(thisPeriod()))
   const [notes, setNotes] = useState("")
@@ -28,7 +28,8 @@ export function DepreciationRuns({ lookups, onChanged }: { lookups: Lookups; onC
     try { setRuns((await api<{ runs: Row[] }>("/api/fixed-assets/depreciation")).runs) }
     catch (reason) { setError(reason instanceof Error ? reason.message : tr("تعذر تحميل التشغيلات")) }
   }
-  useEffect(() => { void loadRuns() }, [])
+  // معاينة سابقة قد لا تطابق ما سيُعتمد بعد تعديل من صفحة أخرى
+  useEffect(() => { setPreview(null); void loadRuns() }, [refreshKey])
 
   const calculate = async () => {
     setBusy("preview")

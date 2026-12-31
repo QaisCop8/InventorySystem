@@ -14,7 +14,7 @@ import { api, DataTable, day, Field, NumberField, recordOptions, SectionCard, Se
 const typeLabel = (value: string) => tr((MAINTENANCE_TYPES as Row)[value] ?? value)
 
 /** مواعيد الصيانة وسجلها: لكل الأصول (شاشة الصيانة) أو لأصل واحد (تبويب في بطاقته) */
-export function MaintenancePanel({ assetId, assets = [], readOnly }: { assetId?: number; assets?: Row[]; readOnly?: boolean }) {
+export function MaintenancePanel({ assetId, assets = [], readOnly, refreshKey = 0 }: { refreshKey?: number; assetId?: number; assets?: Row[]; readOnly?: boolean }) {
   const [data, setData] = useState<{ plans: Row[]; logs: Row[] } | null>(null)
   const [form, setForm] = useState<Row | null>(null)
   const [busy, setBusy] = useState(false)
@@ -26,7 +26,7 @@ export function MaintenancePanel({ assetId, assets = [], readOnly }: { assetId?:
     try { setData(await api(`/api/fixed-assets/maintenance${assetId ? `?asset_id=${assetId}` : ""}`)) }
     catch (reason) { setError(reason instanceof Error ? reason.message : tr("تعذر التحميل")) }
   }
-  useEffect(() => { void load() }, [assetId])
+  useEffect(() => { void load() }, [assetId, refreshKey])
 
   const newPlan = () => { setError(""); setForm({ mode: "plan", asset_id: assetId ?? null, title: "", maintenance_type: "PREVENTIVE", every_months: "", next_due_date: today(), vendor: "", notes: "" }) }
   const newLog = (plan?: Row) => { setError(""); setForm({ mode: "log", action: "complete", asset_id: plan?.asset_id ?? assetId ?? null, maintenance_id: plan?.id ?? null, title: plan?.title ?? "", done_date: today(), cost: "", vendor: plan?.vendor ?? "", description: "" }) }

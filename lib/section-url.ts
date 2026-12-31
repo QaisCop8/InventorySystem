@@ -1,10 +1,10 @@
 // روابط الأقسام النظيفة: /pos-cashier بدل /?section=pos-cashier (app/[section]/page.tsx يعرض نفس الصفحة الرئيسية).
 // الروابط القديمة ?section= ما زالت تعمل وتتحوّل للشكل النظيف تلقائياً.
-// قسم اسمه مطابق لصفحة مستقلة في app/ (مثل fixed-assets) يبقى بالشكل القديم وإلا فُتحت الصفحة المستقلة بدل النظام.
+// قسم اسمه مطابق لصفحة مستقلة في app/ (مثل settings) يبقى بالشكل القديم وإلا فُتحت الصفحة المستقلة بدل النظام.
 // أضف هنا أي مجلد جديد على مستوى app/ له page.tsx.
 
 const RESERVED = new Set([
-  "admin", "ai-assistant", "api", "debug-grid-repro", "fixed-assets", "iclock", "management", "messages-dashboard", "mobile",
+  "admin", "ai-assistant", "api", "debug-grid-repro", "iclock", "management", "messages-dashboard", "mobile",
   "order-checklists", "order-confirmation", "order-drafts", "portal", "product-categories", "qa-dashboard", "reports", "s", "search",
   "settings", "smart-analytics", "smart-inventory", "t", "whatsapp", "_next",
 ])

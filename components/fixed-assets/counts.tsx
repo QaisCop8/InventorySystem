@@ -19,7 +19,7 @@ const isMoved = (row: Row) => row.result === "FOUND" && Number(row.found_locatio
 const TONES: Record<string, string> = { PENDING: "bg-slate-100 text-slate-600", FOUND: "bg-emerald-100 text-emerald-700", MISSING: "bg-rose-100 text-rose-700" }
 const Badge = ({ value }: { value: string }) => <span className={cn("inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold", TONES[value])}>{resultLabel(value)}</span>
 
-export function AssetCounts({ lookups, onOpenAsset, onChanged }: { lookups: Lookups; onOpenAsset: (id: number) => void; onChanged: (message: string) => void }) {
+export function AssetCounts({ lookups, onOpenAsset, onChanged, refreshKey = 0 }: { refreshKey?: number; lookups: Lookups; onOpenAsset: (id: number) => void; onChanged: (message: string) => void }) {
   const [counts, setCounts] = useState<Row[]>([])
   const [form, setForm] = useState<Row | null>(null)
   const [openId, setOpenId] = useState<number | null>(null)
@@ -30,7 +30,7 @@ export function AssetCounts({ lookups, onOpenAsset, onChanged }: { lookups: Look
     try { setCounts((await api<{ counts: Row[] }>("/api/fixed-assets/counts")).counts) }
     catch (reason) { setError(errorText(reason)) }
   }
-  useEffect(() => { void load() }, [])
+  useEffect(() => { void load() }, [refreshKey])
 
   const start = async () => {
     setBusy(true)
