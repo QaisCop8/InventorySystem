@@ -86,7 +86,16 @@ export const TRANSACTION_FAMILIES = {
   sales_order: "طلبية مبيعات",
   purchase_order: "طلبية مشتريات",
   purchase_planning: "تخطيط المشتريات الذكي",
+  // fixed_asset = سجل الأصول وبطاقاتها وعملياتها؛ ولكل صفحة أخرى صلاحيتها (2026-12-31)
   fixed_asset: "الأصول الثابتة",
+  fixed_asset_dashboard: "لوحة معلومات الأصول",
+  fixed_asset_transaction: "حركات الأصول",
+  fixed_asset_depreciation: "إهلاك الأصول",
+  fixed_asset_count: "جرد الأصول",
+  fixed_asset_maintenance: "صيانة الأصول",
+  fixed_asset_report: "تقارير الأصول الثابتة",
+  fixed_asset_category: "تصنيفات الأصول وحساباتها",
+  fixed_asset_location: "مواقع الأصول",
   bank_reconciliation: "التسوية البنكية",
   promotion: "العروض والأسعار الخاصة",
   // برامج المساعدات (قسائم بلا بطاقة، lib/aid-program.ts) — الصرف نفسه من الكاشير بصلاحية "ادخال فاتورة كاشير"
@@ -385,6 +394,14 @@ export function canAccessUserAdminScreen(entries: TransactionAccessEntry[] | nul
  * (لا معنى لـ"ترحيل تعديل الأصناف" أو "إدخال بريد رسائل الموظفين"). ما يُحذف من هنا يُزال من شاشة الصلاحيات ومن قاعدة البيانات.
  */
 export const TRANSACTION_FAMILY_ACTIONS: Partial<Record<TransactionFamily, TransactionAction[]>> = {
+  fixed_asset_dashboard: ["access", "view"],
+  fixed_asset_transaction: ["access", "view"],
+  fixed_asset_depreciation: ["access", "view", "post"],
+  fixed_asset_count: ["access", "view", "create", "update", "delete"],
+  fixed_asset_maintenance: ["access", "view", "create", "update", "delete"],
+  fixed_asset_report: ["access", "view"],
+  fixed_asset_category: ["access", "view", "create", "update", "delete"],
+  fixed_asset_location: ["access", "view", "create", "update", "delete"],
   bulk_items: ["access", "update"],
   manufacturing_components_import: ["access", "update"],
   attributes_import: ["access", "update"],
@@ -502,6 +519,9 @@ export const TRANSACTION_FAMILY_ACTIONS: Partial<Record<TransactionFamily, Trans
 
 /** أسماء أوضح لبعض الصلاحيات بدل "{الإجراء} {الحركة}" (مثل "تعديل تعديل الأصناف"). يجب أن تبقى فريدة في access_list. */
 export const TRANSACTION_PERMISSION_NAME_OVERRIDES: Partial<Record<TransactionFamily, Partial<Record<TransactionAction, string>>>> = {
+  fixed_asset_depreciation: { post: "اعتماد إهلاك الأصول وعكسه" },
+  fixed_asset_count: { update: "فحص الأصول في الجرد وإغلاقه" },
+  fixed_asset_maintenance: { update: "تعديل مواعيد صيانة الأصول وتنفيذها" },
   bulk_items: { update: "تنفيذ تعديل الأصناف الجماعي" },
   manufacturing_components_import: { update: "حفظ مكونات التصنيع المستوردة" },
   attributes_import: { update: "حفظ المتغيرات والخصائص المستوردة" },
@@ -551,6 +571,8 @@ export const permissionDisplayName = (name: string) => name
   .replace("(الاعتماد والإغلاق = ترحيل)", "(الاعتماد والإغلاق)")
   .replace(/(?<![\u0621-\u0652])للترحيل/g, "للاعتماد")
   .replace(/ترحيل/g, "اعتماد")
+  // صلاحية سجل الأصول تُعرض باسم صفحتها بعد فصل صفحات الأصول
+  .replace(/^((?:الدخول لشاشة|استعلام|إدخال|تعديل|حذف|اعتماد وإلغاء اعتماد) )?الأصول الثابتة$/, "$1سجل الأصول الثابتة")
 
 export const transactionActionsFor = (family: TransactionFamily): TransactionAction[] =>
   TRANSACTION_FAMILY_ACTIONS[family] ?? (Object.keys(TRANSACTION_ACTION_LABELS) as TransactionAction[])
@@ -603,6 +625,14 @@ export function legacyTransactionPermissionName(family: TransactionFamily, actio
   return action === "view" ? `عرض ${TRANSACTION_FAMILIES[family]}` : null
 }
 
+/** صلاحيات صفحات الأصول الثابتة المستقلة ← الإجراء الذي كان يحكمها في fixed_asset (نقل المنح مرة واحدة، lib/permissions.ts) */
+export const FIXED_ASSET_PAGE_GRANTS: { from: string; to: string }[] = (Object.keys(TRANSACTION_FAMILIES) as TransactionFamily[])
+  .filter((family) => family.startsWith("fixed_asset_"))
+  .flatMap((family) => transactionActionsFor(family).map((action) => {
+    const former: TransactionAction = action === "access" || action === "view" || action === "post" ? action : family === "fixed_asset_count" && action === "create" ? "create" : "update"
+    return { from: transactionPermissionName("fixed_asset", former), to: transactionPermissionName(family, action) }
+  }))
+
 // شاشات القائمة (section بـapp/page.tsx) لكل نوع حركة — لصلاحية "الدخول لشاشة"
 export const TRANSACTION_SECTIONS: Record<string, TransactionFamily> = {
   "sales-orders": "sales_order",
@@ -644,15 +674,15 @@ export const TRANSACTION_SECTIONS: Record<string, TransactionFamily> = {
   "journal-vouchers": "journal",
   "credit-notes": "credit_note",
   "debit-notes": "debit_note",
-  "fixed-assets": "fixed_asset",
+  "fixed-assets": "fixed_asset_dashboard",
   "fixed-assets-register": "fixed_asset",
-  "fixed-assets-transactions": "fixed_asset",
-  "fixed-assets-depreciation": "fixed_asset",
-  "fixed-assets-counts": "fixed_asset",
-  "fixed-assets-maintenance": "fixed_asset",
-  "fixed-assets-reports": "fixed_asset",
-  "fixed-assets-categories": "fixed_asset",
-  "fixed-assets-locations": "fixed_asset",
+  "fixed-assets-transactions": "fixed_asset_transaction",
+  "fixed-assets-depreciation": "fixed_asset_depreciation",
+  "fixed-assets-counts": "fixed_asset_count",
+  "fixed-assets-maintenance": "fixed_asset_maintenance",
+  "fixed-assets-reports": "fixed_asset_report",
+  "fixed-assets-categories": "fixed_asset_category",
+  "fixed-assets-locations": "fixed_asset_location",
   "bank-reconciliation": "bank_reconciliation",
   promotions: "promotion",
   "aid-program": "aid_program",

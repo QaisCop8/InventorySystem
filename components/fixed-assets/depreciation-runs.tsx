@@ -2,6 +2,7 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import { useEffect, useMemo, useState } from "react"
+import { useTransactionPermission } from "@/components/auth/transaction-access-gate"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -22,6 +23,7 @@ export function DepreciationRuns({ lookups, onChanged, refreshKey = 0 }: { refre
   const [success, setSuccess] = useState("")
   const [reverseRun, setReverseRun] = useState<Row | null>(null)
   const [detail, setDetail] = useState<{ run: Row; lines: Row[] } | null>(null)
+  const posts = useTransactionPermission()("fixed_asset_depreciation", "post", true)
   const branchIds = useMemo(() => lookups.branches.filter(row => row.current).map(row => Number(row.id)), [lookups.branches])
 
   const loadRuns = async () => {
@@ -121,7 +123,7 @@ export function DepreciationRuns({ lookups, onChanged, refreshKey = 0 }: { refre
 
     {preview && <SectionCard title={tr("مراجعة قبل الاعتماد")} actions={<>
       <CsvButton onClick={() => exportCsv(`depreciation-${period}`, previewColumns, preview)} disabled={!preview.length} />
-      <Button className="bg-teal-600 hover:bg-teal-700" onClick={() => void post()} disabled={busy !== "" || !preview.length}>{busy === "post" ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Send className="me-2 h-4 w-4" />}{tr("اعتماد وإنشاء القيد")}</Button>
+      {posts && <Button className="bg-teal-600 hover:bg-teal-700" onClick={() => void post()} disabled={busy !== "" || !preview.length}>{busy === "post" ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Send className="me-2 h-4 w-4" />}{tr("اعتماد وإنشاء القيد")}</Button>}
     </>}>
       <div className="mb-3 grid gap-3 sm:grid-cols-3">
         <Stat label={tr("إجمالي الإهلاك")} value={money(total)} tone="teal" />
@@ -141,7 +143,7 @@ export function DepreciationRuns({ lookups, onChanged, refreshKey = 0 }: { refre
         { key: "status", label: tr("الحالة"), render: row => <StatusBadge status={row.status} /> },
         { key: "journal_codes", label: tr("القيود"), render: row => (row.journal_codes ?? []).join("، ") },
         { key: "reversal_codes", label: tr("قيود العكس"), render: row => (row.reversal_codes ?? []).join("، ") },
-        { key: "actions", label: "", render: row => row.status === "POSTED" ? <Button size="sm" variant="ghost" className="text-rose-600" disabled={busy !== ""} onClick={event => { event.stopPropagation(); setReverseRun(row) }}><RotateCcw className="me-1 h-4 w-4" />{tr("عكس")}</Button> : null },
+        { key: "actions", label: "", render: row => row.status === "POSTED" && posts ? <Button size="sm" variant="ghost" className="text-rose-600" disabled={busy !== ""} onClick={event => { event.stopPropagation(); setReverseRun(row) }}><RotateCcw className="me-1 h-4 w-4" />{tr("عكس")}</Button> : null },
       ]} empty={tr("لم يتم اعتماد أي إهلاك بعد")} />
     </SectionCard>
 

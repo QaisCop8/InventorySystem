@@ -3,6 +3,7 @@
 import { tr, appDir } from "@/lib/i18n"
 import { useMemo, useState } from "react"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { useTransactionPermission } from "@/components/auth/transaction-access-gate"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
@@ -45,6 +46,10 @@ function EditDialog({ title, open, saving, error, onClose, onSave, children }: {
 }
 
 export function CategoriesSetup({ lookups, onChanged }: { lookups: Lookups; onChanged: (message: string) => void }) {
+  const can = useTransactionPermission()
+  const creates = can("fixed_asset_category", "create", true)
+  const updates = can("fixed_asset_category", "update", true)
+  const deletes = can("fixed_asset_category", "delete", true)
   const [form, setForm] = useState<Row | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
@@ -75,9 +80,9 @@ export function CategoriesSetup({ lookups, onChanged }: { lookups: Lookups; onCh
     catch (reason) { setError(reason instanceof Error ? reason.message : tr("تعذر الحذف")) }
   }
 
-  return <SectionCard title={tr("تصنيفات الأصول والربط المحاسبي")} icon={<FolderTree className="h-4 w-4" />} actions={<Button size="sm" onClick={() => { setError(""); setForm(blankCategory()) }}><Plus className="me-1 h-4 w-4" />{tr("تصنيف جديد")}</Button>}>
+  return <SectionCard title={tr("تصنيفات الأصول والربط المحاسبي")} icon={<FolderTree className="h-4 w-4" />} actions={creates ? <Button size="sm" onClick={() => { setError(""); setForm(blankCategory()) }}><Plus className="me-1 h-4 w-4" />{tr("تصنيف جديد")}</Button> : null}>
     {error && !form && <Alert variant="destructive" className="mb-3 border-rose-200 bg-rose-50 text-rose-700"><AlertDescription>{error}</AlertDescription></Alert>}
-    <DataTable rows={lookups.categories} footer={false} onRowClick={row => { setError(""); setForm({ ...row }) }} columns={[
+    <DataTable rows={lookups.categories} footer={false} onRowClick={updates ? row => { setError(""); setForm({ ...row }) } : undefined} columns={[
       { key: "code", label: tr("الرمز") },
       { key: "name", label: tr("التصنيف") },
       { key: "parent_name", label: tr("التصنيف الأب") },
@@ -88,8 +93,8 @@ export function CategoriesSetup({ lookups, onChanged }: { lookups: Lookups; onCh
       { key: "asset_count", label: tr("الأصول") },
       { key: "status", label: tr("الحالة"), render: row => Number(row.status) === 1 ? "فعّال" : "موقوف" },
       { key: "actions", label: "", render: row => <span className="flex gap-1">
-        <Button size="icon" variant="ghost" aria-label={tr("تعديل")} onClick={event => { event.stopPropagation(); setError(""); setForm({ ...row }) }}><Pencil className="h-4 w-4" /></Button>
-        <Button size="icon" variant="ghost" aria-label={tr("حذف")} className="text-rose-600" onClick={event => { event.stopPropagation(); setRemove(row) }}><Trash2 className="h-4 w-4" /></Button>
+        {updates && <Button size="icon" variant="ghost" aria-label={tr("تعديل")} onClick={event => { event.stopPropagation(); setError(""); setForm({ ...row }) }}><Pencil className="h-4 w-4" /></Button>}
+        {deletes && <Button size="icon" variant="ghost" aria-label={tr("حذف")} className="text-rose-600" onClick={event => { event.stopPropagation(); setRemove(row) }}><Trash2 className="h-4 w-4" /></Button>}
       </span> },
     ]} empty={tr("ابدأ بتعريف تصنيفات مثل: مركبات، مبانٍ، أثاث، حواسيب، آلات، أراضٍ")} />
 
@@ -121,6 +126,10 @@ export function CategoriesSetup({ lookups, onChanged }: { lookups: Lookups; onCh
 }
 
 export function LocationsSetup({ lookups, onChanged }: { lookups: Lookups; onChanged: (message: string) => void }) {
+  const can = useTransactionPermission()
+  const creates = can("fixed_asset_location", "create", true)
+  const updates = can("fixed_asset_location", "update", true)
+  const deletes = can("fixed_asset_location", "delete", true)
   const [form, setForm] = useState<Row | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
@@ -165,15 +174,15 @@ export function LocationsSetup({ lookups, onChanged }: { lookups: Lookups; onCha
     catch (reason) { setError(reason instanceof Error ? reason.message : tr("تعذر الحذف")) }
   }
 
-  return <SectionCard title={tr("المواقع (هرمية)")} icon={<MapPin className="h-4 w-4" />} actions={<Button size="sm" onClick={() => { setError(""); setForm(blankLocation()) }}><Plus className="me-1 h-4 w-4" />{tr("موقع جديد")}</Button>}>
+  return <SectionCard title={tr("المواقع (هرمية)")} icon={<MapPin className="h-4 w-4" />} actions={creates ? <Button size="sm" onClick={() => { setError(""); setForm(blankLocation()) }}><Plus className="me-1 h-4 w-4" />{tr("موقع جديد")}</Button> : null}>
     {error && !form && <Alert variant="destructive" className="mb-3 border-rose-200 bg-rose-50 text-rose-700"><AlertDescription>{error}</AlertDescription></Alert>}
-    <DataTable rows={tree} footer={false} onRowClick={row => { setError(""); setForm({ ...row }) }} columns={[
+    <DataTable rows={tree} footer={false} onRowClick={updates ? row => { setError(""); setForm({ ...row }) } : undefined} columns={[
       { key: "name", label: tr("الموقع"), render: row => <span style={{ paddingInlineStart: `${row.depth * 20}px` }} className="flex items-center gap-1.5">{row.depth > 0 && <span className="text-slate-300">└</span>}<b>{row.name}</b><small className="text-slate-400">{row.code}</small></span> },
       { key: "type", label: tr("النوع"), render: row => (LOCATION_TYPES as Row)[row.type] ?? row.type },
       { key: "branch", label: tr("الفرع"), render: row => lookups.branches.find(branch => Number(branch.id) === Number(row.branch_id))?.name ?? "—" },
       { key: "asset_count", label: tr("الأصول") },
       { key: "status", label: tr("الحالة"), render: row => Number(row.status) === 1 ? "فعّال" : "موقوف" },
-      { key: "actions", label: "", render: row => <Button size="icon" variant="ghost" aria-label={tr("حذف")} className="text-rose-600" onClick={event => { event.stopPropagation(); setRemove(row) }}><Trash2 className="h-4 w-4" /></Button> },
+      { key: "actions", label: "", render: row => deletes ? <Button size="icon" variant="ghost" aria-label={tr("حذف")} className="text-rose-600" onClick={event => { event.stopPropagation(); setRemove(row) }}><Trash2 className="h-4 w-4" /></Button> : null },
     ]} empty={tr("لا توجد مواقع بعد")} />
 
     <EditDialog title={form?.id ? tr("تعديل الموقع {0}", form.name) : tr("موقع جديد")} open={form !== null} saving={saving} error={error} onClose={() => setForm(null)} onSave={() => void save()}>

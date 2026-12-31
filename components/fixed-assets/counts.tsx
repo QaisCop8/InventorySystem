@@ -2,6 +2,7 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import { useEffect, useMemo, useRef, useState } from "react"
+import { useTransactionPermission } from "@/components/auth/transaction-access-gate"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
@@ -19,7 +20,8 @@ const isMoved = (row: Row) => row.result === "FOUND" && Number(row.found_locatio
 const TONES: Record<string, string> = { PENDING: "bg-slate-100 text-slate-600", FOUND: "bg-emerald-100 text-emerald-700", MISSING: "bg-rose-100 text-rose-700" }
 const Badge = ({ value }: { value: string }) => <span className={cn("inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold", TONES[value])}>{resultLabel(value)}</span>
 
-export function AssetCounts({ lookups, onOpenAsset, onChanged, refreshKey = 0 }: { refreshKey?: number; lookups: Lookups; onOpenAsset: (id: number) => void; onChanged: (message: string) => void }) {
+export function AssetCounts({ lookups, onOpenAsset, onChanged, refreshKey = 0 }: { refreshKey?: number; lookups: Lookups; onOpenAsset?: (id: number) => void; onChanged: (message: string) => void }) {
+  const creates = useTransactionPermission()("fixed_asset_count", "create", true)
   const [counts, setCounts] = useState<Row[]>([])
   const [form, setForm] = useState<Row | null>(null)
   const [openId, setOpenId] = useState<number | null>(null)
@@ -47,7 +49,7 @@ export function AssetCounts({ lookups, onOpenAsset, onChanged, refreshKey = 0 }:
   if (current) return <CountSheet count={current} lookups={lookups} onBack={() => { setOpenId(null); void load() }} onOpenAsset={onOpenAsset} onClosed={message => { void load(); onChanged(message) }} />
 
   return <SectionCard title={tr("جرد الأصول الثابتة")} icon={<ClipboardCheck className="h-4 w-4" />}
-    actions={<Button size="sm" onClick={() => { setError(""); setForm({ count_date: today(), branch_id: lookups.branches.find(row => row.current)?.id ?? lookups.branches[0]?.id, location_id: null, category_id: null, notes: "" }) }}><Plus className="me-1 h-4 w-4" />{tr("جرد جديد")}</Button>}>
+    actions={creates ? <Button size="sm" onClick={() => { setError(""); setForm({ count_date: today(), branch_id: lookups.branches.find(row => row.current)?.id ?? lookups.branches[0]?.id, location_id: null, category_id: null, notes: "" }) }}><Plus className="me-1 h-4 w-4" />{tr("جرد جديد")}</Button> : null}>
     <p className="mb-3 text-xs text-slate-500">{tr("امسح باركود كل أصل في موقعه، ثم أغلق الجرد ليظهر المفقود وما وُجد في غير موقعه.")}</p>
     {error && !form && <Alert variant="destructive" className="mb-3 border-rose-200 bg-rose-50 text-rose-700"><AlertDescription>{error}</AlertDescription></Alert>}
     <DataTable rows={counts} footer={false} onRowClick={row => setOpenId(Number(row.id))} empty={tr("لا يوجد جرد سابق")} columns={[
@@ -82,7 +84,7 @@ export function AssetCounts({ lookups, onOpenAsset, onChanged, refreshKey = 0 }:
   </SectionCard>
 }
 
-function CountSheet({ count, lookups, onBack, onOpenAsset, onClosed }: { count: Row; lookups: Lookups; onBack: () => void; onOpenAsset: (id: number) => void; onClosed: (message: string) => void }) {
+function CountSheet({ count, lookups, onBack, onOpenAsset, onClosed }: { count: Row; lookups: Lookups; onBack: () => void; onOpenAsset?: (id: number) => void; onClosed: (message: string) => void }) {
   const [lines, setLines] = useState<Row[] | null>(null)
   const [code, setCode] = useState("")
   const [location, setLocation] = useState<number | null>(count.location_id ? Number(count.location_id) : null)
@@ -90,9 +92,12 @@ function CountSheet({ count, lookups, onBack, onOpenAsset, onClosed }: { count: 
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ tone: "ok" | "warn" | "error"; text: string } | null>(null)
   const [confirm, setConfirm] = useState<"close" | "delete" | null>(null)
+  const can = useTransactionPermission()
+  const movesAssets = can("fixed_asset", "update", true)
   const [applyLocations, setApplyLocations] = useState(true)
   const input = useRef<HTMLInputElement | null>(null)
-  const open = count.status === "OPEN"
+  const isOpen = count.status === "OPEN"
+  const open = isOpen && can("fixed_asset_count", "update", true)
   const url = `/api/fixed-assets/counts/${count.id}`
 
   const load = async () => {
@@ -135,7 +140,7 @@ function CountSheet({ count, lookups, onBack, onOpenAsset, onClosed }: { count: 
     setBusy(true)
     try {
       if (kind === "delete") { await api(url, { method: "DELETE" }); onBack(); return }
-      const result = await api<Row>(url, { method: "POST", json: { action: "close", apply_locations: applyLocations } })
+      const result = await api<Row>(url, { method: "POST", json: { action: "close", apply_locations: applyLocations && movesAssets } })
       const done = tr("أُغلق الجرد: {0} مفقود، {1} نُقل إلى موقعه الجديد", result.missing, result.moved)
       setMessage({ tone: result.missing ? "warn" : "ok", text: done })
       onClosed(done)
@@ -151,7 +156,7 @@ function CountSheet({ count, lookups, onBack, onOpenAsset, onClosed }: { count: 
   }), [lines])
   const shown = all.filter(row => !filter || (filter === "MOVED" ? isMoved(row) : filter === "EXTRA" ? row.is_extra : row.result === filter))
   const columns: Column[] = [
-    { key: "asset_no", label: tr("رقم الأصل"), render: row => <button type="button" className="font-mono font-bold text-emerald-800 hover:underline dark:text-emerald-300" onClick={() => onOpenAsset(Number(row.asset_id))}>{row.asset_no}</button>, csv: row => row.asset_no },
+    { key: "asset_no", label: tr("رقم الأصل"), render: row => onOpenAsset ? <button type="button" className="font-mono font-bold text-emerald-800 hover:underline dark:text-emerald-300" onClick={() => onOpenAsset(Number(row.asset_id))}>{row.asset_no}</button> : <b className="font-mono">{row.asset_no}</b>, csv: row => row.asset_no },
     { key: "asset_name", label: tr("الأصل") }, { key: "category_name", label: tr("التصنيف") },
     { key: "expected_location", label: tr("الموقع المسجل") },
     { key: "found_location", label: tr("وُجد في"), render: row => <span className={isMoved(row) ? "font-bold text-amber-700" : ""}>{row.found_location ?? ""}</span>, csv: row => row.found_location },
@@ -169,8 +174,8 @@ function CountSheet({ count, lookups, onBack, onOpenAsset, onClosed }: { count: 
     <SectionCard title={`${count.count_no} · ${count.branch_name ?? ""}`} icon={<ClipboardCheck className="h-4 w-4" />} actions={<>
       <Button size="sm" variant="outline" onClick={onBack}><ArrowRight className={cn("me-1 h-4 w-4", appDir() === "ltr" && "rotate-180")} />{tr("رجوع")}</Button>
       <CsvButton disabled={!all.length} onClick={() => exportCsv(String(count.count_no), columns.filter(column => column.key !== "actions"), shown)} />
-      {open && <><Button size="sm" variant="outline" className="text-rose-700" onClick={() => setConfirm("delete")}><Trash2 className="me-1 h-4 w-4" />{tr("حذف")}</Button>
-        <Button size="sm" onClick={() => setConfirm("close")}><Lock className="me-1 h-4 w-4" />{tr("إغلاق الجرد")}</Button></>}
+      {isOpen && can("fixed_asset_count", "delete", true) && <Button size="sm" variant="outline" className="text-rose-700" onClick={() => setConfirm("delete")}><Trash2 className="me-1 h-4 w-4" />{tr("حذف")}</Button>}
+      {open && <Button size="sm" onClick={() => setConfirm("close")}><Lock className="me-1 h-4 w-4" />{tr("إغلاق الجرد")}</Button>}
     </>}>
       {open && <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
         <Field label={tr("الموقع الذي تجرده الآن")} htmlFor="fa-scan-loc" hint={tr("فارغ = يُعتبر الأصل في موقعه المسجل")}><Select id="fa-scan-loc" value={location} clearable options={toOptions(lookups.locations)} onChange={value => setLocation(value)} /></Field>
@@ -189,13 +194,13 @@ function CountSheet({ count, lookups, onBack, onOpenAsset, onClosed }: { count: 
     <SectionCard title={tr("أصول الجرد")} actions={<div className="fa-field w-52"><Select id="fa-count-filter" value={filter} clearable placeholder={tr("الكل")} onChange={value => setFilter(value)}
       options={[...recordOptions(COUNT_RESULTS), { value: "MOVED", label: tr("في موقع آخر") }, { value: "EXTRA", label: tr("خارج النطاق") }]} /></div>}>
       <DataTable rows={shown} columns={columns} empty={lines ? tr("لا توجد أصول بهذه النتيجة") : tr("جاري التحميل…")} />
-      {!open && totals.missing > 0 && <p className="mt-3 text-xs text-slate-500">{tr("الأصل المفقود يبقى في الدفاتر حتى تستبعده من بطاقته بنوع «فقدان».")}</p>}
+      {!isOpen && totals.missing > 0 && <p className="mt-3 text-xs text-slate-500">{tr("الأصل المفقود يبقى في الدفاتر حتى تستبعده من بطاقته بنوع «فقدان».")}</p>}
     </SectionCard>
     <Dialog open={confirm !== null} onOpenChange={next => { if (!next && !busy) setConfirm(null) }}>
       <DialogContent dir={appDir()} className="w-[94vw] max-w-lg">
         <DialogHeader><DialogTitle>{confirm === "delete" ? tr("حذف الجرد {0}؟", count.count_no) : tr("إغلاق الجرد {0}؟", count.count_no)}</DialogTitle>
           <DialogDescription>{confirm === "delete" ? tr("يُحذف الجرد وما فُحص فيه، ولا تتأثر الأصول.") : totals.pending ? tr("{0} أصل لم يُفحص وسيُسجَّل مفقوداً. لا يمكن فتح الجرد بعد إغلاقه.", totals.pending) : tr("لا يمكن فتح الجرد بعد إغلاقه.")}</DialogDescription></DialogHeader>
-        {confirm === "close" && totals.moved > 0 && <label className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm"><b>{tr("تحديث موقع {0} أصل حسب الجرد", totals.moved)}</b><Switch checked={applyLocations} onCheckedChange={setApplyLocations} /></label>}
+        {confirm === "close" && totals.moved > 0 && movesAssets && <label className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm"><b>{tr("تحديث موقع {0} أصل حسب الجرد", totals.moved)}</b><Switch checked={applyLocations} onCheckedChange={setApplyLocations} /></label>}
         <DialogFooter className="gap-2"><Button variant="outline" disabled={busy} onClick={() => setConfirm(null)}>{tr("إلغاء")}</Button>
           <Button className={confirm === "delete" ? "bg-rose-600 hover:bg-rose-700" : ""} disabled={busy} onClick={() => void finish()}>{busy && <Loader2 className="me-2 h-4 w-4 animate-spin" />}{confirm === "delete" ? tr("حذف") : tr("إغلاق الجرد")}</Button></DialogFooter>
       </DialogContent>

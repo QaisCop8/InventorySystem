@@ -1,0 +1,8 @@
+Approve and reverse asset depreciation
+Check assets in a count and close it
+Edit and complete asset maintenance
+Unable to save the category
+Unable to edit the category
+Unable to load depreciation details
+Unable to load depreciation data
+Unable to approve depreciation

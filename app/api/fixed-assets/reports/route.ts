@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server"
+import type { TransactionFamily } from "@/lib/transaction-permissions"
 import { localIsoDate } from "@/lib/local-date"
 import { handleFixedAssets } from "@/lib/fixed-assets/api"
 import { isPeriod, periodOf } from "@/lib/fixed-assets/depreciation"
@@ -13,6 +14,9 @@ const optionalId = (value: string | null) => (Number(value) > 0 ? Number(value) 
 
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams
+  const type = params.get("type")
+  const families: TransactionFamily[] = type === "dashboard" ? ["fixed_asset_dashboard"]
+    : type === "transactions" ? ["fixed_asset_transaction"] : ["fixed_asset_report"]
   return handleFixedAssets(request, "view", async ({ branchIds }) => {
     const requestedBranch = optionalId(params.get("branch_id"))
     const scope = requestedBranch ? branchIds.filter(id => id === requestedBranch) : branchIds
@@ -29,7 +33,7 @@ export async function GET(request: NextRequest) {
     const to = dateOnly(params.get("to")) ?? today()
     if (from > to) throw new FixedAssetError("تاريخ البداية بعد تاريخ النهاية")
 
-    switch (params.get("type")) {
+    switch (type) {
       case "dashboard": {
         const period = isPeriod(params.get("period")) ? String(params.get("period")) : periodOf(today())
         return dashboard(scope, period)
@@ -51,5 +55,5 @@ export async function GET(request: NextRequest) {
       case "reconciliation": return { rows: await reconciliation(asOf, scope) }
       default: throw new FixedAssetError("نوع التقرير غير معروف")
     }
-  }, { fallback: "تعذر إعداد التقرير" })
+  }, { families, fallback: "تعذر إعداد التقرير" })
 }

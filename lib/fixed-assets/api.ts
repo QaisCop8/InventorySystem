@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 import sql, { withTenantTransaction } from "@/lib/database"
 import { AutoJournalError } from "@/lib/auto-journals"
-import { authorizeTransaction, type TransactionAction } from "@/lib/transaction-permissions"
+import { authorizeTransaction, type TransactionAction, type TransactionFamily } from "@/lib/transaction-permissions"
 import { ensureAutoJournalSchema } from "@/app/api/auto-journals/_lib"
 import { ensureFixedAssetSchema } from "./schema"
 import { FixedAssetError } from "./service"
@@ -11,8 +11,15 @@ export type FixedAssetAuth = { userId: string; branchId: number; branchIds: numb
 // view → every branch the user may query; other actions → the requested branch (or default).
 // "post" additionally requires the journal create+post permissions, because those operations
 // generate posted journal vouchers through lib/auto-journals.
-export async function authorizeFixedAssets(request: NextRequest, action: TransactionAction, branchValue?: unknown) {
-  const result = await authorizeTransaction(request, "fixed_asset", action, action === "view" ? branchValue ?? null : branchValue)
+// families: صلاحية الصفحة صاحبة الطلب؛ عند تعدد الصفحات على نفس البيانات تكفي إحداها.
+export async function authorizeFixedAssets(request: NextRequest, action: TransactionAction, branchValue?: unknown, families: TransactionFamily[] = ["fixed_asset"]) {
+  const branch = action === "view" ? branchValue ?? null : branchValue
+  let result = await authorizeTransaction(request, families[0], action, branch)
+  for (const family of families.slice(1)) {
+    if (result.ok) break
+    const other = await authorizeTransaction(request, family, action, branch)
+    if (other.ok) result = other
+  }
   if (!result.ok) return result
   if (action === "post") {
     for (const journalAction of ["create", "post"] as const) {
@@ -27,13 +34,13 @@ export async function handleFixedAssets<T>(
   request: NextRequest,
   action: TransactionAction,
   run: (auth: FixedAssetAuth) => Promise<T | NextResponse>,
-  options: { branch?: () => Promise<unknown> | unknown; fallback?: string } = {},
+  options: { branch?: () => Promise<unknown> | unknown; fallback?: string; families?: TransactionFamily[] } = {},
 ) {
   try {
     await ensureAutoJournalSchema()
     await ensureFixedAssetSchema()
     return await withTenantTransaction(async () => {
-      const auth = await authorizeFixedAssets(request, action, options.branch ? await options.branch() : undefined)
+      const auth = await authorizeFixedAssets(request, action, options.branch ? await options.branch() : undefined, options.families)
       if (!auth.ok) return auth.response
       const result = await run({ userId: auth.userId, branchId: auth.branchId, branchIds: auth.branchIds })
       return result instanceof NextResponse ? result : NextResponse.json(result)

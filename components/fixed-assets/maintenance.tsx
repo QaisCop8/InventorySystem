@@ -2,6 +2,7 @@
 
 import { tr, appDir } from "@/lib/i18n"
 import { useEffect, useState } from "react"
+import { useTransactionPermission } from "@/components/auth/transaction-access-gate"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -21,6 +22,9 @@ export function MaintenancePanel({ assetId, assets = [], readOnly, refreshKey = 
   const [error, setError] = useState("")
   const set = (patch: Row) => setForm(current => ({ ...current, ...patch }))
   const single = Boolean(assetId)
+  const can = useTransactionPermission()
+  const creates = !readOnly && can("fixed_asset_maintenance", "create", true)
+  const updates = !readOnly && can("fixed_asset_maintenance", "update", true)
 
   const load = async () => {
     try { setData(await api(`/api/fixed-assets/maintenance${assetId ? `?asset_id=${assetId}` : ""}`)) }
@@ -53,7 +57,7 @@ export function MaintenancePanel({ assetId, assets = [], readOnly, refreshKey = 
   const plan = form?.mode === "plan"
   return <div className="space-y-4">
     {error && !form && <Alert variant="destructive" className="border-rose-200 bg-rose-50 text-rose-700"><AlertDescription>{error}</AlertDescription></Alert>}
-    <SectionCard title={tr("مواعيد الصيانة")} icon={<CalendarClock className="h-4 w-4" />} actions={readOnly ? null : <>
+    <SectionCard title={tr("مواعيد الصيانة")} icon={<CalendarClock className="h-4 w-4" />} actions={!creates ? null : <>
       <Button size="sm" variant="outline" onClick={() => newLog()}><Wrench className="me-1 h-4 w-4" />{tr("تسجيل صيانة")}</Button>
       <Button size="sm" onClick={newPlan}><Plus className="me-1 h-4 w-4" />{tr("موعد جديد")}</Button>
     </>}>
@@ -65,7 +69,7 @@ export function MaintenancePanel({ assetId, assets = [], readOnly, refreshKey = 
         { key: "every_months", label: tr("التكرار"), render: row => row.every_months ? tr("كل {0} شهر", row.every_months) : tr("مرة واحدة") },
         { key: "last_done_date", label: tr("آخر تنفيذ"), render: row => day(row.last_done_date) },
         { key: "vendor", label: tr("الجهة المنفذة") },
-        ...(readOnly ? [] : [{ key: "actions", label: "", render: (row: Row) => <span className="flex gap-1">
+        ...(!updates ? [] : [{ key: "actions", label: "", render: (row: Row) => <span className="flex gap-1">
           {row.is_active && <Button size="sm" variant="outline" onClick={() => newLog(row)}><Check className="me-1 h-4 w-4" />{tr("تم التنفيذ")}</Button>}
           <Button size="icon" variant="ghost" aria-label={tr("تعديل")} onClick={() => { setError(""); setForm({ ...row, mode: "plan", next_due_date: day(row.next_due_date), is_active: true }) }}><Pencil className="h-4 w-4" /></Button>
         </span> }]),
@@ -102,7 +106,7 @@ export function MaintenancePanel({ assetId, assets = [], readOnly, refreshKey = 
           <Field label={plan ? tr("ملاحظات") : tr("التفاصيل")} htmlFor="fa-mt-notes" className="sm:col-span-2"><Textarea id="fa-mt-notes" rows={2} value={(plan ? form.notes : form.description) ?? ""} onChange={event => set(plan ? { notes: event.target.value } : { description: event.target.value })} /></Field>
         </div>}
         <DialogFooter className="gap-2">
-          {plan && form?.id && <Button variant="outline" className="text-rose-700 sm:me-auto" disabled={busy} onClick={() => void remove()}><Trash2 className="me-1 h-4 w-4" />{tr("حذف الموعد")}</Button>}
+          {plan && form?.id && can("fixed_asset_maintenance", "delete", true) && <Button variant="outline" className="text-rose-700 sm:me-auto" disabled={busy} onClick={() => void remove()}><Trash2 className="me-1 h-4 w-4" />{tr("حذف الموعد")}</Button>}
           <Button variant="outline" disabled={busy} onClick={() => setForm(null)}>{tr("إلغاء")}</Button>
           <Button disabled={busy} onClick={() => void save()}>{busy && <Loader2 className="me-2 h-4 w-4 animate-spin" />}{tr("حفظ")}</Button>
         </DialogFooter>

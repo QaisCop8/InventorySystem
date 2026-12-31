@@ -3,6 +3,7 @@
 import { tr, appDir } from "@/lib/i18n"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useWorkspaceTabActive } from "@/contexts/workspace-tab-context"
+import { useTransactionPermission } from "@/components/auth/transaction-access-gate"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -28,7 +29,7 @@ import {
 
 type View = "dashboard" | "assets" | "transactions" | "depreciation" | "counts" | "maintenance" | "reports" | "categories" | "locations"
 
-// كل شاشة صفحة مستقلة في القائمة (components/sidebar.tsx وapp/page.tsx) وكلها بصلاحية fixed_asset
+// كل شاشة صفحة مستقلة في القائمة (components/sidebar.tsx وapp/page.tsx) ولكل صفحة صلاحيتها (TRANSACTION_SECTIONS)
 const PAGES: Record<View, { section: string; title: string; hint: string; icon: JSX.Element }> = {
   dashboard: { section: "fixed-assets", title: tr("لوحة معلومات الأصول"), hint: tr("التكلفة والإهلاك والقيمة الدفترية وما يحتاج متابعة"), icon: <LayoutDashboard className="h-6 w-6" /> },
   assets: { section: "fixed-assets-register", title: tr("سجل الأصول الثابتة"), hint: tr("كل الأصول وبطاقاتها: الإضافة والبيع والنقل وإعادة التقييم"), icon: <Boxes className="h-6 w-6" /> },
@@ -44,6 +45,9 @@ const openView = (view: View) => window.dispatchEvent(new CustomEvent("OPEN_SECT
 
 export default function FixedAssetsModule({ view = "dashboard" }: { view?: View }) {
   const { toast } = useToast()
+  const can = useTransactionPermission()
+  const seesRegister = can("fixed_asset", "view", true)
+  const addsAssets = can("fixed_asset", "create", true)
   const [assets, setAssets] = useState<Row[]>([])
   const [lookups, setLookups] = useState<Lookups>(emptyLookups)
   const [loading, setLoading] = useState(true)
@@ -60,7 +64,7 @@ export default function FixedAssetsModule({ view = "dashboard" }: { view?: View 
     busy.current = true
     setError("")
     try {
-      const data = await api<{ assets: Row[]; lookups: Lookups }>("/api/fixed-assets?lookups=1")
+      const data = await api<{ assets: Row[]; lookups: Lookups }>(`/api/fixed-assets?lookups=1&page=${view}`)
       setAssets(data.assets)
       setLookups(data.lookups)
     } catch (reason) {
@@ -69,7 +73,7 @@ export default function FixedAssetsModule({ view = "dashboard" }: { view?: View 
       busy.current = false
       setLoading(false)
     }
-  }, [])
+  }, [view])
 
   useEffect(() => { void load() }, [load])
 
@@ -102,26 +106,26 @@ export default function FixedAssetsModule({ view = "dashboard" }: { view?: View 
       </div>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" className="border-white/25 bg-white/10 text-white hover:bg-white/20" onClick={() => { setLoading(true); setRefreshKey(value => value + 1); void load() }}><RefreshCw className="me-2 h-4 w-4" />{tr("تحديث")}</Button>
-        {view === "assets" && <>
+        {view === "assets" && addsAssets && <>
           <Button variant="outline" className="border-white/25 bg-white/10 text-white hover:bg-white/20" disabled={setupMissing} onClick={() => setInvoiceOpen(true)}><FileInput className="me-2 h-4 w-4" />{tr("من فاتورة مشتريات")}</Button>
           <Button variant="outline" className="border-white/25 bg-white/10 text-white hover:bg-white/20" disabled={setupMissing} onClick={() => setImportOpen(true)}><FileSpreadsheet className="me-2 h-4 w-4" />{tr("استيراد من Excel")}</Button>
         </>}
-        {(view === "assets" || view === "dashboard") && <Button className="bg-white font-bold text-emerald-700 hover:bg-emerald-50" disabled={setupMissing} onClick={() => openAsset(null)}><Plus className="me-2 h-4 w-4" />{tr("أصل جديد")}</Button>}
+        {(view === "assets" || (view === "dashboard" && seesRegister)) && addsAssets && <Button className="bg-white font-bold text-emerald-700 hover:bg-emerald-50" disabled={setupMissing} onClick={() => openAsset(null)}><Plus className="me-2 h-4 w-4" />{tr("أصل جديد")}</Button>}
       </div>
     </header>
 
     {error && <Alert variant="destructive" className="border-rose-200 bg-rose-50 text-rose-700"><AlertDescription>{error}</AlertDescription></Alert>}
     {setupMissing && view !== "categories" && <Alert className="border-amber-200 bg-amber-50 text-amber-800"><AlertDescription className="flex flex-wrap items-center justify-between gap-2">
       {tr("ابدأ بتعريف تصنيفات الأصول وربطها بالحسابات (حساب الأصل، الإهلاك المتراكم، مصروف الإهلاك).")}
-      <Button size="sm" onClick={() => openView("categories")}>{tr("تعريف التصنيفات")}</Button>
+      {can("fixed_asset_category", "access", true) && <Button size="sm" onClick={() => openView("categories")}>{tr("تعريف التصنيفات")}</Button>}
     </AlertDescription></Alert>}
 
     {loading ? <div className="grid h-64 place-items-center"><Loader2 className="h-8 w-8 animate-spin text-teal-600" /></div> : <>
-      {view === "dashboard" && <Dashboard refreshKey={refreshKey} onOpenAsset={openAsset} onNavigate={openView} />}
+      {view === "dashboard" && <Dashboard refreshKey={refreshKey} onOpenAsset={seesRegister ? openAsset : undefined} onNavigate={can("fixed_asset_depreciation", "access", true) ? openView : undefined} />}
       {view === "assets" && <AssetList assets={assets} lookups={lookups} onOpen={openAsset} />}
       {view === "transactions" && <TransactionLog lookups={lookups} refreshKey={refreshKey} />}
       {view === "depreciation" && <DepreciationRuns refreshKey={refreshKey} lookups={lookups} onChanged={message => changed(message)} />}
-      {view === "counts" && <AssetCounts refreshKey={refreshKey} lookups={lookups} onOpenAsset={openAsset} onChanged={message => changed(message)} />}
+      {view === "counts" && <AssetCounts refreshKey={refreshKey} lookups={lookups} onOpenAsset={seesRegister ? openAsset : undefined} onChanged={message => changed(message)} />}
       {view === "maintenance" && <MaintenancePanel refreshKey={refreshKey} assets={assets} />}
       {view === "reports" && <FixedAssetReports lookups={lookups} />}
       {view === "categories" && <CategoriesSetup lookups={lookups} onChanged={message => changed(message)} />}
@@ -144,7 +148,7 @@ const ALERT_LABELS: Record<string, string> = {
   LIFE_END: tr("قرب انتهاء العمر الإنتاجي"),
 }
 
-function Dashboard({ refreshKey, onOpenAsset, onNavigate }: { refreshKey: number; onOpenAsset: (id: number) => void; onNavigate: (view: View) => void }) {
+function Dashboard({ refreshKey, onOpenAsset, onNavigate }: { refreshKey: number; onOpenAsset?: (id: number) => void; onNavigate?: (view: View) => void }) {
   const [data, setData] = useState<Row | null>(null)
   const [error, setError] = useState("")
   useEffect(() => {
@@ -161,7 +165,7 @@ function Dashboard({ refreshKey, onOpenAsset, onNavigate }: { refreshKey: number
       <Stat label={tr("الإهلاك المتراكم")} value={money(totals.accumulated)} tone="amber" hint={n(totals.cost) ? tr("{0}% من التكلفة", ((n(totals.accumulated) / n(totals.cost)) * 100).toFixed(1)) : undefined} />
       <Stat label={tr("صافي القيمة الدفترية")} value={money(totals.net_book_value)} tone="teal" />
       <Stat label={tr("إهلاك غير معتمد حتى هذا الشهر")} value={money(pending.amount)} tone={n(pending.amount) ? "rose" : "sky"}
-        hint={n(pending.lines) ? <button type="button" className="font-bold text-rose-700 underline" onClick={() => onNavigate("depreciation")}>{pending.assets}{tr(" أصل منذ ")}{pending.first_period}{tr(" — تشغيل الإهلاك")}</button> : tr("لا يوجد إهلاك متأخر")} />
+        hint={n(pending.lines) ? onNavigate ? <button type="button" className="font-bold text-rose-700 underline" onClick={() => onNavigate("depreciation")}>{pending.assets}{tr(" أصل منذ ")}{pending.first_period}{tr(" — تشغيل الإهلاك")}</button> : <>{pending.assets}{tr(" أصل منذ ")}{pending.first_period}</> : tr("لا يوجد إهلاك متأخر")} />
     </div>
     <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
       {(["total", "active", "draft", "suspended", "fully_depreciated", "disposed"] as const).map(key => <div key={key} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-center dark:border-slate-800 dark:bg-slate-900">
@@ -170,7 +174,7 @@ function Dashboard({ refreshKey, onOpenAsset, onNavigate }: { refreshKey: number
       </div>)}
     </div>
     {(data.alerts ?? []).length > 0 && <SectionCard title={tr("يحتاج متابعة ({0})", data.alerts.length)} icon={<Wrench className="h-4 w-4" />}>
-      <DataTable rows={data.alerts.map((row: Row, index: number) => ({ ...row, id: index }))} footer={false} maxHeight="260px" onRowClick={row => onOpenAsset(Number(row.asset_id))} columns={[
+      <DataTable rows={data.alerts.map((row: Row, index: number) => ({ ...row, id: index }))} footer={false} maxHeight="260px" onRowClick={onOpenAsset ? row => onOpenAsset(Number(row.asset_id)) : undefined} columns={[
         { key: "due_date", label: tr("التاريخ"), render: row => <span className={day(row.due_date) < today() ? "font-bold text-rose-600" : ""}>{day(row.due_date)}</span> },
         { key: "kind", label: tr("التنبيه"), render: row => ALERT_LABELS[row.kind] ?? row.kind },
         { key: "asset_no", label: tr("الأصل"), render: row => <span>{row.asset_no} <small className="text-slate-500">{row.asset_name}</small></span> },

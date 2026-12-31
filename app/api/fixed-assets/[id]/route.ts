@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server"
-import { assetBranch, handleFixedAssets, routeId } from "@/lib/fixed-assets/api"
+import { assetBranch, authorizeFixedAssets, handleFixedAssets, routeId } from "@/lib/fixed-assets/api"
 import { assetCard } from "@/lib/fixed-assets/queries"
 import { deleteDraftAsset, updateAsset } from "@/lib/fixed-assets/service"
 
@@ -9,7 +9,9 @@ export async function GET(request: NextRequest, { params }: Context) {
   const id = routeId((await params).id)
   return handleFixedAssets(request, "view", async ({ branchIds }) => {
     const card = await assetCard(id, branchIds)
-    return card ?? NextResponse.json({ error: "الأصل غير موجود" }, { status: 404 })
+    if (!card) return NextResponse.json({ error: "الأصل غير موجود" }, { status: 404 })
+    const maintenance = await authorizeFixedAssets(request, "view", null, ["fixed_asset_maintenance"])
+    return maintenance.ok && maintenance.branchIds.includes(Number((card as any).branch_id)) ? card : { ...card, maintenance: null }
   }, { fallback: "تعذر تحميل بطاقة الأصل" })
 }
 

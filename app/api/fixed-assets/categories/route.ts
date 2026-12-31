@@ -1,7 +1,10 @@
 import type { NextRequest } from "next/server"
+import type { TransactionFamily } from "@/lib/transaction-permissions"
 import sql from "@/lib/database"
 import { handleFixedAssets } from "@/lib/fixed-assets/api"
 import { FixedAssetError } from "@/lib/fixed-assets/service"
+
+const families: TransactionFamily[] = ["fixed_asset_category"]
 
 const ACCOUNT_FIELDS = [
   "asset_account_id", "accumulated_depreciation_account_id", "depreciation_expense_account_id",
@@ -49,12 +52,12 @@ export async function GET(request: NextRequest) {
       SELECT c.*, (SELECT COUNT(*)::int FROM fa_assets_tbl a WHERE a.category_id = c.id) AS asset_count
       FROM fa_categories_tbl c ORDER BY c.code
     `,
-  }))
+  }), { families })
 }
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}))
-  return handleFixedAssets(request, "update", async () => {
+  return handleFixedAssets(request, "create", async () => {
     const p = await payload(body, null)
     const row = (await sql`
       INSERT INTO fa_categories_tbl (
@@ -71,7 +74,7 @@ export async function POST(request: NextRequest) {
       ) RETURNING id
     `)[0]
     return { id: Number(row.id) }
-  }, { fallback: "تعذر حفظ التصنيف" })
+  }, { families, fallback: "تعذر حفظ التصنيف" })
 }
 
 export async function PUT(request: NextRequest) {
@@ -106,17 +109,17 @@ export async function PUT(request: NextRequest) {
       WHERE id = ${id}
     `
     return { id }
-  }, { fallback: "تعذر تعديل التصنيف" })
+  }, { families, fallback: "تعذر تعديل التصنيف" })
 }
 
 export async function DELETE(request: NextRequest) {
   const id = Number(request.nextUrl.searchParams.get("id"))
-  return handleFixedAssets(request, "update", async () => {
+  return handleFixedAssets(request, "delete", async () => {
     const used = (await sql`
       SELECT (SELECT COUNT(*) FROM fa_assets_tbl WHERE category_id = ${id}) + (SELECT COUNT(*) FROM fa_categories_tbl WHERE parent_id = ${id}) AS count
     `)[0]
     if (Number(used.count) > 0) throw new FixedAssetError("التصنيف مستخدم في أصول أو تصنيفات فرعية — أوقفه بدلاً من حذفه")
     await sql`DELETE FROM fa_categories_tbl WHERE id = ${id}`
     return { success: true }
-  }, { fallback: "تعذر حذف التصنيف" })
+  }, { families, fallback: "تعذر حذف التصنيف" })
 }

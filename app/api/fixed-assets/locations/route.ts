@@ -1,8 +1,11 @@
 import type { NextRequest } from "next/server"
+import type { TransactionFamily } from "@/lib/transaction-permissions"
 import sql from "@/lib/database"
 import { handleFixedAssets } from "@/lib/fixed-assets/api"
 import { LOCATION_TYPES } from "@/lib/fixed-assets/constants"
 import { FixedAssetError } from "@/lib/fixed-assets/service"
+
+const families: TransactionFamily[] = ["fixed_asset_location"]
 
 async function payload(body: any, currentId: number | null) {
   const code = String(body.code ?? "").trim().slice(0, 30)
@@ -31,19 +34,19 @@ export async function GET(request: NextRequest) {
       SELECT l.*, (SELECT COUNT(*)::int FROM fa_assets_tbl a WHERE a.location_id = l.id) AS asset_count
       FROM fa_locations_tbl l ORDER BY l.code
     `,
-  }))
+  }), { families })
 }
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}))
-  return handleFixedAssets(request, "update", async () => {
+  return handleFixedAssets(request, "create", async () => {
     const p = await payload(body, null)
     const row = (await sql`
       INSERT INTO fa_locations_tbl (code, name, parent_id, type, branch_id, status)
       VALUES (${p.code}, ${p.name}, ${p.parentId}, ${p.type}, ${p.branchId}, ${p.status}) RETURNING id
     `)[0]
     return { id: Number(row.id) }
-  }, { fallback: "تعذر حفظ الموقع" })
+  }, { families, fallback: "تعذر حفظ الموقع" })
 }
 
 export async function PUT(request: NextRequest) {
@@ -57,12 +60,12 @@ export async function PUT(request: NextRequest) {
         branch_id = ${p.branchId}, status = ${p.status} WHERE id = ${id}
     `
     return { id }
-  }, { fallback: "تعذر تعديل الموقع" })
+  }, { families, fallback: "تعذر تعديل الموقع" })
 }
 
 export async function DELETE(request: NextRequest) {
   const id = Number(request.nextUrl.searchParams.get("id"))
-  return handleFixedAssets(request, "update", async () => {
+  return handleFixedAssets(request, "delete", async () => {
     const used = (await sql`
       SELECT (SELECT COUNT(*) FROM fa_assets_tbl WHERE location_id = ${id})
         + (SELECT COUNT(*) FROM fa_locations_tbl WHERE parent_id = ${id})
@@ -71,5 +74,5 @@ export async function DELETE(request: NextRequest) {
     if (Number(used.count) > 0) throw new FixedAssetError("الموقع مستخدم — أوقفه بدلاً من حذفه")
     await sql`DELETE FROM fa_locations_tbl WHERE id = ${id}`
     return { success: true }
-  }, { fallback: "تعذر حذف الموقع" })
+  }, { families, fallback: "تعذر حذف الموقع" })
 }

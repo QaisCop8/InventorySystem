@@ -36,6 +36,24 @@ export async function loadLookups(branchIds: number[]) {
   return { categories, locations, accounts, branches, costCenters, departments, currencies, employees }
 }
 
+type AssetLookups = Awaited<ReturnType<typeof loadLookups>>
+
+// ما تحتاجه كل صفحة من القوائم: الحسابات لصفحة التصنيفات، والموظفون (العهدة) للتقارير، والتصنيف باسمه فقط لغيرها
+export function lookupsFor(page: string, all: AssetLookups): AssetLookups {
+  const names = (all.categories as any[]).map(({ id, code, name, status }) => ({ id, code, name, status }))
+  const none: AssetLookups = { categories: names as any, locations: [], accounts: [], branches: [], costCenters: [], departments: [], currencies: [], employees: [] }
+  if (page === "categories") return { ...none, categories: all.categories, accounts: all.accounts }
+  if (page === "locations" || page === "counts") return { ...none, locations: all.locations, branches: all.branches }
+  if (page === "depreciation") return { ...none, branches: all.branches }
+  if (page === "reports") return { ...all, categories: names as any, accounts: [], currencies: [] }
+  return none
+}
+
+/** أسماء الأصول دون قيمها: لاختيار الأصل في صفحة الصيانة. */
+export async function listAssetNames(branchIds: number[]) {
+  return sql`SELECT id, asset_no, name, status FROM fa_assets_tbl WHERE branch_id = ANY(${branchIds}::int[]) ORDER BY asset_no DESC`
+}
+
 const assetSelect = `
   SELECT a.*, c.code AS category_code, c.name AS category_name, b.branch_name, l.name AS location_name,
     cc.name AS cost_center_name, d.department_name, p.asset_no AS parent_asset_no, p.name AS parent_asset_name,

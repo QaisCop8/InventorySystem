@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
+import { useTransactionPermission } from "@/components/auth/transaction-access-gate"
 import { Button } from "@/components/ui/button"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import FormErrorMessages from "@/components/common/FormErrorMessages"
@@ -51,6 +52,7 @@ type Props = {
 
 export function AssetDialog({ open, assetId, assets, lookups, onClose, onChanged, onNavigate }: Props) {
   const [card, setCard] = useState<Row | null>(null)
+  const seesMaintenance = useTransactionPermission()("fixed_asset_maintenance", "view", true)
   const [form, setForm] = useState<Row>(blankAsset())
   const baseline = useRef(snapshot(blankAsset()))
   const [tab, setTab] = useState("general")
@@ -225,7 +227,7 @@ export function AssetDialog({ open, assetId, assets, lookups, onClose, onChanged
                 <TabsTrigger value="schedule">{tr("جدول الإهلاك")}</TabsTrigger>
                 <TabsTrigger value="history">{tr("الحركات (")}{card.transactions?.length ?? 0})</TabsTrigger>
                 <TabsTrigger value="components">{tr("المكونات (")}{card.components?.length ?? 0})</TabsTrigger>
-                <TabsTrigger value="maintenance">{tr("الصيانة (")}{card.maintenance?.plans?.length ?? 0})</TabsTrigger>
+                {seesMaintenance && <TabsTrigger value="maintenance">{tr("الصيانة (")}{card.maintenance?.plans?.length ?? 0})</TabsTrigger>}
                 <TabsTrigger value="documents">{tr("المستندات (")}{card.documents?.length ?? 0})</TabsTrigger>
               </>}
             </TabsList>
@@ -344,7 +346,7 @@ export function AssetDialog({ open, assetId, assets, lookups, onClose, onChanged
                   { key: "net_book_value", label: tr("القيمة الدفترية"), numeric: true, total: true },
                 ]} empty={tr("لا توجد مكونات")} />
               </TabsContent>
-              <TabsContent value="maintenance" className="mt-0"><MaintenancePanel assetId={Number(card.id)} readOnly={card.status === "DISPOSED"} /></TabsContent>
+              {seesMaintenance && <TabsContent value="maintenance" className="mt-0"><MaintenancePanel assetId={Number(card.id)} readOnly={card.status === "DISPOSED"} /></TabsContent>}
               <TabsContent value="documents" className="mt-0">
                 <DocumentsPanel assetId={Number(card.id)} documents={card.documents ?? []} onChanged={() => void load(Number(card.id))} onError={setError} />
               </TabsContent>

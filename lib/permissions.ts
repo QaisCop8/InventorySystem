@@ -44,6 +44,7 @@ import {
   voucherPricingPermissionName,
   transactionPermissionName,
   HR_TRANSACTION_FAMILIES,
+  FIXED_ASSET_PAGE_GRANTS,
   type PosCashierPermission,
   type TransactionAction,
   type TransactionFamily,
@@ -837,6 +838,30 @@ async function runPermissionDefinitionSync(dbName: string): Promise<void> {
       )
     }
     await client.query(`INSERT INTO permission_migrations (name) VALUES ($1::varchar) ON CONFLICT DO NOTHING`, [screenAccessMigration])
+  }
+
+  // صفحات الأصول الثابتة صارت لكل واحدة صلاحيتها (2026-12-31): مرة واحدة تُنسخ قرارات fixed_asset كما هي — المنح والمنع
+  // معاً وعلى كل مستوى، حتى تبقى النتيجة لكل مستخدم وفرع مطابقة لما قبل الفصل. الشرط بعد نقل صلاحية الدخول أعلاه.
+  const fixedAssetPagesMigration = "fixed-asset-pages-access-v1"
+  if (!(await client.query(`SELECT 1 FROM permission_migrations WHERE name = $1::varchar`, [fixedAssetPagesMigration])).length) {
+    for (const [table, keys] of [
+      ["user_access", ["user_id"]], ["role_permissions", ["role_id"]],
+      ["user_branch_permissions", ["user_id", "branch_id"]], ["role_branch_permissions", ["role_id", "branch_id"]],
+    ] as const) {
+      const columns = keys.join(",")
+      await client.query(
+        `INSERT INTO ${table} (${columns}, access_id, is_granted)
+         SELECT ${keys.map((key) => `former.${key}`).join(",")}, target.id, BOOL_AND(former.is_granted)
+         FROM unnest($1::text[], $2::text[]) AS m(target_name, source_name)
+         JOIN access_list target ON LOWER(BTRIM(target.name)) = LOWER(BTRIM(m.target_name))
+         JOIN access_list source ON LOWER(BTRIM(source.name)) = LOWER(BTRIM(m.source_name))
+         JOIN ${table} former ON former.access_id = source.id AND former.is_granted IS NOT NULL
+         GROUP BY ${keys.map((key) => `former.${key}`).join(",")}, target.id
+         ON CONFLICT (${columns}, access_id) DO UPDATE SET is_granted = EXCLUDED.is_granted`,
+        [FIXED_ASSET_PAGE_GRANTS.map((grant) => grant.to), FIXED_ASSET_PAGE_GRANTS.map((grant) => grant.from)],
+      )
+    }
+    await client.query(`INSERT INTO permission_migrations (name) VALUES ($1::varchar) ON CONFLICT DO NOTHING`, [fixedAssetPagesMigration])
   }
 
   // صلاحيات التقارير: صلاحية "استعلام" لكل تقرير. عند إنشائها لأول مرة في الشركة تُمنح لكل الأدوار

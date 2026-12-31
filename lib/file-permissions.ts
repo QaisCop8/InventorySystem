@@ -66,7 +66,7 @@ export async function authorizeFile(request: NextRequest, family: FileFamily, ac
 
 const SALES: TransactionFamily[] = ["sales_order", "sales_invoice", "sales_delivery", "sales_return", "consignment_delivery", "consignment_return"]
 const PURCHASES: TransactionFamily[] = ["purchase_order", "purchase_invoice", "purchase_delivery", "purchase_return"]
-const ACCOUNT_LOOKUP_TRANSACTIONS = (Object.keys(TRANSACTION_FAMILIES) as TransactionFamily[]).filter((family) => family !== "purchase_planning")
+const ACCOUNT_LOOKUP_TRANSACTIONS = (Object.keys(TRANSACTION_FAMILIES) as TransactionFamily[]).filter((family) => family !== "purchase_planning" && (!family.startsWith("fixed_asset_") || family === "fixed_asset_category"))
 const LOOKUP_TRANSACTIONS: Record<FileFamily, TransactionFamily[]> = {
   customers: [...SALES, "receipt", "payment", "credit_note", "debit_note"],
   suppliers: [...PURCHASES, "receipt", "payment", "cheque_payment", "credit_note", "debit_note"],
