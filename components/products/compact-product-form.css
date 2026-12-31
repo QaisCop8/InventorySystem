@@ -23,8 +23,8 @@
 
 /* العناوين واضحة وزر «إضافة» موحّد لكل الأقسام (2026-12-27) */
 .compact-product-form-root [data-slot="card"] { box-shadow: none; }
-.cpf-add { display: inline-flex; min-height: 34px; align-items: center; gap: 6px; padding: 4px 14px; border-radius: 8px; background: var(--primary); font-size: 14px; font-weight: 700; color: #fff; }
-.cpf-add:hover { background: color-mix(in srgb, var(--primary) 86%, #000); }
+.cpf-add { display: inline-flex; min-height: 34px; align-items: center; gap: 6px; padding: 4px 14px; border-radius: 8px; background: var(--brand-fill); font-size: 14px; font-weight: 700; color: var(--brand-fill-ink); }
+.cpf-add:hover { background: color-mix(in srgb, var(--brand-fill) 86%, #000); }
 .cpf-add:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 .compact-service-form-root .cpf-head[data-slot="card"] { padding-block: 0; gap: 0; }

@@ -399,7 +399,7 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
 
   return (
     <header
-      className="app-topbar user-typography relative flex h-14 items-center gap-2 bg-[var(--brand-bar)] px-3 text-white md:h-16 md:gap-4 md:px-5"
+      className="app-topbar user-typography relative flex h-14 items-center gap-2 bg-[var(--topbar-bg)] px-3 text-[var(--topbar-ink)] md:h-16 md:gap-4 md:px-5"
       dir={appDir()}
     >
       {/* لا backdrop-filter ولا z-index على <header>: كلاهما يحصر نافذة التطبيقات (position:fixed بملء الشاشة)
@@ -410,7 +410,7 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
       <div className="flex min-w-[4.75rem] shrink items-center gap-2 md:gap-3">
         <ApplicationMenu onNavigate={onSectionChange} />
         <RefButton
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-white/85 transition hover:bg-white/15 hover:text-white"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md transition hover:bg-[var(--topbar-raise)]"
           onClick={onMenuClick}
           aria-label={tr("القائمة")}
         >
@@ -418,8 +418,8 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
         </RefButton>
         <div className="flex min-w-0 items-center gap-2.5">
           <div className="min-w-0">
-            <h1 className="truncate text-sm font-bold leading-tight text-white md:text-[17px]">{pageTitle}</h1>
-            {pagePath && <p className="hidden truncate text-[11px] leading-tight text-white/75 md:block">{pagePath}</p>}
+            <h1 className="truncate text-sm font-bold leading-tight text-[var(--topbar-ink)] md:text-[17px]">{pageTitle}</h1>
+            {pagePath && <p className="hidden truncate text-[11px] leading-tight text-[var(--topbar-ink)] opacity-75 md:block">{pagePath}</p>}
           </div>
         </div>
       </div>
@@ -433,9 +433,9 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
       {/* النهاية: سياق العمل + الأدوات + المستخدم */}
       <div className="flex min-w-0 shrink items-center gap-1.5 md:shrink-0 md:gap-2.5">
         {/* الفرع والقسم والشركة — كبسولة واحدة */}
-        <div data-ui-free className="hidden items-center divide-x divide-x-reverse divide-white/20 rounded-md border border-white/20 bg-white/10 xl:flex [&_option]:bg-popover [&_option]:text-popover-foreground">
+        <div data-ui-free className="hidden items-center divide-x divide-x-reverse divide-[var(--topbar-line)] rounded-md border border-[var(--topbar-line)] bg-[var(--topbar-raise)] xl:flex [&_option]:bg-popover [&_option]:text-popover-foreground">
           <label className="flex items-center gap-1.5 px-3 py-1.5" title={tr("الفرع النشط")}>
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-white/80" />
+            <MapPin className="h-3.5 w-3.5 shrink-0 opacity-80" />
             <select
               className="max-w-[130px] cursor-pointer bg-transparent text-start text-sm font-medium outline-none"
               value={activeBranchId?.toString() || ""}
@@ -455,7 +455,7 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
                 ))
               )}
             </select>
-            <span className="rounded bg-white/15 px-2 py-0.5 text-[10px] text-white/90">
+            <span className="rounded bg-[var(--topbar-raise)] px-2 py-0.5 text-[10px]">
               {activeDepartment || user?.department || tr("القسم")}
             </span>
           </label>
@@ -463,7 +463,7 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
           {/* الشركة الحالية — التبديل يعيد تحميل النظام على الشركة الجديدة */}
           {myCompanies.length > 0 && (
             <label className="flex items-center gap-1.5 px-3 py-1.5" title={tr("الشركة")}>
-              <Building2 className="h-3.5 w-3.5 shrink-0 text-white/80" />
+              <Building2 className="h-3.5 w-3.5 shrink-0 opacity-80" />
               <select
                 className="max-w-[150px] cursor-pointer truncate bg-transparent text-sm font-medium outline-none"
                 value={currentCompanyId ?? ""}
@@ -481,7 +481,7 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
                   );
                 })}
               </select>
-              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-white/75" />
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-75" />
             </label>
           )}
         </div>
@@ -532,10 +532,10 @@ export function Header({ onMenuClick, activeSection, onSettingsClick, onSectionC
         {/* المستخدم */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <RefButton className="flex h-auto shrink-0 items-center gap-2 rounded-md p-1 transition hover:bg-white/15 md:py-1 md:pe-1 md:ps-3">
+            <RefButton className="flex h-auto shrink-0 items-center gap-2 rounded-md p-1 transition hover:bg-[var(--topbar-raise)] md:py-1 md:pe-1 md:ps-3">
               <div className="hidden min-w-0 max-w-36 text-start xl:block">
-                <p className="truncate text-sm font-semibold leading-tight text-white">{user?.fullName}</p>
-                <p className="truncate text-[11px] leading-tight text-white/75">{user?.email}</p>
+                <p className="truncate text-sm font-semibold leading-tight text-[var(--topbar-ink)]">{user?.fullName}</p>
+                <p className="truncate text-[11px] leading-tight text-[var(--topbar-ink)] opacity-75">{user?.email}</p>
               </div>
               <Avatar className="h-8 w-8 bg-emerald-100 ring-1 ring-white/50 md:h-9 md:w-9">
                 <AvatarImage src={avatarUrl || undefined} alt={user?.fullName || ""} className="object-cover" />

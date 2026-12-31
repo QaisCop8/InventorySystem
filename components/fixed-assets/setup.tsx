@@ -21,6 +21,10 @@ const ACCOUNT_FIELDS: [string, string, boolean][] = [
   ["loss_on_disposal_account_id", "خسارة استبعاد الأصول", false],
   ["revaluation_reserve_account_id", "فائض إعادة التقييم", false],
   ["impairment_loss_account_id", "خسارة انخفاض القيمة", false],
+  ["retained_earnings_account_id", "الأرباح المدورة (نقل الفائض عند الاستبعاد)", false],
+  ["wip_account_id", "مشاريع قيد الإنشاء", false],
+  ["interbranch_account_id", "جاري الفروع (نقل الأصول بين الفروع)", false],
+  ["sales_tax_account_id", "ضريبة المبيعات (بيع أصل)", false],
 ]
 
 const blankCategory = (): Row => ({ code: "", name: "", parent_id: null, default_useful_life_months: 60, default_depreciation_method: "STRAIGHT_LINE", default_residual_percentage: 0, default_declining_rate: "", is_depreciable: true, status: 1 })
@@ -98,7 +102,7 @@ export function CategoriesSetup({ lookups, onChanged }: { lookups: Lookups; onCh
         <div className="rounded-xl bg-slate-50 p-3 sm:col-span-2 dark:bg-slate-800/50">
           <p className="mb-3 text-xs font-black text-slate-600">{tr("الربط المحاسبي")}</p>
           <div className="grid gap-3 sm:grid-cols-2">
-            {ACCOUNT_FIELDS.map(([key, label, required]) => <Field key={key} label={label} htmlFor={`fa-cat-${key}`} required={required && (key === "asset_account_id" || form.is_depreciable !== false)}>
+            {ACCOUNT_FIELDS.map(([key, label, required]) => <Field key={key} label={tr(label)} htmlFor={`fa-cat-${key}`} required={required && (key === "asset_account_id" || form.is_depreciable !== false)}>
               <AccountField value={form[key]} onChange={value => set({ [key]: value })} />
             </Field>)}
           </div>
@@ -170,7 +174,7 @@ export function LocationsSetup({ lookups, onChanged }: { lookups: Lookups; onCha
       { key: "asset_count", label: tr("الأصول") },
       { key: "status", label: tr("الحالة"), render: row => Number(row.status) === 1 ? "فعّال" : "موقوف" },
       { key: "actions", label: "", render: row => <Button size="icon" variant="ghost" aria-label={tr("حذف")} className="text-rose-600" onClick={event => { event.stopPropagation(); setRemove(row) }}><Trash2 className="h-4 w-4" /></Button> },
-    ]} empty={tr("مثال: فرع نابلس ← مبنى A ← الطابق 2 ← قسم تقنية المعلومات ← غرفة الخوادم")} />
+    ]} empty={tr("لا توجد مواقع بعد")} />
 
     <EditDialog title={form?.id ? tr("تعديل الموقع {0}", form.name) : tr("موقع جديد")} open={form !== null} saving={saving} error={error} onClose={() => setForm(null)} onSave={() => void save()}>
       {form && <>

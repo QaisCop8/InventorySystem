@@ -3053,7 +3053,7 @@ td {
 .dark .report-grid .wj-cell.report-row-detail-cheque { background: #14233b !important; color: #bfdbfe !important; }
 .report-detail-toggle { display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 5px; border-radius: 6px; background: #e2e8f0; color: #334155; font-size: 11px; font-weight: 700; line-height: 1; }
 .report-detail-toggle:hover { background: #cbd5e1; }
-.report-detail-toggle[aria-expanded="true"] { background: var(--color-teal-700); color: #fff; }
+.report-detail-toggle[aria-expanded="true"] { background: var(--brand-fill); color: var(--brand-fill-ink); }
 .dark .report-detail-toggle { background: var(--dk-line); color: #e2e8f0; }
 .report-detail-code { padding-inline-start: 14px; }
 .dark .report-grid .wj-cell.report-row-subtotal { background: var(--dk-raise) !important; }
@@ -3156,15 +3156,15 @@ html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-hea
   border-color: var(--color-emerald-500) !important; color: var(--color-emerald-700) !important;
 }
 html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(button, a[href]):is([data-hotkey-new], [class~="bg-white"]):not([role="tab"]) {
-  border: 0 !important; border-radius: 6px !important; color: #fff !important;
-  background: var(--primary) !important; box-shadow: none !important;
+  border: 0 !important; border-radius: 6px !important; color: var(--brand-fill-ink) !important;
+  background: var(--brand-fill) !important; box-shadow: none !important;
 }
 html :is(header.page-hero, .horizon-flat, header.cheque-page-header, .report-header) :is(button, a[href]) :is(span, svg, svg[class], kbd) { color: inherit !important; }
 
 /* التبويبات داخل الرأس (الشيكات) */
 html :is(header.page-hero, .horizon-flat, header.cheque-page-header) [role="tablist"] { background: #f1f5f4 !important; border: 1px solid #e2e8f0 !important; box-shadow: none !important; }
 html :is(header.page-hero, .horizon-flat, header.cheque-page-header) [role="tab"] { background: transparent !important; color: #475569 !important; border-color: transparent !important; }
-html :is(header.page-hero, .horizon-flat, header.cheque-page-header) [role="tab"]:is([data-state="active"], [aria-selected="true"]) { background: var(--primary) !important; color: #fff !important; box-shadow: none !important; }
+html :is(header.page-hero, .horizon-flat, header.cheque-page-header) [role="tab"]:is([data-state="active"], [aria-selected="true"]) { background: var(--brand-fill) !important; color: var(--brand-fill-ink) !important; box-shadow: none !important; }
 html :is(header.page-hero, .horizon-flat, header.cheque-page-header) [role="tab"] :is(span, svg, svg[class]) { color: inherit !important; }
 
 /* الوضع الداكن */

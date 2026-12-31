@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server"
+import { localIsoDate } from "@/lib/local-date"
 import { handleFixedAssets } from "@/lib/fixed-assets/api"
 import { isPeriod, periodOf } from "@/lib/fixed-assets/depreciation"
 import {
@@ -7,7 +8,7 @@ import {
 import { dateOnly, FixedAssetError } from "@/lib/fixed-assets/service"
 import { TRANSACTION_TYPES } from "@/lib/fixed-assets/constants"
 
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => localIsoDate()
 const optionalId = (value: string | null) => (Number(value) > 0 ? Number(value) : null)
 
 export async function GET(request: NextRequest) {
@@ -38,7 +39,7 @@ export async function GET(request: NextRequest) {
       case "depreciation": return { rows: await depreciationReport(periodOf(from), periodOf(to), filters) }
       case "additions": return { rows: await transactionReport(["ADDITION"], from, to, filters) }
       case "disposals": return { rows: await transactionReport(["DISPOSAL"], from, to, filters) }
-      case "revaluations": return { rows: await transactionReport(["REVALUATION", "IMPAIRMENT"], from, to, filters) }
+      case "revaluations": return { rows: await transactionReport(["REVALUATION", "IMPAIRMENT", "IMPAIRMENT_REVERSAL"], from, to, filters) }
       case "transfers": return { rows: await transactionReport(["TRANSFER"], from, to, filters) }
       case "acquisitions": return { rows: await transactionReport(["ACQUISITION", "OPENING_BALANCE"], from, to, filters) }
       case "transactions": {

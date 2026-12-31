@@ -72,7 +72,7 @@ const columnsFor = (key: ReportKey, lookups: Lookups): Column[] => {
     ]
     case "disposals": return [
       ...transaction,
-      { key: "disposal_type", label: tr("النوع"), render: row => (DISPOSAL_TYPES as Row)[row.disposal_type] ?? row.disposal_type, csv: row => (DISPOSAL_TYPES as Row)[row.disposal_type] },
+      { key: "disposal_type", label: tr("النوع"), render: row => <>{(DISPOSAL_TYPES as Row)[row.disposal_type] ?? row.disposal_type}{row.is_partial && tr(" (جزء)")}{row.reversal_of_id && tr(" — تراجع")}</>, csv: row => (DISPOSAL_TYPES as Row)[row.disposal_type] },
       { key: "cost", label: tr("التكلفة"), numeric: true, total: true, render: row => money(-n(row.cost_delta)), csv: row => -n(row.cost_delta) },
       { key: "acc", label: tr("المتراكم"), numeric: true, render: row => money(-n(row.accumulated_delta)), csv: row => -n(row.accumulated_delta) },
       { key: "disposal_nbv", label: tr("القيمة الدفترية"), numeric: true, total: true },
@@ -103,7 +103,7 @@ const columnsFor = (key: ReportKey, lookups: Lookups): Column[] => {
     ]
     default: return [
       ...transaction,
-      { key: "transaction_type", label: tr("النوع"), render: row => transactionLabel(row.transaction_type), csv: row => transactionLabel(row.transaction_type) },
+      { key: "transaction_type", label: tr("النوع"), render: row => row.reversal_of_id ? tr("تراجع: {0}", transactionLabel(row.transaction_type)) : transactionLabel(row.transaction_type), csv: row => row.reversal_of_id ? tr("تراجع: {0}", transactionLabel(row.transaction_type)) : transactionLabel(row.transaction_type) },
       { key: "amount", label: tr("المبلغ"), numeric: true, total: true },
       { key: "cost_delta", label: tr("أثر التكلفة"), numeric: true, total: true },
       { key: "accumulated_delta", label: tr("أثر المتراكم"), numeric: true, total: true },

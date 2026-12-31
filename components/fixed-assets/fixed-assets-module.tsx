@@ -8,11 +8,15 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
 import {
-  ArrowLeftRight, Boxes, Calculator, FileBarChart, FileInput, FolderTree, Landmark, LayoutDashboard, Loader2, MapPin, Plus, RefreshCw, Search,
+  ArrowLeftRight, Barcode, Boxes, Calculator, ClipboardCheck, FileBarChart, FileInput, FileSpreadsheet, FolderTree, Landmark, LayoutDashboard, Loader2, MapPin, Plus, RefreshCw, Search, Wrench,
 } from "lucide-react"
 import { ASSET_STATUSES, TRANSACTION_TYPES } from "@/lib/fixed-assets/constants"
 import { AssetDialog } from "./asset-dialog"
+import { AssetCounts } from "./counts"
+import { MaintenancePanel } from "./maintenance"
+import { printAssetLabels } from "./print-labels"
 import { DepreciationRuns } from "./depreciation-runs"
+import { ExcelImportDialog } from "./excel-import"
 import { InvoiceCapitalizeDialog } from "./invoice-capitalize"
 import { FixedAssetReports } from "./reports"
 import { CategoriesSetup, LocationsSetup } from "./setup"
@@ -21,13 +25,15 @@ import {
   toOptions, transactionLabel, type Column, type Lookups, type Row,
 } from "./shared"
 
-type View = "dashboard" | "assets" | "transactions" | "depreciation" | "reports" | "categories" | "locations"
+type View = "dashboard" | "assets" | "transactions" | "depreciation" | "counts" | "maintenance" | "reports" | "categories" | "locations"
 
 const NAV: { key: View; label: string; icon: JSX.Element; group?: string }[] = [
   { key: "dashboard", label: tr("لوحة المعلومات"), icon: <LayoutDashboard className="h-4 w-4" /> },
   { key: "assets", label: tr("سجل الأصول"), icon: <Boxes className="h-4 w-4" /> },
   { key: "transactions", label: tr("الحركات"), icon: <ArrowLeftRight className="h-4 w-4" /> },
   { key: "depreciation", label: tr("الإهلاك"), icon: <Calculator className="h-4 w-4" /> },
+  { key: "counts", label: tr("جرد الأصول"), icon: <ClipboardCheck className="h-4 w-4" /> },
+  { key: "maintenance", label: tr("الصيانة"), icon: <Wrench className="h-4 w-4" /> },
   { key: "reports", label: tr("التقارير"), icon: <FileBarChart className="h-4 w-4" /> },
   { key: "categories", label: tr("التصنيفات والحسابات"), icon: <FolderTree className="h-4 w-4" />, group: "الإعداد" },
   { key: "locations", label: tr("المواقع"), icon: <MapPin className="h-4 w-4" />, group: "الإعداد" },
@@ -42,6 +48,7 @@ export default function FixedAssetsModule() {
   const [error, setError] = useState("")
   const [dialog, setDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null })
   const [invoiceOpen, setInvoiceOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
 
   const load = useCallback(async () => {
     setError("")
@@ -75,6 +82,7 @@ export default function FixedAssetsModule() {
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" className="border-white/25 bg-white/10 text-white hover:bg-white/20" onClick={() => { setLoading(true); void load() }}><RefreshCw className="me-2 h-4 w-4" />{tr("تحديث")}</Button>
         <Button variant="outline" className="border-white/25 bg-white/10 text-white hover:bg-white/20" disabled={setupMissing} onClick={() => setInvoiceOpen(true)}><FileInput className="me-2 h-4 w-4" />{tr("من فاتورة مشتريات")}</Button>
+        <Button variant="outline" className="border-white/25 bg-white/10 text-white hover:bg-white/20" disabled={setupMissing} onClick={() => setImportOpen(true)}><FileSpreadsheet className="me-2 h-4 w-4" />{tr("استيراد من Excel")}</Button>
         <Button className="bg-white font-bold text-emerald-700 hover:bg-emerald-50" disabled={setupMissing} onClick={() => openAsset(null)}><Plus className="me-2 h-4 w-4" />{tr("أصل جديد")}</Button>
       </div>
     </header>
@@ -100,6 +108,8 @@ export default function FixedAssetsModule() {
       {view === "assets" && <AssetList assets={assets} lookups={lookups} onOpen={openAsset} />}
       {view === "transactions" && <TransactionLog lookups={lookups} />}
       {view === "depreciation" && <DepreciationRuns lookups={lookups} onChanged={message => changed(message)} />}
+      {view === "counts" && <AssetCounts lookups={lookups} onOpenAsset={openAsset} onChanged={message => changed(message)} />}
+      {view === "maintenance" && <MaintenancePanel assets={assets} />}
       {view === "reports" && <FixedAssetReports lookups={lookups} />}
       {view === "categories" && <CategoriesSetup lookups={lookups} onChanged={message => changed(message)} />}
       {view === "locations" && <LocationsSetup lookups={lookups} onChanged={message => changed(message)} />}
@@ -107,9 +117,18 @@ export default function FixedAssetsModule() {
 
     <AssetDialog open={dialog.open} assetId={dialog.id} assets={assets} lookups={lookups}
       onClose={() => setDialog({ open: false, id: null })} onChanged={message => changed(message)} onNavigate={id => setDialog({ open: true, id })} />
+    <ExcelImportDialog open={importOpen} lookups={lookups} onClose={() => setImportOpen(false)}
+      onDone={message => { setImportOpen(false); changed(message); setView("assets") }} />
     <InvoiceCapitalizeDialog open={invoiceOpen} lookups={lookups} onClose={() => setInvoiceOpen(false)}
       onDone={message => { setInvoiceOpen(false); changed(message); setView("assets") }} />
   </div>
+}
+
+const ALERT_LABELS: Record<string, string> = {
+  MAINTENANCE: tr("موعد صيانة"),
+  WARRANTY: tr("انتهاء الكفالة"),
+  DOCUMENT: tr("انتهاء مستند"),
+  LIFE_END: tr("قرب انتهاء العمر الإنتاجي"),
 }
 
 function Dashboard({ onOpenAsset, onNavigate }: { onOpenAsset: (id: number) => void; onNavigate: (view: View) => void }) {
@@ -137,6 +156,14 @@ function Dashboard({ onOpenAsset, onNavigate }: { onOpenAsset: (id: number) => v
         <b className="text-lg">{totals[key] ?? 0}</b>
       </div>)}
     </div>
+    {(data.alerts ?? []).length > 0 && <SectionCard title={tr("يحتاج متابعة ({0})", data.alerts.length)} icon={<Wrench className="h-4 w-4" />}>
+      <DataTable rows={data.alerts.map((row: Row, index: number) => ({ ...row, id: index }))} footer={false} maxHeight="260px" onRowClick={row => onOpenAsset(Number(row.asset_id))} columns={[
+        { key: "due_date", label: tr("التاريخ"), render: row => <span className={day(row.due_date) < today() ? "font-bold text-rose-600" : ""}>{day(row.due_date)}</span> },
+        { key: "kind", label: tr("التنبيه"), render: row => ALERT_LABELS[row.kind] ?? row.kind },
+        { key: "asset_no", label: tr("الأصل"), render: row => <span>{row.asset_no} <small className="text-slate-500">{row.asset_name}</small></span> },
+        { key: "detail", label: tr("التفاصيل") },
+      ]} />
+    </SectionCard>}
     <div className="grid gap-4 xl:grid-cols-2">
       <SectionCard title={tr("القيمة حسب التصنيف")}>
         <div className="space-y-3">
@@ -185,7 +212,10 @@ function AssetList({ assets, lookups, onOpen }: { assets: Row[]; lookups: Lookup
     { key: "accumulated_depreciation", label: tr("المتراكم"), numeric: true, total: true },
     { key: "net_book_value", label: tr("القيمة الدفترية"), numeric: true, total: true },
   ]
-  return <SectionCard title={tr("سجل الأصول ({0})", filtered.length)} actions={<CsvButton onClick={() => exportCsv("fixed-assets", columns, filtered)} disabled={!filtered.length} />}>
+  return <SectionCard title={tr("سجل الأصول ({0})", filtered.length)} actions={<>
+    <Button size="sm" variant="outline" disabled={!filtered.length} onClick={() => printAssetLabels(filtered)}><Barcode className="me-1 h-4 w-4" />{tr("طباعة ملصقات الباركود")}</Button>
+    <CsvButton onClick={() => exportCsv("fixed-assets", columns, filtered)} disabled={!filtered.length} />
+  </>}>
     <div className="mb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <div className="relative"><Search className="absolute start-3 top-2.5 h-4 w-4 text-slate-400" /><Input className="ps-9" value={search} onChange={event => setSearch(event.target.value)} placeholder={tr("رقم، اسم، رقم تسلسلي، باركود…")} /></div>
       <Select id="fa-list-cat" value={category} clearable placeholder={tr("كل التصنيفات")} options={toOptions(lookups.categories)} onChange={value => setCategory(value)} />

@@ -27,7 +27,7 @@ button.alu-kpi:hover { transform: translateY(-1px); box-shadow: 0 6px 18px -10px
 .alu-seg button:hover { color: var(--foreground); background: var(--muted); }
 .alu-seg button em { font-style: normal; font-size: 11px; padding: 0 7px; border-radius: 999px; background: var(--muted); font-variant-numeric: tabular-nums; }
 .alu-seg button.on { background: var(--alu-sel); color: var(--primary); }
-.alu-seg button.on em { background: var(--primary); color: var(--primary-foreground, #fff); }
+.alu-seg button.on em { background: var(--brand-fill); color: var(--brand-fill-ink); }
 
 /* الجدول */
 .alu-table { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--alu-border); border-radius: 12px; background: var(--card, #fff); overflow: hidden; }
@@ -106,7 +106,7 @@ button.alu-kpi:hover { transform: translateY(-1px); box-shadow: 0 6px 18px -10px
   position: relative; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; margin: 0 auto 4px; border-radius: 50%;
   border: 2px solid color-mix(in srgb, var(--muted-foreground) 40%, transparent); background: var(--card, #fff); font-size: 12px; font-variant-numeric: tabular-nums;
 }
-.alu-steps li.done .alu-step-dot { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground, #fff); }
+.alu-steps li.done .alu-step-dot { background: var(--brand-fill); border-color: var(--primary); color: var(--brand-fill-ink); }
 .alu-steps li.cur { color: var(--primary); }
 .alu-steps li.cur .alu-step-dot { border-color: var(--primary); color: var(--primary); box-shadow: 0 0 0 5px var(--alu-sel); }
 .alu-step-label { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }

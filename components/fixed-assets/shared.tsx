@@ -1,5 +1,6 @@
 "use client"
 import { tr } from "@/lib/i18n"
+import { localIsoDate } from "@/lib/local-date"
 import { amountFractionOptions } from "@/lib/decimals"
 
 import { useMemo, type KeyboardEvent, type ReactNode } from "react"
@@ -27,7 +28,7 @@ export type Lookups = {
 
 export const emptyLookups: Lookups = { categories: [], locations: [], accounts: [], branches: [], costCenters: [], departments: [], currencies: [], employees: [] }
 
-export const today = () => new Date().toISOString().slice(0, 10)
+export const today = () => localIsoDate()
 export const thisPeriod = () => today().slice(0, 7)
 export const n = (value: unknown) => (Number.isFinite(Number(value)) ? Number(value) : 0)
 export const money = (value: unknown) => n(value).toLocaleString("en-US", amountFractionOptions())
@@ -49,7 +50,7 @@ export async function api<T = any>(url: string, init?: RequestInit & { json?: un
 export const toOptions = (rows: Row[], label = (row: Row) => (row.code ? `${row.code} — ${row.name}` : row.name)): Option[] =>
   rows.map(row => ({ label: label(row), value: Number(row.id) }))
 
-export const recordOptions = (record: Record<string, string>): Option[] => Object.entries(record).map(([value, label]) => ({ value, label }))
+export const recordOptions = (record: Record<string, string>): Option[] => Object.entries(record).map(([value, label]) => ({ value, label: tr(label) }))
 
 export function Select({ id, value, options, onChange, placeholder = "—", clearable, disabled, filter }: {
   id: string; value: any; options: Option[]; onChange: (value: any) => void; placeholder?: string; clearable?: boolean; disabled?: boolean; filter?: boolean
@@ -143,10 +144,10 @@ const STATUS_TONES: Record<string, string> = {
 
 export function StatusBadge({ status }: { status: string }) {
   const label = (ASSET_STATUSES as Record<string, string>)[status] ?? ({ POSTED: "معتمد", PLANNED: "مخطط", REVERSED: "معكوس" } as Record<string, string>)[status] ?? status
-  return <span className={cn("inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold", STATUS_TONES[status] ?? "bg-slate-100 text-slate-600")}>{label}</span>
+  return <span className={cn("inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold", STATUS_TONES[status] ?? "bg-slate-100 text-slate-600")}>{tr(label)}</span>
 }
 
-export const transactionLabel = (type: string) => (TRANSACTION_TYPES as Record<string, string>)[type] ?? type
+export const transactionLabel = (type: string) => tr((TRANSACTION_TYPES as Record<string, string>)[type] ?? type)
 
 export function Stat({ label, value, hint, tone = "slate", icon }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "slate" | "teal" | "amber" | "rose" | "sky" | "violet"; icon?: ReactNode }) {
   const tones = {

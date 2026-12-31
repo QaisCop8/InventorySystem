@@ -54,19 +54,25 @@
 }
 
 /* اللون الأساسي للنظام: الثيم يكتب --primary: var(--brand-primary) ما لم يختر المستخدم لوناً آخر */
-:root { --brand-primary: #1d5a2e; --brand-bar: #1b4d29; }
+:root {
+  --brand-primary: #1d5a2e; --brand-bar: #1b4d29;
+  /* الشريط العلوي: لون المستخدم كما اختاره، والكتابة بيضاء أو داكنة حسبه (lib/brand-color.ts) */
+  /* خلفية الأزرار الممتلئة وكتابتها: --primary نسخة مقروءة للنصوص، وهذه اللون المختار نفسه */
+  --brand-fill: var(--primary); --brand-fill-ink: #ffffff;
+  --topbar-bg: var(--brand-bar); --topbar-ink: #ffffff; --topbar-raise: rgb(255 255 255 / 15%); --topbar-line: rgb(255 255 255 / 20%);
+}
 .dark { --brand-primary: #3f8a50; --brand-bar: #173a21; }
 
 /* الشريط العلوي (components/header.tsx): أزرار الأدوات فوق الأخضر */
 .topbar-tools > button,
 .topbar-tools > div:not(.reminders-popups) > button {
-  color: rgb(255 255 255 / 82%);
+  color: color-mix(in srgb, var(--topbar-ink) 82%, transparent);
   background: transparent;
   box-shadow: none;
 }
 .topbar-tools > button:hover,
-.topbar-tools > div:not(.reminders-popups) > button:hover { color: #fff; background: rgb(255 255 255 / 16%); }
-.app-topbar :is(button, select):focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.topbar-tools > div:not(.reminders-popups) > button:hover { color: var(--topbar-ink); background: var(--topbar-raise); }
+.app-topbar :is(button, select):focus-visible { outline: 2px solid var(--topbar-ink); outline-offset: 1px; }
 
 /* الوضع الداكن (2026-12-27): رمادي محايد بدل الكحلي في كل النظام. --dk-* تستعملها قواعد globals.css،
    ودرجات slate/gray الغامقة تغطي dark:bg-slate-* المكتوبة في الشاشات. الكاشير/المطعم/صفحات الزبائن تبقى كما كانت. */

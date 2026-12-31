@@ -1,0 +1,155 @@
+The projects-under-construction account cannot be changed while it carries costs of projects not activated yet
+Impairment reversal
+Project cost
+Undo last operation
+Adjusts the book value to fair value. An increase first reverses an earlier loss on the asset, then goes to surplus; a decrease is first taken from earlier surplus, then recorded as a loss.
+Taken first from any earlier revaluation surplus on the same asset; the rest is a loss. Credit side: accumulated depreciation.
+Depreciation stops until resumed and the remaining life is kept. Note: IAS 16 does not stop depreciation just because an asset is temporarily idle. Check with your accountant.
+When the cause of the impairment is gone: the value goes back up, but not above what it would have been without the impairment. Entry: debit accumulated depreciation / credit impairment loss.
+A payment on an asset that is not complete. Entry: debit projects under construction / credit the chosen account. It is moved to the asset account on activation.
+Creates a reversing entry and returns the asset and its depreciation schedule to the state before the operation. The operation and its reversal both stay visible in the transaction log.
+{0} completed for {1}
+Current revaluation surplus on the asset: {0}
+Maximum amount that can be reversed: {0}
+Define the "projects under construction" account in the category first.
+Operation:
+Two entries will be created to move the cost and accumulated depreciation between the branches through the interbranch account.
+The interbranch account is not defined in the category: the asset will move without an entry, so each branch's balances will not match the general ledger.
+What is disposed
+Whole asset
+Part of the asset
+Cost of the disposed part
+{0}% of the asset
+Out of asset cost {0}
+Sale value before tax
+Sale tax
+Sales tax account
+Charge depreciation for the disposal month up to its date
+Revaluation surplus
+Reversible impairment
+Maintenance (
+Acquisition stage
+Ready asset
+Project under construction
+Save the project, then record each payment with "Project cost". When it is complete, press "Save and activate" to move the costs to the asset account and start depreciation.
+Undo: {0}
+Asset count
+Maintenance due
+Warranty ending
+Document expiring
+Useful life ending soon
+Needs attention ({0})
+Print barcode labels
+(part)
+— undo
+Retained earnings (surplus transfer on disposal)
+Projects under construction
+Interbranch account (asset transfers between branches)
+Sales tax (asset sale)
+No locations yet
+Cost of a project under construction
+Not checked
+Periodic maintenance
+Fault repair
+Inspection
+Insurance / licence
+The original entry was not found
+The asset has project costs, so it stays under construction until it is activated
+The category cannot be changed after project costs are recorded
+adding a project cost
+The projects-under-construction account is not defined in the category
+Choose the credit account (supplier or cash)
+The asset cost is less than the recorded project costs
+The asset was moved without an interbranch entry: the interbranch account is not defined in the category
+The cost of the disposed part must be above zero and below the asset cost
+The sale value and tax cannot be negative
+Choose the sales tax account
+The depreciation expense account is not defined in the category
+There is no operation to undo
+The last transaction is approved depreciation. Reverse it from the depreciation screen first
+The last operation on the asset has changed. Open the card again
+This operation was recorded before undo was added and cannot be undone automatically
+Undo date
+The undo date is before the operation date
+Depreciation was already run on this asset, so it cannot return to draft. Dispose of it instead
+The count was not found
+There are no active assets in this scope
+The count is closed
+Scan the asset barcode or type its number
+The count line was not found
+Enter the maintenance work required
+The number of repeat months is not valid
+Set the next due date
+The maintenance schedule was not found
+The asset is disposed
+The maintenance cost is not valid
+Enter the maintenance work done
+Fixed asset count
+Scan each asset's barcode where it is, then close the count to see what is missing and what was found elsewhere.
+No earlier counts
+In another location
+Set the count scope; a location includes the locations under it
+Count date
+Start count
+{0}: already checked in this count
+{0}: outside the count scope, added as an extra asset
+{0}: found, but its recorded location is different
+{0}: found
+Count closed: {0} missing, {1} moved to their new location
+Recorded location
+Found in
+Asset condition
+Cancel check
+Close count
+Location you are counting now
+Empty = the asset is taken to be in its recorded location
+Barcode or asset number
+Scan the barcode, or type the number and press Enter
+Their book value is {0}
+Assets in the count
+Outside the scope
+No assets with this result
+A missing asset stays in the books until you dispose of it from its card with the type "Lost".
+Delete count {0}?
+Close count {0}?
+The count and its checks are deleted. Assets are not affected.
+{0} assets were not checked and will be recorded as missing. A count cannot be reopened after closing.
+A count cannot be reopened after closing.
+Update the location of {0} assets from the count
+Maintenance schedule
+Record maintenance
+New schedule
+No maintenance scheduled
+Work required
+Next due date
+Every {0} months
+Last done
+Done by
+Done
+Maintenance history
+No maintenance recorded
+Work done
+The cost here is for follow-up and does not create an entry. Record the expense with its usual voucher, or use "Capital addition" if the work extends the asset's life.
+Edit maintenance schedule
+New maintenance schedule
+Record completed maintenance
+It appears on the dashboard 30 days before the due date
+A repeating schedule moves to its next date automatically
+Repeats every (months)
+Empty = once
+Date done
+Delete schedule
+Unable to load the counts
+Unable to start the count
+Unable to complete the count operation
+Unable to complete the maintenance operation
+The cost is less than the recorded project costs ({0})
+The date is before the asset's acquisition date ({0})
+Depreciation is approved up to {0}, after this date. Choose a date in the last approved period or later
+There is an operation on the asset with a later date ({0})
+The maximum amount that can be reversed is {0} (the value cannot exceed what it would have been without the impairment)
+Asset {0} has an operation after this depreciation. Undo it from the asset card first
+No asset has the code {0}
+The code {0} is shared by {1}. Type the asset number
+Asset {0} is disposed of in the books but was found. Review its disposal
+Asset {0} is not active yet

@@ -7,6 +7,7 @@ import { getSystemSettings } from "@/lib/system-settings"
 import { ensureTables as ensureVoucherTables } from "@/app/api/receipts/_lib"
 import { INVOICE_TYPES, MAQASA_CODES, TAX_REPORTS, VAT_CLASSIFICATIONS, splitVoucherTax, type TaxReportKind } from "@/lib/tax-reports"
 import { ensureVoucherIndexes } from "@/lib/voucher-indexes"
+import { assetSaleRows } from "@/lib/fixed-assets/tax-sales"
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 // التقارير الضريبية (ضريبة القيمة المضافة) — منقولة من ShamelAPI: TaxSalesStatement، CalclationTaxReport،
@@ -27,7 +28,7 @@ const round = (value: number) => Math.round((Number(value) || 0) * 100) / 100
 type Voucher = {
   id: number; vch_type: number; vch_code: string; vch_date: string; manual_voucher: string; manual_date: string | null; note: string
   customer_name: string; vat_reg: string; vat_percent: number; classification: number; invoice_type: number; is_maqasa: boolean; maqasa_type: number | null
-  sign: number; total: number; net: number; vat: number; exempt: number
+  asset_sale: boolean; sign: number; total: number; net: number; vat: number; exempt: number
 }
 
 export async function GET(request: NextRequest) {
@@ -101,25 +102,31 @@ export async function GET(request: NextRequest) {
         AND vh.vch_date::date BETWEEN ${fromDate}::date AND ${toDate}::date
       ORDER BY vh.vch_date, vh.id
     `) as any[]
+    // بيع الأصول الثابتة يُسجَّل بقيد لا بفاتورة، وضريبته ضريبة مبيعات كغيرها
+    if (types.includes(SALES) && !maqasaOnly) {
+      raw.push(...await assetSaleRows({ from: fromDate, to: toDate, branchIds: effectiveBranches, targetId, baseId, statuses }))
+      raw.sort((a, b) => String(a.vch_date).localeCompare(String(b.vch_date)) || Number(a.id) - Number(b.id))
+    }
 
     const vouchers: Voucher[] = raw.map((row) => {
       const vchType = Number(row.vch_type)
-      const sign = vchType === SALES_RETURN || vchType === PURCHASE_RETURN ? -1 : 1
+      const sign = vchType === SALES_RETURN || vchType === PURCHASE_RETURN || row.asset_reversal ? -1 : 1
       const { total, percent, classification, taxable, vat, net } = splitVoucherTax(row)
       return {
         id: Number(row.id), vch_type: vchType, vch_code: row.vch_code, vch_date: row.vch_date, manual_voucher: row.manual_voucher, manual_date: row.manual_date,
         note: row.note, customer_name: row.customer_name, vat_reg: row.vat_reg, vat_percent: percent, classification, invoice_type: Number(row.invoice_type) || 1,
         is_maqasa: Boolean(row.is_maqasa), maqasa_type: row.maqasa_type == null ? null : Number(row.maqasa_type),
-        sign, total: round(sign * total), net: round(sign * (taxable ? net : 0)), vat: round(sign * vat), exempt: round(sign * (taxable ? 0 : total)),
+        asset_sale: Boolean(row.asset_sale), sign, total: round(sign * total), net: round(sign * (taxable ? net : 0)), vat: round(sign * vat), exempt: round(sign * (taxable ? 0 : total)),
       }
     }).filter((row) => !classifications.length || classifications.includes(row.classification))
 
+    const isSale = (row: Voucher) => row.asset_sale || row.vch_type === SALES || row.vch_type === SALES_RETURN
     const voucherTypeName: Record<number, string> = { [SALES]: "فاتورة مبيعات", [SALES_RETURN]: "مرتجع مبيعات", [PURCHASE]: "فاتورة مشتريات", [PURCHASE_RETURN]: "مرتجع مشتريات", [CREDIT_NOTE]: "إشعار دائن", [DEBIT_NOTE]: "إشعار مدين" }
     const sum = (list: Voucher[], key: "total" | "net" | "vat" | "exempt") => round(list.reduce((s, row) => s + row[key], 0))
     const base = { kind, currency: targetCurrency, filters: { from_date: fromDate, to_date: toDate } }
 
     if (kind === "calculation") {
-      const sales = vouchers.filter((row) => row.vch_type === SALES || row.vch_type === SALES_RETURN)
+      const sales = vouchers.filter(isSale)
       const purchases = vouchers.filter((row) => row.vch_type === PURCHASE || row.vch_type === PURCHASE_RETURN)
       const outputVat = sum(sales, "vat")
       const taxableSales = sum(sales, "net")
@@ -169,7 +176,7 @@ export async function GET(request: NextRequest) {
       const isPurchase = row.vch_type === PURCHASE || row.vch_type === PURCHASE_RETURN
       return {
         ...row,
-        voucher_type_name: voucherTypeName[row.vch_type] || "",
+        voucher_type_name: row.asset_sale ? (row.sign < 0 ? "إلغاء بيع أصل ثابت" : "بيع أصل ثابت") : voucherTypeName[row.vch_type] || "",
         classification_name: VAT_CLASSIFICATIONS[row.classification] || "",
         invoice_type_name: INVOICE_TYPES[row.invoice_type] || "",
         direction: isPurchase ? "purchase" : "sales",
@@ -181,7 +188,7 @@ export async function GET(request: NextRequest) {
     })
     const salesRows = rows.filter((row) => row.direction === "sales")
     const purchaseRows = rows.filter((row) => row.direction === "purchase")
-    const outputVat = round(salesRows.filter((r) => r.vch_type === SALES || r.vch_type === SALES_RETURN).reduce((s, r) => s + r.vat, 0))
+    const outputVat = round(salesRows.filter(isSale).reduce((s, r) => s + r.vat, 0))
     const inputVat = round(purchaseRows.reduce((s, r) => s + r.vat, 0))
     return NextResponse.json({
       ...base,

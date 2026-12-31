@@ -1,6 +1,8 @@
 import sql from "@/lib/database"
 import { PURCHASE_INVOICE_VCH_TYPE } from "@/app/api/sales-vouchers/_lib"
 import { round2 } from "./depreciation"
+import { assetAlerts, listMaintenance } from "./maintenance"
+import { lastOperation, valuationState } from "./service"
 
 const num = (value: unknown) => (Number.isFinite(Number(value)) ? Number(value) : 0)
 
@@ -84,7 +86,10 @@ export async function assetCard(id: number, branchIds: number[]) {
     `,
     sql`SELECT * FROM fa_disposals_tbl WHERE asset_id = ${id} ORDER BY id DESC`,
   ])
-  return { ...asset, books: book, schedule, transactions, components, documents, transfers, disposals }
+  const [maintenance, last, valuation] = await Promise.all([listMaintenance(branchIds, id), lastOperation(id), valuationState(id, num(book[0]?.residual_value))])
+  // التراجع متاح لآخر عملية فقط، والإهلاك يُعكس من شاشته
+  const undo = last?.state_before && last.transaction_type !== "DEPRECIATION" ? { id: Number(last.id), transaction_no: last.transaction_no, transaction_type: last.transaction_type, transaction_date: last.transaction_date } : null
+  return { ...asset, maintenance, undo, valuation, books: book, schedule, transactions, components, documents, transfers, disposals }
 }
 
 // Purchase-invoice lines that can still be capitalised: posted invoices, line value net of discount,
@@ -122,7 +127,7 @@ export async function capitalizableInvoiceLines(branchIds: number[], search: str
 }
 
 export async function dashboard(branchIds: number[], period: string) {
-  const [totals, byCategory, planned, recent, runs] = await Promise.all([
+  const [totals, byCategory, planned, recent, runs, alerts] = await Promise.all([
     sql`
       SELECT COUNT(*)::int AS total,
         COUNT(*) FILTER (WHERE a.status = 'ACTIVE')::int AS active,
@@ -154,8 +159,9 @@ export async function dashboard(branchIds: number[], period: string) {
       WHERE a.branch_id = ANY(${branchIds}::int[]) ORDER BY t.id DESC LIMIT 12
     `,
     sql`SELECT * FROM fa_depreciation_runs_tbl ORDER BY id DESC LIMIT 5`,
+    assetAlerts(branchIds),
   ])
-  return { totals: totals[0], byCategory, pending: planned[0], recent, runs }
+  return { totals: totals[0], byCategory, pending: planned[0], recent, runs, alerts }
 }
 
 export async function listRuns() {
@@ -227,12 +233,12 @@ export async function assetMovement(from: string, to: string, filters: ReportFil
       COALESCE(SUM(t.cost_delta) FILTER (WHERE t.transaction_date < $1::date), 0) AS opening_cost,
       COALESCE(SUM(t.cost_delta) FILTER (WHERE t.transaction_date BETWEEN $1::date AND $2::date AND t.transaction_type IN ('ACQUISITION', 'OPENING_BALANCE')), 0) AS acquisitions,
       COALESCE(SUM(t.cost_delta) FILTER (WHERE t.transaction_date BETWEEN $1::date AND $2::date AND t.transaction_type = 'ADDITION'), 0) AS additions,
-      COALESCE(SUM(t.cost_delta) FILTER (WHERE t.transaction_date BETWEEN $1::date AND $2::date AND t.transaction_type IN ('REVALUATION', 'IMPAIRMENT')), 0) AS revaluations,
+      COALESCE(SUM(t.cost_delta) FILTER (WHERE t.transaction_date BETWEEN $1::date AND $2::date AND t.transaction_type = 'REVALUATION'), 0) AS revaluations,
       COALESCE(SUM(t.cost_delta) FILTER (WHERE t.transaction_date BETWEEN $1::date AND $2::date AND t.transaction_type = 'DISPOSAL'), 0) AS disposals_cost,
       COALESCE(SUM(t.cost_delta) FILTER (WHERE t.transaction_date <= $2::date), 0) AS closing_cost,
       COALESCE(SUM(t.accumulated_delta) FILTER (WHERE t.transaction_date < $1::date), 0) AS opening_accumulated,
       COALESCE(SUM(t.accumulated_delta) FILTER (WHERE t.transaction_date BETWEEN $1::date AND $2::date AND t.transaction_type IN ('DEPRECIATION', 'DEPRECIATION_REVERSAL', 'OPENING_BALANCE')), 0) AS depreciation,
-      COALESCE(SUM(t.accumulated_delta) FILTER (WHERE t.transaction_date BETWEEN $1::date AND $2::date AND t.transaction_type = 'IMPAIRMENT'), 0) AS impairment,
+      COALESCE(SUM(t.accumulated_delta) FILTER (WHERE t.transaction_date BETWEEN $1::date AND $2::date AND t.transaction_type IN ('IMPAIRMENT', 'IMPAIRMENT_REVERSAL')), 0) AS impairment,
       COALESCE(SUM(t.accumulated_delta) FILTER (WHERE t.transaction_date BETWEEN $1::date AND $2::date AND t.transaction_type = 'DISPOSAL'), 0) AS disposals_accumulated,
       COALESCE(SUM(t.accumulated_delta) FILTER (WHERE t.transaction_date <= $2::date), 0) AS closing_accumulated
     FROM fa_transactions_tbl t
@@ -263,13 +269,17 @@ export async function transactionReport(types: string[], from: string, to: strin
   const { where, params } = filterSql(4, filters)
   return sql.unsafe(`
     SELECT t.transaction_no, t.transaction_date, t.transaction_type, t.amount, t.cost_delta, t.accumulated_delta, t.notes,
-      t.old_value, t.new_value, a.asset_no, a.name AS asset_name, c.name AS category_name, v.vch_code AS journal_code,
-      d.disposal_type, d.sale_amount, d.net_book_value AS disposal_nbv, d.gain_loss
+      t.old_value, t.new_value, t.reversal_of_id, a.asset_no, a.name AS asset_name, c.name AS category_name, v.vch_code AS journal_code,
+      d.disposal_type, d.is_partial,
+      -- حركة التراجع عن استبعاد تظهر بمبالغه سالبة حتى يبقى مجموع التقرير صحيحاً
+      d.sale_amount * CASE WHEN t.reversal_of_id IS NULL THEN 1 ELSE -1 END AS sale_amount,
+      d.net_book_value * CASE WHEN t.reversal_of_id IS NULL THEN 1 ELSE -1 END AS disposal_nbv,
+      d.gain_loss * CASE WHEN t.reversal_of_id IS NULL THEN 1 ELSE -1 END AS gain_loss
     FROM fa_transactions_tbl t
     JOIN fa_assets_tbl a ON a.id = t.asset_id
     JOIN fa_categories_tbl c ON c.id = a.category_id
     LEFT JOIN voucher_header_tbl v ON v.id = t.journal_voucher_id
-    LEFT JOIN fa_disposals_tbl d ON d.transaction_id = t.id
+    LEFT JOIN fa_disposals_tbl d ON d.transaction_id = COALESCE(t.reversal_of_id, t.id)
     WHERE t.transaction_type = ANY($1::text[]) AND t.transaction_date BETWEEN $2::date AND $3::date AND ${where}
     ORDER BY t.transaction_date, t.id
   `, [types, from, to, ...params])

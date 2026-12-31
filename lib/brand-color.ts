@@ -22,15 +22,19 @@ export function designBrandColor(value: unknown): string {
   return isHex(value) ? String(value).trim().toLowerCase() : DESIGN.primary
 }
 
-/** اللون المستخدم فعلاً: اللون الفاتح يُغمَّق حتى يبقى النص الأبيض على الأزرار والشريط مقروءاً */
+/** نسخة مقروءة من اللون للنصوص والحدود فوق الخلفية البيضاء (اللون الفاتح يُغمَّق). الشريط والأزرار تأخذ اللون نفسه */
 export function readableBrandColor(value: unknown): string {
   let rgb = toRgb(designBrandColor(value))
   while (contrastWithWhite(rgb) < 4.5) rgb = rgb.map((part) => part * 0.96) as Rgb
   return toHex(rgb)
 }
 
-/** لون الشريط العلوي (الوضع الفاتح) — أغمق قليلاً من الأزرار */
-export const brandBarColor = (value: unknown) => designBrandColor(value) === DESIGN.primary ? "#1b4d29" : mix(toRgb(readableBrandColor(value)), 0.86, 0)
+/** لون الشريط العلوي (الوضع الفاتح): اللون المختار نفسه */
+export const brandBarColor = (value: unknown) => designBrandColor(value) === DESIGN.primary ? "#1b4d29" : designBrandColor(value)
+
+/** لون الكتابة فوق الشريط والأزرار: أبيض على الغامق وداكن على الفاتح */
+export const BRAND_DARK_INK = "#07100c"
+export const brandInkColor = (value: unknown) => contrastWithWhite(toRgb(designBrandColor(value))) >= 4.5 ? "#ffffff" : BRAND_DARK_INK
 
 export function brandColorCss(value: unknown): string {
   if (designBrandColor(value) === DESIGN.primary) return ""
@@ -43,8 +47,21 @@ export function brandColorCss(value: unknown): string {
   const scale = steps.map(([step, color]) => `--color-emerald-${step}:${color};--color-teal-${step}:${color};`).join("")
   // !important على المتغيرات التي يكتبها الثيم مضمّنة على <html> (contexts/theme-context.tsx)
   const themed = "--primary:var(--brand-primary)!important;--ring:var(--brand-primary)!important;"
+  const chosen = brandBarColor(value), ink = brandInkColor(value), light = ink !== "#ffffff"
+  // الأزرار والعناصر المختارة (كل ما عليه كتابة بيضاء فوق لون الهوية) — خارج الكاشير والمطعم والوضع الداكن
+  const filled = ":is(.bg-primary,.bg-emerald-600,.bg-emerald-700,.bg-teal-600,.bg-teal-700):is(.text-white,.text-primary-foreground):not(:is(.pos-workspace,.ro-root),:is(.pos-workspace,.ro-root) *)"
+  const page = ":root:not([data-classic-green]):not(.dark)"
+  const buttons = light ? [
+    `${page}{--brand-fill:${chosen};--brand-fill-ink:${ink}}`,
+    `${page} ${filled}{background-color:${chosen};color:${ink}}`,
+    `${page} ${filled} .text-white{color:inherit}`,
+    `${page} :is(button,a)${filled}:hover{filter:brightness(.94)}`,
+  ] : []
   return [
-    `:root:root{--brand-bar:${brandBarColor(value)}}`,
+    // --brand-bar يبقى غامقاً: تحته كتابة بيضاء في شريط أدوات السندات وشاشة القفل
+    `:root:root{--brand-bar:${mix(base, 0.86, 0)}}`,
+    `:root:root:not(.dark){--topbar-bg:${chosen};--topbar-ink:${ink};--topbar-raise:${light ? "rgb(0 0 0 / 8%)" : "rgb(255 255 255 / 15%)"};--topbar-line:${light ? "rgb(0 0 0 / 18%)" : "rgb(255 255 255 / 20%)"}}`,
+    ...buttons,
     `.dark:root:root{--brand-bar:${mix(base, 0.6, 0)}}`,
     `:root:not([data-classic-green]){${scale}--brand-primary:${toHex(base)};--chart-1:${toHex(base)};--accent:${mix(base, 0.92, 255)}!important;${themed}}`,
     `.dark:root:not([data-classic-green]){--brand-primary:${mix(base, 0.82, 255)};--chart-1:${mix(base, 0.64, 255)};--dk-select:${mix(base, 0.5, 0)}}`,

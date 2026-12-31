@@ -60,8 +60,8 @@
 }
 .horizon-actions button:not(:where([role="group"] *)):hover:not(:disabled), .horizon-actions a:hover { border-color: var(--primary); color: var(--primary); }
 .horizon-actions button:disabled { opacity: .6; cursor: not-allowed; }
-.horizon-hero .horizon-add { border-color: var(--primary); background: var(--primary); color: #fff; }
-.horizon-hero .horizon-actions .horizon-add:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 86%, #000); color: #fff; }
+.horizon-hero .horizon-add { border-color: var(--primary); background: var(--brand-fill); color: var(--brand-fill-ink); }
+.horizon-hero .horizon-actions .horizon-add:hover:not(:disabled) { background: color-mix(in srgb, var(--brand-fill) 86%, #000); color: var(--brand-fill-ink); }
 .horizon-add kbd { padding: 0 6px; border-radius: 4px; background: rgb(255 255 255 / 20%); font-family: inherit; font-size: 10.5px; font-weight: 600; }
 @media (max-width: 760px) {
   .horizon-actions { width: 100%; }

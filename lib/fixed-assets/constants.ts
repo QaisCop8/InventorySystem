@@ -21,12 +21,14 @@ export type AcquisitionSource = keyof typeof ACQUISITION_SOURCES
 export const TRANSACTION_TYPES = {
   ACQUISITION: "اقتناء",
   OPENING_BALANCE: "رصيد افتتاحي",
+  CONSTRUCTION_COST: "تكلفة مشروع قيد الإنشاء",
   ADDITION: "إضافة رأسمالية",
   DEPRECIATION: "إهلاك",
   DEPRECIATION_REVERSAL: "عكس إهلاك",
   DEPRECIATION_ADJUSTMENT: "تعديل سياسة الإهلاك",
   REVALUATION: "إعادة تقييم",
   IMPAIRMENT: "انخفاض قيمة",
+  IMPAIRMENT_REVERSAL: "عكس انخفاض قيمة",
   TRANSFER: "نقل",
   SUSPENSION: "إيقاف",
   RESUMPTION: "استئناف",
@@ -71,3 +73,22 @@ export const DOCUMENT_TYPES = {
 } as const
 
 export const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024
+
+export const COUNT_RESULTS = {
+  PENDING: "لم يُفحص",
+  FOUND: "موجود",
+  MISSING: "مفقود",
+} as const
+
+export const ASSET_CONDITIONS = {
+  GOOD: "جيد",
+  FAIR: "متوسط",
+  DAMAGED: "تالف",
+} as const
+
+export const MAINTENANCE_TYPES = {
+  PREVENTIVE: "صيانة دورية",
+  REPAIR: "إصلاح عطل",
+  INSPECTION: "فحص",
+  INSURANCE: "تأمين / ترخيص",
+} as const

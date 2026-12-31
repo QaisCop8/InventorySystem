@@ -14,13 +14,14 @@ import { UniversalToolbar } from "@/components/ui/universal-toolbar"
 import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
 import { cn } from "@/lib/utils"
 import {
-  ArrowLeftRight, CirclePause, CirclePlay, FileUp, Landmark, Loader2, PackagePlus, Rocket,
-  Settings2, Trash2, TrendingDown, TrendingUp, XCircle,
+  ArrowLeftRight, CirclePause, CirclePlay, FileUp, HardHat, Landmark, Loader2, PackagePlus, Rocket,
+  Settings2, Trash2, TrendingDown, TrendingUp, Undo2, XCircle,
 } from "lucide-react"
 import { useNavigationGuard } from "@/lib/navigation-guard"
 import { ACQUISITION_SOURCES, DOCUMENT_TYPES, MAX_DOCUMENT_BYTES } from "@/lib/fixed-assets/constants"
 import { DEPRECIATION_METHODS } from "@/lib/fixed-assets/depreciation"
 import { ACTION_LABELS, AssetActionDialog, type AssetAction } from "./asset-actions"
+import { MaintenancePanel } from "./maintenance"
 import { AccountField, api, DataTable, day, Field, money, n, NumberField, recordOptions, Select, StatusBadge, today, toOptions, transactionLabel,
   type Lookups, type Row,
 } from "./shared"
@@ -162,12 +163,14 @@ export function AssetDialog({ open, assetId, assets, lookups, onClose, onChanged
   const monthly = life > 0 && form.depreciation_method === "STRAIGHT_LINE" ? (n(form.original_cost) - n(form.opening_accumulated_depreciation) - n(form.residual_value || n(form.original_cost) * n(category?.default_residual_percentage) / 100)) / life : 0
   const status = card?.status ?? "DRAFT"
   const actionsFor: AssetAction[] = status === "SUSPENDED" ? ["resume", "transfer", "adjust", "dispose"]
-    : ["ACTIVE", "FULLY_DEPRECIATED"].includes(status) ? ["addition", "revaluation", "impairment", "adjust", "transfer", "suspend", "dispose"]
-    : status === "DRAFT" || status === "UNDER_CONSTRUCTION" ? ["transfer"] : []
+    : ["ACTIVE", "FULLY_DEPRECIATED"].includes(status) ? ["addition", "revaluation", "impairment", ...(n(card?.valuation?.loss) > 0 ? ["impairment_reversal" as const] : []), "adjust", "transfer", "suspend", "dispose"]
+    : status === "UNDER_CONSTRUCTION" ? ["construction", "transfer"] : status === "DRAFT" ? ["transfer"] : []
+  if (card?.undo) actionsFor.push("undo")
   const actionIcons: Record<AssetAction, JSX.Element> = {
     addition: <PackagePlus className="h-4 w-4" />, revaluation: <TrendingUp className="h-4 w-4" />, impairment: <TrendingDown className="h-4 w-4" />,
     adjust: <Settings2 className="h-4 w-4" />, transfer: <ArrowLeftRight className="h-4 w-4" />, suspend: <CirclePause className="h-4 w-4" />,
     resume: <CirclePlay className="h-4 w-4" />, dispose: <XCircle className="h-4 w-4" />,
+    impairment_reversal: <TrendingUp className="h-4 w-4" />, construction: <HardHat className="h-4 w-4" />, undo: <Undo2 className="h-4 w-4" />,
   }
 
   return <>
@@ -191,7 +194,7 @@ export function AssetDialog({ open, assetId, assets, lookups, onClose, onChanged
               <DialogDescription className="truncate text-xs">{card ? `${card.category_name} · ${card.branch_name ?? ""}` : tr("يُحفظ كمسودة ثم يُفعَّل لاعتماد قيد الاقتناء وتوليد جدول الإهلاك")}</DialogDescription>
             </div>
             <StatusBadge status={status} />
-            {editable && <Button size="sm" className="shrink-0 bg-teal-600 hover:bg-teal-700" disabled={saving || !form.name || !form.category_id} onClick={() => void save(true)}>
+            {editable && <Button size="sm" className="shrink-0 bg-teal-600 hover:bg-teal-700" disabled={saving} onClick={() => void save(true)}>
               <Rocket className="h-4 w-4 sm:me-1.5" /><span className="hidden sm:inline">{tr("حفظ وتفعيل")}</span>
             </Button>}
           </div>
@@ -199,6 +202,8 @@ export function AssetDialog({ open, assetId, assets, lookups, onClose, onChanged
             <div><span className="text-slate-500">{tr("التكلفة ")}</span><b dir="ltr">{money(card.book_cost)}</b></div>
             <div><span className="text-slate-500">{tr("المتراكم ")}</span><b dir="ltr">{money(card.accumulated_depreciation)}</b></div>
             <div><span className="text-slate-500">{tr("الدفترية ")}</span><b dir="ltr" className="text-teal-700">{money(card.net_book_value)}</b></div>
+            {n(card.valuation?.surplus) > 0 && <div><span className="text-slate-500">{tr("فائض التقييم ")}</span><b dir="ltr">{money(card.valuation.surplus)}</b></div>}
+            {n(card.valuation?.loss) > 0 && <div><span className="text-slate-500">{tr("انخفاض قابل للعكس ")}</span><b dir="ltr">{money(card.valuation.loss)}</b></div>}
           </div>}
           {card && actionsFor.length > 0 && <div className="-mx-1 mt-2 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
             {actionsFor.map(key => <Button key={key} size="sm" variant="outline" disabled={saving || dirty()} onClick={() => setAction(key)}
@@ -220,6 +225,7 @@ export function AssetDialog({ open, assetId, assets, lookups, onClose, onChanged
                 <TabsTrigger value="schedule">{tr("جدول الإهلاك")}</TabsTrigger>
                 <TabsTrigger value="history">{tr("الحركات (")}{card.transactions?.length ?? 0})</TabsTrigger>
                 <TabsTrigger value="components">{tr("المكونات (")}{card.components?.length ?? 0})</TabsTrigger>
+                <TabsTrigger value="maintenance">{tr("الصيانة (")}{card.maintenance?.plans?.length ?? 0})</TabsTrigger>
                 <TabsTrigger value="documents">{tr("المستندات (")}{card.documents?.length ?? 0})</TabsTrigger>
               </>}
             </TabsList>
@@ -246,6 +252,7 @@ export function AssetDialog({ open, assetId, assets, lookups, onClose, onChanged
               {!editable && <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">{tr("الأصل مفعّل — البيانات المالية تتغير فقط عبر الحركات (إضافة رأسمالية، إعادة تقييم، تعديل سياسة الإهلاك) للحفاظ على سجل التدقيق.")}</p>}
               <div className="grid gap-x-4 gap-y-3 @lg:grid-cols-2 @3xl:grid-cols-3">
                 <Field label={tr("مصدر الاقتناء")} htmlFor="fa-source"><Select id="fa-source" value={form.acquisition_source} disabled={!editable} options={recordOptions(ACQUISITION_SOURCES)} onChange={value => set({ acquisition_source: value })} /></Field>
+                {editable && <Field label={tr("حالة الاقتناء")} htmlFor="fa-stage"><Select id="fa-stage" value={form.status === "UNDER_CONSTRUCTION" ? "UNDER_CONSTRUCTION" : "DRAFT"} options={[{ value: "DRAFT", label: tr("أصل جاهز") }, { value: "UNDER_CONSTRUCTION", label: tr("مشروع قيد الإنشاء") }]} onChange={value => set({ status: value })} /></Field>}
                 <Field label={opening ? tr("تاريخ الرصيد الافتتاحي") : tr("تاريخ الاقتناء")} htmlFor="fa-acq-date" required><Input id="fa-acq-date" type="date" disabled={!editable} value={form.acquisition_date ?? ""} onChange={event => set({ acquisition_date: event.target.value })} /></Field>
                 <Field label={tr("جاهز للاستخدام")} htmlFor="fa-ready" hint={tr("التركيب / التشغيل")}><Input id="fa-ready" type="date" disabled={!editable} value={form.available_for_use_date ?? ""} onChange={event => set({ available_for_use_date: event.target.value })} /></Field>
                 <Field label={tr("التكلفة الأصلية (بعملة الأساس)")} htmlFor="fa-cost" required><NumberField id="fa-cost" value={form.original_cost} min={0} disabled={!editable} onChange={value => set({ original_cost: value })} /></Field>
@@ -263,6 +270,7 @@ export function AssetDialog({ open, assetId, assets, lookups, onClose, onChanged
                   <Switch checked={form.post_acquisition_journal !== false} disabled={!editable} onCheckedChange={value => set({ post_acquisition_journal: value })} />
                 </label>
               </div>
+              {editable && form.status === "UNDER_CONSTRUCTION" && <p className="rounded-xl bg-slate-50 p-3 text-xs text-slate-700 dark:bg-slate-800/60 dark:text-slate-300">{tr("احفظ المشروع ثم سجّل كل دفعة من زر «تكلفة مشروع». عند اكتماله اضغط «حفظ وتفعيل» لتُنقل التكاليف إلى حساب الأصل ويبدأ الإهلاك.")}</p>}
               {card?.purchase_invoice_id && <p className="text-xs text-slate-500">{tr("مصدره سطر فاتورة مشتريات رقم ")}{card.purchase_invoice_id}</p>}
             </TabsContent>
 
@@ -319,7 +327,7 @@ export function AssetDialog({ open, assetId, assets, lookups, onClose, onChanged
                 <DataTable rows={card.transactions ?? []} maxHeight="calc(92dvh - 330px)" footer={false} columns={[
                   { key: "transaction_no", label: tr("الرقم") },
                   { key: "transaction_date", label: tr("التاريخ"), render: row => day(row.transaction_date) },
-                  { key: "transaction_type", label: tr("النوع"), render: row => transactionLabel(row.transaction_type) },
+                  { key: "transaction_type", label: tr("النوع"), render: row => <span className={row.reversed_by_id || row.reversal_of_id ? "text-slate-400" : ""}>{row.reversal_of_id ? tr("تراجع: {0}", transactionLabel(row.transaction_type)) : transactionLabel(row.transaction_type)}</span> },
                   { key: "amount", label: tr("المبلغ"), numeric: true },
                   { key: "cost_delta", label: tr("أثر التكلفة"), numeric: true },
                   { key: "accumulated_delta", label: tr("أثر المتراكم"), numeric: true },
@@ -336,6 +344,7 @@ export function AssetDialog({ open, assetId, assets, lookups, onClose, onChanged
                   { key: "net_book_value", label: tr("القيمة الدفترية"), numeric: true, total: true },
                 ]} empty={tr("لا توجد مكونات")} />
               </TabsContent>
+              <TabsContent value="maintenance" className="mt-0"><MaintenancePanel assetId={Number(card.id)} readOnly={card.status === "DISPOSED"} /></TabsContent>
               <TabsContent value="documents" className="mt-0">
                 <DocumentsPanel assetId={Number(card.id)} documents={card.documents ?? []} onChanged={() => void load(Number(card.id))} onError={setError} />
               </TabsContent>

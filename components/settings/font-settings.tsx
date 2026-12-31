@@ -5,7 +5,7 @@ import type React from "react"
 import { createContext, useContext, useState, useEffect, useRef } from "react"
 import { applyUserFont, readUserFont, USER_FONT_STORAGE_KEY } from "@/lib/user-font"
 import { DESIGN, designFont, designFontSize, designGridHeaderColor, designPageBackground, designRowHeight, designSelectedRowColor, gridHeaderTextFor } from "@/lib/design-defaults"
-import { brandBarColor, designBrandColor, readableBrandColor } from "@/lib/brand-color"
+import { brandBarColor, brandInkColor, designBrandColor } from "@/lib/brand-color"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -359,7 +359,7 @@ export const FontSettings: React.FC = () => {
       <Card>
         <CardHeader>
           <CardTitle className="text-start">{tr("لون الأزرار والشريط")}</CardTitle>
-          <CardDescription className="text-start">{tr("لون الشريط العلوي والأزرار والعناصر المختارة. اللون الفاتح يُغمَّق تلقائياً ليبقى النص الأبيض واضحاً. الكاشير والمطعم لهما ألوانهما الخاصة.")}</CardDescription>
+          <CardDescription className="text-start">{tr("لون الشريط العلوي والأزرار والعناصر المختارة. على اللون الفاتح تصبح الكتابة داكنة لتبقى واضحة. الكاشير والمطعم لهما ألوانهما الخاصة.")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap items-end gap-4">
           <div className="space-y-2">
@@ -379,9 +379,9 @@ export const FontSettings: React.FC = () => {
             <RotateCcw className="me-2 h-4 w-4" />{tr("اللون الافتراضي")}
           </Button>
           <div className="min-w-48 flex-1 overflow-hidden rounded-lg border">
-            <div className="flex h-9 items-center px-3 text-sm font-semibold text-white" style={{ backgroundColor: brandBarColor(settings.brandColor) }}>{tr("الشريط العلوي")}</div>
+            <div className="flex h-9 items-center px-3 text-sm font-semibold" style={{ backgroundColor: brandBarColor(settings.brandColor), color: brandInkColor(settings.brandColor) }}>{tr("الشريط العلوي")}</div>
             <div className="flex h-12 items-center bg-card px-3">
-              <span className="rounded-md px-4 py-1.5 text-sm font-semibold text-white" style={{ backgroundColor: readableBrandColor(settings.brandColor) }}>{tr("زر")}</span>
+              <span className="rounded-md px-4 py-1.5 text-sm font-semibold" style={{ backgroundColor: designBrandColor(settings.brandColor), color: brandInkColor(settings.brandColor) }}>{tr("زر")}</span>
             </div>
           </div>
         </CardContent>

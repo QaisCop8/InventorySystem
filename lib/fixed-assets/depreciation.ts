@@ -62,6 +62,14 @@ function firstMonthFraction(date: string | null | undefined) {
   return Math.min(1, Math.max(0, (days - day + 1) / days))
 }
 
+/** نصيب الأيام حتى التاريخ (شاملاً يومه) من إهلاك شهره؛ شهر بدء الإهلاك يُحسب من يوم البدء */
+export function dayShare(date: string, startDate?: string | null) {
+  const [year, month, day] = date.split("-").map(Number)
+  const days = new Date(Date.UTC(year, month, 0)).getUTCDate()
+  const from = startDate && periodOf(startDate) === periodOf(date) ? Number(startDate.slice(8, 10)) : 1
+  return Math.min(1, Math.max(0, (day - from + 1) / (days - from + 1)))
+}
+
 export function generateSchedule(input: ScheduleInput): ScheduleRow[] {
   const cost = round2(input.cost)
   const residual = round2(Math.max(0, input.residualValue))

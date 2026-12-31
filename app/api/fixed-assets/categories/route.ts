@@ -6,6 +6,7 @@ import { FixedAssetError } from "@/lib/fixed-assets/service"
 const ACCOUNT_FIELDS = [
   "asset_account_id", "accumulated_depreciation_account_id", "depreciation_expense_account_id",
   "gain_on_disposal_account_id", "loss_on_disposal_account_id", "revaluation_reserve_account_id", "impairment_loss_account_id",
+  "retained_earnings_account_id", "wip_account_id", "interbranch_account_id", "sales_tax_account_id",
 ] as const
 const METHODS = ["STRAIGHT_LINE", "DECLINING_BALANCE", "NONE"]
 
@@ -59,11 +60,13 @@ export async function POST(request: NextRequest) {
       INSERT INTO fa_categories_tbl (
         code, name, parent_id, asset_account_id, accumulated_depreciation_account_id, depreciation_expense_account_id,
         gain_on_disposal_account_id, loss_on_disposal_account_id, revaluation_reserve_account_id, impairment_loss_account_id,
+        retained_earnings_account_id, wip_account_id, interbranch_account_id, sales_tax_account_id,
         default_useful_life_months, default_depreciation_method, default_residual_percentage, default_declining_rate, is_depreciable, status
       ) VALUES (
         ${p.code}, ${p.name}, ${p.parentId}, ${p.accounts.asset_account_id}, ${p.accounts.accumulated_depreciation_account_id},
         ${p.accounts.depreciation_expense_account_id}, ${p.accounts.gain_on_disposal_account_id}, ${p.accounts.loss_on_disposal_account_id},
         ${p.accounts.revaluation_reserve_account_id}, ${p.accounts.impairment_loss_account_id},
+        ${p.accounts.retained_earnings_account_id}, ${p.accounts.wip_account_id}, ${p.accounts.interbranch_account_id}, ${p.accounts.sales_tax_account_id},
         ${p.life}, ${p.method}, ${p.residual}, ${p.declining}, ${p.isDepreciable}, ${p.status}
       ) RETURNING id
     `)[0]
@@ -78,6 +81,10 @@ export async function PUT(request: NextRequest) {
     const current = (await sql`SELECT * FROM fa_categories_tbl WHERE id = ${id} FOR UPDATE`)[0]
     if (!current) throw new FixedAssetError("التصنيف غير موجود")
     const p = await payload(body, id)
+    if (Number(current.wip_account_id || 0) !== Number(p.accounts.wip_account_id || 0)
+      && (await sql`SELECT 1 FROM fa_assets_tbl a JOIN fa_transactions_tbl t ON t.asset_id = a.id AND t.transaction_type = 'CONSTRUCTION_COST' WHERE a.category_id = ${id} AND a.status = 'UNDER_CONSTRUCTION' LIMIT 1`).length) {
+      throw new FixedAssetError("لا يمكن تغيير حساب المشاريع قيد الإنشاء وعليه تكاليف مشاريع لم تُفعَّل بعد")
+    }
     const activated = (await sql`SELECT COUNT(*)::int AS count FROM fa_assets_tbl WHERE category_id = ${id} AND status NOT IN ('DRAFT', 'UNDER_CONSTRUCTION')`)[0]
     if (Number(activated.count) > 0 && (
       Number(current.asset_account_id || 0) !== Number(p.accounts.asset_account_id || 0) ||
@@ -91,7 +98,9 @@ export async function PUT(request: NextRequest) {
         asset_account_id = ${p.accounts.asset_account_id}, accumulated_depreciation_account_id = ${p.accounts.accumulated_depreciation_account_id},
         depreciation_expense_account_id = ${p.accounts.depreciation_expense_account_id}, gain_on_disposal_account_id = ${p.accounts.gain_on_disposal_account_id},
         loss_on_disposal_account_id = ${p.accounts.loss_on_disposal_account_id}, revaluation_reserve_account_id = ${p.accounts.revaluation_reserve_account_id},
-        impairment_loss_account_id = ${p.accounts.impairment_loss_account_id}, default_useful_life_months = ${p.life},
+        impairment_loss_account_id = ${p.accounts.impairment_loss_account_id},
+        retained_earnings_account_id = ${p.accounts.retained_earnings_account_id}, wip_account_id = ${p.accounts.wip_account_id},
+        interbranch_account_id = ${p.accounts.interbranch_account_id}, sales_tax_account_id = ${p.accounts.sales_tax_account_id}, default_useful_life_months = ${p.life},
         default_depreciation_method = ${p.method}, default_residual_percentage = ${p.residual}, default_declining_rate = ${p.declining},
         is_depreciable = ${p.isDepreciable}, status = ${p.status}, updated_at = NOW()
       WHERE id = ${id}

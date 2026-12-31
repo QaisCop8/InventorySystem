@@ -1,0 +1,57 @@
+Fixed asset sale undone
+Fixed asset sale
+Colour of the top bar, buttons and selected items. On a light colour the text turns dark so it stays readable. The cashier and restaurant have their own colours.
+Life in months
+Responsible employee
+Could not check the rows
+Straight line
+Declining balance
+Defined values
+Fixed assets import template
+Column headings were not found in the file. Download the template and copy your data into it.
+There is no data in the first sheet of the file
+The file has more than 5000 rows — split it into several files
+Unknown columns were not read: {0}
+Opening balances date is required
+Upload the assets file first
+Wait for the row check to finish, then save
+Correct or delete the rows with errors first ({0})
+{0} assets imported and activated
+{0} assets imported as drafts
+Could not import the assets
+{0} assets were saved before it stopped; the rest were not saved
+{0} assets imported
+Import assets from Excel
+For assets you owned before starting on the system: they enter with their cost and accumulated depreciation, and depreciation continues from the month after the balance date.
+Opening balances date
+Entry date; accumulated depreciation is counted up to its end
+Opening balances account (credit)
+Create opening balance entries
+Turn this off if asset and depreciation balances are already in the accounts, so they are not repeated
+Without activation they are saved as drafts for review, with no entry and no depreciation
+Download the template, fill one row per asset, then upload it. Columns marked with a star are required.
+Book value {0}
+The first 300 of {0} rows are shown; all are checked and saved.
+Saving {0} of {1}
+Save assets
+Straight line
+Declining balance
+No depreciation
+Not depreciated
+Purchase date is not valid
+The purchase date is after the opening balances date — add this asset as a new purchase
+Warranty end date is not valid
+Unknown depreciation method
+Asset number is repeated in the file
+Barcode is used by another asset
+Barcode is repeated in the file
+Depreciation accounts are not defined in the category
+Accumulated depreciation is empty; {0} was calculated up to the balance date
+Expected accumulated depreciation by date and life: {0}
+The useful life has ended — the remaining {0} will be depreciated in full next month
+An asset with the same name and cost is already registered
+There are no rows
+Too many rows
+{0} is not defined
+{0}: not a number
+{0}: the name is repeated, enter the code
