@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Loader2, Search } from "lucide-react"
-import { AccountField, api, DataTable, day, Field, money, n, NumberField, Select, toOptions, type Lookups, type Row } from "./shared"
+import { AccountField, api, DataTable, day, Field, money, n, NumberField, FormSelect, toOptions, type Lookups, type Row } from "./shared"
 
 export function InvoiceCapitalizeDialog({ open, lookups, onClose, onDone }: { open: boolean; lookups: Lookups; onClose: () => void; onDone: (message: string) => void }) {
   const [search, setSearch] = useState("")
@@ -98,15 +98,15 @@ export function InvoiceCapitalizeDialog({ open, lookups, onClose, onDone }: { op
             <Button size="sm" variant="ghost" onClick={() => setLine(null)}>{tr("تغيير السطر")}</Button>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Field label={tr("التصنيف")} htmlFor="fa-inv-cat" required><Select id="fa-inv-cat" value={form.category_id} options={toOptions(lookups.categories.filter(row => Number(row.status) === 1))} onChange={value => { const chosen = lookups.categories.find(row => Number(row.id) === Number(value)); set({ category_id: value, useful_life_months: chosen?.default_useful_life_months ?? form.useful_life_months }) }} /></Field>
+            <Field label={tr("التصنيف")} htmlFor="fa-inv-cat" required><FormSelect id="fa-inv-cat" value={form.category_id} options={toOptions(lookups.categories.filter(row => Number(row.status) === 1))} onChange={value => { const chosen = lookups.categories.find(row => Number(row.id) === Number(value)); set({ category_id: value, useful_life_months: chosen?.default_useful_life_months ?? form.useful_life_months }) }} /></Field>
             <Field label={tr("اسم الأصل")} htmlFor="fa-inv-name" required><Input id="fa-inv-name" value={form.name ?? ""} onChange={event => set({ name: event.target.value })} /></Field>
             <Field label={tr("عدد الأصول")} htmlFor="fa-inv-count" hint={n(form.count) > 1 ? tr("تكلفة كل أصل ≈ {0}", money(n(form.amount) / n(form.count))) : undefined}><NumberField id="fa-inv-count" value={form.count} min={1} step="1" onChange={value => set({ count: value })} /></Field>
             <Field label={tr("المبلغ المرسمل")} htmlFor="fa-inv-amount"><NumberField id="fa-inv-amount" value={form.amount} min={0} onChange={value => set({ amount: value })} /></Field>
             <Field label={tr("تاريخ الاقتناء")} htmlFor="fa-inv-date"><Input id="fa-inv-date" type="date" value={form.acquisition_date ?? ""} onChange={event => set({ acquisition_date: event.target.value })} /></Field>
             <Field label={tr("جاهز للاستخدام")} htmlFor="fa-inv-ready"><Input id="fa-inv-ready" type="date" value={form.available_for_use_date ?? ""} onChange={event => set({ available_for_use_date: event.target.value })} /></Field>
             <Field label={tr("العمر الإنتاجي (أشهر)")} htmlFor="fa-inv-life"><NumberField id="fa-inv-life" value={form.useful_life_months} min={1} step="1" onChange={value => set({ useful_life_months: value })} /></Field>
-            <Field label={tr("الموقع")} htmlFor="fa-inv-loc"><Select id="fa-inv-loc" value={form.location_id} options={toOptions(lookups.locations)} clearable onChange={value => set({ location_id: value })} /></Field>
-            <Field label={tr("مركز التكلفة")} htmlFor="fa-inv-cc"><Select id="fa-inv-cc" value={form.cost_center_id} options={toOptions(lookups.costCenters)} clearable onChange={value => set({ cost_center_id: value })} /></Field>
+            <Field label={tr("الموقع")} htmlFor="fa-inv-loc"><FormSelect id="fa-inv-loc" value={form.location_id} options={toOptions(lookups.locations)} clearable onChange={value => set({ location_id: value })} /></Field>
+            <Field label={tr("مركز التكلفة")} htmlFor="fa-inv-cc"><FormSelect id="fa-inv-cc" value={form.cost_center_id} options={toOptions(lookups.costCenters)} clearable onChange={value => set({ cost_center_id: value })} /></Field>
             <Field label={tr("الحساب الدائن (إعادة التصنيف)")} htmlFor="fa-inv-credit" className="lg:col-span-2" hint={sameAccount ? tr("السطر مسجّل مسبقاً على حساب الأصل — لن يُنشأ قيد") : tr("يُنقل المبلغ من حساب سطر الفاتورة إلى حساب الأصل")}>
               <AccountField value={form.credit_account_id} disabled={sameAccount} clearable={false} onChange={value => set({ credit_account_id: value })} />
             </Field>

@@ -11,7 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Loader2 } from "lucide-react"
 import { DISPOSAL_TYPES } from "@/lib/fixed-assets/constants"
 import { DEPRECIATION_METHODS } from "@/lib/fixed-assets/depreciation"
-import { AccountField, api, day, Field, money, n, NumberField, recordOptions, Select, today, toOptions, transactionLabel, type Lookups, type Row } from "./shared"
+import { AccountField, api, day, Field, money, n, NumberField, recordOptions, FormSelect, today, toOptions, transactionLabel, type Lookups, type Row } from "./shared"
 
 export type AssetAction = "addition" | "revaluation" | "impairment" | "adjust" | "transfer" | "suspend" | "resume" | "dispose" | "impairment_reversal" | "construction" | "undo"
 
@@ -145,26 +145,26 @@ export function AssetActionDialog({ action, asset, lookups, onClose, onDone }: {
         {action === "undo" && <p className="self-end pb-2 text-sm">{tr("العملية: ")}<b>{transactionLabel(asset?.undo?.transaction_type)}</b> {asset?.undo?.transaction_no} · {day(asset?.undo?.transaction_date)}</p>}
 
         {action === "adjust" && <>
-          <Field label={tr("طريقة الإهلاك")} htmlFor="fa-action-method"><Select id="fa-action-method" value={form.depreciation_method} options={recordOptions(DEPRECIATION_METHODS)} onChange={value => set({ depreciation_method: value })} /></Field>
+          <Field label={tr("طريقة الإهلاك")} htmlFor="fa-action-method"><FormSelect id="fa-action-method" value={form.depreciation_method} options={recordOptions(DEPRECIATION_METHODS)} onChange={value => set({ depreciation_method: value })} /></Field>
           <Field label={tr("العمر الإنتاجي الكلي (أشهر)")} htmlFor="fa-action-life" hint={n(form.useful_life_months) ? tr("{0} سنة", (n(form.useful_life_months) / 12).toFixed(1)) : undefined}><NumberField id="fa-action-life" value={form.useful_life_months} min={1} step="1" onChange={value => set({ useful_life_months: value })} /></Field>
           <Field label={tr("القيمة المتبقية")} htmlFor="fa-action-residual"><NumberField id="fa-action-residual" value={form.residual_value} min={0} onChange={value => set({ residual_value: value })} /></Field>
           {form.depreciation_method === "DECLINING_BALANCE" && <Field label={tr("نسبة القسط المتناقص السنوية %")} htmlFor="fa-action-rate" hint={tr("فارغ = ضعف القسط الثابت")}><NumberField id="fa-action-rate" value={form.declining_rate} min={0} onChange={value => set({ declining_rate: value })} /></Field>}
         </>}
 
         {action === "transfer" && <>
-          <Field label={tr("الفرع")} htmlFor="fa-action-branch"><Select id="fa-action-branch" value={form.to_branch_id} options={toOptions(lookups.branches)} onChange={value => set({ to_branch_id: value })} /></Field>
-          <Field label={tr("الموقع")} htmlFor="fa-action-location"><Select id="fa-action-location" value={form.to_location_id} options={toOptions(lookups.locations)} clearable onChange={value => set({ to_location_id: value })} /></Field>
-          <Field label={tr("القسم")} htmlFor="fa-action-dept"><Select id="fa-action-dept" value={form.to_department_id} options={toOptions(lookups.departments)} clearable onChange={value => set({ to_department_id: value })} /></Field>
-          <Field label={tr("مركز التكلفة")} htmlFor="fa-action-cc"><Select id="fa-action-cc" value={form.to_cost_center_id} options={toOptions(lookups.costCenters)} clearable onChange={value => set({ to_cost_center_id: value })} /></Field>
-          <Field label={tr("المسؤول / العهدة")} htmlFor="fa-action-custodian"><Select id="fa-action-custodian" value={form.to_custodian_id} options={toOptions(lookups.employees)} clearable onChange={value => set({ to_custodian_id: value })} /></Field>
+          <Field label={tr("الفرع")} htmlFor="fa-action-branch"><FormSelect id="fa-action-branch" value={form.to_branch_id} options={toOptions(lookups.branches)} onChange={value => set({ to_branch_id: value })} /></Field>
+          <Field label={tr("الموقع")} htmlFor="fa-action-location"><FormSelect id="fa-action-location" value={form.to_location_id} options={toOptions(lookups.locations)} clearable onChange={value => set({ to_location_id: value })} /></Field>
+          <Field label={tr("القسم")} htmlFor="fa-action-dept"><FormSelect id="fa-action-dept" value={form.to_department_id} options={toOptions(lookups.departments)} clearable onChange={value => set({ to_department_id: value })} /></Field>
+          <Field label={tr("مركز التكلفة")} htmlFor="fa-action-cc"><FormSelect id="fa-action-cc" value={form.to_cost_center_id} options={toOptions(lookups.costCenters)} clearable onChange={value => set({ to_cost_center_id: value })} /></Field>
+          <Field label={tr("المسؤول / العهدة")} htmlFor="fa-action-custodian"><FormSelect id="fa-action-custodian" value={form.to_custodian_id} options={toOptions(lookups.employees)} clearable onChange={value => set({ to_custodian_id: value })} /></Field>
           {branchChanged && <p className={`rounded-xl p-3 text-xs sm:col-span-2 ${category?.interbranch_account_id ? "bg-slate-50 text-slate-700" : "bg-amber-50 text-amber-800"}`}>{category?.interbranch_account_id
             ? tr("سيُنشأ قيدان ينقلان التكلفة والإهلاك المتراكم بين الفرعين عبر حساب جاري الفروع.")
             : tr("حساب «جاري الفروع» غير معرف في التصنيف: سيُنقل الأصل بلا قيد، فلا تتطابق أرصدة كل فرع مع الأستاذ العام.")}</p>}
         </>}
 
         {action === "dispose" && <>
-          <Field label={tr("نوع الاستبعاد")} htmlFor="fa-action-dtype"><Select id="fa-action-dtype" value={form.disposal_type} options={recordOptions(DISPOSAL_TYPES)} onChange={value => set({ disposal_type: value })} /></Field>
-          <Field label={tr("المستبعد")} htmlFor="fa-action-scope"><Select id="fa-action-scope" value={form.disposal_scope} options={[{ value: "FULL", label: tr("الأصل كاملاً") }, { value: "PARTIAL", label: tr("جزء من الأصل") }]} onChange={value => set({ disposal_scope: value })} /></Field>
+          <Field label={tr("نوع الاستبعاد")} htmlFor="fa-action-dtype"><FormSelect id="fa-action-dtype" value={form.disposal_type} options={recordOptions(DISPOSAL_TYPES)} onChange={value => set({ disposal_type: value })} /></Field>
+          <Field label={tr("المستبعد")} htmlFor="fa-action-scope"><FormSelect id="fa-action-scope" value={form.disposal_scope} options={[{ value: "FULL", label: tr("الأصل كاملاً") }, { value: "PARTIAL", label: tr("جزء من الأصل") }]} onChange={value => set({ disposal_scope: value })} /></Field>
           {form.disposal_scope === "PARTIAL" && <Field label={tr("تكلفة الجزء المستبعد")} htmlFor="fa-action-part" required hint={n(form.disposed_cost) ? tr("{0}% من الأصل", (share * 100).toFixed(1)) : tr("من تكلفة الأصل {0}", money(asset?.book_cost))}><NumberField id="fa-action-part" value={form.disposed_cost} min={0} onChange={value => set({ disposed_cost: value })} /></Field>}
           {form.disposal_type === "SALE" && <>
             <Field label={tr("قيمة البيع قبل الضريبة")} htmlFor="fa-action-sale" required><NumberField id="fa-action-sale" value={form.sale_amount} min={0} onChange={value => set({ sale_amount: value })} /></Field>

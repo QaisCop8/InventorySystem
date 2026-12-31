@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { cn } from "@/lib/utils"
-import { AccountField, api, Field, money, n, Select, today, toOptions, type Lookups, type Row } from "./shared"
+import { AccountField, api, Field, money, n, FormSelect, today, toOptions, type Lookups, type Row } from "./shared"
 
 type Check = { key: string; errors: string[]; warnings: { text: string; args: string[] }[]; accumulated: number | null; net: number | null; category_name: string }
 
@@ -178,7 +178,7 @@ export function ExcelImportDialog({ open, lookups, onClose, onDone }: { open: bo
       </DialogHeader>
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">
         <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Field label={tr("الفرع")} htmlFor="fa-imp-branch" required><Select id="fa-imp-branch" value={options.branch_id} options={toOptions(branches, row => row.name)} onChange={value => set({ branch_id: value })} /></Field>
+          <Field label={tr("الفرع")} htmlFor="fa-imp-branch" required><FormSelect id="fa-imp-branch" value={options.branch_id} options={toOptions(branches, row => row.name)} onChange={value => set({ branch_id: value })} /></Field>
           <Field label={tr("تاريخ الأرصدة الافتتاحية")} htmlFor="fa-imp-date" required hint={tr("تاريخ القيد، والإهلاك المتراكم محسوب حتى نهايته")}><Input id="fa-imp-date" type="date" value={options.opening_date ?? ""} onChange={event => set({ opening_date: event.target.value })} /></Field>
           <Field label={tr("حساب الأرصدة الافتتاحية (الدائن)")} required={options.post_journal} className="sm:col-span-2">
             <AccountField value={options.credit_account_id} disabled={!options.post_journal} onChange={value => set({ credit_account_id: value })} />

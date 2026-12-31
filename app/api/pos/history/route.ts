@@ -1,3 +1,4 @@
+import { assertLicensed } from "@/lib/company-license"
 import { NextRequest, NextResponse } from "next/server"
 import sql, { withTenantTransaction } from "@/lib/database"
 import { ensureTables as ensureSalesTables, fetchSalesVoucherItems, SALES_INVOICE_VCH_TYPE } from "@/app/api/sales-vouchers/_lib"
@@ -87,6 +88,8 @@ export async function DELETE(request: NextRequest) {
       await ensurePosTables()
       const point = await getPosPoint(pointId, userId)
       if (!point) return NextResponse.json({ error: "نقطة البيع غير متاحة" }, { status: 403 })
+      // تعديل الفاتورة = حذفها ثم حفظ البديلة: خارج الترخيص يُرفض الحفظ، فيُرفض الحذف أيضاً حتى لا تضيع الفاتورة
+      await assertLicensed("pos_points", pointId)
       const editRequest = request.nextUrl.searchParams.get("action") === "edit"
       const requiredPermission = editRequest ? "editInvoice" : "deleteInvoice"
       if (!await canUsePosCashierPermission(userId, Number(point.branch_id), requiredPermission))

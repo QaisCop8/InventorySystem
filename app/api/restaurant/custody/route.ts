@@ -7,6 +7,7 @@ import { assertLocationAccess } from "@/lib/restaurant-location-users"
 import {
   currencyAmounts, ensureRestaurantCustodyTables, evaluated, getOpenRestaurantSession, money2, restaurantSessionDetails,
 } from "@/lib/restaurant-custody"
+import { assertLicensed } from "@/lib/company-license"
 import { redactCustodySession } from "@/lib/custody-details"
 
 const fail = (message: string, status = 400) => Object.assign(new Error(message), { status })
@@ -63,6 +64,8 @@ export async function POST(request: NextRequest) {
     if (!auth.ok) return auth.response
     // مستخدمو المواقع: لا استلام عهدة على موقع غير مسموح للمستخدم (التسليم/الإغلاق لعهدة قائمة يبقى متاحاً)
     if (["open", "receive"].includes(action)) await assertLocationAccess(auth.userId, location.id)
+    // خارج الترخيص: لا وردية جديدة، والقائمة تُستلم وتُغلق
+    if (action === "open") await assertLicensed("restaurant_locations", location.id)
     const userId = auth.userId
     const locationId = Number(location.id), pointCurrencyId = Number(location.currency_id)
     const shiftGuid = String(data.shift_guid || "").trim()

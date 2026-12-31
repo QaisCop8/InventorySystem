@@ -5,6 +5,7 @@ import {canUsePosCashierPermission, posPermissionDenied,ensurePosTables,getOpenP
 import {getPosCurrencies, type PosCurrency} from "@/lib/pos-currencies"
 import {reconcileCancelledPosPayments} from "../_session-payments"
 import {redactCustodySession} from "@/lib/custody-details"
+import {assertLicensed} from "@/lib/company-license"
 
 const amount=(value:unknown)=>Math.round(Number(value||0)*100)/100
 
@@ -68,7 +69,7 @@ export async function POST(request:NextRequest){
       await sql`SELECT pg_advisory_xact_lock(hashtext(${`pos-session:${pointId}`}))`
       let session=await getOpenPosSession(pointId,userId)
       const previousSessionId=Number(session?.id||0)
-      if(action==="open"){
+      if(action==="open"){await assertLicensed("pos_points",pointId);
         if(session)return NextResponse.json({error:"لديك عهدة مفتوحة على نقطة البيع"},{status:400});const otherOpen=(await sql`SELECT id FROM pos_sessions_tbl WHERE pos_point_id=${pointId} AND status='open' LIMIT 1`)[0];if(otherOpen)return NextResponse.json({error:"توجد وردية مفتوحة بالفعل على نقطة البيع. يجب إغلاقها أو تسليم عهدتها قبل فتح وردية جديدة"},{status:409});const entered=currencyAmounts(data.currency_amounts,await getPosCurrencies(Number(point.currency_id)),Number(point.currency_id),amount(data.amount));const opening=evaluated(entered);const rows=await sql`INSERT INTO pos_sessions_tbl(pos_point_id,user_id,shift_guid,opening_cash,expected_cash,notes) VALUES(${pointId},${userId},COALESCE(${shiftGuid||null}::uuid,gen_random_uuid()),${opening},${opening},${String(data.note||"")}) RETURNING *`;session=rows[0];for(const item of entered)await sql`INSERT INTO pos_session_currencies_tbl(session_id,currency_id,opening_amount,expected_amount,rate_to_point) VALUES(${Number(session.id)},${item.currency_id},${item.amount},${item.amount},${item.rate_to_point})`;await sql`INSERT INTO pos_cash_movements_tbl(session_id,movement_type,amount,note,user_id) VALUES(${Number(session.id)},'opening',${opening},${String(data.note||"")},${userId})`
       } else if(action==="receive"){
         if(session)return NextResponse.json({error:"أغلق العهدة الحالية قبل استلام عهدة أخرى"},{status:400});const otherOpen=(await sql`SELECT id FROM pos_sessions_tbl WHERE pos_point_id=${pointId} AND status='open' LIMIT 1`)[0];if(otherOpen)return NextResponse.json({error:"توجد وردية مفتوحة بالفعل على نقطة البيع. يجب إغلاقها أو تسليم عهدتها أولاً"},{status:409});const sourceId=Number(data.source_session_id||0);const source=(await sql`SELECT * FROM pos_sessions_tbl WHERE id=${sourceId} AND pos_point_id=${pointId} AND status='handover_pending' AND (handover_to_user_id IS NULL OR handover_to_user_id=${userId}) FOR UPDATE`)[0];if(!source)return NextResponse.json({error:"العهدة المطلوب استلامها غير متاحة"},{status:400});const received=amount(source.handover_amount);const rows=await sql`INSERT INTO pos_sessions_tbl(pos_point_id,user_id,shift_guid,opening_cash,expected_cash,received_from_session_id,notes) VALUES(${pointId},${userId},COALESCE(${shiftGuid||null}::uuid,gen_random_uuid()),${received},${received},${sourceId},${String(data.note||"")}) RETURNING *`;session=rows[0];await sql`INSERT INTO pos_session_currencies_tbl(session_id,currency_id,opening_amount,expected_amount,rate_to_point)
@@ -110,5 +111,5 @@ export async function POST(request:NextRequest){
       }
       return NextResponse.json({success:true,session:session?redactCustodySession(await sessionDetails(pointId,userId),await canUsePosCashierPermission(userId,Number(point.branch_id),"viewCustodyDetails")):null})
     })
-  }catch(error){console.error("POS session error",error);return NextResponse.json({error:error instanceof Error?error.message:"تعذر تنفيذ عملية العهدة"},{status:500})}
+  }catch(error){console.error("POS session error",error);return NextResponse.json({error:error instanceof Error?error.message:"تعذر تنفيذ عملية العهدة"},{status:Number((error as {status?:number})?.status)||500})}
 }

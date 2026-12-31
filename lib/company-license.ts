@@ -142,6 +142,64 @@ export async function assertLicenseAllows(resource: LicenseResource, adding = 1)
   throw new LicenseLimitError(resource, license.limits[resource], license.usage[resource], pending?.id ?? null)
 }
 
+// ───────── العمل على نقاط البيع ومواقع المطاعم ضمن الحد المرخّص ─────────
+// تخفيض الترخيص عن الموجود (مثلاً إلى 0) لا يحذف شيئاً: الأقدم تعريفاً من الفعّالة يعمل حتى الحد، والزائد يتوقف عليه البيع
+// وفتح الورديات والطلبات. إغلاق الوردية وقبض الطلبات المفتوحة يبقيان متاحين حتى لا يُحتجز نقد أو طلب.
+
+export type OperatedResource = "pos_points" | "restaurant_locations"
+const BLOCKED_MESSAGES: Record<OperatedResource, string> = {
+  pos_points: "نقطة البيع هذه غير مشمولة في ترخيص الشركة الحالي، فلا يمكن البيع عليها. بياناتها محفوظة، ولتشغيلها اطلب زيادة الترخيص من إدارة النظام",
+  restaurant_locations: "موقع المطعم هذا غير مشمول في ترخيص الشركة الحالي، فلا يمكن فتح طلبات جديدة عليه. بياناته محفوظة، ولتشغيله اطلب زيادة الترخيص من إدارة النظام",
+}
+export const licenseBlockedMessage = (resource: OperatedResource) => BLOCKED_MESSAGES[resource]
+
+type OperatedLimits = Record<OperatedResource, number | null>
+const OPERATED_LIMITS_TTL_MS = 30_000
+const operatedLimits = new Map<string, { at: number; limits: OperatedLimits }>()
+
+/** بعد تعديل الترخيص من الإدارة: يُطبَّق فوراً على هذا الخادم (وخلال نصف دقيقة على غيره) */
+export function forgetOperatedLimits(dbName?: string) {
+  if (dbName) operatedLimits.delete(dbName)
+  else operatedLimits.clear()
+}
+
+/** null = بلا حد: لا صف للشركة بقاعدة الإدارة، أو لم يُحسب حدها بعد (الشركات القائمة لا تُحجب فجأة) */
+async function currentOperatedLimits(): Promise<OperatedLimits> {
+  const dbName = await resolveCurrentDbName()
+  const cached = operatedLimits.get(dbName)
+  if (cached && Date.now() - cached.at < OPERATED_LIMITS_TTL_MS) return cached.limits
+  try {
+    await ensureLicenseTables()
+    const company = await companyForDb(dbName)
+    const limits: OperatedLimits = {
+      pos_points: company?.pos_license_initialized ? Number(company.number_of_pos_points) : null,
+      restaurant_locations: company?.restaurant_license_initialized ? Number(company.number_of_restaurant_locations) : null,
+    }
+    operatedLimits.set(dbName, { at: Date.now(), limits })
+    return limits
+  } catch (error) {
+    // تعطّل قاعدة الإدارة لا يوقف البيع
+    console.error("[company-license] operated limits:", error)
+    return cached?.limits ?? { pos_points: null, restaurant_locations: null }
+  }
+}
+
+/** دالة فحص: هل يشمل الترخيص هذه النقطة/الموقع؟ */
+export async function licensedChecker(resource: OperatedResource): Promise<(id: unknown) => boolean> {
+  const limit = (await currentOperatedLimits())[resource]
+  if (limit == null) return () => true
+  const rows = resource === "pos_points"
+    ? await sql`SELECT id FROM pos_points_tbl WHERE status = 1 ORDER BY id LIMIT ${limit + 1}`
+    : await sql`SELECT id FROM restaurant_locations_tbl WHERE status = 1 ORDER BY id LIMIT ${limit + 1}`
+  if (rows.length <= limit) return () => true
+  const allowed = new Set(rows.slice(0, limit).map((row: any) => Number(row.id)))
+  return (id) => allowed.has(Number(id))
+}
+
+export async function assertLicensed(resource: OperatedResource, id: unknown) {
+  if (!(await licensedChecker(resource))(id)) throw Object.assign(new Error(BLOCKED_MESSAGES[resource]), { status: 403, code: "LICENSE_BLOCKED" })
+}
+
 export async function createLicenseRequest(input: { resource: LicenseResource; quantity: number; reason?: string; tenantUserId?: number; requestedByName?: string; requestedByEmail?: string }) {
   const license = await getCurrentCompanyLicense()
   if (!license) throw new Error("لا يوجد ترخيص مرتبط بهذه الشركة")

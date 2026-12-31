@@ -1,0 +1,4 @@
+This cashier point is not included in the company's current licence, so you cannot sell on it. Its data is kept. To use it, ask the system administration to increase the licence
+This restaurant location is not included in the company's current licence, so you cannot open new orders on it. Its data is kept. To use it, ask the system administration to increase the licence
+The new number is lower than what the company has: {0}. Work on the extra ones stops immediately and their data is kept. Continue?
+When the subscription is activated, work stops on cashier points and restaurant locations above the chosen number. Their data is kept.

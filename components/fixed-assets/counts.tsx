@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from "@/lib/utils"
 import { ArrowRight, ClipboardCheck, Loader2, Lock, Plus, ScanBarcode, Trash2 } from "lucide-react"
 import { ASSET_CONDITIONS, COUNT_RESULTS } from "@/lib/fixed-assets/constants"
-import { api, CsvButton, DataTable, day, exportCsv, Field, n, recordOptions, SectionCard, FilterSelect, Select, Stat, today, toOptions, type Column, type Lookups, type Row } from "./shared"
+import { api, CsvButton, DataTable, day, exportCsv, Field, n, recordOptions, SectionCard, FilterSelect, FormSelect, Stat, today, toOptions, type Column, type Lookups, type Row } from "./shared"
 
 const errorText = (reason: unknown) => (reason instanceof Error ? reason.message : tr("تعذر تنفيذ العملية"))
 const resultLabel = (value: string) => tr((COUNT_RESULTS as Row)[value] ?? value)
@@ -70,9 +70,9 @@ export function AssetCounts({ lookups, onOpenAsset, onChanged, refreshKey = 0 }:
         {error && <Alert variant="destructive" className="border-rose-200 bg-rose-50 text-rose-700"><AlertDescription>{error}</AlertDescription></Alert>}
         {form && <div className="grid gap-4 sm:grid-cols-2" data-enter-tab-root="true">
           <Field label={tr("تاريخ الجرد")} htmlFor="fa-count-date" required><Input id="fa-count-date" type="date" value={form.count_date} onChange={event => setForm({ ...form, count_date: event.target.value })} /></Field>
-          <Field label={tr("الفرع")} htmlFor="fa-count-branch" required><Select id="fa-count-branch" value={form.branch_id} options={toOptions(lookups.branches)} onChange={value => setForm({ ...form, branch_id: value })} /></Field>
-          <Field label={tr("الموقع")} htmlFor="fa-count-loc"><Select id="fa-count-loc" value={form.location_id} clearable placeholder={tr("كل المواقع")} options={toOptions(lookups.locations)} onChange={value => setForm({ ...form, location_id: value })} /></Field>
-          <Field label={tr("التصنيف")} htmlFor="fa-count-cat"><Select id="fa-count-cat" value={form.category_id} clearable placeholder={tr("كل التصنيفات")} options={toOptions(lookups.categories)} onChange={value => setForm({ ...form, category_id: value })} /></Field>
+          <Field label={tr("الفرع")} htmlFor="fa-count-branch" required><FormSelect id="fa-count-branch" value={form.branch_id} options={toOptions(lookups.branches)} onChange={value => setForm({ ...form, branch_id: value })} /></Field>
+          <Field label={tr("الموقع")} htmlFor="fa-count-loc"><FormSelect id="fa-count-loc" value={form.location_id} clearable placeholder={tr("كل المواقع")} options={toOptions(lookups.locations)} onChange={value => setForm({ ...form, location_id: value })} /></Field>
+          <Field label={tr("التصنيف")} htmlFor="fa-count-cat"><FormSelect id="fa-count-cat" value={form.category_id} clearable placeholder={tr("كل التصنيفات")} options={toOptions(lookups.categories)} onChange={value => setForm({ ...form, category_id: value })} /></Field>
           <Field label={tr("ملاحظات")} htmlFor="fa-count-notes" className="sm:col-span-2"><Input id="fa-count-notes" value={form.notes} onChange={event => setForm({ ...form, notes: event.target.value })} /></Field>
         </div>}
         <DialogFooter className="gap-2">
@@ -162,7 +162,7 @@ function CountSheet({ count, lookups, onBack, onOpenAsset, onClosed }: { count: 
     { key: "found_location", label: tr("وُجد في"), render: row => <span className={isMoved(row) ? "font-bold text-amber-700" : ""}>{row.found_location ?? ""}</span>, csv: row => row.found_location },
     { key: "result", label: tr("النتيجة"), render: row => <Badge value={row.result} />, csv: row => resultLabel(row.result) },
     { key: "condition", label: tr("حالة الأصل"), csv: row => tr((ASSET_CONDITIONS as Row)[row.condition] ?? ""), render: row => open && row.result === "FOUND"
-      ? <div className="fa-field w-32"><Select id={`fa-cond-${row.id}`} value={row.condition} clearable options={recordOptions(ASSET_CONDITIONS)} onChange={value => void patch(row, { condition: value ?? "" })} /></div>
+      ? <div className="fa-field w-32"><FormSelect id={`fa-cond-${row.id}`} value={row.condition} clearable options={recordOptions(ASSET_CONDITIONS)} onChange={value => void patch(row, { condition: value ?? "" })} /></div>
       : tr((ASSET_CONDITIONS as Row)[row.condition] ?? "") },
     { key: "net_book_value", label: tr("القيمة الدفترية"), numeric: true, total: true },
     ...(open ? [{ key: "actions", label: "", csv: () => "", render: (row: Row) => row.result === "PENDING"
@@ -178,7 +178,7 @@ function CountSheet({ count, lookups, onBack, onOpenAsset, onClosed }: { count: 
       {open && <Button size="sm" onClick={() => setConfirm("close")}><Lock className="me-1 h-4 w-4" />{tr("إغلاق الجرد")}</Button>}
     </>}>
       {open && <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-        <Field label={tr("الموقع الذي تجرده الآن")} htmlFor="fa-scan-loc" hint={tr("فارغ = يُعتبر الأصل في موقعه المسجل")}><Select id="fa-scan-loc" value={location} clearable options={toOptions(lookups.locations)} onChange={value => setLocation(value)} /></Field>
+        <Field label={tr("الموقع الذي تجرده الآن")} htmlFor="fa-scan-loc" hint={tr("فارغ = يُعتبر الأصل في موقعه المسجل")}><FormSelect id="fa-scan-loc" value={location} clearable options={toOptions(lookups.locations)} onChange={value => setLocation(value)} /></Field>
         <Field label={tr("الباركود أو رقم الأصل")} htmlFor="fa-scan" hint={tr("امسح الباركود، أو اكتب الرقم واضغط Enter")}><Input ref={input} id="fa-scan" dir="ltr" className="text-start" data-enter-action="true" autoComplete="off" value={code}
           onChange={event => setCode(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); void scan() } }} /></Field>
         <Button className="mb-5" onClick={() => void scan()}>{busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <ScanBarcode className="me-2 h-4 w-4" />}{tr("فحص")}</Button>

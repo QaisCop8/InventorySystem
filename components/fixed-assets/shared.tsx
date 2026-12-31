@@ -3,7 +3,7 @@ import { tr, appDir } from "@/lib/i18n"
 import { localIsoDate } from "@/lib/local-date"
 import { amountFractionOptions } from "@/lib/decimals"
 
-import { useMemo, type KeyboardEvent, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import { Select as ListSelect, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import PrimeDropdown from "@/components/common/FocusDropdown"
 import AutoCompleteAccount from "@/components/customer/auto-complete-account"
@@ -76,19 +76,50 @@ export function Select({ id, value, options, onChange, placeholder = "—", clea
   />
 }
 
+// لون السطر المحدد: أخضر فاتح بنص غامق واضح
+const LIST_ITEM = "focus:!bg-emerald-50 focus:!text-emerald-900 dark:focus:!bg-emerald-900/40 dark:focus:!text-emerald-50"
+
+/** نفس قائمة التقارير لحقول البطاقة: الاختيار الفارغ أول خيار بدل زر المسح، والقوائم الطويلة تبقى بمربع بحث.
+ *  اختيار بـEnter ينقل إلى الحقل التالي كبقية الحقول. */
+export function FormSelect({ id, value, options, onChange, placeholder = "—", clearable, disabled, filter, className }: {
+  id: string; value: any; options: Option[]; onChange: (value: any) => void; placeholder?: string; clearable?: boolean; disabled?: boolean; filter?: boolean; className?: string
+}) {
+  const trigger = useRef<HTMLButtonElement>(null)
+  const byEnter = useRef(false)
+  const [open, setOpen] = useState(false)
+  // Escape يغلق القائمة وحدها؛ بدون هذا يصل أيضاً إلى نافذة البطاقة فتُغلق أو تسأل عن الحفظ
+  useEffect(() => {
+    if (!open) return
+    const onEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return
+      event.preventDefault()
+      event.stopPropagation()
+      setOpen(false)
+    }
+    window.addEventListener("keydown", onEscape, true)
+    return () => window.removeEventListener("keydown", onEscape, true)
+  }, [open])
+  if (filter || options.length > 15) return <Select id={id} value={value} options={options} onChange={onChange} placeholder={placeholder} clearable={clearable} disabled={disabled} filter />
+  const current = options.find(option => value != null && String(option.value) === String(value))
+  return <ListSelect dir={appDir()} disabled={disabled} value={current ? String(current.value) : clearable ? "none" : ""}
+    open={open} onOpenChange={next => { if (next) byEnter.current = false; setOpen(next) }}
+    onValueChange={next => { if (next) onChange(options.find(option => String(option.value) === next)?.value ?? null) }}>
+    <SelectTrigger ref={trigger} id={id} data-enter-tab-stop="" className={cn("[&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:shrink-0 [&>svg]:opacity-50", className ?? "fa-select")}><SelectValue placeholder={placeholder} /></SelectTrigger>
+    <SelectContent
+      onKeyDownCapture={event => { if (event.key === "Enter") byEnter.current = true }}
+      onCloseAutoFocus={event => { if (byEnter.current && trigger.current && focusNextField(trigger.current)) event.preventDefault() }}>
+      {clearable && <SelectItem className={LIST_ITEM} value="none">{placeholder}</SelectItem>}
+      {options.map(option => <SelectItem className={LIST_ITEM} key={String(option.value)} value={String(option.value)}>{option.label}</SelectItem>)}
+    </SelectContent>
+  </ListSelect>
+}
+
 /** قائمة الفلاتر: نفس قائمة التقارير، و«الكل» أول خيار بدل زر المسح. القوائم الطويلة تبقى بمربع بحث. */
 export function FilterSelect({ id, value, options, onChange, placeholder = tr("الكل") }: {
   id: string; value: any; options: Option[]; onChange: (value: any) => void; placeholder?: string
 }) {
-  if (options.length > 15) return <div className="fa-filter"><Select id={id} value={value} clearable placeholder={placeholder} options={options} onChange={onChange} /></div>
-  return <ListSelect dir={appDir()} value={value == null ? "all" : String(value)}
-    onValueChange={next => onChange(next === "all" ? null : options.find(option => String(option.value) === next)?.value ?? null)}>
-    <SelectTrigger id={id} data-enter-tab-stop="" className="[&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:shrink-0 [&>svg]:opacity-50"><SelectValue /></SelectTrigger>
-    <SelectContent>
-      <SelectItem value="all">{placeholder}</SelectItem>
-      {options.map(option => <SelectItem key={String(option.value)} value={String(option.value)}>{option.label}</SelectItem>)}
-    </SelectContent>
-  </ListSelect>
+  const list = <FormSelect id={id} value={value} clearable placeholder={placeholder} options={options} onChange={onChange} className="" />
+  return options.length > 15 ? <div className="fa-filter">{list}</div> : list
 }
 
 // Enter يعمل كـTab في كل صفحات ونوافذ الأصول الثابتة (يُركَّب مرة على جذر الوحدة في fixed-assets-module.tsx —
@@ -105,17 +136,22 @@ export function enterAsTabKeyDown(event: KeyboardEvent<HTMLElement>) {
   if (target.tagName === "TEXTAREA" || target.tagName === "BUTTON" || target.getAttribute("role") === "switch") return
   if (target.hasAttribute("data-enter-action") || target.closest(ENTER_TAB_SKIP)) return
   if (target instanceof HTMLInputElement && ["checkbox", "radio", "submit", "button"].includes(target.type)) return
-  const root = target.closest<HTMLElement>('[data-enter-tab-root="true"]') ?? target.closest<HTMLElement>('[role="dialog"]') ?? event.currentTarget
+  if (focusNextField(target, event.currentTarget)) event.preventDefault()
+}
+
+function focusNextField(target: HTMLElement, fallbackRoot?: HTMLElement) {
+  const root = target.closest<HTMLElement>('[data-enter-tab-root="true"]') ?? target.closest<HTMLElement>('[role="dialog"]') ?? fallbackRoot
+  if (!root) return false
   const focusable = Array.from(root.querySelectorAll<HTMLElement>(ENTER_TAB_FOCUSABLE)).filter((el) =>
     (el === target || el.offsetParent !== null) && el.tabIndex !== -1 && !el.closest(".wj-flexgrid") && !el.closest(".p-dropdown-panel"),
   )
   const index = focusable.indexOf(target)
-  if (index === -1) return
-  event.preventDefault()
+  if (index === -1) return false
   const next = focusable[index + 1]
-  if (!next) return
+  if (!next) return true
   next.focus()
   if (next instanceof HTMLInputElement && next.type !== "date" && next.type !== "number" && typeof next.select === "function") next.select()
+  return true
 }
 
 // حقول الحسابات في الأصول الثابتة: نفس AutoCompleteAccount المستخدم في بقية الشاشات (كتابة رمز الحساب، بحث F10،

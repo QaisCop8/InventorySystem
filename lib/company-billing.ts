@@ -382,7 +382,7 @@ export async function startSubscriptionPayment(companyId: number, session: Sessi
 
   let counts: LicenseCounts = { users: Number(company.number_of_users) || 1, branches: Number(company.number_of_branches) || 1, posPoints: Number(company.number_of_pos_points) || 0, restaurantLocations: Number(company.number_of_restaurant_locations) || 0 }
   if (purpose === "upgrade") {
-    // الترخيص المطلوب لا يقل عن الاستخدام الفعلي الحالي (وإلا تُحجب الإضافات القائمة)
+    // المستخدمون والفروع لا تقل عن الاستخدام الحالي. نقاط البيع ومواقع المطاعم يجوز تخفيضها: الزائد يتوقف العمل عليه (lib/company-license.ts)
     const usage = await countTenantUsage(String(company.db_name)).catch(() => ({ users: 1, branches: 1, pos_points: 0, restaurant_locations: 0 }))
     const whole = (value: unknown, min: number) => Math.max(min, Math.floor(Number(value)))
     counts = {
@@ -392,8 +392,6 @@ export async function startSubscriptionPayment(companyId: number, session: Sessi
     if (![counts.users, counts.branches, counts.posPoints, counts.restaurantLocations].every((value) => Number.isFinite(value) && value <= 100000)) throw Object.assign(new Error("الأعداد المطلوبة غير صالحة"), { status: 400 })
     if (counts.users < usage.users) throw Object.assign(new Error(`عدد المستخدمين لا يقل عن المستخدمين الحاليين (${usage.users})`), { status: 400 })
     if (counts.branches < usage.branches) throw Object.assign(new Error(`عدد الفروع لا يقل عن الفروع الحالية (${usage.branches})`), { status: 400 })
-    if (counts.posPoints < usage.pos_points) throw Object.assign(new Error(`عدد نقاط البيع لا يقل عن النقاط الحالية (${usage.pos_points})`), { status: 400 })
-    if (counts.restaurantLocations < usage.restaurant_locations) throw Object.assign(new Error(`عدد مواقع المطاعم لا يقل عن المواقع الحالية (${usage.restaurant_locations})`), { status: 400 })
   }
   const pricing = await getPricing()
   const quote = priceFor(pricing, counts)

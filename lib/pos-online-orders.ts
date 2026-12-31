@@ -1,3 +1,4 @@
+import { licensedChecker } from "@/lib/company-license"
 import sql, { isPortalTenantDb, resolveCurrentDbName, withTenantDb } from "@/lib/database"
 import { runSchemaOnce } from "@/lib/schema-once"
 import { addonsPriceDelta, variantsFromPrice } from "@/lib/attribute-prices"
@@ -84,6 +85,7 @@ export async function withStorePoint<T>(token: string, fn: (store: StorePoint) =
       WHERE p.online_qr_secret = ${parsed.secret}` as any[]
     if (!row || Number(row.status) !== 1) throw new GuestOrderError("الرابط غير صالح أو أُلغي", 404)
     if (row.online_ordering !== true) throw new GuestOrderError("الطلب أونلاين غير متاح حالياً لهذا المتجر", 403)
+    if (!(await licensedChecker("pos_points"))(row.id)) throw new GuestOrderError("الطلب أونلاين غير متاح حالياً لهذا المتجر", 403)
     return fn({ id: Number(row.id), name: String(row.name || ""), branch_id: Number(row.branch_id) || 0, online_delivery: row.online_delivery === true, note: String(row.online_store_note || ""), point: row })
   })
 }

@@ -10,7 +10,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { CalendarClock, Check, History, Loader2, Pencil, Plus, Trash2, Wrench } from "lucide-react"
 import { MAINTENANCE_TYPES } from "@/lib/fixed-assets/constants"
-import { api, DataTable, day, Field, NumberField, recordOptions, SectionCard, Select, today, type Column, type Row } from "./shared"
+import { api, DataTable, day, Field, NumberField, recordOptions, SectionCard, FormSelect, today, type Column, type Row } from "./shared"
 
 const typeLabel = (value: string) => tr((MAINTENANCE_TYPES as Row)[value] ?? value)
 
@@ -91,11 +91,11 @@ export function MaintenancePanel({ assetId, assets = [], readOnly, refreshKey = 
           <DialogDescription>{plan ? tr("يظهر الموعد في لوحة المعلومات قبل 30 يوماً") : tr("الموعد المتكرر ينتقل تلقائياً إلى تاريخه التالي")}</DialogDescription></DialogHeader>
         {error && <Alert variant="destructive" className="border-rose-200 bg-rose-50 text-rose-700"><AlertDescription>{error}</AlertDescription></Alert>}
         {form && <div className="grid gap-4 sm:grid-cols-2" data-enter-tab-root="true">
-          {!single && !form.id && !form.maintenance_id && <Field label={tr("الأصل")} htmlFor="fa-mt-asset" required className="sm:col-span-2"><Select id="fa-mt-asset" value={form.asset_id} filter
+          {!single && !form.id && !form.maintenance_id && <Field label={tr("الأصل")} htmlFor="fa-mt-asset" required className="sm:col-span-2"><FormSelect id="fa-mt-asset" value={form.asset_id} filter
             options={assets.filter(row => row.status !== "DISPOSED").map(row => ({ value: Number(row.id), label: `${row.asset_no} — ${row.name}` }))} onChange={value => set({ asset_id: value })} /></Field>}
           <Field label={plan ? tr("العمل المطلوب") : tr("العمل المنفذ")} htmlFor="fa-mt-title" required className="sm:col-span-2"><Input id="fa-mt-title" value={form.title ?? ""} onChange={event => set({ title: event.target.value })} /></Field>
           {plan ? <>
-            <Field label={tr("النوع")} htmlFor="fa-mt-type"><Select id="fa-mt-type" value={form.maintenance_type} options={recordOptions(MAINTENANCE_TYPES)} onChange={value => set({ maintenance_type: value })} /></Field>
+            <Field label={tr("النوع")} htmlFor="fa-mt-type"><FormSelect id="fa-mt-type" value={form.maintenance_type} options={recordOptions(MAINTENANCE_TYPES)} onChange={value => set({ maintenance_type: value })} /></Field>
             <Field label={tr("الموعد القادم")} htmlFor="fa-mt-due" required><Input id="fa-mt-due" type="date" value={form.next_due_date ?? ""} onChange={event => set({ next_due_date: event.target.value })} /></Field>
             <Field label={tr("يتكرر كل (أشهر)")} htmlFor="fa-mt-every" hint={tr("فارغ = مرة واحدة")}><NumberField id="fa-mt-every" min={1} step="1" value={form.every_months} onChange={value => set({ every_months: value })} /></Field>
           </> : <>

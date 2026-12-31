@@ -1,3 +1,4 @@
+import { licensedChecker } from "@/lib/company-license"
 import sql, { isPortalTenantDb, resolveCurrentDbName, withTenantDb } from "@/lib/database"
 import { runSchemaOnce } from "@/lib/schema-once"
 import { getSystemSettings } from "@/lib/system-settings"
@@ -97,11 +98,13 @@ export async function withGuestTable<T>(token: string, fn: (table: GuestTable) =
       const [location] = await sql`SELECT l.id, l.name, l.branch_id, l.status, to_jsonb(l) AS location FROM restaurant_locations_tbl l WHERE l.qr_secret = ${parsed.secret}` as any[]
       if (!location || Number(location.status) !== 1) throw new GuestOrderError("الرابط غير صالح أو أُلغي", 404)
       if (location.location?.guest_ordering !== true) throw new GuestOrderError("الطلب الأونلاين غير مفعّل حالياً لهذا المطعم", 403)
+      if (!(await licensedChecker("restaurant_locations"))(location.id)) throw new GuestOrderError("الطلب الأونلاين غير مفعّل حالياً لهذا المطعم", 403)
       return fn({ id: 0, name: "سفري", location_id: Number(location.id), location_name: String(location.name), branch_id: Number(location.branch_id), location: location.location, takeaway: true })
     }
     if (Number(row.table_status) !== 1 || Number(row.location_status) !== 1) throw new GuestOrderError("الرابط غير صالح أو أُلغي — اطلب المساعدة من النادل", 404)
     if (row.location?.guest_ordering !== true) throw new GuestOrderError("الطلب الذاتي غير مفعّل حالياً لهذا المكان — اطلب من النادل", 403)
     if (row.location?.takeaway_only === true) throw new GuestOrderError("هذا الموقع يعمل بطلبات السفري فقط", 403)
+    if (!(await licensedChecker("restaurant_locations"))(row.location_id)) throw new GuestOrderError("الطلب الذاتي غير مفعّل حالياً لهذا المكان — اطلب من النادل", 403)
     return fn({ id: Number(row.id), name: String(row.name), location_id: Number(row.location_id), location_name: String(row.location_name), branch_id: Number(row.branch_id), location: row.location, takeaway: false })
   })
 }

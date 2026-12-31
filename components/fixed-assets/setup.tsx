@@ -12,7 +12,7 @@ import ConfirmDialogYesNo from "@/components/ui/ConfirmDialogYesNo"
 import { FolderTree, Loader2, MapPin, Pencil, Plus, Trash2 } from "lucide-react"
 import { LOCATION_TYPES } from "@/lib/fixed-assets/constants"
 import { DEPRECIATION_METHODS } from "@/lib/fixed-assets/depreciation"
-import { AccountField, api, DataTable, Field, n, NumberField, recordOptions, SectionCard, Select, toOptions, type Lookups, type Row } from "./shared"
+import { AccountField, api, DataTable, Field, n, NumberField, recordOptions, SectionCard, FormSelect, toOptions, type Lookups, type Row } from "./shared"
 
 const ACCOUNT_FIELDS: [string, string, boolean][] = [
   ["asset_account_id", "حساب الأصل", true],
@@ -102,8 +102,8 @@ export function CategoriesSetup({ lookups, onChanged }: { lookups: Lookups; onCh
       {form && <>
         <Field label={tr("الرمز")} htmlFor="fa-cat-code" required><Input id="fa-cat-code" value={form.code ?? ""} onChange={event => set({ code: event.target.value })} /></Field>
         <Field label={tr("الاسم")} htmlFor="fa-cat-name" required><Input id="fa-cat-name" value={form.name ?? ""} onChange={event => set({ name: event.target.value })} /></Field>
-        <Field label={tr("التصنيف الأب")} htmlFor="fa-cat-parent"><Select id="fa-cat-parent" value={form.parent_id} clearable options={toOptions(lookups.categories.filter(row => Number(row.id) !== Number(form.id)))} onChange={value => set({ parent_id: value })} /></Field>
-        <Field label={tr("الحالة")} htmlFor="fa-cat-status"><Select id="fa-cat-status" value={Number(form.status ?? 1)} options={[{ label: tr("فعّال"), value: 1 }, { label: tr("موقوف"), value: 2 }]} onChange={value => set({ status: value })} /></Field>
+        <Field label={tr("التصنيف الأب")} htmlFor="fa-cat-parent"><FormSelect id="fa-cat-parent" value={form.parent_id} clearable options={toOptions(lookups.categories.filter(row => Number(row.id) !== Number(form.id)))} onChange={value => set({ parent_id: value })} /></Field>
+        <Field label={tr("الحالة")} htmlFor="fa-cat-status"><FormSelect id="fa-cat-status" value={Number(form.status ?? 1)} options={[{ label: tr("فعّال"), value: 1 }, { label: tr("موقوف"), value: 2 }]} onChange={value => set({ status: value })} /></Field>
         <div className="rounded-xl bg-slate-50 p-3 sm:col-span-2 dark:bg-slate-800/50">
           <p className="mb-3 text-xs font-black text-slate-600">{tr("الربط المحاسبي")}</p>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -114,7 +114,7 @@ export function CategoriesSetup({ lookups, onChanged }: { lookups: Lookups; onCh
         </div>
         <label className="flex items-center justify-between rounded-xl border px-3 py-2 text-sm sm:col-span-2"><span><b className="block">{tr("قابل للإهلاك")}</b><small className="text-slate-500">{tr("أوقفه للأراضي والأعمال الفنية")}</small></span><Switch checked={form.is_depreciable !== false} onCheckedChange={value => set({ is_depreciable: value })} /></label>
         {form.is_depreciable !== false && <>
-          <Field label={tr("طريقة الإهلاك الافتراضية")} htmlFor="fa-cat-method"><Select id="fa-cat-method" value={form.default_depreciation_method} options={recordOptions(DEPRECIATION_METHODS).filter(option => option.value !== "NONE")} onChange={value => set({ default_depreciation_method: value })} /></Field>
+          <Field label={tr("طريقة الإهلاك الافتراضية")} htmlFor="fa-cat-method"><FormSelect id="fa-cat-method" value={form.default_depreciation_method} options={recordOptions(DEPRECIATION_METHODS).filter(option => option.value !== "NONE")} onChange={value => set({ default_depreciation_method: value })} /></Field>
           <Field label={tr("العمر الإنتاجي الافتراضي (أشهر)")} htmlFor="fa-cat-life" hint={tr("{0} سنة", (n(form.default_useful_life_months) / 12).toFixed(1))}><NumberField id="fa-cat-life" value={form.default_useful_life_months} min={1} step="1" onChange={value => set({ default_useful_life_months: value })} /></Field>
           <Field label={tr("القيمة المتبقية الافتراضية %")} htmlFor="fa-cat-residual"><NumberField id="fa-cat-residual" value={form.default_residual_percentage} min={0} onChange={value => set({ default_residual_percentage: value })} /></Field>
           {form.default_depreciation_method === "DECLINING_BALANCE" && <Field label={tr("نسبة القسط المتناقص %")} htmlFor="fa-cat-rate" hint={tr("فارغ = ضعف القسط الثابت")}><NumberField id="fa-cat-rate" value={form.default_declining_rate} min={0} onChange={value => set({ default_declining_rate: value })} /></Field>}
@@ -189,10 +189,10 @@ export function LocationsSetup({ lookups, onChanged }: { lookups: Lookups; onCha
       {form && <>
         <Field label={tr("الرمز")} htmlFor="fa-loc-code" required><Input id="fa-loc-code" value={form.code ?? ""} onChange={event => set({ code: event.target.value })} /></Field>
         <Field label={tr("الاسم")} htmlFor="fa-loc-name" required><Input id="fa-loc-name" value={form.name ?? ""} onChange={event => set({ name: event.target.value })} /></Field>
-        <Field label={tr("يتبع لـ")} htmlFor="fa-loc-parent"><Select id="fa-loc-parent" value={form.parent_id} clearable options={toOptions(lookups.locations.filter(row => Number(row.id) !== Number(form.id)))} onChange={value => set({ parent_id: value })} /></Field>
-        <Field label={tr("النوع")} htmlFor="fa-loc-type"><Select id="fa-loc-type" value={form.type} options={recordOptions(LOCATION_TYPES)} onChange={value => set({ type: value })} /></Field>
-        <Field label={tr("الفرع")} htmlFor="fa-loc-branch"><Select id="fa-loc-branch" value={form.branch_id} clearable options={toOptions(lookups.branches)} onChange={value => set({ branch_id: value })} /></Field>
-        <Field label={tr("الحالة")} htmlFor="fa-loc-status"><Select id="fa-loc-status" value={Number(form.status ?? 1)} options={[{ label: tr("فعّال"), value: 1 }, { label: tr("موقوف"), value: 2 }]} onChange={value => set({ status: value })} /></Field>
+        <Field label={tr("يتبع لـ")} htmlFor="fa-loc-parent"><FormSelect id="fa-loc-parent" value={form.parent_id} clearable options={toOptions(lookups.locations.filter(row => Number(row.id) !== Number(form.id)))} onChange={value => set({ parent_id: value })} /></Field>
+        <Field label={tr("النوع")} htmlFor="fa-loc-type"><FormSelect id="fa-loc-type" value={form.type} options={recordOptions(LOCATION_TYPES)} onChange={value => set({ type: value })} /></Field>
+        <Field label={tr("الفرع")} htmlFor="fa-loc-branch"><FormSelect id="fa-loc-branch" value={form.branch_id} clearable options={toOptions(lookups.branches)} onChange={value => set({ branch_id: value })} /></Field>
+        <Field label={tr("الحالة")} htmlFor="fa-loc-status"><FormSelect id="fa-loc-status" value={Number(form.status ?? 1)} options={[{ label: tr("فعّال"), value: 1 }, { label: tr("موقوف"), value: 2 }]} onChange={value => set({ status: value })} /></Field>
       </>}
     </EditDialog>
     <ConfirmDialogYesNo useAppDialog visible={remove !== null} message={tr("حذف الموقع {0}؟", remove?.name ?? "")} onConfirm={() => void doRemove()} onCancel={() => setRemove(null)} />

@@ -3,6 +3,8 @@ import sql from "@/lib/database"
 import { authorizeRestaurant, errorStatus } from "@/lib/restaurant"
 import { stuckTicketCount, waiterName } from "@/lib/restaurant-waiters"
 import { paidWaitingOrders, pendingGuestRequests } from "@/lib/restaurant-guest-orders"
+import { licenseBlockedMessage, licensedChecker } from "@/lib/company-license"
+import { ensureRestaurantCustodyTables } from "@/lib/restaurant-custody"
 import { locationAccessChecker } from "@/lib/restaurant-location-users"
 
 // لوحة الطاولات للفرع النشط: المواقع النشطة وطاولاتها وحالة كل طاولة (الطلب المفتوح، المتبقي، الطاولات المدموجة)
@@ -69,8 +71,20 @@ export async function GET(request: NextRequest) {
         ORDER BY o.opened_at
       `,
     ])
-    const locations = allLocations.filter((row: any) => canUse(row.id))
-    const tables = allTables.filter((row: any) => canUse(row.location_id))
+    // خارج الترخيص: الموقع يختفي، إلا ما عليه طلب مفتوح أو عهدة لهذا المستخدم حتى تُنهى؛ ومن طاولاته المشغولة فقط
+    const licensed = await licensedChecker("restaurant_locations")
+    const allowedLocations = allLocations.filter((row: any) => canUse(row.id))
+    const blocked = allowedLocations.filter((row: any) => !licensed(row.id))
+    const held = new Set<number>()
+    if (blocked.length) {
+      await ensureRestaurantCustodyTables()
+      for (const row of await sql`
+        SELECT location_id FROM restaurant_orders_tbl WHERE status = 'open' AND branch_id = ${auth.branchId}
+        UNION SELECT location_id FROM restaurant_sessions_tbl
+        WHERE (status = 'open' AND user_id = ${auth.userId}) OR (status = 'handover_pending' AND (handover_to_user_id IS NULL OR handover_to_user_id = ${auth.userId}))`) held.add(Number(row.location_id))
+    }
+    const locations = allowedLocations.filter((row: any) => licensed(row.id) || held.has(Number(row.id)))
+    const tables = allTables.filter((row: any) => canUse(row.location_id) && (licensed(row.location_id) || row.order_id))
     const takeaways = allTakeaways.filter((row: any) => canUse(row.location_id))
     return NextResponse.json({
       branch_id: auth.branchId,
@@ -82,6 +96,7 @@ export async function GET(request: NextRequest) {
       guest_requests: (await pendingGuestRequests(auth.branchId).catch(() => [])).filter((row: any) => canUse(row.location_id)),
       paid_waiting: (await paidWaitingOrders(auth.branchId).catch(() => [])).filter((row: any) => canUse(row.location_id)),
       locations,
+      ...(blocked.length && !locations.length ? { license_blocked: licenseBlockedMessage("restaurant_locations") } : {}),
       tables: tables.map((row: any) => ({
         ...row,
         remaining: Number(row.remaining) || 0,

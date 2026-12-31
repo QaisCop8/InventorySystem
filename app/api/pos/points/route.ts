@@ -4,7 +4,7 @@ import { ensureTables as ensureVoucherTables } from "@/app/api/sales-vouchers/_l
 import { canUsePosCashierPermission, posPermissionDenied, ensurePosTables, requestBranchId, requestUserId } from "../_lib"
 import { managerPinChanges, stripPinHashes } from "@/lib/permission-approvals"
 import { normalizePosPointUsers } from "@/lib/pos-point-users"
-import { assertLicenseAllows, licenseErrorResponseBody } from "@/lib/company-license"
+import { assertLicenseAllows, licenseBlockedMessage, licensedChecker, licenseErrorResponseBody } from "@/lib/company-license"
 import { validateLeafAccountFields } from "@/lib/leaf-accounts"
 
 const bool = (value: unknown, fallback = false) => value == null ? fallback : Boolean(value)
@@ -90,7 +90,13 @@ export async function GET(request: NextRequest) {
       ))
       const visiblePoints = allowedPoints.filter(Boolean)
       if (points.length && !visiblePoints.length) return NextResponse.json({ error: "لا توجد لديك صلاحية استخدام الكاشير على أي فرع" }, { status: 403 })
-      return NextResponse.json({ points: visiblePoints })
+      // خارج الترخيص: تختفي، إلا نقطة عليها عهدة مفتوحة للمستخدم أو مسلَّمة إليه حتى يغلقها (البيع عليها مرفوض)
+      const licensed = await licensedChecker("pos_points")
+      if (visiblePoints.every((point: any) => licensed(point.id))) return NextResponse.json({ points: visiblePoints })
+      const held = new Set((await sql`SELECT DISTINCT pos_point_id FROM pos_sessions_tbl
+        WHERE (status='open' AND user_id=${userId}) OR (status='handover_pending' AND (handover_to_user_id IS NULL OR handover_to_user_id=${userId}))`).map((row: any) => Number(row.pos_point_id)))
+      const usable = visiblePoints.filter((point: any) => licensed(point.id) || held.has(Number(point.id)))
+      return NextResponse.json({ points: usable, ...(usable.length ? {} : { license_blocked: licenseBlockedMessage("pos_points") }) })
     }
     const [branches,warehouses,currencies,books,accounts,users,priceCategories]=await Promise.all([
       sql`SELECT id,branch_code code,branch_name name FROM branches WHERE NOT COALESCE((to_jsonb(branches)->>'is_bank_branch')::boolean, false) AND COALESCE(status,1)<>3 ORDER BY branch_name`,

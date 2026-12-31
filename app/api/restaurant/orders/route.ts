@@ -1,3 +1,4 @@
+import { assertLicensed } from "@/lib/company-license"
 import { addonsPriceDelta, categoryAttributeDeltas } from "@/lib/attribute-prices"
 import { APPROVAL_HEADER, discountWithinApproval, hasPermissionApproval, permissionRequiredBody } from "@/lib/permission-approvals"
 import { NextRequest, NextResponse } from "next/server"
@@ -164,6 +165,7 @@ async function targetTable(tableId: number, branchId: number, userId: string) {
   if (Number(table.branch_id) !== branchId) throw fail("الطاولة تتبع فرعاً آخر")
   // مستخدمو المواقع: لا فتح/نقل/دمج على طاولة موقع غير مسموح للمستخدم
   await assertLocationAccess(userId, table.location_id)
+  await assertLicensed("restaurant_locations", table.location_id)
   // «سفري فقط»: الموقع يعمل بطلبات سفري فقط — لا فتح/نقل/دمج على طاولاته
   const [location] = await sql`SELECT takeaway_only FROM restaurant_locations_tbl WHERE id = ${Number(table.location_id)}` as any[]
   if (location?.takeaway_only === true) throw fail("هذا الموقع يعمل بطلبات السفري فقط")
@@ -208,6 +210,7 @@ async function handleOpen(ctx: Ctx) {
 async function handleOpenTakeaway(ctx: Ctx) {
   const location = (await sql`SELECT id, branch_id FROM restaurant_locations_tbl WHERE id = ${positiveId(ctx.data.location_id)} AND status = 1`)[0]
   if (!location || Number(location.branch_id) !== ctx.branchId) throw fail("اختر موقعاً نشطاً في هذا الفرع")
+  await assertLicensed("restaurant_locations", location.id)
   const name = String(ctx.data.name || "").trim().slice(0, 100) || null
   const order = (await sql`
     INSERT INTO restaurant_orders_tbl (branch_id, location_id, order_type, takeaway_name, guests, note, opened_by, waiter_id)
@@ -248,6 +251,8 @@ async function handleUpdateOrder(ctx: Ctx, order: any) {
 }
 
 async function handleAddItems(ctx: Ctx, order: any) {
+  // خارج الترخيص: الطلب المفتوح يُقبض ويُغلق، ولا تُضاف إليه أصناف
+  await assertLicensed("restaurant_locations", order.location_id)
   const items = Array.isArray(ctx.data.items) ? ctx.data.items : []
   if (!items.length) throw fail("لا توجد أصناف للإضافة")
   if (items.length > 200) throw fail("عدد الأصناف كبير جداً")

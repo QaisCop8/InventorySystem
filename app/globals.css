@@ -955,6 +955,12 @@ td {
     font-weight: 500 !important;
     color: var(--foreground) !important;
   }
+  .fa-field .fa-select {
+    height: 40px !important;
+    border-color: var(--border) !important;
+    border-radius: 10px !important;
+    font-weight: 500;
+  }
   .fa-filter .invoice-currency-dropdown {
     height: 34px !important;
     min-height: 34px !important;

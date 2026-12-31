@@ -23,7 +23,7 @@ import { ACQUISITION_SOURCES, DOCUMENT_TYPES, MAX_DOCUMENT_BYTES } from "@/lib/f
 import { DEPRECIATION_METHODS } from "@/lib/fixed-assets/depreciation"
 import { ACTION_LABELS, AssetActionDialog, type AssetAction } from "./asset-actions"
 import { MaintenancePanel } from "./maintenance"
-import { AccountField, api, DataTable, day, Field, money, n, NumberField, recordOptions, Select, StatusBadge, today, toOptions, transactionLabel,
+import { AccountField, api, DataTable, day, Field, money, n, NumberField, recordOptions, FormSelect, StatusBadge, today, toOptions, transactionLabel,
   type Lookups, type Column, type Row,
 } from "./shared"
 
@@ -249,8 +249,8 @@ export function AssetDialog({ open, assetId, assets, lookups, onClose, onChanged
               <div className="grid gap-x-4 gap-y-3 @lg:grid-cols-2 @3xl:grid-cols-3">
                 <Field label={tr("رقم الأصل")} htmlFor="fa-no" hint={card ? undefined : tr("اتركه فارغاً للترقيم التلقائي")}><Input id="fa-no" dir="ltr" className="text-start" value={form.asset_no ?? ""} disabled={!editable} onChange={event => set({ asset_no: event.target.value })} placeholder="FA-00001" /></Field>
                 <Field label={tr("اسم الأصل")} htmlFor="fa-name" required className="@3xl:col-span-2"><Input id="fa-name" value={form.name ?? ""} onChange={event => set({ name: event.target.value })} /></Field>
-                <Field label={tr("التصنيف")} htmlFor="fa-category" required><Select id="fa-category" value={form.category_id} disabled={!editable} options={toOptions(lookups.categories.filter(row => Number(row.status) === 1 || Number(row.id) === Number(form.category_id)))} onChange={value => applyCategoryDefaults(Number(value))} /></Field>
-                <Field label={tr("مكوّن من الأصل")} htmlFor="fa-parent" hint={tr("للمكونات بعمر مختلف (مصعد مبنى، محرك آلة)")}><Select id="fa-parent" value={form.parent_asset_id} disabled={!editable} options={parentOptions} clearable onChange={value => set({ parent_asset_id: value })} /></Field>
+                <Field label={tr("التصنيف")} htmlFor="fa-category" required><FormSelect id="fa-category" value={form.category_id} disabled={!editable} options={toOptions(lookups.categories.filter(row => Number(row.status) === 1 || Number(row.id) === Number(form.category_id)))} onChange={value => applyCategoryDefaults(Number(value))} /></Field>
+                <Field label={tr("مكوّن من الأصل")} htmlFor="fa-parent" hint={tr("للمكونات بعمر مختلف (مصعد مبنى، محرك آلة)")}><FormSelect id="fa-parent" value={form.parent_asset_id} disabled={!editable} options={parentOptions} clearable onChange={value => set({ parent_asset_id: value })} /></Field>
                 <Field label={tr("الباركود")} htmlFor="fa-barcode"><Input id="fa-barcode" dir="ltr" className="text-start" value={form.barcode ?? ""} onChange={event => set({ barcode: event.target.value })} /></Field>
                 <Field label={tr("الرقم التسلسلي")} htmlFor="fa-serial"><Input id="fa-serial" dir="ltr" className="text-start" value={form.serial_number ?? ""} onChange={event => set({ serial_number: event.target.value })} /></Field>
                 <Field label={tr("نهاية الكفالة")} htmlFor="fa-warranty"><Input id="fa-warranty" type="date" disabled={!saves} value={form.warranty_end_date ?? ""} onChange={event => set({ warranty_end_date: event.target.value })} /></Field>
@@ -267,14 +267,14 @@ export function AssetDialog({ open, assetId, assets, lookups, onClose, onChanged
             <TabsContent value="acquisition" className="mt-0 space-y-4">
               {!draft && <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">{tr("الأصل مفعّل — البيانات المالية تتغير فقط عبر الحركات (إضافة رأسمالية، إعادة تقييم، تعديل سياسة الإهلاك) للحفاظ على سجل التدقيق.")}</p>}
               <div className="grid gap-x-4 gap-y-3 @lg:grid-cols-2 @3xl:grid-cols-3">
-                <Field label={tr("مصدر الاقتناء")} htmlFor="fa-source"><Select id="fa-source" value={form.acquisition_source} disabled={!editable} options={recordOptions(ACQUISITION_SOURCES)} onChange={value => set({ acquisition_source: value })} /></Field>
-                {editable && <Field label={tr("حالة الاقتناء")} htmlFor="fa-stage"><Select id="fa-stage" value={form.status === "UNDER_CONSTRUCTION" ? "UNDER_CONSTRUCTION" : "DRAFT"} options={[{ value: "DRAFT", label: tr("أصل جاهز") }, { value: "UNDER_CONSTRUCTION", label: tr("مشروع قيد الإنشاء") }]} onChange={value => set({ status: value })} /></Field>}
+                <Field label={tr("مصدر الاقتناء")} htmlFor="fa-source"><FormSelect id="fa-source" value={form.acquisition_source} disabled={!editable} options={recordOptions(ACQUISITION_SOURCES)} onChange={value => set({ acquisition_source: value })} /></Field>
+                {editable && <Field label={tr("حالة الاقتناء")} htmlFor="fa-stage"><FormSelect id="fa-stage" value={form.status === "UNDER_CONSTRUCTION" ? "UNDER_CONSTRUCTION" : "DRAFT"} options={[{ value: "DRAFT", label: tr("أصل جاهز") }, { value: "UNDER_CONSTRUCTION", label: tr("مشروع قيد الإنشاء") }]} onChange={value => set({ status: value })} /></Field>}
                 <Field label={opening ? tr("تاريخ الرصيد الافتتاحي") : tr("تاريخ الاقتناء")} htmlFor="fa-acq-date" required><Input id="fa-acq-date" type="date" disabled={!editable} value={form.acquisition_date ?? ""} onChange={event => set({ acquisition_date: event.target.value })} /></Field>
                 <Field label={tr("جاهز للاستخدام")} htmlFor="fa-ready" hint={tr("التركيب / التشغيل")}><Input id="fa-ready" type="date" disabled={!editable} value={form.available_for_use_date ?? ""} onChange={event => set({ available_for_use_date: event.target.value })} /></Field>
                 <Field label={tr("التكلفة الأصلية (بعملة الأساس)")} htmlFor="fa-cost" required><NumberField id="fa-cost" value={form.original_cost} min={0} disabled={!editable} onChange={value => set({ original_cost: value })} /></Field>
                 <Field label={tr("القيمة المتبقية (الخردة)")} htmlFor="fa-residual" hint={category ? tr("افتراضي التصنيف {0}%", n(category.default_residual_percentage)) : undefined}><NumberField id="fa-residual" value={form.residual_value} min={0} disabled={!editable} onChange={value => set({ residual_value: value })} /></Field>
                 {opening && <Field label={tr("الإهلاك المتراكم الافتتاحي")} htmlFor="fa-open-acc"><NumberField id="fa-open-acc" value={form.opening_accumulated_depreciation} min={0} disabled={!editable} onChange={value => set({ opening_accumulated_depreciation: value })} /></Field>}
-                <Field label={tr("العملة الأصلية")} htmlFor="fa-currency"><Select id="fa-currency" value={form.currency_id} disabled={!editable} options={toOptions(lookups.currencies)} clearable onChange={value => set({ currency_id: value })} /></Field>
+                <Field label={tr("العملة الأصلية")} htmlFor="fa-currency"><FormSelect id="fa-currency" value={form.currency_id} disabled={!editable} options={toOptions(lookups.currencies)} clearable onChange={value => set({ currency_id: value })} /></Field>
                 <Field label={tr("المبلغ بالعملة الأصلية")} htmlFor="fa-foreign"><NumberField id="fa-foreign" value={form.foreign_cost} disabled={!editable} onChange={value => set({ foreign_cost: value, original_cost: n(value) && n(form.exchange_rate) ? (n(value) * n(form.exchange_rate)).toFixed(2) : form.original_cost })} /></Field>
                 <Field label={tr("سعر الصرف")} htmlFor="fa-rate"><NumberField id="fa-rate" value={form.exchange_rate} disabled={!editable} onChange={value => set({ exchange_rate: value, original_cost: n(form.foreign_cost) && n(value) ? (n(form.foreign_cost) * n(value)).toFixed(2) : form.original_cost })} /></Field>
                 <Field label={tr("المورد")} htmlFor="fa-supplier"><AccountField value={form.supplier_account_id} disabled={!editable} onChange={value => set({ supplier_account_id: value, credit_account_id: form.credit_account_id ?? value })} /></Field>
@@ -292,7 +292,7 @@ export function AssetDialog({ open, assetId, assets, lookups, onClose, onChanged
 
             <TabsContent value="depreciation" className="mt-0 space-y-4">
               <div className="grid gap-x-4 gap-y-3 @lg:grid-cols-2 @3xl:grid-cols-3">
-                <Field label={tr("طريقة الإهلاك")} htmlFor="fa-method"><Select id="fa-method" value={form.depreciation_method} disabled={!editable || category?.is_depreciable === false} options={recordOptions(DEPRECIATION_METHODS)} onChange={value => set({ depreciation_method: value })} /></Field>
+                <Field label={tr("طريقة الإهلاك")} htmlFor="fa-method"><FormSelect id="fa-method" value={form.depreciation_method} disabled={!editable || category?.is_depreciable === false} options={recordOptions(DEPRECIATION_METHODS)} onChange={value => set({ depreciation_method: value })} /></Field>
                 <Field label={tr("العمر الإنتاجي (أشهر)")} htmlFor="fa-life" hint={life ? tr("{0} سنة", (life / 12).toFixed(1)) : category ? tr("افتراضي {0} شهر", category.default_useful_life_months) : undefined}><NumberField id="fa-life" value={form.useful_life_months} min={1} step="1" disabled={!editable} onChange={value => set({ useful_life_months: value })} /></Field>
                 {form.depreciation_method === "DECLINING_BALANCE" && <Field label={tr("النسبة السنوية %")} htmlFor="fa-db-rate" hint={tr("فارغ = ضعف القسط الثابت")}><NumberField id="fa-db-rate" value={form.declining_rate} disabled={!editable} onChange={value => set({ declining_rate: value })} /></Field>}
                 <Field label={tr("بداية الإهلاك")} htmlFor="fa-dep-start" hint={tr("افتراضياً تاريخ الجاهزية للاستخدام — الشهر الأول يُحسب نسبياً")}><Input id="fa-dep-start" type="date" disabled={!editable} value={form.depreciation_start_date ?? ""} onChange={event => set({ depreciation_start_date: event.target.value })} /></Field>
@@ -309,10 +309,10 @@ export function AssetDialog({ open, assetId, assets, lookups, onClose, onChanged
             <TabsContent value="location" className="mt-0">
               {!draft && <p className="mb-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">{tr("لتغيير الموقع أو العهدة استخدم \"نقل الأصل\" ليُحفظ سجل النقل.")}</p>}
               <div className="grid gap-x-4 gap-y-3 @lg:grid-cols-2 @3xl:grid-cols-3">
-                <Field label={tr("الموقع")} htmlFor="fa-location"><Select id="fa-location" value={form.location_id} disabled={!editable} options={toOptions(lookups.locations)} clearable onChange={value => set({ location_id: value })} /></Field>
-                <Field label={tr("القسم")} htmlFor="fa-dept"><Select id="fa-dept" value={form.department_id} disabled={!editable} options={toOptions(lookups.departments)} clearable onChange={value => set({ department_id: value })} /></Field>
-                <Field label={tr("مركز التكلفة")} htmlFor="fa-cc" hint={tr("يُحمَّل عليه مصروف الإهلاك")}><Select id="fa-cc" value={form.cost_center_id} disabled={!editable} options={toOptions(lookups.costCenters)} clearable onChange={value => set({ cost_center_id: value })} /></Field>
-                <Field label={tr("المسؤول / العهدة")} htmlFor="fa-custodian"><Select id="fa-custodian" value={form.custodian_employee_id} disabled={!editable} options={toOptions(lookups.employees)} clearable onChange={value => set({ custodian_employee_id: value })} placeholder={lookups.employees.length ? "—" : tr("لا يوجد موظفون معرّفون")} /></Field>
+                <Field label={tr("الموقع")} htmlFor="fa-location"><FormSelect id="fa-location" value={form.location_id} disabled={!editable} options={toOptions(lookups.locations)} clearable onChange={value => set({ location_id: value })} /></Field>
+                <Field label={tr("القسم")} htmlFor="fa-dept"><FormSelect id="fa-dept" value={form.department_id} disabled={!editable} options={toOptions(lookups.departments)} clearable onChange={value => set({ department_id: value })} /></Field>
+                <Field label={tr("مركز التكلفة")} htmlFor="fa-cc" hint={tr("يُحمَّل عليه مصروف الإهلاك")}><FormSelect id="fa-cc" value={form.cost_center_id} disabled={!editable} options={toOptions(lookups.costCenters)} clearable onChange={value => set({ cost_center_id: value })} /></Field>
+                <Field label={tr("المسؤول / العهدة")} htmlFor="fa-custodian"><FormSelect id="fa-custodian" value={form.custodian_employee_id} disabled={!editable} options={toOptions(lookups.employees)} clearable onChange={value => set({ custodian_employee_id: value })} placeholder={lookups.employees.length ? "—" : tr("لا يوجد موظفون معرّفون")} /></Field>
               </div>
               {card?.transfers?.length > 0 && <div className="mt-5">
                 <h4 className="mb-2 text-sm font-black">{tr("سجل النقل")}</h4>
@@ -424,7 +424,7 @@ function DocumentsPanel({ assetId, documents, locked, onChanged, onError }: { lo
 
   return <div className="space-y-4">
     {!locked && <div className="grid items-end gap-3 rounded-xl border border-dashed border-slate-300 p-3 @lg:grid-cols-2 @3xl:grid-cols-4 dark:border-slate-700">
-      <Field label={tr("نوع المستند")} htmlFor="fa-doc-type"><Select id="fa-doc-type" value={type} options={recordOptions(DOCUMENT_TYPES)} onChange={value => setType(value)} /></Field>
+      <Field label={tr("نوع المستند")} htmlFor="fa-doc-type"><FormSelect id="fa-doc-type" value={type} options={recordOptions(DOCUMENT_TYPES)} onChange={value => setType(value)} /></Field>
       <Field label={tr("الوصف")} htmlFor="fa-doc-desc"><Input id="fa-doc-desc" value={description} onChange={event => setDescription(event.target.value)} /></Field>
       <Field label={tr("تاريخ الانتهاء")} htmlFor="fa-doc-exp"><Input id="fa-doc-exp" type="date" value={expiry} onChange={event => setExpiry(event.target.value)} /></Field>
       <div>

@@ -151,7 +151,7 @@ export default function PosCashier(){
  const [itemDiscountId,setItemDiscountId]=useState<string|null>(null)
  const [visibleLimit,setVisibleLimit]=useState(180)
  const applyQuantity=()=>{const quantity=Number(quantityEntry);if(!Number.isFinite(quantity)||quantity<=0)return;setCart(lines=>lines.map(line=>posCartLineKey(line)===selectedLineId?{...line,quantity,quantityAdjusted:true}:line))}
- const [noPoints,setNoPoints]=useState(false)
+ const [noPoints,setNoPoints]=useState(false),[licenseBlocked,setLicenseBlocked]=useState("")
  const [pointChooserOpen,setPointChooserOpen]=useState(false),[pointChooserBusy,setPointChooserBusy]=useState(false),[pointChooserError,setPointChooserError]=useState("")
  const [partyPicker,setPartyPicker]=useState<"customer"|"salesman"|null>(null),[salesmanId,setSalesmanId]=useState<number|null>(null)
  const [customerProducts,setCustomerProducts]=useState<Product[]|null>(null)
@@ -276,7 +276,7 @@ export default function PosCashier(){
    const response=await fetch("/api/pos/points",{cache:"no-store"}),data=await response.json()
    if(!response.ok)throw new Error(errorText(data,tr("تعذر تحميل نقاط البيع")))
    const availablePoints:Point[]=data.points||[]
-   setPoints(availablePoints);setNoPoints(!availablePoints.length)
+   setPoints(availablePoints);setNoPoints(!availablePoints.length);setLicenseBlocked(String(data.license_blocked||""))
   if(selectedPointRef.current&&!availablePoints.some(point=>point.id===selectedPointRef.current)){
    selectedPointRef.current=null;initialPointResolutionRef.current=false;setPointId(null);setCatalog(EMPTY)
   }
@@ -643,7 +643,7 @@ export default function PosCashier(){
     </div>
    </DialogContent>
   </Dialog>
-  {noPoints&&<div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-center text-lg font-bold text-amber-800">{tr("يجب تعريف نقطة بيع اولا")}</div>}
+  {noPoints&&<div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-center text-lg font-bold text-amber-800">{licenseBlocked?tr(licenseBlocked):tr("يجب تعريف نقطة بيع اولا")}</div>}
   <div className="pos-topbar">
   <header className="pos-toolbar">
    <div className="pos-identity"><span className="pos-brand"><ShoppingBag size={25}/></span><div><h1>{tr("الكاشير")}</h1></div><button type="button" className="pos-theme-button" title={tr("مظهر الكاشير")} aria-label={tr("مظهر الكاشير")} onClick={()=>setThemeOpen(true)}><Palette size={15}/><span>{tr("المظهر")}</span></button></div>

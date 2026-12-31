@@ -50,6 +50,9 @@ export function CompanyLicenseBar({ company, onSaved, onError }: { company: Lice
   if (company.status === "pending" || company.status === "rejected") return null
 
   const save = async () => {
+    // أقل من الموجود: يتوقف العمل فوراً على الزائد
+    const cuts = [Number(posPoints) < Number(company.usage?.pos_points ?? 0) && tr("نقاط البيع"), Number(restaurants) < Number(company.usage?.restaurant_locations ?? 0) && tr("مواقع المطاعم")].filter(Boolean).join("، ")
+    if (cuts && !window.confirm(tr("العدد الجديد أقل من الموجود في الشركة: {0}. سيتوقف العمل على الزائد فوراً وتبقى بياناته محفوظة. متابعة؟", cuts))) return
     setSaving(true)
     try {
       const response = await fetch(`/api/management/admin/companies/${company.id}/license`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ number_of_users: Number(users), number_of_branches: Number(branches), number_of_pos_points: Number(posPoints), number_of_restaurant_locations: Number(restaurants), enabled_modules: modules, ...(expiry ? { expiry_date: expiry } : {}) }) })

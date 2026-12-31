@@ -52,7 +52,7 @@ import { GuestRequestsButton, type GuestRequest, type GuestRequestLine } from ".
 
 type Perms = Record<RestaurantPermission, boolean>
 type Floor = {
-  branch_id: number; permissions: Perms; locations: FloorLocation[]; tables: FloorTable[]; takeaways: Takeaway[]; paid_waiting?: PaidWaiting[]; server_time: string
+  branch_id: number; permissions: Perms; locations: FloorLocation[]; tables: FloorTable[]; takeaways: Takeaway[]; paid_waiting?: PaidWaiting[]; server_time: string; license_blocked?: string
   me?: { id: string; name: string; switched: boolean }; kitchen_stuck?: number
 }
 type Catalog = {
@@ -1616,7 +1616,7 @@ export default function RestaurantPos() {
     return (
       <>
         <RestaurantFloor
-          locations={locations} tables={tables} takeaways={floor?.takeaways || []} paidWaiting={floor?.paid_waiting || []} now={now} loading={loadingFloor} busy={busy} error={floorError}
+          locations={locations} tables={tables} takeaways={floor?.takeaways || []} paidWaiting={floor?.paid_waiting || []} now={now} loading={loadingFloor} busy={busy} error={floorError} licenseBlocked={floor?.license_blocked || ""}
           locationFilter={locationFilter} onLocationFilter={setLocationFilter} statusFilter={statusFilter} onStatusFilter={setStatusFilter}
           canTakeaway canCustody={canCustody} meId={waiter?.user.id || floor?.me?.id || ""} headerExtra={headerExtra} kitchenStuck={Number(floor?.kitchen_stuck || 0)}
           onRefresh={() => void loadFloor()} onCustody={() => void openCustody()} onNewTakeaway={startTakeaway}

@@ -131,6 +131,7 @@ export function SubscriptionDialog({ company, purpose, pricing, testMode, accoun
   const leadReady = Boolean(lead.name.trim() && lead.email.trim() && lead.phone.trim())
 
   const editable = purpose === "upgrade"
+  const lowered = counts.posPoints < Number(company.number_of_pos_points || 0) || counts.restaurantLocations < Number(company.number_of_restaurant_locations || 0)
   const field = (label: string, value: string, set: (value: string) => void, min: number) => (
     <div>
       <label className="cp-label">{label}</label>
@@ -156,6 +157,7 @@ export function SubscriptionDialog({ company, purpose, pricing, testMode, accoun
           {field(tr("عدد نقاط البيع"), posPoints, setPosPoints, 0)}
           {field(tr("مواقع المطاعم"), restaurants, setRestaurants, 0)}
         </div>
+        {editable && lowered && <p className="cp-muted text-sm leading-6">{tr("عند تفعيل الاشتراك يتوقف العمل على نقاط البيع ومواقع المطاعم الزائدة عن العدد المختار، وتبقى بياناتها محفوظة.")}</p>}
 
         <div>
           {quote.lines.filter((line) => line.amount > 0).map((line) => (

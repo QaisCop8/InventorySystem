@@ -18,7 +18,7 @@ export const elapsed = (from: string | null, now: number) => {
 }
 
 type Props = {
-  locations: FloorLocation[]; tables: FloorTable[]; takeaways: Takeaway[]; paidWaiting: PaidWaiting[]; now: number; loading: boolean; busy: boolean; error: string
+  locations: FloorLocation[]; tables: FloorTable[]; takeaways: Takeaway[]; paidWaiting: PaidWaiting[]; now: number; loading: boolean; busy: boolean; error: string; licenseBlocked?: string
   locationFilter: number | "all"; onLocationFilter: (value: number | "all") => void
   statusFilter: FloorStatusFilter; onStatusFilter: (value: FloorStatusFilter) => void
   /** المستخدم الفعلي (النادل) — طاولاته مميّزة، وفلتر «طاولاتي» */
@@ -203,7 +203,7 @@ export function RestaurantFloor(p: Props) {
         {p.loading && !tables.length ? (
           <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-rose-600" /></div>
         ) : !locations.length ? (
-          <div className="rounded-2xl border border-dashed p-10 text-center text-muted-foreground">{tr("لا توجد مواقع نشطة لهذا الفرع. عرّف المواقع والطاولات من قائمة المطاعم.")}</div>
+          <div className="rounded-2xl border border-dashed p-10 text-center text-muted-foreground">{p.licenseBlocked ? tr(p.licenseBlocked) : tr("لا توجد مواقع نشطة لهذا الفرع. عرّف المواقع والطاولات من قائمة المطاعم.")}</div>
         ) : (
           groups.map(({ location, tables: list }) => (
             <section key={location.id}>
