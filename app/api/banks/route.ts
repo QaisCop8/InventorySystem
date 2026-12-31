@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
+import { normalizeSwift } from "@/lib/iban"
 import sql from "@/lib/database"
 import { authorizeFile, authorizeFileRead, projectFileLookup } from "@/lib/file-permissions"
 import { runSchemaOnce } from "@/lib/schema-once"
@@ -12,12 +13,6 @@ const padCode = (value: unknown) => { const code = String(value ?? "").trim(); r
 const ensureSwiftColumn = () => runSchemaOnce("app/api/banks/route.ts#ensureSwiftColumn", async () => {
   await sql`ALTER TABLE banks ADD COLUMN IF NOT EXISTS swift_code VARCHAR(11)`
 })
-const normalizeSwift = (value: unknown): { swift: string | null; error?: string } => {
-  const swift = String(value ?? "").trim().toUpperCase().replace(/\s+/g, "")
-  if (!swift) return { swift: null }
-  return /^[A-Z0-9]{8}([A-Z0-9]{3})?$/.test(swift) ? { swift } : { swift: null, error: "رمز السويفت (Swift Code) يجب أن يكون 8 أو 11 حرفاً/رقماً إنجليزياً" }
-}
-
 export async function GET(request: NextRequest) {
   try {
     const authorization = await authorizeFileRead(request, ["banks", "branches", "bank-accounts", "credit-cards"])

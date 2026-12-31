@@ -194,6 +194,9 @@ const DraftOrdersPage = lazyNamed(() => import("@/components/order-drafts/draft-
 const OrderConfirmationBoard = lazyNamed(() => import("@/components/order-drafts/order-confirmation-board"), "OrderConfirmationBoard")
 const ChecklistDesigner = lazyNamed(() => import("@/components/order-drafts/checklist-designer"), "ChecklistDesigner")
 const CustomerProductTemplates = lazyDefault(() => import("@/components/products/customer-product-templates"))
+const BankTransfers = lazyDefault(() => import("@/components/bank-transfers/bank-transfers"))
+const BankTransferBeneficiaries = lazyDefault(() => import("@/components/bank-transfers/beneficiaries"))
+const BankTransferSettings = lazyDefault(() => import("@/components/bank-transfers/settings"))
 const BankReconciliation = lazyDefault(() => import("@/components/accounting/bank-reconciliation"))
 const Promotions = lazyDefault(() => import("@/components/sales/promotions"))
 const AidProgram = lazyDefault(() => import("@/components/aid/aid-program"))
@@ -604,6 +607,9 @@ const componentMap: Record<string, React.ComponentType<any>> = {
   "order-checklists": ChecklistDesigner,
   "customer-product-templates": CustomerProductTemplates,
   "bank-reconciliation": BankReconciliation,
+  "bank-transfers": BankTransfers,
+  "bank-transfer-beneficiaries": BankTransferBeneficiaries,
+  "bank-transfer-settings": BankTransferSettings,
   promotions: Promotions,
   "aid-program": AidProgram,
   "loyalty-program": LoyaltyProgram,

@@ -1,0 +1,161 @@
+Transfer beneficiaries
+Transfer settings
+Bank transfers
+Transfer beneficiaries
+Bank transfer settings
+The IBAN is not correct — it starts with the country code, then two digits, then the account number
+The IBAN is not correct — its check digits do not match
+The SWIFT code must be 8 or 11 English letters or digits
+Outgoing transfer
+Incoming transfer
+Between our accounts
+Returned
+Shared: each side pays its own bank's fee
+We pay all fees
+The beneficiary pays all fees
+Beneficiary name is required
+Enter the beneficiary's IBAN or account number
+Transfer not found
+Choose the transfer type
+Transfer date is required
+Choose the account to transfer from
+Choose our bank account
+Choose the account to transfer to
+Choose the other party's account
+Cannot transfer to the same account
+Our bank account
+Other party's account
+The transfer amount must be greater than zero
+The fee cannot be negative
+The beneficiary pays all fees, so do not enter a fee for us
+Choose the bank fees expense account
+Fees account
+The fees account cannot be the bank account itself
+An approved transfer cannot be edited — undo the approval first
+An approved transfer cannot be deleted — undo the approval first
+Transfer fee
+Transfer return fee
+The sent and received values differ — set the currency difference account in the transfer settings
+The transfer is already approved
+The “transfers in progress” account cannot be one of the two accounts in the transfer
+The transfer is not waiting for confirmation
+Arrival date is required
+The arrival date is before the transfer date
+An incoming transfer cannot be returned — undo its approval or record an outgoing transfer
+A transfer that is not approved cannot be returned
+Return date is required
+The return date is before the transfer date
+Set the bank fees expense account in the transfer settings
+The transfer entry is matched with the bank statement — cancel the match in bank reconciliation first
+The transfer is a draft and has no step to undo
+Could not load the transfers
+Could not save the transfer
+Could not load the transfer
+Could not delete the transfer
+Could not save the beneficiary
+Could not delete the beneficiary
+Transfers
+{0} for more than 3 days
+Outgoing ({0})
+Incoming ({0})
+Transfer {0}: {1}
+{0} transfers approved
+Select transfer {0}
+Our account
+Other party
+Bank reference
+{0} days ago
+IBAN
+Transfer purpose
+New transfer
+No bank account is defined. Add your accounts in the “Bank accounts” screen and set the current account for each one.
+There are more than 5000 transfers and only the latest are shown. Narrow the period to get complete totals.
+Transfers waiting for confirmation before this period: {0}
+Show them
+Transfer type
+Number, beneficiary, IBAN or reference
+Requests for the bank ({0})
+One list for the bank
+No transfers in this period
+Approve {0} transfers and create their entries?
+Beneficiary saved
+Beneficiary deleted
+New beneficiary
+Name, bank or IBAN
+No beneficiaries yet. They can also be saved from the transfer screen.
+SWIFT code
+Edit beneficiary
+Earlier transfers keep their details when you edit or delete
+Beneficiary name as at the bank
+Their account with us (supplier, customer, employee…)
+Correspondent bank
+Delete beneficiary {0}?
+You have unsaved changes. Continue without saving?
+Bank fees expense account
+Chosen automatically when a fee is entered, and can be changed in the transfer
+Transfers in progress account (optional)
+Only for transfers between our accounts: the amount stays on it until arrival is confirmed. If left empty, the transfer is recorded directly between the two accounts
+Currency difference account
+For transfers between two accounts in different currencies, when the bank's rate differs from the recorded rate
+Settings saved
+Bank transfer request
+To
+Please carry out the following transfer from our account with you:
+IBAN
+Transfer details
+Authorized signature
+Company stamp
+Bank transfers list
+From account
+IBAN / account
+Another account (cash)
+Transfer approved
+Transfer saved
+Transfer deleted
+Undo the return
+Undo the arrival confirmation
+Undo the approval
+Arrival entry
+Return entry
+Saved as a draft; the entry is created on approval
+Amount arrived
+Returned
+Arrival date
+Return date
+Transfer {0} dated {1} is to the same party for the same amount. Make sure this one is not a duplicate.
+Transfer date
+Bank reference number
+Helps match the transfer with the bank statement
+From our bank account
+To our bank account
+To account
+To account (supplier, customer, employee…)
+From account (customer, supplier…)
+Empty = the rate on the transfer date
+Amount received ({0})
+Empty = calculated from the exchange rates
+Who pays the fees
+Bank fee charged to us
+In our account's currency: {0}
+Fees expense account
+Beneficiary bank details
+Sender details
+Saved beneficiary
+For international transfers, if the bank asks for it
+Save the beneficiary for future transfers
+Confirm the amount arrived
+Return the transfer
+A reversing entry is created that brings the amount back to our account on the return date
+An entry is created that moves the amount from transfers in progress to the receiving account
+The transfer becomes complete, with no new entry
+Return fee charged to us
+Arrival confirmed
+Transfer return recorded
+Confirm arrival
+Record the return
+Delete transfer {0}?
+{0}? The entry for this step is cancelled if there is one.
+This IBAN is already saved for beneficiary {0}
+{0} is stopped
+{0} is a parent account and does not accept movements
+There is no exchange rate for {0} on {1}

@@ -152,6 +152,16 @@ export const menuItems: MenuItem[] = [
           { title: tr("قيود فرق عملة"), section: "currency-difference-journals", icon: DollarSign },
         ],
       },
+      {
+        title: tr("الحوالات البنكية"),
+        section: "bank-transfers-menu",
+        icon: ArrowLeftRight,
+        submenu: [
+          { title: tr("الحوالات البنكية"), section: "bank-transfers", icon: ArrowLeftRight },
+          { title: tr("مستفيدو الحوالات"), section: "bank-transfer-beneficiaries", icon: Users },
+          { title: tr("إعدادات الحوالات"), section: "bank-transfer-settings", icon: Settings },
+        ],
+      },
       { title: tr("التسوية البنكية"), section: "bank-reconciliation", icon: Landmark },
       { title: tr("اشعار دائن"), section: "credit-notes", icon: FilePlus2 },
       { title: tr("اشعار مدين"), section: "debit-notes", icon: FileMinus2 },

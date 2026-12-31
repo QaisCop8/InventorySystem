@@ -163,6 +163,7 @@ export function AccountField({ value, onChange, disabled, clearable = true }: { 
     value={Number.isInteger(id) && id > 0 ? String(id) : ""}
     onValueChange={(next) => onChange(Number(next) > 0 ? Number(next) : null)}
     leafOnly
+    label=""
     showCostCenterButton={false}
     showClearButton={clearable}
     disabled={disabled}

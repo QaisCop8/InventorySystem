@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
+import { normalizeIban } from "@/lib/iban"
 import sql, { withTenantTransaction } from "@/lib/database"
 import { BankAutoGenerateError, createBankAccountAccounts } from "@/lib/bank-account-autogen"
 import { authorizeFile, authorizeFileRead, projectFileLookup } from "@/lib/file-permissions"
@@ -38,17 +39,6 @@ const ensureTable = async () => { return runSchemaOnce("app/api/bank-accounts/ro
   // رقم الآيبان (IBAN) للحوالات البنكية
   await sql`ALTER TABLE bank_accounts ADD COLUMN IF NOT EXISTS iban VARCHAR(34)`
 }) }
-
-// IBAN: رمز الدولة (حرفان) + رقمان للتحقق + حتى 30 حرفاً/رقماً، ويُتحقق منه بخوارزمية mod 97 (ISO 13616)
-function normalizeIban(value: unknown): { iban: string | null; error?: string } {
-  const iban = String(value ?? "").toUpperCase().replace(/\s+/g, "")
-  if (!iban) return { iban: null }
-  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(iban)) return { iban: null, error: "رقم الآيبان (IBAN) غير صحيح — يبدأ برمز الدولة ثم رقمين ثم رقم الحساب" }
-  const digits = (iban.slice(4) + iban.slice(0, 4)).replace(/[A-Z]/g, (letter) => String(letter.charCodeAt(0) - 55))
-  let remainder = 0
-  for (const digit of digits) remainder = (remainder * 10 + Number(digit)) % 97
-  return remainder === 1 ? { iban } : { iban: null, error: "رقم الآيبان (IBAN) غير صحيح — أرقام التحقق لا تطابق" }
-}
 
 export async function GET(request: NextRequest) {
   try {

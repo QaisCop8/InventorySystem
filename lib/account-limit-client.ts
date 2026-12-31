@@ -6,7 +6,7 @@ import { tr, translateText } from "@/lib/i18n"
 
 // تحذير تجاوز محددات الحساب (lib/account-limits.ts) عند حفظ فاتورة/قبض/صرف/قيد/إشعار أو عملية شيك من أي شاشة: يُسأل المستخدم ثم يُعاد
 // الطلب نفسه إن وافق. الإلغاء يعيد الرد الأصلي فتعرض الشاشة رسالته ويبقى السند مفتوحاً بلا حفظ.
-const LIMITED_URL = /\/api\/(sales-vouchers|receipts|journal-vouchers|credit-notes|cheques\/operations|cheques\/bulk-operations|cheque-payment-vouchers(\/\d+)?)\/?(\?|$)/
+const LIMITED_URL = /\/api\/(sales-vouchers|receipts|journal-vouchers|credit-notes|cheques\/operations|bank-transfers\/\d+|cheques\/bulk-operations|cheque-payment-vouchers(\/\d+)?)\/?(\?|$)/
 
 let installed = false
 export function installAccountLimitFetch() {
