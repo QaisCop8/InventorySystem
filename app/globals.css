@@ -955,6 +955,22 @@ td {
     font-weight: 500 !important;
     color: var(--foreground) !important;
   }
+  .fa-filter .invoice-currency-dropdown {
+    height: 34px !important;
+    min-height: 34px !important;
+    border-color: var(--border) !important;
+    border-radius: 8px !important;
+    background: var(--background) !important;
+    box-shadow: none !important;
+  }
+  .fa-filter .invoice-currency-dropdown .p-dropdown-label {
+    height: 32px !important;
+    min-height: 32px !important;
+    padding-block: 0 !important;
+    /* مكان زر المسح حتى لا يغطي الاسم المختار */
+    padding-inline: 12px 38px !important;
+    font-size: 0.875rem !important;
+  }
   .fa-field .invoice-currency-dropdown .p-dropdown-label.p-placeholder {
     color: var(--muted-foreground) !important;
   }

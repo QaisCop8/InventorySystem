@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from "@/lib/utils"
 import { ArrowRight, ClipboardCheck, Loader2, Lock, Plus, ScanBarcode, Trash2 } from "lucide-react"
 import { ASSET_CONDITIONS, COUNT_RESULTS } from "@/lib/fixed-assets/constants"
-import { api, CsvButton, DataTable, day, exportCsv, Field, n, recordOptions, SectionCard, Select, Stat, today, toOptions, type Column, type Lookups, type Row } from "./shared"
+import { api, CsvButton, DataTable, day, exportCsv, Field, n, recordOptions, SectionCard, FilterSelect, Select, Stat, today, toOptions, type Column, type Lookups, type Row } from "./shared"
 
 const errorText = (reason: unknown) => (reason instanceof Error ? reason.message : tr("تعذر تنفيذ العملية"))
 const resultLabel = (value: string) => tr((COUNT_RESULTS as Row)[value] ?? value)
@@ -191,7 +191,7 @@ function CountSheet({ count, lookups, onBack, onOpenAsset, onClosed }: { count: 
       <Stat label={tr("في موقع آخر")} value={totals.moved} tone={totals.moved ? "amber" : "slate"} />
       <Stat label={tr("مفقود")} value={totals.missing} tone={totals.missing ? "rose" : "slate"} hint={totals.missing ? tr("قيمتها الدفترية {0}", totals.lost.toLocaleString("en-US", { maximumFractionDigits: 2 })) : undefined} />
     </div>
-    <SectionCard title={tr("أصول الجرد")} actions={<div className="fa-field w-52"><Select id="fa-count-filter" value={filter} clearable placeholder={tr("الكل")} onChange={value => setFilter(value)}
+    <SectionCard title={tr("أصول الجرد")} actions={<div className="fa-field w-52"><FilterSelect id="fa-count-filter" value={filter} placeholder={tr("الكل")} onChange={value => setFilter(value)}
       options={[...recordOptions(COUNT_RESULTS), { value: "MOVED", label: tr("في موقع آخر") }, { value: "EXTRA", label: tr("خارج النطاق") }]} /></div>}>
       <DataTable rows={shown} columns={columns} empty={lines ? tr("لا توجد أصول بهذه النتيجة") : tr("جاري التحميل…")} />
       {!isOpen && totals.missing > 0 && <p className="mt-3 text-xs text-slate-500">{tr("الأصل المفقود يبقى في الدفاتر حتى تستبعده من بطاقته بنوع «فقدان».")}</p>}

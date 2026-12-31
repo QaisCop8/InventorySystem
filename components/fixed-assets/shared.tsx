@@ -1,9 +1,10 @@
 "use client"
-import { tr } from "@/lib/i18n"
+import { tr, appDir } from "@/lib/i18n"
 import { localIsoDate } from "@/lib/local-date"
 import { amountFractionOptions } from "@/lib/decimals"
 
 import { useMemo, type KeyboardEvent, type ReactNode } from "react"
+import { Select as ListSelect, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import PrimeDropdown from "@/components/common/FocusDropdown"
 import AutoCompleteAccount from "@/components/customer/auto-complete-account"
 import { Label } from "@/components/ui/label"
@@ -73,6 +74,21 @@ export function Select({ id, value, options, onChange, placeholder = "—", clea
     appendTo="self"
     onChange={(event: any) => onChange(event.value ?? null)}
   />
+}
+
+/** قائمة الفلاتر: نفس قائمة التقارير، و«الكل» أول خيار بدل زر المسح. القوائم الطويلة تبقى بمربع بحث. */
+export function FilterSelect({ id, value, options, onChange, placeholder = tr("الكل") }: {
+  id: string; value: any; options: Option[]; onChange: (value: any) => void; placeholder?: string
+}) {
+  if (options.length > 15) return <div className="fa-filter"><Select id={id} value={value} clearable placeholder={placeholder} options={options} onChange={onChange} /></div>
+  return <ListSelect dir={appDir()} value={value == null ? "all" : String(value)}
+    onValueChange={next => onChange(next === "all" ? null : options.find(option => String(option.value) === next)?.value ?? null)}>
+    <SelectTrigger id={id} data-enter-tab-stop="" className="[&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:shrink-0 [&>svg]:opacity-50"><SelectValue /></SelectTrigger>
+    <SelectContent>
+      <SelectItem value="all">{placeholder}</SelectItem>
+      {options.map(option => <SelectItem key={String(option.value)} value={String(option.value)}>{option.label}</SelectItem>)}
+    </SelectContent>
+  </ListSelect>
 }
 
 // Enter يعمل كـTab في كل صفحات ونوافذ الأصول الثابتة (يُركَّب مرة على جذر الوحدة في fixed-assets-module.tsx —

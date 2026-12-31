@@ -11,7 +11,11 @@ export async function GET(request: NextRequest, { params }: Context) {
     const card = await assetCard(id, branchIds)
     if (!card) return NextResponse.json({ error: "الأصل غير موجود" }, { status: 404 })
     const maintenance = await authorizeFixedAssets(request, "view", null, ["fixed_asset_maintenance"])
-    return maintenance.ok && maintenance.branchIds.includes(Number((card as any).branch_id)) ? card : { ...card, maintenance: null }
+    // ما يُسمح به على هذا الأصل في فرعه هو (قد يختلف عن الفرع المفتوح): البطاقة تُظهر أزرارها بحسبه
+    const branch = Number((card as any).branch_id)
+    const allowed: Record<string, boolean> = {}
+    for (const action of ["create", "update", "delete", "post"] as const) allowed[action] = (await authorizeFixedAssets(request, action, branch)).ok
+    return { ...card, allowed, maintenance: maintenance.ok && maintenance.branchIds.includes(branch) ? (card as any).maintenance : null }
   }, { fallback: "تعذر تحميل بطاقة الأصل" })
 }
 

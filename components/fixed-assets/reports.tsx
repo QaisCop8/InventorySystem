@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 import { FileBarChart, Loader2, Printer, Search } from "lucide-react"
 import { ASSET_STATUSES, DISPOSAL_TYPES } from "@/lib/fixed-assets/constants"
 import {
-  api, CsvButton, DataTable, day, exportCsv, Field, money, n, recordOptions, SectionCard, Select, StatusBadge, today, toOptions, transactionLabel,
+  api, CsvButton, DataTable, day, exportCsv, Field, money, n, recordOptions, SectionCard, FilterSelect, StatusBadge, today, toOptions, transactionLabel,
   type Column, type Lookups, type Row,
 } from "./shared"
 
@@ -190,10 +190,10 @@ export function FixedAssetReports({ lookups }: { lookups: Lookups }) {
             <Field label={tr("إلى تاريخ")} htmlFor="fa-rep-to"><Input id="fa-rep-to" type="date" value={filters.to} onChange={event => set({ to: event.target.value })} /></Field>
           </> : <Field label={tr("حتى تاريخ")} htmlFor="fa-rep-asof"><Input id="fa-rep-asof" type="date" value={filters.as_of} onChange={event => set({ as_of: event.target.value })} /></Field>}
           {report !== "reconciliation" && <>
-            <Field label={tr("التصنيف")} htmlFor="fa-rep-cat"><Select id="fa-rep-cat" value={filters.category_id} clearable options={toOptions(lookups.categories)} onChange={value => set({ category_id: value })} /></Field>
-            <Field label={tr("الموقع")} htmlFor="fa-rep-loc"><Select id="fa-rep-loc" value={filters.location_id} clearable options={toOptions(lookups.locations)} onChange={value => set({ location_id: value })} /></Field>
-            <Field label={tr("مركز التكلفة")} htmlFor="fa-rep-cc"><Select id="fa-rep-cc" value={filters.cost_center_id} clearable options={toOptions(lookups.costCenters)} onChange={value => set({ cost_center_id: value })} /></Field>
-            {report === "register" && <Field label={tr("الحالة")} htmlFor="fa-rep-status"><Select id="fa-rep-status" value={filters.status} clearable options={recordOptions(ASSET_STATUSES)} onChange={value => set({ status: value })} /></Field>}
+            <Field label={tr("التصنيف")} htmlFor="fa-rep-cat"><FilterSelect id="fa-rep-cat" value={filters.category_id} options={toOptions(lookups.categories)} onChange={value => set({ category_id: value })} /></Field>
+            <Field label={tr("الموقع")} htmlFor="fa-rep-loc"><FilterSelect id="fa-rep-loc" value={filters.location_id} options={toOptions(lookups.locations)} onChange={value => set({ location_id: value })} /></Field>
+            <Field label={tr("مركز التكلفة")} htmlFor="fa-rep-cc"><FilterSelect id="fa-rep-cc" value={filters.cost_center_id} options={toOptions(lookups.costCenters)} onChange={value => set({ cost_center_id: value })} /></Field>
+            {report === "register" && <Field label={tr("الحالة")} htmlFor="fa-rep-status"><FilterSelect id="fa-rep-status" value={filters.status} options={recordOptions(ASSET_STATUSES)} onChange={value => set({ status: value })} /></Field>}
           </>}
           <Button onClick={() => void run()} disabled={loading}>{loading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Search className="me-2 h-4 w-4" />}{tr("عرض")}</Button>
         </div>

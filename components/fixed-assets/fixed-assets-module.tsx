@@ -23,7 +23,7 @@ import { InvoiceCapitalizeDialog } from "./invoice-capitalize"
 import { FixedAssetReports } from "./reports"
 import { CategoriesSetup, LocationsSetup } from "./setup"
 import {
-  api, CsvButton, DataTable, day, emptyLookups, enterAsTabKeyDown, exportCsv, Field, money, n, recordOptions, SectionCard, Select, Stat, StatusBadge, thisPeriod, today,
+  api, CsvButton, DataTable, day, emptyLookups, enterAsTabKeyDown, exportCsv, Field, money, n, recordOptions, SectionCard, FilterSelect, Stat, StatusBadge, thisPeriod, today,
   toOptions, transactionLabel, type Column, type Lookups, type Row,
 } from "./shared"
 
@@ -235,9 +235,9 @@ function AssetList({ assets, lookups, onOpen }: { assets: Row[]; lookups: Lookup
   </>}>
     <div className="mb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <div className="relative"><Search className="absolute start-3 top-2.5 h-4 w-4 text-slate-400" /><Input className="ps-9" value={search} onChange={event => setSearch(event.target.value)} placeholder={tr("رقم، اسم، رقم تسلسلي، باركود…")} /></div>
-      <Select id="fa-list-cat" value={category} clearable placeholder={tr("كل التصنيفات")} options={toOptions(lookups.categories)} onChange={value => setCategory(value)} />
-      <Select id="fa-list-status" value={status} clearable placeholder={tr("كل الحالات")} options={recordOptions(ASSET_STATUSES)} onChange={value => setStatus(value)} />
-      <Select id="fa-list-loc" value={location} clearable placeholder={tr("كل المواقع")} options={toOptions(lookups.locations)} onChange={value => setLocation(value)} />
+      <FilterSelect id="fa-list-cat" value={category} placeholder={tr("كل التصنيفات")} options={toOptions(lookups.categories)} onChange={value => setCategory(value)} />
+      <FilterSelect id="fa-list-status" value={status} placeholder={tr("كل الحالات")} options={recordOptions(ASSET_STATUSES)} onChange={value => setStatus(value)} />
+      <FilterSelect id="fa-list-loc" value={location} placeholder={tr("كل المواقع")} options={toOptions(lookups.locations)} onChange={value => setLocation(value)} />
     </div>
     <DataTable rows={filtered} columns={columns} onRowClick={row => onOpen(Number(row.id))} empty={tr("لا توجد أصول — أضف أصلاً جديداً أو رسمل من فاتورة مشتريات")} />
   </SectionCard>
@@ -277,8 +277,8 @@ function TransactionLog({ lookups, refreshKey }: { lookups: Lookups; refreshKey:
     <div className="mb-3 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-5">
       <Field label={tr("من")} htmlFor="fa-tx-from"><Input id="fa-tx-from" type="date" value={filters.from} onChange={event => setFilters({ ...filters, from: event.target.value })} /></Field>
       <Field label={tr("إلى")} htmlFor="fa-tx-to"><Input id="fa-tx-to" type="date" value={filters.to} onChange={event => setFilters({ ...filters, to: event.target.value })} /></Field>
-      <Field label={tr("نوع الحركة")} htmlFor="fa-tx-type"><Select id="fa-tx-type" value={filters.types} clearable placeholder={tr("كل الأنواع")} options={recordOptions(TRANSACTION_TYPES)} onChange={value => setFilters({ ...filters, types: value })} /></Field>
-      <Field label={tr("التصنيف")} htmlFor="fa-tx-cat"><Select id="fa-tx-cat" value={filters.category_id} clearable placeholder={tr("كل التصنيفات")} options={toOptions(lookups.categories)} onChange={value => setFilters({ ...filters, category_id: value })} /></Field>
+      <Field label={tr("نوع الحركة")} htmlFor="fa-tx-type"><FilterSelect id="fa-tx-type" value={filters.types} placeholder={tr("كل الأنواع")} options={recordOptions(TRANSACTION_TYPES)} onChange={value => setFilters({ ...filters, types: value })} /></Field>
+      <Field label={tr("التصنيف")} htmlFor="fa-tx-cat"><FilterSelect id="fa-tx-cat" value={filters.category_id} placeholder={tr("كل التصنيفات")} options={toOptions(lookups.categories)} onChange={value => setFilters({ ...filters, category_id: value })} /></Field>
       <Button onClick={() => void run()} disabled={loading}>{loading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Search className="me-2 h-4 w-4" />}{tr("عرض")}</Button>
     </div>
     {error && <Alert variant="destructive" className="mb-3 border-rose-200 bg-rose-50 text-rose-700"><AlertDescription>{error}</AlertDescription></Alert>}
