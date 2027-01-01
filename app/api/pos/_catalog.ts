@@ -13,9 +13,12 @@ import { withDerivedUnitPrices } from "@/lib/unit-prices"
 
 // «نوع المخزون» = مواد خام (2): الصنف يبقى في الكتالوج (قد يكون تابعاً لصنف آخر أو في فاتورة/طلب محفوظ) مع raw_material،
 // وشاشتا الكاشير والمطعم لا تعرضانه في القوائم والبحث والباركود
-function ensureProductTypeColumn() {
-  return runSchemaOnce("app/api/pos/_catalog.ts#ensureProductTypeColumn", async () => {
+function ensureSaleVisibilityColumns() {
+  return runSchemaOnce("app/api/pos/_catalog.ts#ensureSaleVisibilityColumns", async () => {
     await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS product_type INTEGER DEFAULT 1`
+    await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS hide_public BOOLEAN NOT NULL DEFAULT FALSE`
+    await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS show_pos BOOLEAN NOT NULL DEFAULT TRUE`
+    await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS show_restaurant BOOLEAN NOT NULL DEFAULT TRUE`
   })
 }
 
@@ -89,7 +92,7 @@ export async function attachProductExtras<T extends { id: number | string }>(pro
 // كتالوج نقطة البيع (أصناف المخزن الرئيسي بأسعار فئة السعر، العملات، البنوك، البطاقات، الحملات وجلسة المستخدم المفتوحة)
 // — مشترك بين كاشير نقطة البيع (api/pos/catalog) وشاشة المطعم (api/restaurant/catalog)
 export async function buildPosCatalog(point: any, pointId: number, userId: string, priceCategoryId: number) {
-  await ensureProductTypeColumn()
+  await ensureSaleVisibilityColumns()
   const catalogStampPromise = readCatalogStamp().catch(() => "")
     const [products,customers,rates,session,salesmen,banks,bankBranches,cardTypes,systemSettings]=await Promise.all([
       // كتالوج الكاشير: كل جزء (آخر سعر لكل وحدة، الوحدة الافتراضية، قائمة الوحدات، الباركودات، الرصيد) يُحسب مرة واحدة لكل
@@ -215,15 +218,21 @@ export async function buildPosCatalog(point: any, pointId: number, userId: strin
     const deniedCustomers=await deniedAccountIdsFor(userId,Number(point.branch_id)||0)
     const visibleCustomers=deniedCustomers.size?(customers as any[]).filter((row:any)=>!deniedCustomers.has(Number(row.id))):customers
     // شجرة مجموعات الأصناف (parent_id) لشريط المجموعات في الكاشير (lib/group-tree.ts)
-    const groupRows=await sql`SELECT id,group_name AS name,parent_id,COALESCE(hide_public,false) AS hide_public FROM item_groups WHERE COALESCE(status,1)<>3 ORDER BY CASE WHEN group_code::text ~ '^[0-9]+$' THEN group_code::text::numeric END NULLS LAST, group_code::text NULLS LAST, id`.catch(()=>[] as any[])
+    const groupRows=await sql`SELECT id,group_name AS name,parent_id,COALESCE(hide_public,false) AS hide_public,COALESCE(show_pos,true) AS show_pos,COALESCE(show_restaurant,true) AS show_restaurant FROM item_groups WHERE COALESCE(status,1)<>3 ORDER BY CASE WHEN group_code::text ~ '^[0-9]+$' THEN group_code::text::numeric END NULLS LAST, group_code::text NULLS LAST, id`.catch(()=>[] as any[])
     // «عدم اظهار المجموعة للعامة» (item_groups.hide_public): المجموعة وكل فروعها مخفية — hidden_public على الصنف تقرؤه
     // الكتالوج الأونلاين فقط (lib/restaurant-guest-orders.ts و lib/pos-online-orders.ts) فيستبعده؛ الكاشير والمطعم يتجاهلانه
     const parentOf=new Map<number,number>(groupRows.map((row:any)=>[Number(row.id),Number(row.parent_id)||0] as [number,number]))
-    const flagged=new Set<number>(groupRows.filter((row:any)=>row.hide_public===true).map((row:any)=>Number(row.id)))
-    const hiddenGroup=(id:number)=>{for(let current=id,steps=0;current&&steps<50;current=parentOf.get(current)||0,steps++)if(flagged.has(current))return true;return false}
-    const hiddenGroups=new Set<number>(flagged.size?groupRows.map((row:any)=>Number(row.id)).filter(hiddenGroup):[])
-    const itemGroups=groupRows.map(({hide_public,...row}:any)=>({...row,hidden_public:hiddenGroups.has(Number(row.id))}))
-    for(const product of productsWithExtras as any[])product.hidden_public=product.raw_material===true||hiddenGroups.has(Number(product.group_id))
+    const withBranches=(isFlagged:(row:any)=>boolean)=>{
+      const flagged=new Set<number>(groupRows.filter(isFlagged).map((row:any)=>Number(row.id)))
+      const hidden=(id:number)=>{for(let current=id,steps=0;current&&steps<50;current=parentOf.get(current)||0,steps++)if(flagged.has(current))return true;return false}
+      return new Set<number>(flagged.size?groupRows.map((row:any)=>Number(row.id)).filter(hidden):[])
+    }
+    const hiddenGroups=withBranches((row)=>row.hide_public===true)
+    // «اظهار في نقاط البيع / في المطعم» (item_groups.show_pos / show_restaurant): sale_hidden يبقى على الصنف في الكتالوج
+    // (تابع لصنف آخر أو في فاتورة محفوظة) والشاشة لا تعرضه. pointId = 0 ⇐ المطعم (api/restaurant/catalog)
+    const saleHiddenGroups=withBranches((row)=>(pointId?row.show_pos:row.show_restaurant)===false)
+    const itemGroups=groupRows.map(({hide_public,show_pos,show_restaurant,...row}:any)=>({...row,hidden_public:hiddenGroups.has(Number(row.id))}))
+    for(const product of productsWithExtras as any[]){product.hidden_public=product.raw_material===true||hiddenGroups.has(Number(product.group_id));product.sale_hidden=product.raw_material===true||saleHiddenGroups.has(Number(product.group_id))}
     return {item_groups:itemGroups,catalog_stamp:await catalogStampPromise,point:{...point,exchange_rate:pointRate},tax_rate:Number(systemSettings.tax_rate||0),allow_negative_item_balances:!(systemSettings.allow_negative_item_balances===false||systemSettings.allow_negative_item_balances==="false"||systemSettings.allow_negative_item_balances===0||systemSettings.allow_negative_item_balances==="0"),default_selling_account_id:Number(systemSettings.default_selling_account_id)||null,receiptSettings:{company_name:systemSettings.company_name||"",company_address:systemSettings.company_address||"",company_phone:systemSettings.company_phone||"",company_email:systemSettings.company_email||"",tax_number:systemSettings.tax_number||"",company_logo:systemSettings.company_logo||"",receipt_options:JSON.stringify(normalizePosReceiptOptions(systemSettings[POS_RECEIPT_SETTING_KEY]))},products:productsWithExtras,customers:visibleCustomers,salesmen,banks,bankBranches,cardTypes,campaigns,
       campaignUsage,
       currencies:rates.filter((row:any)=>Number(row.exchange_rate)>0).map((row:any)=>({...row,rate_to_point:Number(row.exchange_rate)/pointRate})),

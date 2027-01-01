@@ -13,6 +13,8 @@ interface ItemGroupDB {
   parent_id: number | null
   default_printer?: string | null
   hide_public?: boolean | null
+  show_pos?: boolean | null
+  show_restaurant?: boolean | null
   status: number | null
   product_count: number | null
   created_at: string
@@ -45,6 +47,8 @@ export async function GET(request: NextRequest) {
     await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS default_printer VARCHAR(150)`
     // «عدم اظهار المجموعة للعامة»: لا تظهر في الكتالوج الأونلاين (QR المطعم ورابط المتجر) — app/api/pos/_catalog.ts
     await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS hide_public BOOLEAN NOT NULL DEFAULT FALSE`
+    await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS show_pos BOOLEAN NOT NULL DEFAULT TRUE`
+    await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS show_restaurant BOOLEAN NOT NULL DEFAULT TRUE`
     const code = request.nextUrl.searchParams.get("code")?.trim().toUpperCase()
     const query = sql as any
 
@@ -59,6 +63,8 @@ export async function GET(request: NextRequest) {
           parent_id,
           default_printer,
           hide_public,
+          show_pos,
+          show_restaurant,
           status,
           created_at,
           updated_at
@@ -88,6 +94,8 @@ export async function GET(request: NextRequest) {
         parent_id,
         default_printer,
         hide_public,
+        show_pos,
+        show_restaurant,
         status,
         created_at,
         updated_at
@@ -205,7 +213,7 @@ async function findReusableGroup(name: string, code: string): Promise<ItemGroupD
   const normalizedName = name.toLowerCase()
   const normalizedCode = normalizeGroupCode(code)
   const rows: ItemGroupDB[] = await sql`
-    SELECT id, group_code, group_name, description, parent_id, default_printer, hide_public, status, created_at, updated_at
+    SELECT id, group_code, group_name, description, parent_id, default_printer, hide_public, show_pos, show_restaurant, status, created_at, updated_at
     FROM item_groups
     WHERE COALESCE(status, 1) <> 3
       AND (
@@ -239,6 +247,8 @@ async function POSTUnaudited(request: NextRequest) {
     await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS default_printer VARCHAR(150)`
     // «عدم اظهار المجموعة للعامة»: لا تظهر في الكتالوج الأونلاين (QR المطعم ورابط المتجر) — app/api/pos/_catalog.ts
     await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS hide_public BOOLEAN NOT NULL DEFAULT FALSE`
+    await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS show_pos BOOLEAN NOT NULL DEFAULT TRUE`
+    await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS show_restaurant BOOLEAN NOT NULL DEFAULT TRUE`
     const data = await request.json()
     const reuseExisting = data.reuse_existing === true
     const groupName = String(data.group_name ?? "").trim()
@@ -268,10 +278,10 @@ async function POSTUnaudited(request: NextRequest) {
       const groupCode = await ensureUniqueGroupCode(requestedCode)
       const result: ItemGroupDB[] = await query`
         INSERT INTO item_groups (
-          group_code, group_name, description, parent_id, default_printer, hide_public, status
+          group_code, group_name, description, parent_id, default_printer, hide_public, show_pos, show_restaurant, status
         ) VALUES (
-          ${groupCode}, ${groupName}, ${data.description || ""}, ${parentId}, ${String(data.default_printer || "").trim() || null}, ${data.hide_public === true}, ${statusValue}
-        ) RETURNING id, group_code, group_name, description, parent_id, default_printer, hide_public, status, created_at, updated_at
+          ${groupCode}, ${groupName}, ${data.description || ""}, ${parentId}, ${String(data.default_printer || "").trim() || null}, ${data.hide_public === true}, ${data.show_pos !== false}, ${data.show_restaurant !== false}, ${statusValue}
+        ) RETURNING id, group_code, group_name, description, parent_id, default_printer, hide_public, show_pos, show_restaurant, status, created_at, updated_at
       `
       return NextResponse.json(formatGroup(result[0]), { status: 201 })
     }

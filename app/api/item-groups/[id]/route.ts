@@ -12,6 +12,8 @@ interface ItemGroupDB {
   parent_id: number | null
   default_printer?: string | null
   hide_public?: boolean | null
+  show_pos?: boolean | null
+  show_restaurant?: boolean | null
   status: number | null
   product_count: number | null
   created_at: string
@@ -104,13 +106,15 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
     await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS parent_id INTEGER`
     await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS default_printer VARCHAR(150)`
     await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS hide_public BOOLEAN NOT NULL DEFAULT FALSE`
+    await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS show_pos BOOLEAN NOT NULL DEFAULT TRUE`
+    await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS show_restaurant BOOLEAN NOT NULL DEFAULT TRUE`
     const id = Number(params.id)
     if (!Number.isFinite(id)) {
       return NextResponse.json({ error: "معرف المجموعة غير صالح" }, { status: 400 })
     }
 
     const rows: ItemGroupDB[] = await sql`
-      SELECT id, group_code, group_name, description, parent_id, default_printer, hide_public, status, created_at, updated_at
+      SELECT id, group_code, group_name, description, parent_id, default_printer, hide_public, show_pos, show_restaurant, status, created_at, updated_at
       FROM item_groups
       WHERE id = ${id}
         AND status <> 3
@@ -138,6 +142,8 @@ async function PUTUnaudited(request: NextRequest, { params }: { params: { id: st
     await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS parent_id INTEGER`
     await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS default_printer VARCHAR(150)`
     await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS hide_public BOOLEAN NOT NULL DEFAULT FALSE`
+    await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS show_pos BOOLEAN NOT NULL DEFAULT TRUE`
+    await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS show_restaurant BOOLEAN NOT NULL DEFAULT TRUE`
     const id = Number(params.id)
     const data = await request.json()
 
@@ -168,9 +174,9 @@ async function PUTUnaudited(request: NextRequest, { params }: { params: { id: st
 
     const rows: ItemGroupDB[] = await sql`
       UPDATE item_groups
-      SET group_code = ${groupCode}, group_name = ${data.group_name}, description = ${data.description || ""}, parent_id = ${parentId}, default_printer = ${String(data.default_printer || "").trim() || null}, hide_public = CASE WHEN ${data.hide_public === undefined} THEN COALESCE(hide_public, false) ELSE ${data.hide_public === true} END, status = ${statusValue}
+      SET group_code = ${groupCode}, group_name = ${data.group_name}, description = ${data.description || ""}, parent_id = ${parentId}, default_printer = ${String(data.default_printer || "").trim() || null}, hide_public = CASE WHEN ${data.hide_public === undefined} THEN COALESCE(hide_public, false) ELSE ${data.hide_public === true} END, show_pos = CASE WHEN ${data.show_pos === undefined} THEN COALESCE(show_pos, true) ELSE ${data.show_pos !== false} END, show_restaurant = CASE WHEN ${data.show_restaurant === undefined} THEN COALESCE(show_restaurant, true) ELSE ${data.show_restaurant !== false} END, status = ${statusValue}
       WHERE id = ${id}
-      RETURNING id, group_code, group_name, description, parent_id, default_printer, hide_public, status, created_at, updated_at
+      RETURNING id, group_code, group_name, description, parent_id, default_printer, hide_public, show_pos, show_restaurant, status, created_at, updated_at
     `
 
     if (rows.length === 0) {
@@ -194,6 +200,8 @@ async function DELETEUnaudited(request: NextRequest, { params }: { params: { id:
     await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS parent_id INTEGER`
     await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS default_printer VARCHAR(150)`
     await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS hide_public BOOLEAN NOT NULL DEFAULT FALSE`
+    await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS show_pos BOOLEAN NOT NULL DEFAULT TRUE`
+    await sql`ALTER TABLE item_groups ADD COLUMN IF NOT EXISTS show_restaurant BOOLEAN NOT NULL DEFAULT TRUE`
     const id = Number(params.id)
     if (!Number.isFinite(id)) {
       return NextResponse.json({ error: "معرف المجموعة غير صالح" }, { status: 400 })

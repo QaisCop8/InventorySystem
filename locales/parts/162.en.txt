@@ -1,0 +1,5 @@
+Show in points of sale
+When off, the group, its sub-groups and their items do not appear in the cashier, its search or its barcode scanning
+Show in the restaurant
+When off, the group, its sub-groups and their items do not appear in the restaurant order screen or its search
+The group and its items do not appear in the customers' online catalog (store link and restaurant QR menu) and are not accepted in their orders. This does not affect the cashier or the restaurant screen

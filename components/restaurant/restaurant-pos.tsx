@@ -132,6 +132,7 @@ function normalizeCatalog(data: any): Catalog {
       groupId: Number(row.group_id) || null,
       followupGroupId: Number(row.restaurant_followup_group_id) || null,
       rawMaterial: row.raw_material === true,
+      saleHidden: row.sale_hidden === true,
     })),
     customers: (data.customers || []).map((row: any) => ({ id: Number(row.id), name: String(row.name || ""), code: String(row.code || ""), accountId: Number(row.account_id) || null })),
     currencies: (data.currencies || []).map((row: any) => ({ currency_id: Number(row.currency_id), currency_code: String(row.currency_code || ""), currency_name: String(row.currency_name || ""), rate_to_point: Number(row.rate_to_point || 1) })),
@@ -782,8 +783,9 @@ export default function RestaurantPos() {
 
   // ---------------- القائمة والأصناف ----------------
   const allProducts = catalog?.products
-  // المواد الخام لا تُعرض للبيع؛ productById يشملها (توابع الأصناف والطلبات المحفوظة)
-  const products = useMemo(() => (allProducts || []).filter((product) => !product.rawMaterial), [allProducts])
+  // المواد الخام ومجموعات «اظهار في المطعم» = لا، لا تُعرض للبيع؛ productById يشملها (توابع الأصناف والطلبات المحفوظة)
+  const products = useMemo(() => (allProducts || []).filter((product) => !product.saleHidden), [allProducts])
+  const hiddenIds = useMemo(() => new Set((allProducts || []).filter((product) => product.saleHidden).map((product) => product.id)), [allProducts])
   const productById = useMemo(() => new Map((allProducts || []).map((product) => [product.id, product])), [allProducts])
   // شجرة المجموعات: بطاقة لكل أب، وأبناؤه تحته عند الضغط. العدد = أصناف المجموعة وكل فروعها،
   // وتُخفى المجموعات التي لا أصناف فيها ولا في فروعها. أصناف بلا مجموعة ⇐ «غير مصنف» (id = "0")
@@ -919,7 +921,8 @@ export default function RestaurantPos() {
     })
     if (firstWithAddons) setAddonsTarget({ kind: "pending", key: firstWithAddons.key })
     else if (includeParent && product.followupGroupId) {
-      const options = products.filter((row) => row.groupId === product.followupGroupId && row.id !== product.id && Number(row.price) > 0)
+      // مجموعة الاختيار التالي (مشروب مثلاً) قد تكون مخفية من الشاشة عمداً وتبقى متاحة هنا
+      const options = (allProducts || []).filter((row) => !row.rawMaterial && row.groupId === product.followupGroupId && row.id !== product.id && Number(row.price) > 0)
       if (options.length) setFollowupPick({ product, options })
     }
   }
@@ -1788,7 +1791,7 @@ export default function RestaurantPos() {
         </DialogContent>
       </Dialog>
 
-      <ProductSearchPopup hideRawMaterials visible={itemSearchOpen} priceCategoryId={Number(catalog?.point?.price_category_id) || 0} productTypes={[1]} ShowSelect
+      <ProductSearchPopup hiddenProductIds={hiddenIds} visible={itemSearchOpen} priceCategoryId={Number(catalog?.point?.price_category_id) || 0} productTypes={[1]} ShowSelect
         onClose={() => setItemSearchOpen(false)} onSelect={(selected: any[]) => void addSearchedItems(selected)} />
 
       <PayScopeDialog open={scopeOpen} onOpenChange={setScopeOpen} items={order.items} guests={order.guests} amountFor={amountFor} currencyCode={currency} busy={busy} onContinue={(lines, partial) => void startPayment(lines, partial)} />

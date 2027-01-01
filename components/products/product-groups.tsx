@@ -20,6 +20,8 @@ interface ItemGroup {
   description?: string | null
   default_printer?: string | null
   hide_public?: boolean | null
+  show_pos?: boolean | null
+  show_restaurant?: boolean | null
   product_count?: number | null
   parent_id?: number | null
   parent_name?: string | null
@@ -33,6 +35,9 @@ interface FormData {
   description: string
   default_printer: string
   hide_public: boolean
+  /** اظهار المجموعة في الكاشير / في شاشة المطعم (الافتراضي نعم) */
+  show_pos: boolean
+  show_restaurant: boolean
   parent_id: number | null
   status: "نشط" | "غير نشط"
 }
@@ -44,6 +49,8 @@ const buildEmptyForm = (): FormData => ({
   description: "",
   default_printer: "",
   hide_public: false,
+  show_pos: true,
+  show_restaurant: true,
   parent_id: null,
   status: "نشط",
 })
@@ -97,6 +104,8 @@ export default function ProductGroups() {
     description: value.description,
     default_printer: value.default_printer,
     hide_public: value.hide_public,
+    show_pos: value.show_pos,
+    show_restaurant: value.show_restaurant,
     parent_id: value.parent_id,
     status: value.status,
   }), [])
@@ -194,6 +203,8 @@ export default function ProductGroups() {
       description: group.description || "",
       default_printer: group.default_printer || "",
       hide_public: group.hide_public === true,
+      show_pos: group.show_pos !== false,
+      show_restaurant: group.show_restaurant !== false,
       parent_id: group.parent_id ?? null,
       status: normalizeGroupStatus(group.status === "متوقف" ? "نشط" : group.status || "نشط"),
     }
@@ -225,6 +236,8 @@ export default function ProductGroups() {
         description: existingGroup.description || "",
         default_printer: existingGroup.default_printer || "",
         hide_public: existingGroup.hide_public === true,
+        show_pos: existingGroup.show_pos !== false,
+        show_restaurant: existingGroup.show_restaurant !== false,
         parent_id: existingGroup.parent_id ?? null,
         status: existingGroup.status === "غير نشط" ? "غير نشط" : "نشط",
       })
@@ -276,6 +289,8 @@ export default function ProductGroups() {
         description: form.description || "",
         default_printer: form.default_printer || "",
         hide_public: form.hide_public === true,
+        show_pos: form.show_pos !== false,
+        show_restaurant: form.show_restaurant !== false,
         status: form.status === "غير نشط" ? "غير نشط" : "نشط",
       }
       const method = form.id > 0 ? "PUT" : "POST"
@@ -336,6 +351,8 @@ export default function ProductGroups() {
           description: nextGroup.description || "",
           default_printer: nextGroup.default_printer || "",
           hide_public: nextGroup.hide_public === true,
+          show_pos: nextGroup.show_pos !== false,
+          show_restaurant: nextGroup.show_restaurant !== false,
           parent_id: nextGroup.parent_id ?? null,
           status: normalizeGroupStatus(nextGroup.status === "متوقف" ? "نشط" : nextGroup.status || "نشط"),
         }
@@ -369,6 +386,8 @@ export default function ProductGroups() {
       description: record.description || "",
       default_printer: record.default_printer || "",
       hide_public: record.hide_public === true,
+      show_pos: record.show_pos !== false,
+      show_restaurant: record.show_restaurant !== false,
       parent_id: record.parent_id ?? null,
       status: normalizeGroupStatus(record.status === "متوقف" ? "نشط" : record.status || "نشط"),
     }
@@ -488,6 +507,8 @@ export default function ProductGroups() {
       description: group.description || "",
       default_printer: group.default_printer || "",
       hide_public: group.hide_public === true,
+      show_pos: group.show_pos !== false,
+      show_restaurant: group.show_restaurant !== false,
       parent_id: group.parent_id ?? null,
       status: isFrozen ? "غير نشط" : "نشط",
     })
@@ -513,6 +534,8 @@ export default function ProductGroups() {
           description: form.description || "",
           default_printer: form.default_printer || "",
           hide_public: form.hide_public === true,
+          show_pos: form.show_pos !== false,
+          show_restaurant: form.show_restaurant !== false,
         }
         const res = await fetch(`/api/item-groups/${form.id}`, {
           method: "PUT",
@@ -540,6 +563,8 @@ export default function ProductGroups() {
             description: updated.description || "",
             default_printer: updated.default_printer || "",
             hide_public: updated.hide_public === true,
+            show_pos: updated.show_pos !== false,
+            show_restaurant: updated.show_restaurant !== false,
             parent_id: updated.parent_id ?? null,
             status: updated.status === "غير نشط" ? "غير نشط" : "نشط",
           }

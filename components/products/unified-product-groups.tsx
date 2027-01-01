@@ -22,6 +22,8 @@ interface ItemGroup {
   description?: string | null
   default_printer?: string | null
   hide_public?: boolean | null
+  show_pos?: boolean | null
+  show_restaurant?: boolean | null
   product_count?: number | null
   parent_id?: number | null
   parent_name?: string | null
@@ -39,6 +41,8 @@ interface UnifiedProductGroupsProps {
     description: string
     default_printer?: string
     hide_public?: boolean
+    show_pos?: boolean
+    show_restaurant?: boolean
     parent_id: number | null
     status: "نشط" | "غير نشط"
   }
@@ -152,6 +156,8 @@ export default function UnifiedProductGroups({
           description: record.description || "",
           default_printer: record.default_printer || "",
           hide_public: record.hide_public === true,
+          show_pos: record.show_pos !== false,
+          show_restaurant: record.show_restaurant !== false,
           parent_id: record.parent_id ?? null,
           product_count: record.product_count || 0,
           status: record.status || "نشط",
@@ -313,10 +319,24 @@ export default function UnifiedProductGroups({
                     maxLength={150}
                   />
                 </div>
+                <label htmlFor="group-show-pos" className="flex cursor-pointer items-start justify-between gap-3 rounded-lg border p-3">
+                  <span>
+                    <span className="block text-sm font-medium">{tr("اظهار في نقاط البيع")}</span>
+                    <span className="block text-xs text-muted-foreground">{tr("عند الإيقاف لا تظهر المجموعة وفروعها وأصنافها في الكاشير ولا في بحثه وباركوده")}</span>
+                  </span>
+                  <Switch id="group-show-pos" checked={form.show_pos !== false} onCheckedChange={(value) => onFormChange("show_pos", value)} />
+                </label>
+                <label htmlFor="group-show-restaurant" className="flex cursor-pointer items-start justify-between gap-3 rounded-lg border p-3">
+                  <span>
+                    <span className="block text-sm font-medium">{tr("اظهار في المطعم")}</span>
+                    <span className="block text-xs text-muted-foreground">{tr("عند الإيقاف لا تظهر المجموعة وفروعها وأصنافها في شاشة طلبات المطعم ولا في بحثها")}</span>
+                  </span>
+                  <Switch id="group-show-restaurant" checked={form.show_restaurant !== false} onCheckedChange={(value) => onFormChange("show_restaurant", value)} />
+                </label>
                 <label htmlFor="group-hide-public" className="flex cursor-pointer items-start justify-between gap-3 rounded-lg border p-3 md:col-span-2">
                   <span>
                     <span className="block text-sm font-medium">{tr("عدم اظهار المجموعة للعامة")}</span>
-                    <span className="block text-xs text-muted-foreground">{tr("لا تظهر المجموعة وأصنافها في الكتالوج الأونلاين للزبائن (رابط المتجر وقائمة QR المطعم) ولا تُقبل في طلباتهم. الكاشير وشاشة المطعم يعرضانها كالمعتاد")}</span>
+                    <span className="block text-xs text-muted-foreground">{tr("لا تظهر المجموعة وأصنافها في الكتالوج الأونلاين للزبائن (رابط المتجر وقائمة QR المطعم) ولا تُقبل في طلباتهم. لا يؤثر على الكاشير وشاشة المطعم")}</span>
                   </span>
                   <Switch id="group-hide-public" checked={form.hide_public === true} onCheckedChange={(value) => onFormChange("hide_public", value)} />
                 </label>
