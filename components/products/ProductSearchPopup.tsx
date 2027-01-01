@@ -86,6 +86,8 @@ interface ProductSearchPopupProps {
   defaultUnitRole?: UnitRole;
   /** نوع الرقم في عمود "الباركود" للسند (إعدادات السندات): رقم المصنع/الأصلي ⇐ فلتر النافذة يبدأ به، والمختار يحمل أول رقم من هذا النوع بدل الباركود */
   voucherNumberType?: "barcode" | "factory" | "original";
+  /** الكاشير والمطعم: لا تُعرض أصناف نوع المخزون «مواد خام» */
+  hideRawMaterials?: boolean;
 }
 
 // قائمة الأصناف المخففة (lite) لكل رابط — فتح النافذة مجدداً فوري من الذاكرة ثم تحديث بالخلفية
@@ -110,7 +112,7 @@ const productThumb = (image?: string | null, alt = "") =>
 // «كتالوج الأصناف»: عرض النتائج كبطاقات بصورها بدل الجدول (يُحفظ الاختيار على الجهاز)
 const CATALOG_VIEW_KEY = "product-search-catalog-view"
 
-const ProductSearchPopup: React.FC<ProductSearchPopupProps> = ({ visible: visibleProp, open, onClose, onSelect, priceCategoryId = 0, ShowSelect = true, searchText = "", productTypes, title, selectBaseProduct = false, customerAccountId = null, transactionDate = null, priceSource = "sale", defaultUnitRole, voucherNumberType = "barcode" }) => {
+const ProductSearchPopup: React.FC<ProductSearchPopupProps> = ({ visible: visibleProp, open, onClose, onSelect, priceCategoryId = 0, ShowSelect = true, searchText = "", productTypes, title, selectBaseProduct = false, customerAccountId = null, transactionDate = null, priceSource = "sale", defaultUnitRole, voucherNumberType = "barcode", hideRawMaterials = false }) => {
   const visible = visibleProp ?? open ?? false;
   const [products, setProducts] = useState<Product[]>([]);
   const [searchCode, setSearchCode] = useState("");
@@ -212,7 +214,8 @@ const ProductSearchPopup: React.FC<ProductSearchPopupProps> = ({ visible: visibl
 
     let cancelled = false;
 
-    const normalize = (data: any[]) => data.map((p: any) => ({
+    const isRaw = (p: any) => ["2", "مواد خام"].includes(String(p.product_type ?? "").trim());
+    const normalize = (data: any[]) => (hideRawMaterials ? data.filter((p) => !isRaw(p)) : data).map((p: any) => ({
       ...p,
       attributes: (Array.isArray(p.attributes) ? p.attributes : []).filter((attribute: any) => attribute?.name && Array.isArray(attribute?.values) && attribute.values.length > 0),
       attributes_display: "",

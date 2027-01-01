@@ -38,6 +38,8 @@ export type Product = {
   /** مجموعة الصنف (item_groups) */
   groupId?: number | null
   /** «اظهار الاصناف التابعة للمجموعة بعد الاختيار»: يُختار صنف من هذه المجموعة بعد الصنف (مثل مشروب) */
+  /** نوع المخزون «مواد خام»: لا يُعرض للبيع، ويبقى متاحاً كصنف تابع */
+  rawMaterial?: boolean
   followupGroupId?: number | null
 }
 export type Pending = {

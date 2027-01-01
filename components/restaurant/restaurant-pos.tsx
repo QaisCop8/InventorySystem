@@ -131,6 +131,7 @@ function normalizeCatalog(data: any): Catalog {
       extrasMode: row.restaurant_extras_mode === "multi" ? "multi" as const : "toggle" as const,
       groupId: Number(row.group_id) || null,
       followupGroupId: Number(row.restaurant_followup_group_id) || null,
+      rawMaterial: row.raw_material === true,
     })),
     customers: (data.customers || []).map((row: any) => ({ id: Number(row.id), name: String(row.name || ""), code: String(row.code || ""), accountId: Number(row.account_id) || null })),
     currencies: (data.currencies || []).map((row: any) => ({ currency_id: Number(row.currency_id), currency_code: String(row.currency_code || ""), currency_name: String(row.currency_name || ""), rate_to_point: Number(row.rate_to_point || 1) })),
@@ -780,8 +781,10 @@ export default function RestaurantPos() {
   }
 
   // ---------------- القائمة والأصناف ----------------
-  const products = catalog?.products || []
-  const productById = useMemo(() => new Map(products.map((product) => [product.id, product])), [products])
+  const allProducts = catalog?.products
+  // المواد الخام لا تُعرض للبيع؛ productById يشملها (توابع الأصناف والطلبات المحفوظة)
+  const products = useMemo(() => (allProducts || []).filter((product) => !product.rawMaterial), [allProducts])
+  const productById = useMemo(() => new Map((allProducts || []).map((product) => [product.id, product])), [allProducts])
   // شجرة المجموعات: بطاقة لكل أب، وأبناؤه تحته عند الضغط. العدد = أصناف المجموعة وكل فروعها،
   // وتُخفى المجموعات التي لا أصناف فيها ولا في فروعها. أصناف بلا مجموعة ⇐ «غير مصنف» (id = "0")
   const groupTree = useMemo(() => {
@@ -916,7 +919,7 @@ export default function RestaurantPos() {
     })
     if (firstWithAddons) setAddonsTarget({ kind: "pending", key: firstWithAddons.key })
     else if (includeParent && product.followupGroupId) {
-      const options = (catalog?.products || []).filter((row) => row.groupId === product.followupGroupId && row.id !== product.id && Number(row.price) > 0)
+      const options = products.filter((row) => row.groupId === product.followupGroupId && row.id !== product.id && Number(row.price) > 0)
       if (options.length) setFollowupPick({ product, options })
     }
   }
@@ -1353,11 +1356,11 @@ export default function RestaurantPos() {
     if (editing.kind === "pending") {
       const row = pending.find((line) => line.key === editing.key)
       if (!row) return null
-      const product = products.find((p) => p.id === row.productId)
+      const product = productById.get(Number(row.productId))
       return { name: row.name, quantity: row.quantity, minQuantity: 0, discount: row.discount, note: row.note, units: product?.unitPrices, unitId: row.unitId }
     }
     return { name: editing.item.product_name, quantity: editing.item.quantity, minQuantity: editing.item.paid_quantity, discount: editing.item.discount, note: editing.item.note || "" }
-  }, [editing, pending, products])
+  }, [editing, pending, productById])
 
   const saveEdit = async (value: { quantity: number; discount: number; note: string; unitId?: number | null }) => {
     if (!editing || !order) return
@@ -1371,7 +1374,7 @@ export default function RestaurantPos() {
       }
       setPending((rows) => rows.map((row) => {
         if (row.key !== editing.key) return row
-        const unit = value.unitId !== undefined ? products.find((p) => p.id === row.productId)?.unitPrices.find((u) => u.unitId === value.unitId) : undefined
+        const unit = value.unitId !== undefined ? productById.get(Number(row.productId))?.unitPrices.find((u) => u.unitId === value.unitId) : undefined
         return { ...row, quantity: value.quantity, discount: value.discount, note: value.note, ...(unit ? { unitId: unit.unitId, unitName: unit.unitName, price: unit.price } : {}) }
       }))
       setPending((rows) => syncExtras(rows))
@@ -1785,7 +1788,7 @@ export default function RestaurantPos() {
         </DialogContent>
       </Dialog>
 
-      <ProductSearchPopup visible={itemSearchOpen} priceCategoryId={Number(catalog?.point?.price_category_id) || 0} productTypes={[1]} ShowSelect
+      <ProductSearchPopup hideRawMaterials visible={itemSearchOpen} priceCategoryId={Number(catalog?.point?.price_category_id) || 0} productTypes={[1]} ShowSelect
         onClose={() => setItemSearchOpen(false)} onSelect={(selected: any[]) => void addSearchedItems(selected)} />
 
       <PayScopeDialog open={scopeOpen} onOpenChange={setScopeOpen} items={order.items} guests={order.guests} amountFor={amountFor} currencyCode={currency} busy={busy} onContinue={(lines, partial) => void startPayment(lines, partial)} />

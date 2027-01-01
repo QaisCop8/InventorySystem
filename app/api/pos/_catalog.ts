@@ -11,6 +11,14 @@ import { readCatalogStamp } from "@/lib/catalog-stamp"
 import { withDerivedUnitPrices } from "@/lib/unit-prices"
 
 
+// «نوع المخزون» = مواد خام (2): الصنف يبقى في الكتالوج (قد يكون تابعاً لصنف آخر أو في فاتورة/طلب محفوظ) مع raw_material،
+// وشاشتا الكاشير والمطعم لا تعرضانه في القوائم والبحث والباركود
+function ensureProductTypeColumn() {
+  return runSchemaOnce("app/api/pos/_catalog.ts#ensureProductTypeColumn", async () => {
+    await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS product_type INTEGER DEFAULT 1`
+  })
+}
+
 function ensureProductExtrasSchema() {
   return runSchemaOnce("app/api/pos/_catalog.ts#ensureProductExtrasSchema", async () => {
     await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS attributes JSONB NOT NULL DEFAULT '[]'::jsonb`
@@ -81,6 +89,7 @@ export async function attachProductExtras<T extends { id: number | string }>(pro
 // كتالوج نقطة البيع (أصناف المخزن الرئيسي بأسعار فئة السعر، العملات، البنوك، البطاقات، الحملات وجلسة المستخدم المفتوحة)
 // — مشترك بين كاشير نقطة البيع (api/pos/catalog) وشاشة المطعم (api/restaurant/catalog)
 export async function buildPosCatalog(point: any, pointId: number, userId: string, priceCategoryId: number) {
+  await ensureProductTypeColumn()
   const catalogStampPromise = readCatalogStamp().catch(() => "")
     const [products,customers,rates,session,salesmen,banks,bankBranches,cardTypes,systemSettings]=await Promise.all([
       // كتالوج الكاشير: كل جزء (آخر سعر لكل وحدة، الوحدة الافتراضية، قائمة الوحدات، الباركودات، الرصيد) يُحسب مرة واحدة لكل
@@ -132,6 +141,7 @@ export async function buildPosCatalog(point: any, pointId: number, userId: strin
           FROM inventory_transactions WHERE warehouse_id=${Number(point.main_warehouse_id)} GROUP BY product_id
         )
         SELECT p.id,p.product_code,p.product_name,p.barcode,p.product_image,p.selling_account_id,p.selling_returns_account_id,p.pos_sold_using_scale,
+               TRIM(COALESCE(p.product_type::text,'')) IN ('2','مواد خام') raw_material,
                COALESCE(NULLIF(ig.group_name,''),NULLIF(main_group.group_name,''),'غير مصنف') category_name,
                COALESCE(ig.id,main_group.id) group_id,
                -- الأولوية لطابعة الصنف نفسه (products.default_printer)، وإلا طابعة مجموعته
@@ -213,7 +223,7 @@ export async function buildPosCatalog(point: any, pointId: number, userId: strin
     const hiddenGroup=(id:number)=>{for(let current=id,steps=0;current&&steps<50;current=parentOf.get(current)||0,steps++)if(flagged.has(current))return true;return false}
     const hiddenGroups=new Set<number>(flagged.size?groupRows.map((row:any)=>Number(row.id)).filter(hiddenGroup):[])
     const itemGroups=groupRows.map(({hide_public,...row}:any)=>({...row,hidden_public:hiddenGroups.has(Number(row.id))}))
-    for(const product of productsWithExtras as any[])product.hidden_public=hiddenGroups.has(Number(product.group_id))
+    for(const product of productsWithExtras as any[])product.hidden_public=product.raw_material===true||hiddenGroups.has(Number(product.group_id))
     return {item_groups:itemGroups,catalog_stamp:await catalogStampPromise,point:{...point,exchange_rate:pointRate},tax_rate:Number(systemSettings.tax_rate||0),allow_negative_item_balances:!(systemSettings.allow_negative_item_balances===false||systemSettings.allow_negative_item_balances==="false"||systemSettings.allow_negative_item_balances===0||systemSettings.allow_negative_item_balances==="0"),default_selling_account_id:Number(systemSettings.default_selling_account_id)||null,receiptSettings:{company_name:systemSettings.company_name||"",company_address:systemSettings.company_address||"",company_phone:systemSettings.company_phone||"",company_email:systemSettings.company_email||"",tax_number:systemSettings.tax_number||"",company_logo:systemSettings.company_logo||"",receipt_options:JSON.stringify(normalizePosReceiptOptions(systemSettings[POS_RECEIPT_SETTING_KEY]))},products:productsWithExtras,customers:visibleCustomers,salesmen,banks,bankBranches,cardTypes,campaigns,
       campaignUsage,
       currencies:rates.filter((row:any)=>Number(row.exchange_rate)>0).map((row:any)=>({...row,rate_to_point:Number(row.exchange_rate)/pointRate})),

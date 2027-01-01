@@ -46,7 +46,7 @@ async function productBase() {
 
 async function rawItems(context: Context) {
   const { existing, body } = await productBase()
-  for (const item of RAW_ITEMS) if (!existing.has(item.code)) await call(context, createProduct, body({ ...item, group: RAW_GROUP, min: item.pack * 2 }))
+  for (const item of RAW_ITEMS) if (!existing.has(item.code)) await call(context, createProduct, { ...body({ ...item, group: RAW_GROUP, min: item.pack * 2 }), product_type: 2 })
   if (!existing.has(EXTRAS_SERVICE_CODE)) {
     const service = body({ code: EXTRAS_SERVICE_CODE, name: "إضافات الأطباق", group: DISH_GROUPS[0], unit: "حبة", cost: 0, min: 0 })
     await call(context, createProduct, { ...service, type: 2, stores: [] })
